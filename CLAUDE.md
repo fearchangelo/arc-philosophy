@@ -1,0 +1,55 @@
+# arc-philosophy
+
+Practical Philosophy Network — a WhatsApp-and-Meetup hybrid for running
+Practical Philosophy meetup chapters (chat, membership, meetings/RSVP,
+admin oversight) across ~100 chapters in 30 countries.
+
+## Stack
+
+- TypeScript end-to-end, npm workspaces: `api/`, `web/`, `infra/`.
+- `api/` — Lambda handlers behind an API Gateway HTTP API (Cognito JWT
+  authorizer).
+- `web/` — React + Vite SPA, served from S3 + CloudFront.
+- `infra/` — AWS CDK (TypeScript): API Gateway, Lambda, DynamoDB
+  (single-table, on-demand), S3, CloudFront, Cognito (Google federation),
+  EventBridge Scheduler, Budgets, IAM.
+- Vitest for tests, ESLint (flat config) + Prettier for lint/format.
+
+## Domain vocabulary
+
+- **Chapter** — usually one per city; has a name, logo, group photo,
+  preferred language, timezone, and a chat-enabled/announcement-only
+  toggle.
+- **Member** — signs in via Google SSO, joins a chapter, can chat/RSVP.
+- **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
+  chat, meetings, and weekly topic override.
+- **Admin** — single global tier; manages chapters, Leaders, other Admins,
+  the audit log, analytics, and the weekly photo collation.
+- **RSVP** — a Member's stated intent to attend a Meeting (known to be
+  unreliable; Leaders separately report actual attendance).
+- **Weekly Topic** — the global image+text published every Sunday and
+  auto-posted to every chapter, unless a Leader overrides it.
+- **Announcement-only** — a per-chapter chat mode where only
+  Leaders/Admins can post.
+- **Audit Log** — a record of every admin/leader action, visible only to
+  Admins.
+
+## Where to look
+
+- Product spec (roles, permissions, domain model, decisions):
+  [`docs/SPEC.md`](docs/SPEC.md).
+- Technical plan (stack rationale, architecture, phases, open questions):
+  [`docs/PLAN.md`](docs/PLAN.md).
+
+## Durable gotchas
+
+- Chat is **short polling by design**, not WebSockets — a deliberate
+  cost/ops tradeoff (see PLAN.md → Stack). Don't "upgrade" it to
+  WebSockets without revisiting that tradeoff explicitly.
+- No always-on compute (no EC2) — everything is Lambda/API
+  Gateway/DynamoDB/S3/CloudFront. Don't introduce an always-on process
+  without a reason as strong as the sibling project's WhatsApp session
+  requirement.
+- Relaxed HA is intentional: scheduled maintenance windows and occasional
+  outages are explicitly accepted (see PLAN.md → Operational Concerns).
+  Don't over-engineer redundancy the product doesn't need.
