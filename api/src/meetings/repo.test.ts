@@ -4,6 +4,7 @@ import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/li
 import { ddb } from "../lib/dynamo.js";
 import {
   createManualMeeting,
+  listMeetingsInRange,
   listUpcomingMeetings,
   reportAttendance,
   rsvp,
@@ -31,6 +32,24 @@ describe("createManualMeeting", () => {
 
     expect(meeting.source).toBe("manual");
     expect(meeting.attendanceCount).toBeNull();
+    const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
+    expect(put?.Item).toMatchObject({ GSI1PK: "MEETING", GSI1SK: "2026-02-05#c1" });
+  });
+});
+
+describe("listMeetingsInRange", () => {
+  it("queries GSI1 with an inclusive date-bounded key range", async () => {
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+
+    await listMeetingsInRange("2026-02-01", "2026-02-28");
+
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.IndexName).toBe("GSI1");
+    expect(call?.ExpressionAttributeValues).toMatchObject({
+      ":pk": "MEETING",
+      ":from": "2026-02-01#",
+      ":to": "2026-02-28#~",
+    });
   });
 });
 

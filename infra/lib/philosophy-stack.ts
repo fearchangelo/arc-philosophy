@@ -6,6 +6,7 @@ import { PhilosophySecrets } from "./constructs/secrets";
 import { PhilosophyAuth } from "./constructs/auth";
 import { PhilosophyApi } from "./constructs/api";
 import { MediaBucket } from "./constructs/media-bucket";
+import { CollationJob } from "./constructs/collation-job";
 import { WebFrontend } from "./constructs/web-frontend";
 
 const NOTIFICATION_EMAIL = "you@example.com";
@@ -53,6 +54,8 @@ export class PhilosophyStack extends cdk.Stack {
       mediaBucket: media.bucket,
       mediaDistribution: media.distribution,
     });
+
+    new CollationJob(this, "CollationJob", { table });
 
     const web = new WebFrontend(this, "WebFrontend", {
       apiUrl: api.api.apiEndpoint,

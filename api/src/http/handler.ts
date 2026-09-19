@@ -11,6 +11,8 @@ import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
 import { isoWeekId } from "../topics/week.js";
+import { getAnalyticsSummary } from "../admin/analytics-repo.js";
+import { generateCollation, getCollation } from "../collation/repo.js";
 import { createUploadUrl } from "../media/presign.js";
 import { HttpError, json } from "./respond.js";
 import type { SenderRole } from "../types.js";
@@ -356,6 +358,29 @@ export async function handler(
           200,
           await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType),
         );
+      }
+
+      case "GET /admin/analytics": {
+        requireAdmin(claims);
+        const weeks = q.weeks ? Number(q.weeks) : undefined;
+        return json(200, await getAnalyticsSummary(weeks));
+      }
+
+      case "GET /admin/collations/{weekId}": {
+        requireAdmin(claims);
+        const collation = await getCollation(p.weekId!);
+        if (!collation) throw new HttpError(404, "No collation generated for that week");
+        return json(200, collation);
+      }
+
+      case "POST /admin/collations/generate": {
+        // Always the current week - see collation/repo.ts's weekRange.
+        // Regenerating an arbitrary past week isn't supported since it'd
+        // need an actual date within that ISO week, not just its label.
+        requireAdmin(claims);
+        const collation = await generateCollation();
+        await audit.record(userId, "collation.generate", collation.weekId);
+        return json(201, collation);
       }
 
       case "GET /admin/audit-log": {

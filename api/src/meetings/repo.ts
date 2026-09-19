@@ -61,6 +61,12 @@ export async function getMeeting(chapterId: string, date: string): Promise<Meeti
   return result.Item as Meeting | undefined;
 }
 
+// GSI1 attributes for cross-chapter date-range queries (analytics/repo.ts,
+// collation/repo.ts) - see table.ts's comment on GSI1.
+function meetingGsiKeys(chapterId: string, date: string) {
+  return { GSI1PK: "MEETING", GSI1SK: `${date}#${chapterId}` };
+}
+
 async function putMeeting(
   chapterId: string,
   date: string,
@@ -75,9 +81,34 @@ async function putMeeting(
     createdAt: new Date().toISOString(),
   };
   await ddb.send(
-    new PutCommand({ TableName: TABLE_NAME, Item: { ...meeting, ...meetingKey(chapterId, date) } }),
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...meeting, ...meetingKey(chapterId, date), ...meetingGsiKeys(chapterId, date) },
+    }),
   );
   return meeting;
+}
+
+// Meetings across every chapter within [fromDate, toDate] (inclusive,
+// YYYY-MM-DD), sorted by date - the query analytics/repo.ts and
+// collation/repo.ts both build on.
+export async function listMeetingsInRange(fromDate: string, toDate: string): Promise<Meeting[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      IndexName: "GSI1",
+      KeyConditionExpression: "GSI1PK = :pk AND GSI1SK BETWEEN :from AND :to",
+      ExpressionAttributeValues: {
+        ":pk": "MEETING",
+        ":from": `${fromDate}#`,
+        // "#" sorts below any real chapter-id character, and "~" sorts
+        // above any of them, so this bound includes every chapter for
+        // `toDate` without needing to know actual chapter ids.
+        ":to": `${toDate}#~`,
+      },
+    }),
+  );
+  return (result.Items ?? []) as Meeting[];
 }
 
 export async function createManualMeeting(

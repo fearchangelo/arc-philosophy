@@ -19,5 +19,16 @@ export class PhilosophyTable extends Construct {
       // history to a fat-fingered stack teardown would sting.
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
+
+    // Cross-chapter meeting lookups for Phase 3 (admin analytics, the
+    // weekly photo collation) - GSI1PK="MEETING", GSI1SK="<date>#<chapterId>"
+    // lets those queries range over a date window without a full table
+    // scan (which would also read every chat message and audit entry in
+    // the table). Only Meeting items set these attributes.
+    this.table.addGlobalSecondaryIndex({
+      indexName: "GSI1",
+      partitionKey: { name: "GSI1PK", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "GSI1SK", type: dynamodb.AttributeType.STRING },
+    });
   }
 }
