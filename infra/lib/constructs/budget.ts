@@ -18,6 +18,10 @@ export class PhilosophyBudget extends Construct {
         timeUnit: "MONTHLY",
         budgetLimit: { amount: 10, unit: "USD" },
       },
+      // AWS::Budgets::Budget has its own `resourceTags` property - the
+      // stack-level `cdk.Tags.of()` aspect (philosophy-stack.ts) can't
+      // reach an L1 CfnBudget, since it isn't ITaggable.
+      resourceTags: [{ key: "Project", value: "arc-philosophy" }],
       notificationsWithSubscribers: [
         {
           notification: {

@@ -36,9 +36,23 @@ export class PhilosophyAuth extends Construct {
     this.userPool = new cognito.UserPool(this, "UserPool", {
       selfSignUpEnabled: false, // no native username/password signup - Google only
       signInAliases: { email: true },
-      standardAttributes: { email: { required: true, mutable: true } },
+      // NOT required: phone/OTP sign-up (start-phone-signin.ts) creates
+      // users with only a phone_number, no email - a required standard
+      // attribute is enforced on every user regardless of creation path,
+      // so `required: true` here would make AdminCreateUser reject every
+      // phone-only sign-up. Google users still get email fine since
+      // Google's federation always supplies it.
+      standardAttributes: { email: { required: false, mutable: true } },
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
+    // AWS::Cognito::UserPool's tags live under this CFN-specific property
+    // (UserPoolTags), which the L2 `cognito.UserPool` doesn't expose as a
+    // prop - and the stack-level `cdk.Tags.of()` aspect (philosophy-
+    // stack.ts) can't reach it either way, since UserPool isn't ITaggable.
+    // The L1 escape hatch is the only way to tag this resource.
+    (this.userPool.node.defaultChild as cognito.CfnUserPool).userPoolTagsRaw = {
+      Project: "arc-philosophy",
+    };
 
     new cognito.CfnUserPoolGroup(this, "AdminsGroup", {
       userPoolId: this.userPool.userPoolId,

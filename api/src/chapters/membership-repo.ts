@@ -1,3 +1,4 @@
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { Membership, Role } from "../types.js";
@@ -59,19 +60,34 @@ export async function setRole(chapterId: string, userId: string, role: Role): Pr
   return { ...existing, role };
 }
 
+// `ConditionExpression: attribute_exists(PK)` (both setters below) stops
+// an UpdateCommand against a userId who was never a member from silently
+// writing a new, partial item (no role/joinedAt) - the phantom record
+// would otherwise permanently break that user's role/self-mute handling
+// if they later actually joined (joinChapter treats any existing item as
+// theirs). Mirrors setRole's existing membership check, enforced
+// atomically by DynamoDB instead of a separate Get-then-Update.
 export async function setMutedByLeader(
   chapterId: string,
   userId: string,
   mutedByLeader: boolean,
 ): Promise<void> {
-  await ddb.send(
-    new UpdateCommand({
-      TableName: TABLE_NAME,
-      Key: key(chapterId, userId),
-      UpdateExpression: "SET mutedByLeader = :m",
-      ExpressionAttributeValues: { ":m": mutedByLeader },
-    }),
-  );
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: key(chapterId, userId),
+        UpdateExpression: "SET mutedByLeader = :m",
+        ConditionExpression: "attribute_exists(PK)",
+        ExpressionAttributeValues: { ":m": mutedByLeader },
+      }),
+    );
+  } catch (err) {
+    if (err instanceof ConditionalCheckFailedException) {
+      throw new Error(`Cannot mute: ${userId} is not a member of chapter ${chapterId}`);
+    }
+    throw err;
+  }
 }
 
 // A Member's own preference to hide other Members' messages - distinct
@@ -81,12 +97,20 @@ export async function setSelfMuted(
   userId: string,
   selfMuted: boolean,
 ): Promise<void> {
-  await ddb.send(
-    new UpdateCommand({
-      TableName: TABLE_NAME,
-      Key: key(chapterId, userId),
-      UpdateExpression: "SET selfMuted = :m",
-      ExpressionAttributeValues: { ":m": selfMuted },
-    }),
-  );
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: key(chapterId, userId),
+        UpdateExpression: "SET selfMuted = :m",
+        ConditionExpression: "attribute_exists(PK)",
+        ExpressionAttributeValues: { ":m": selfMuted },
+      }),
+    );
+  } catch (err) {
+    if (err instanceof ConditionalCheckFailedException) {
+      throw new Error(`Cannot update mute preference: ${userId} is not a member of chapter ${chapterId}`);
+    }
+    throw err;
+  }
 }

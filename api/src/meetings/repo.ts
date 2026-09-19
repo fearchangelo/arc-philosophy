@@ -1,3 +1,4 @@
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import {
   DeleteCommand,
   GetCommand,
@@ -67,6 +68,13 @@ function meetingGsiKeys(chapterId: string, date: string) {
   return { GSI1PK: "MEETING", GSI1SK: `${date}#${chapterId}` };
 }
 
+// Conditioned on the item not already existing: without this, two
+// concurrent first-ever writes to the same not-yet-materialized date (e.g.
+// a Member's rsvp() racing a Leader's reportAttendance()) could each pass
+// ensureMeeting's Get-sees-nothing check and then overwrite each other via
+// an unconditional Put - silently wiping out whichever one landed first
+// (attendanceCount included). On a lost race, re-fetch and return the
+// item the other caller just wrote instead of clobbering it.
 async function putMeeting(
   chapterId: string,
   date: string,
@@ -80,13 +88,21 @@ async function putMeeting(
     photoUrl: null,
     createdAt: new Date().toISOString(),
   };
-  await ddb.send(
-    new PutCommand({
-      TableName: TABLE_NAME,
-      Item: { ...meeting, ...meetingKey(chapterId, date), ...meetingGsiKeys(chapterId, date) },
-    }),
-  );
-  return meeting;
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE_NAME,
+        Item: { ...meeting, ...meetingKey(chapterId, date), ...meetingGsiKeys(chapterId, date) },
+        ConditionExpression: "attribute_not_exists(PK)",
+      }),
+    );
+    return meeting;
+  } catch (err) {
+    if (!(err instanceof ConditionalCheckFailedException)) throw err;
+    const existing = await getMeeting(chapterId, date);
+    if (!existing) throw err; // deleted between the failed condition and this re-fetch - genuinely unexpected
+    return existing;
+  }
 }
 
 // Meetings across every chapter within [fromDate, toDate] (inclusive,

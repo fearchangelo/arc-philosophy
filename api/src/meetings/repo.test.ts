@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
 import {
@@ -83,6 +84,40 @@ describe("rsvp", () => {
     await rsvp("c1", "2026-02-05", "u1");
 
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1); // just the rsvp
+  });
+
+  it("does not overwrite a meeting materialized by a concurrent call that won the race", async () => {
+    // Regression: getMeeting sees nothing, getRecurrence matches, but by
+    // the time this call's Put runs, someone else's concurrent
+    // reportAttendance()/rsvp() has already materialized the same date.
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMeeting -> none yet (this caller's check)
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }) // getRecurrence
+      .resolvesOnce({
+        Item: {
+          chapterId: "c1",
+          date: "2026-02-05",
+          time: "19:00",
+          address: "123 Main St",
+          source: "recurring",
+          attendanceCount: 12, // the concurrent winner's already-recorded figure
+          photoUrl: null,
+        },
+      }); // re-fetch after losing the race
+    ddbMock
+      .on(PutCommand)
+      .rejectsOnce(new ConditionalCheckFailedException({ message: "exists", $metadata: {} }))
+      .resolves({}); // the rsvp item write that follows
+
+    await rsvp("c1", "2026-02-05", "u1");
+
+    // The meeting Put was attempted (and lost the race) but never
+    // succeeded in overwriting attendanceCount - only the rsvp item Put
+    // that follows should have actually gone through unconditionally.
+    const puts = ddbMock.commandCalls(PutCommand);
+    expect(puts).toHaveLength(2);
+    expect(puts[1].args[0].input.Item).toMatchObject({ userId: "u1" });
   });
 });
 

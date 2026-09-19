@@ -22,7 +22,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       "content-type": "application/json",
-      ...(token ? { authorization: token } : {}),
+      // API Gateway's JWT authorizer (infra/lib/constructs/api.ts) parses
+      // this per RFC 6750 and requires the "Bearer " scheme prefix - a
+      // bare token is rejected with 401 before the Lambda ever runs.
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });

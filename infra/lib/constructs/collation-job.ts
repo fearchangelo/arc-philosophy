@@ -34,14 +34,30 @@ export class CollationJob extends Construct {
     });
     fn.grantInvoke(schedulerRole);
 
-    new scheduler.CfnSchedule(this, "WeeklySchedule", {
+    // EventBridge Scheduler applies tags to schedule *groups*, not to
+    // individual schedules - a dedicated group (rather than the account's
+    // `default` one) is otherwise pointless here, but it's what makes this
+    // schedule identifiable as belonging to arc-philosophy at all. This is
+    // ITaggable, so the stack-level `cdk.Tags.of()` aspect
+    // (philosophy-stack.ts) reaches it without any tags prop needed here.
+    const scheduleGroupName = "arc-philosophy";
+    const scheduleGroup = new scheduler.CfnScheduleGroup(this, "ScheduleGroup", {
+      name: scheduleGroupName,
+    });
+
+    const schedule = new scheduler.CfnSchedule(this, "WeeklySchedule", {
       scheduleExpression: "cron(0 6 ? * MON *)",
       scheduleExpressionTimezone: "UTC",
       flexibleTimeWindow: { mode: "OFF" },
+      groupName: scheduleGroupName,
       target: {
         arn: fn.functionArn,
         roleArn: schedulerRole.roleArn,
       },
     });
+    // `groupName` above is a plain string, not a Ref/GetAtt, so
+    // CloudFormation can't infer this ordering on its own - the group
+    // must exist before a schedule can be created inside it.
+    schedule.addResourceDependency(scheduleGroup);
   }
 }

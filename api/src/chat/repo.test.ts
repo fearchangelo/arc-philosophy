@@ -52,6 +52,25 @@ describe("listMessagesSince", () => {
     expect(call?.ExpressionAttributeValues).toMatchObject({ ":since": "MESSAGE#01ABC" });
   });
 
+  it("scopes the cursor query to MESSAGE# items only, excluding sibling item types", async () => {
+    // Regression: a chapter's PK also holds METADATA, MEETING#, RECURRENCE,
+    // and TOPIC_OVERRIDE# items, several of which sort lexicographically
+    // after any MESSAGE# value - `SK > :since` alone would return them too.
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { id: "01BBB", text: "a real message" },
+        { PK: "CHAPTER#c1", SK: "METADATA", name: "Chapter One" },
+        { PK: "CHAPTER#c1", SK: "MEETING#2026-02-05", date: "2026-02-05" },
+      ],
+    });
+
+    await listMessagesSince("c1", "01AAA");
+
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.FilterExpression).toBe("begins_with(SK, :prefix)");
+    expect(call?.ExpressionAttributeValues).toMatchObject({ ":prefix": "MESSAGE#" });
+  });
+
   it("returns the last message's id as the next cursor", async () => {
     ddbMock.on(QueryCommand).resolves({
       Items: [

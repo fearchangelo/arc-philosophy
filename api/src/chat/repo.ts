@@ -55,8 +55,17 @@ export async function listMessagesSince(chapterId: string, since?: string): Prom
       KeyConditionExpression: since
         ? "PK = :pk AND SK > :since"
         : "PK = :pk AND begins_with(SK, :prefix)",
+      // `SK > :since` alone isn't scoped to the MESSAGE# range - this
+      // chapter's PK also holds METADATA, MEMBER#, MEETING#, RECURRENCE,
+      // and TOPIC_OVERRIDE# items, several of which sort lexicographically
+      // *after* any "MESSAGE#<ulid>" value and would otherwise leak into
+      // the poll response. The no-cursor branch already scopes correctly
+      // via begins_with in its key condition; this filter gives the
+      // cursor branch the same effective bound (DynamoDB doesn't allow
+      // combining `>` and `begins_with` in one KeyConditionExpression).
+      FilterExpression: since ? "begins_with(SK, :prefix)" : undefined,
       ExpressionAttributeValues: since
-        ? { ":pk": `CHAPTER#${chapterId}`, ":since": `MESSAGE#${since}` }
+        ? { ":pk": `CHAPTER#${chapterId}`, ":since": `MESSAGE#${since}`, ":prefix": "MESSAGE#" }
         : { ":pk": `CHAPTER#${chapterId}`, ":prefix": "MESSAGE#" },
     }),
   );

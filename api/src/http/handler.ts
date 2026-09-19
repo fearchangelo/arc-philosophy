@@ -26,6 +26,32 @@ function body(event: APIGatewayProxyEventV2WithJWTAuthorizer): Record<string, un
   return event.body ? (JSON.parse(event.body) as Record<string, unknown>) : {};
 }
 
+// Repo functions throw plain Errors for expected validation failures (not
+// found, not a member, etc. - see e.g. chapters/repo.ts's updateChapter or
+// membership-repo.ts's setRole/setMutedByLeader). Callers that don't wrap
+// these fall through to the generic 500 handler at the bottom of `handler`,
+// which is wrong for a client-correctable error - this centralizes the
+// "expected repo Error -> 4xx" conversion so every route does it the same
+// way instead of ad hoc try/catch with a copy-pasted message.
+async function toHttpError<T>(fn: () => Promise<T>, statusCode: number): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(statusCode, err instanceof Error ? err.message : "Request failed");
+  }
+}
+
+// `q.limit` is the query-string value "0" for `?limit=0`, which is
+// truthy as a string - parse-then-validate instead of testing the string
+// itself, since DynamoDB's Limit must be a positive integer (Limit: 0
+// throws a ValidationException, surfacing as an opaque 500).
+function parsePositiveInt(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 function requireAdmin(claims: Record<string, unknown>): void {
   if (!isAdmin(claims)) throw new HttpError(403, "Admin only");
 }
@@ -109,7 +135,7 @@ export async function handler(
         if (b.lat !== undefined) edits.lat = Number(b.lat);
         if (b.lng !== undefined) edits.lng = Number(b.lng);
 
-        const chapter = await chapters.updateChapter(p.chapterId!, edits);
+        const chapter = await toHttpError(() => chapters.updateChapter(p.chapterId!, edits), 404);
         await audit.record(userId, "chapter.update", chapter.id);
         return json(200, chapter);
       }
@@ -125,14 +151,20 @@ export async function handler(
 
       case "PUT /chapters/{chapterId}/leaders/{userId}": {
         requireAdmin(claims);
-        const result = await membership.setRole(p.chapterId!, p.userId!, "leader");
+        const result = await toHttpError(
+          () => membership.setRole(p.chapterId!, p.userId!, "leader"),
+          404,
+        );
         await audit.record(userId, "leader.appoint", `${p.chapterId}:${p.userId}`);
         return json(200, result);
       }
 
       case "DELETE /chapters/{chapterId}/leaders/{userId}": {
         requireAdmin(claims);
-        const result = await membership.setRole(p.chapterId!, p.userId!, "member");
+        const result = await toHttpError(
+          () => membership.setRole(p.chapterId!, p.userId!, "member"),
+          404,
+        );
         await audit.record(userId, "leader.remove", `${p.chapterId}:${p.userId}`);
         return json(200, result);
       }
@@ -160,7 +192,10 @@ export async function handler(
             throw new HttpError(403, "This chapter is announcement-only");
           }
         }
-        const message = await chat.postMessage(chapterId, userId, role, body(event).text as string);
+        const message = await toHttpError(
+          () => chat.postMessage(chapterId, userId, role, body(event).text as string),
+          400,
+        );
         return json(201, message);
       }
 
@@ -175,7 +210,7 @@ export async function handler(
       case "PUT /chapters/{chapterId}/members/{userId}/mute": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const muted = Boolean(body(event).muted);
-        await membership.setMutedByLeader(p.chapterId!, p.userId!, muted);
+        await toHttpError(() => membership.setMutedByLeader(p.chapterId!, p.userId!, muted), 404);
         await audit.record(userId, muted ? "member.mute" : "member.unmute", `${p.chapterId}:${p.userId}`);
         return json(204, {});
       }
@@ -208,7 +243,7 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/meetings": {
-        const weeksAhead = q.weeksAhead ? Number(q.weeksAhead) : undefined;
+        const weeksAhead = parsePositiveInt(q.weeksAhead);
         const list = await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead);
         // Enriched per-caller so a Member can tell whether they've already
         // RSVP'd - the RSVP list itself stays Leader/Admin-only (SPEC.md's
@@ -225,18 +260,18 @@ export async function handler(
       case "POST /chapters/{chapterId}/meetings": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
-        try {
-          const meeting = await meetings.createManualMeeting(
-            p.chapterId!,
-            b.date as string,
-            b.time as string,
-            b.address as string,
-          );
-          await audit.record(userId, "meeting.create", `${p.chapterId}:${meeting.date}`);
-          return json(201, meeting);
-        } catch (err) {
-          throw new HttpError(400, err instanceof Error ? err.message : "Could not create meeting");
-        }
+        const meeting = await toHttpError(
+          () =>
+            meetings.createManualMeeting(
+              p.chapterId!,
+              b.date as string,
+              b.time as string,
+              b.address as string,
+            ),
+          400,
+        );
+        await audit.record(userId, "meeting.create", `${p.chapterId}:${meeting.date}`);
+        return json(201, meeting);
       }
 
       case "POST /chapters/{chapterId}/meetings/{date}/rsvp": {
@@ -244,11 +279,7 @@ export async function handler(
           const m = await membership.getMembership(p.chapterId!, userId);
           if (!m) throw new HttpError(403, "Join the chapter first");
         }
-        try {
-          await meetings.rsvp(p.chapterId!, p.date!, userId);
-        } catch (err) {
-          throw new HttpError(400, err instanceof Error ? err.message : "Could not RSVP");
-        }
+        await toHttpError(() => meetings.rsvp(p.chapterId!, p.date!, userId), 400);
         return json(204, {});
       }
 
@@ -265,16 +296,16 @@ export async function handler(
       case "PUT /chapters/{chapterId}/meetings/{date}/attendance": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
-        try {
-          const meeting = await meetings.reportAttendance(p.chapterId!, p.date!, {
-            attendanceCount: Number(b.attendanceCount),
-            photoUrl: b.photoUrl as string | undefined,
-          });
-          await audit.record(userId, "meeting.attendance.report", `${p.chapterId}:${p.date}`);
-          return json(200, meeting);
-        } catch (err) {
-          throw new HttpError(400, err instanceof Error ? err.message : "Could not report attendance");
-        }
+        const meeting = await toHttpError(
+          () =>
+            meetings.reportAttendance(p.chapterId!, p.date!, {
+              attendanceCount: Number(b.attendanceCount),
+              photoUrl: b.photoUrl as string | undefined,
+            }),
+          400,
+        );
+        await audit.record(userId, "meeting.attendance.report", `${p.chapterId}:${p.date}`);
+        return json(200, meeting);
       }
 
       case "GET /chapters/{chapterId}/meetings/{date}/photo-upload-url": {
@@ -362,7 +393,7 @@ export async function handler(
 
       case "GET /admin/analytics": {
         requireAdmin(claims);
-        const weeks = q.weeks ? Number(q.weeks) : undefined;
+        const weeks = parsePositiveInt(q.weeks);
         return json(200, await getAnalyticsSummary(weeks));
       }
 
@@ -385,8 +416,7 @@ export async function handler(
 
       case "GET /admin/audit-log": {
         requireAdmin(claims);
-        const limit = q.limit ? Number(q.limit) : undefined;
-        return json(200, await audit.list(limit, q.before));
+        return json(200, await audit.list(parsePositiveInt(q.limit), q.before));
       }
 
       case "GET /admin/users": {
