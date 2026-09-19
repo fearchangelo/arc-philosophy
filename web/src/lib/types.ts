@@ -105,3 +105,32 @@ export interface EffectiveTopic {
   text: string;
   source: "override" | "global";
 }
+
+export interface WeeklyStats {
+  weekId: string;
+  meetings: number;
+  attendance: number;
+}
+
+export interface AnalyticsSummary {
+  fromDate: string;
+  toDate: string;
+  totalMeetings: number;
+  chaptersActive: number;
+  meetingsWithAttendanceReported: number;
+  totalAttendance: number;
+  averageAttendance: number | null;
+  byWeek: WeeklyStats[];
+}
+
+export interface CollationPhoto {
+  chapterId: string;
+  date: string;
+  photoUrl: string;
+}
+
+export interface Collation {
+  weekId: string;
+  photos: CollationPhoto[];
+  generatedAt: string;
+}

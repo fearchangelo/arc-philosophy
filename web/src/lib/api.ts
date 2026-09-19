@@ -1,11 +1,13 @@
 import { config } from "./config";
 import { getIdToken } from "./auth";
 import type {
+  AnalyticsSummary,
   AuditPage,
   Chapter,
   ChapterMode,
   ChapterSummary,
   ChatMessage,
+  Collation,
   EffectiveTopic,
   Meeting,
   Membership,
@@ -73,7 +75,17 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ selfMuted }),
     }),
-  listAuditLog: () => request<AuditPage>("/admin/audit-log"),
+  listAuditLog: (before?: string) => {
+    const q = before ? `?before=${encodeURIComponent(before)}` : "";
+    return request<AuditPage>(`/admin/audit-log${q}`);
+  },
+
+  getAnalytics: (weeks?: number) => {
+    const q = weeks ? `?weeks=${weeks}` : "";
+    return request<AnalyticsSummary>(`/admin/analytics${q}`);
+  },
+  getCollation: (weekId: string) => request<Collation>(`/admin/collations/${weekId}`),
+  generateCollation: () => request<Collation>("/admin/collations/generate", { method: "POST" }),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
   createMeeting: (chapterId: string, date: string, time: string, address: string) =>

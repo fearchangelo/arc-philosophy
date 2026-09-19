@@ -1,0 +1,85 @@
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { isoWeekId } from "../lib/week";
+import type { Collation } from "../lib/types";
+
+// Runs automatically every Monday (infra/lib/constructs/collation-job.ts),
+// but an Admin can also regenerate the current week on demand here
+// (SPEC.md's Weekly Topic/Meetings: "the admin can generate a weekly
+// collation of pictures from all meetings that took place that week").
+export function AdminCollation() {
+  const [weekId, setWeekId] = useState(isoWeekId());
+  const [collation, setCollation] = useState<Collation | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+
+  function load(week: string) {
+    setError(null);
+    api
+      .getCollation(week)
+      .then(setCollation)
+      .catch(() => {
+        setCollation(null);
+        setError("No collation generated for that week yet.");
+      });
+  }
+
+  useEffect(() => {
+    load(weekId);
+    // Runs once on mount only - `weekId` changes are applied via the Load
+    // button instead, not automatically on every keystroke.
+  }, []);
+
+  async function handleGenerate() {
+    setGenerating(true);
+    setError(null);
+    try {
+      const result = await api.generateCollation();
+      setWeekId(result.weekId);
+      setCollation(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate collation");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  return (
+    <div className="page">
+      <h2>Weekly Photo Collation</h2>
+      <div className="inline-form">
+        <input
+          value={weekId}
+          onChange={(e) => setWeekId(e.target.value)}
+          placeholder="2026-W08"
+          style={{ maxWidth: 140 }}
+        />
+        <button className="btn outline" onClick={() => load(weekId)}>
+          Load
+        </button>
+        <button className="btn" onClick={handleGenerate} disabled={generating}>
+          {generating ? "Generating…" : "Generate current week"}
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
+      {collation && (
+        <>
+          <p style={{ color: "var(--muted)", fontSize: 13 }}>
+            {collation.photos.length} photo(s) &middot; generated{" "}
+            {new Date(collation.generatedAt).toLocaleString()}
+          </p>
+          <div className="photo-grid">
+            {collation.photos.map((p, i) => (
+              <figure key={`${p.chapterId}-${i}`}>
+                <img src={p.photoUrl} alt={`Meeting photo, chapter ${p.chapterId}`} />
+                <figcaption>
+                  {p.chapterId} &middot; {p.date}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

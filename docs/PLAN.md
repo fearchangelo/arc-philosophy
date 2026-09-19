@@ -150,20 +150,26 @@ the duplication grew with Phase 2's Meeting/RSVP types and is worth
 revisiting if a third consumer (a native app) shows up, or if the two
 copies start actually drifting.
 
-**Built so far**: all of Phase 1 (chapter directory + nearest-chapter
-lookup, join/leave, Leader appointment/removal by email, chapter editing,
-chat with self-mute/Leader-mute/announcement-only, the audit log) and all
-of Phase 2 (manual and recurring meeting scheduling computed on read and
-materialized on first RSVP/attendance report, RSVP with per-member status,
-a Leader/Admin-only RSVP list, Leader-reported attendance with a
-presigned-S3 photo upload, and the global weekly topic — keyed by ISO week,
-Admin-published, auto-announced to every chapter's chat except those with
-their own Leader override, which get their own announcement instead). The
-CDK stack wires all of it together (DynamoDB, Cognito + Google Hosted UI,
-HTTP API, S3 + CloudFront for both the web app and media). **Not yet
-done**: an actual `cdk deploy` (needs the prerequisites above) and Phase 3
-(admin analytics, weekly cross-chapter photo collation, expanded audit
-views).
+**Built so far**: all three phases below. Phase 1: chapter directory +
+nearest-chapter lookup, join/leave, Leader appointment/removal by email,
+chapter editing, chat with self-mute/Leader-mute/announcement-only, the
+audit log. Phase 2: manual and recurring meeting scheduling computed on
+read and materialized on first RSVP/attendance report, RSVP with
+per-member status, a Leader/Admin-only RSVP list, Leader-reported
+attendance with a presigned-S3 photo upload, and the global weekly topic
+(keyed by ISO week, Admin-published, auto-announced to every chapter's
+chat except those with their own Leader override). Phase 3: an admin
+analytics summary (meetings/chapters-active/attendance totals plus a
+per-week breakdown) backed by a new GSI so it doesn't need a full table
+scan, a weekly cross-chapter photo collation (an EventBridge-scheduled
+job, Monday 06:00 UTC, regenerable on demand — see the note in
+Implementation Phases below on what "collation" means here), and
+pagination + a client-side filter on the audit log view. The CDK stack
+wires all of it together (DynamoDB with GSI1, Cognito + Google Hosted UI,
+HTTP API, S3 + CloudFront for both the web app and media, EventBridge
+Scheduler). **Not yet done**: an actual `cdk deploy` (needs the
+prerequisites above) — everything else in the three-phase roadmap is
+implemented and tested.
 
 ## Implementation Phases
 
@@ -178,7 +184,14 @@ views).
    (presigned S3 upload).
 3. **Insight** — admin analytics dashboard (meetings/week, attendance
    trends), the weekly cross-chapter photo collation (EventBridge
-   Scheduler job), and expanded audit log views.
+   Scheduler job), and expanded audit log views. **Scope note**:
+   "collation" here means a generated gallery/list of that week's meeting
+   photos across chapters (`Collation` record: an array of photo URLs +
+   metadata), not a single flattened composite image — actual image
+   compositing (a photo-grid JPEG, say) would need real image-processing
+   infra (e.g. a Lambda layer for `sharp`) that wasn't judged worth the
+   added complexity for this phase. Revisit if a literal single-image
+   collage turns out to matter.
 
 ## Risks
 

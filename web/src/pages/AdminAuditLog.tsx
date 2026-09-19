@@ -3,15 +3,41 @@ import { api } from "../lib/api";
 import type { AuditLogEntry } from "../lib/types";
 
 export function AdminAuditLog() {
-  const [entries, setEntries] = useState<AuditLogEntry[] | null>(null);
+  const [entries, setEntries] = useState<AuditLogEntry[]>([]);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  async function loadMore() {
+    setLoading(true);
+    setError(null);
+    try {
+      const page = await api.listAuditLog(cursor);
+      setEntries((prev) => [...prev, ...page.entries]);
+      setCursor(page.nextCursor);
+      if (!page.nextCursor || page.entries.length === 0) setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load audit log");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    api
-      .listAuditLog()
-      .then((page) => setEntries(page.entries))
-      .catch((err: unknown) => setError(String(err)));
+    loadMore();
+    // Runs once on mount; subsequent pages are fetched via the button.
   }, []);
+
+  const visible = filter
+    ? entries.filter(
+        (e) =>
+          e.action.toLowerCase().includes(filter.toLowerCase()) ||
+          e.actorId.toLowerCase().includes(filter.toLowerCase()) ||
+          e.target.toLowerCase().includes(filter.toLowerCase()),
+      )
+    : entries;
 
   return (
     <div className="page">
@@ -19,20 +45,28 @@ export function AdminAuditLog() {
       <p style={{ color: "var(--muted)", fontSize: 13 }}>
         Admin/Leader actions only &mdash; visible to Admins only (see docs/SPEC.md).
       </p>
+      <input
+        placeholder="Filter by action, actor, or target (loaded entries only)"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--line)", marginBottom: 16 }}
+      />
       {error && <p className="error">{error}</p>}
-      {!entries && !error && <p>Loading&hellip;</p>}
-      {entries && (
-        <ul className="chapter-list">
-          {entries.map((entry) => (
-            <li key={entry.id}>
-              <span>
-                <strong>{entry.action}</strong> on {entry.target} by {entry.actorId}
-              </span>
-              <span className="distance">{new Date(entry.at).toLocaleString()}</span>
-            </li>
-          ))}
-          {entries.length === 0 && <li>No audit entries yet.</li>}
-        </ul>
+      <ul className="chapter-list">
+        {visible.map((entry) => (
+          <li key={entry.id}>
+            <span>
+              <strong>{entry.action}</strong> on {entry.target} by {entry.actorId}
+            </span>
+            <span className="distance">{new Date(entry.at).toLocaleString()}</span>
+          </li>
+        ))}
+        {visible.length === 0 && <li>{loading ? "Loading…" : "No matching audit entries."}</li>}
+      </ul>
+      {!done && (
+        <button className="btn outline" onClick={loadMore} disabled={loading} style={{ marginTop: 12 }}>
+          {loading ? "Loading…" : "Load more"}
+        </button>
       )}
     </div>
   );

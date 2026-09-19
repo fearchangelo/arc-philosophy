@@ -9,6 +9,8 @@ import { AdminAuditLog } from "./pages/AdminAuditLog";
 import { NewChapter } from "./pages/NewChapter";
 import { EditChapter } from "./pages/EditChapter";
 import { AdminWeeklyTopic } from "./pages/AdminWeeklyTopic";
+import { AdminAnalytics } from "./pages/AdminAnalytics";
+import { AdminCollation } from "./pages/AdminCollation";
 
 export function App() {
   return (
@@ -63,6 +65,22 @@ export function App() {
           element={
             <RequireAuth>
               <AdminAuditLog />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/analytics"
+          element={
+            <RequireAuth>
+              <AdminAnalytics />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/collation"
+          element={
+            <RequireAuth>
+              <AdminCollation />
             </RequireAuth>
           }
         />
