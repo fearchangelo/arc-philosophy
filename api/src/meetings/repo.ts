@@ -170,6 +170,17 @@ export async function rsvp(chapterId: string, date: string, userId: string): Pro
   );
 }
 
+export async function getRsvp(
+  chapterId: string,
+  date: string,
+  userId: string,
+): Promise<Rsvp | undefined> {
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }),
+  );
+  return result.Item as Rsvp | undefined;
+}
+
 export async function cancelRsvp(chapterId: string, date: string, userId: string): Promise<void> {
   await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }));
 }

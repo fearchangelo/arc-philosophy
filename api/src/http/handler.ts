@@ -205,7 +205,17 @@ export async function handler(
 
       case "GET /chapters/{chapterId}/meetings": {
         const weeksAhead = q.weeksAhead ? Number(q.weeksAhead) : undefined;
-        return json(200, await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead));
+        const list = await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead);
+        // Enriched per-caller so a Member can tell whether they've already
+        // RSVP'd - the RSVP list itself stays Leader/Admin-only (SPEC.md's
+        // Meetings section).
+        const withRsvp = await Promise.all(
+          list.map(async (m) => ({
+            ...m,
+            rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
+          })),
+        );
+        return json(200, withRsvp);
       }
 
       case "POST /chapters/{chapterId}/meetings": {

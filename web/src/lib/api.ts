@@ -6,8 +6,11 @@ import type {
   ChapterMode,
   ChapterSummary,
   ChatMessage,
+  Meeting,
   Membership,
   MessagePage,
+  RecurrenceRule,
+  Rsvp,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -70,4 +73,42 @@ export const api = {
       body: JSON.stringify({ selfMuted }),
     }),
   listAuditLog: () => request<AuditPage>("/admin/audit-log"),
+
+  listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
+  createMeeting: (chapterId: string, date: string, time: string, address: string) =>
+    request<Meeting>(`/chapters/${chapterId}/meetings`, {
+      method: "POST",
+      body: JSON.stringify({ date, time, address }),
+    }),
+  setRecurrence: (chapterId: string, rule: Omit<RecurrenceRule, "chapterId">) =>
+    request(`/chapters/${chapterId}/recurrence`, { method: "PUT", body: JSON.stringify(rule) }),
+  removeRecurrence: (chapterId: string) =>
+    request(`/chapters/${chapterId}/recurrence`, { method: "DELETE" }),
+  rsvp: (chapterId: string, date: string) =>
+    request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "POST" }),
+  cancelRsvp: (chapterId: string, date: string) =>
+    request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "DELETE" }),
+  listRsvps: (chapterId: string, date: string) =>
+    request<Rsvp[]>(`/chapters/${chapterId}/meetings/${date}/rsvps`),
+  reportAttendance: (chapterId: string, date: string, attendanceCount: number, photoUrl?: string) =>
+    request<Meeting>(`/chapters/${chapterId}/meetings/${date}/attendance`, {
+      method: "PUT",
+      body: JSON.stringify({ attendanceCount, photoUrl }),
+    }),
+  getPhotoUploadUrl: (chapterId: string, date: string, contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/chapters/${chapterId}/meetings/${date}/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
 };
+
+// Direct-to-S3 upload using the presigned URL above - not routed through
+// our own API (see docs/PLAN.md's Stack section), so it bypasses the
+// `request()` helper entirely (no auth header, no JSON body).
+export async function uploadPhoto(uploadUrl: string, file: File): Promise<void> {
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "content-type": file.type },
+    body: file,
+  });
+  if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
+}

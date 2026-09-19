@@ -146,15 +146,22 @@ No `connector/` workspace (no multi-channel bot concern — this is a
 single native web app, not a bot bridging to an external chat platform).
 No `shared/` workspace yet either; `api` and `web` each keep their own
 copy of the domain types (`api/src/types.ts` / `web/src/lib/types.ts`) —
-revisit once that duplication actually hurts, likely Phase 2 when
-Meeting/RSVP types are added.
+the duplication grew with Phase 2's Meeting/RSVP types and is worth
+revisiting if a third consumer (a native app) shows up, or if the two
+copies start actually drifting.
 
-**Built so far** (this pass): chapter directory + nearest-chapter lookup,
-join/leave, Leader appointment/removal (Admin-only), chat (post/poll,
-self-mute, Leader/Admin mute, announcement-only mode), the audit log, and
-the CDK stack wiring all of it together (DynamoDB, Cognito + Google Hosted
-UI, HTTP API, S3 + CloudFront). **Not yet done**: an actual `cdk deploy`
-(needs the prerequisites above) and Meetings/RSVP (Phase 2).
+**Built so far**: chapter directory + nearest-chapter lookup, join/leave,
+Leader appointment/removal by email (Admin-only), chapter editing, chat
+(post/poll, self-mute, Leader/Admin mute, announcement-only mode), the
+audit log — all of Phase 1 — plus Phase 2's meetings: manual and recurring
+scheduling (computed on read, materialized on first RSVP/attendance
+report), RSVP with per-member status, a Leader/Admin-only RSVP list,
+Leader-reported attendance, and a presigned-S3 meeting-photo upload
+(`MediaBucket` + CloudFront). The CDK stack wires all of it together
+(DynamoDB, Cognito + Google Hosted UI, HTTP API, S3 + CloudFront for both
+the web app and media). **Not yet done**: an actual `cdk deploy` (needs
+the prerequisites above), the global weekly topic (Phase 2's remaining
+piece), and Phase 3 (analytics, photo collation, expanded audit views).
 
 ## Implementation Phases
 

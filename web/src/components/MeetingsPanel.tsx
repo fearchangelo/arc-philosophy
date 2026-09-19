@@ -1,0 +1,248 @@
+import { useEffect, useState } from "react";
+import { api, uploadPhoto } from "../lib/api";
+import type { Meeting, Rsvp } from "../lib/types";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function formatDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function MeetingsPanel({
+  chapterId,
+  canModerate,
+}: {
+  chapterId: string;
+  canModerate: boolean;
+}) {
+  const [meetings, setMeetings] = useState<Meeting[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [recurrenceForm, setRecurrenceForm] = useState({ dayOfWeek: "4", time: "19:00", address: "" });
+  const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "" });
+
+  async function refresh() {
+    try {
+      setMeetings(await api.listMeetings(chapterId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load meetings");
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+  }, [chapterId]);
+
+  async function handleRsvp(meeting: Meeting) {
+    try {
+      if (meeting.rsvped) await api.cancelRsvp(chapterId, meeting.date);
+      else await api.rsvp(chapterId, meeting.date);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update RSVP");
+    }
+  }
+
+  async function handleSetRecurrence(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api.setRecurrence(chapterId, {
+        dayOfWeek: Number(recurrenceForm.dayOfWeek),
+        time: recurrenceForm.time,
+        address: recurrenceForm.address,
+      });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not set recurring meeting");
+    }
+  }
+
+  async function handleCreateManual(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api.createMeeting(chapterId, manualForm.date, manualForm.time, manualForm.address);
+      setManualForm({ date: "", time: "19:00", address: "" });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create meeting");
+    }
+  }
+
+  return (
+    <div className="admin-panel">
+      <h3>Meetings</h3>
+      {error && <p className="error">{error}</p>}
+      {!meetings && <p>Loading&hellip;</p>}
+      {meetings && (
+        <ul className="chapter-list">
+          {meetings.map((m) => (
+            <MeetingRow key={m.date} meeting={m} canModerate={canModerate} onRsvp={handleRsvp} />
+          ))}
+          {meetings.length === 0 && <li>No upcoming meetings scheduled.</li>}
+        </ul>
+      )}
+
+      {canModerate && (
+        <>
+          <h3>Recurring Meeting</h3>
+          <form className="inline-form" onSubmit={handleSetRecurrence}>
+            <select
+              value={recurrenceForm.dayOfWeek}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, dayOfWeek: e.target.value }))}
+            >
+              {WEEKDAYS.map((day, i) => (
+                <option key={day} value={i}>
+                  {day}
+                </option>
+              ))}
+            </select>
+            <input
+              type="time"
+              value={recurrenceForm.time}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, time: e.target.value }))}
+            />
+            <input
+              placeholder="Address"
+              value={recurrenceForm.address}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, address: e.target.value }))}
+              required
+            />
+            <button className="btn outline" type="submit">
+              Save
+            </button>
+          </form>
+
+          <h3>One-off Meeting</h3>
+          <form className="inline-form" onSubmit={handleCreateManual}>
+            <input
+              type="date"
+              value={manualForm.date}
+              onChange={(e) => setManualForm((f) => ({ ...f, date: e.target.value }))}
+              required
+            />
+            <input
+              type="time"
+              value={manualForm.time}
+              onChange={(e) => setManualForm((f) => ({ ...f, time: e.target.value }))}
+            />
+            <input
+              placeholder="Address"
+              value={manualForm.address}
+              onChange={(e) => setManualForm((f) => ({ ...f, address: e.target.value }))}
+              required
+            />
+            <button className="btn outline" type="submit">
+              Add
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+
+function MeetingRow({
+  meeting,
+  canModerate,
+  onRsvp,
+}: {
+  meeting: Meeting;
+  canModerate: boolean;
+  onRsvp: (meeting: Meeting) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <li style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <span>
+          {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}
+          <span className="distance"> ({meeting.source})</span>
+        </span>
+        <span style={{ display: "flex", gap: 12 }}>
+          <button className="mute-btn" onClick={() => onRsvp(meeting)}>
+            {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
+          </button>
+          {canModerate && (
+            <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
+              {expanded ? "Hide" : "Manage"}
+            </button>
+          )}
+        </span>
+      </div>
+      {expanded && canModerate && <MeetingModerationDetail meeting={meeting} />}
+    </li>
+  );
+}
+
+function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
+  const [rsvps, setRsvps] = useState<Rsvp[] | null>(null);
+  const [attendanceCount, setAttendanceCount] = useState(
+    meeting.materialized && meeting.attendanceCount !== null ? String(meeting.attendanceCount) : "",
+  );
+  const [photoUrl, setPhotoUrl] = useState(
+    meeting.materialized ? (meeting.photoUrl ?? undefined) : undefined,
+  );
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .listRsvps(meeting.chapterId, meeting.date)
+      .then(setRsvps)
+      .catch((err: unknown) => setError(String(err)));
+  }, [meeting.chapterId, meeting.date]);
+
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadUrl, photoUrl: newUrl } = await api.getPhotoUploadUrl(
+        meeting.chapterId,
+        meeting.date,
+        file.type,
+      );
+      await uploadPhoto(uploadUrl, file);
+      setPhotoUrl(newUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload photo");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleSaveAttendance() {
+    try {
+      await api.reportAttendance(meeting.chapterId, meeting.date, Number(attendanceCount), photoUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save attendance");
+    }
+  }
+
+  return (
+    <div style={{ fontSize: 13, background: "var(--paper)", border: "1px solid #ddd", padding: 10 }}>
+      <p>RSVPs: {rsvps ? rsvps.length : "…"} (attendance below is the reliable count)</p>
+      <div className="inline-form">
+        <input
+          type="number"
+          min={0}
+          placeholder="Attendance count"
+          value={attendanceCount}
+          onChange={(e) => setAttendanceCount(e.target.value)}
+        />
+        <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+        <button className="btn outline" onClick={handleSaveAttendance} disabled={uploading}>
+          Save
+        </button>
+      </div>
+      {photoUrl && <img src={photoUrl} alt="Meeting group photo" style={{ maxWidth: 200, marginTop: 8 }} />}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

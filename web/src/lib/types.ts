@@ -64,3 +64,37 @@ export interface AuditPage {
   entries: AuditLogEntry[];
   nextCursor: string | undefined;
 }
+
+export interface RecurrenceRule {
+  chapterId: string;
+  dayOfWeek: number;
+  time: string;
+  address: string;
+}
+
+export type MeetingSource = "manual" | "recurring";
+
+export interface MeetingBase {
+  chapterId: string;
+  date: string;
+  time: string;
+  address: string;
+  source: MeetingSource;
+  rsvped: boolean;
+}
+
+export type Meeting =
+  | (MeetingBase & {
+      materialized: true;
+      attendanceCount: number | null;
+      photoUrl: string | null;
+      createdAt: string;
+    })
+  | (MeetingBase & { materialized: false });
+
+export interface Rsvp {
+  chapterId: string;
+  date: string;
+  userId: string;
+  rsvpAt: string;
+}
