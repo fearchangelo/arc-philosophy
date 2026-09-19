@@ -1,0 +1,92 @@
+import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import type { Membership, Role } from "../types.js";
+
+// PK=CHAPTER#<chapterId>, SK=MEMBER#<userId>
+function key(chapterId: string, userId: string) {
+  return { PK: `CHAPTER#${chapterId}`, SK: `MEMBER#${userId}` };
+}
+
+export async function getMembership(
+  chapterId: string,
+  userId: string,
+): Promise<Membership | undefined> {
+  const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+  return result.Item as Membership | undefined;
+}
+
+// A join is a no-op if the membership already exists, rather than an error
+// - joining a chapter you're already in isn't exceptional.
+export async function joinChapter(chapterId: string, userId: string): Promise<Membership> {
+  const existing = await getMembership(chapterId, userId);
+  if (existing) return existing;
+
+  const membership: Membership = {
+    chapterId,
+    userId,
+    role: "member",
+    mutedByLeader: false,
+    selfMuted: false,
+    joinedAt: new Date().toISOString(),
+  };
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...membership, ...key(chapterId, userId) } }),
+  );
+  return membership;
+}
+
+export async function leaveChapter(chapterId: string, userId: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+}
+
+// Appointing/removing a Leader requires the person to already be a Member
+// (join first) - there's no standalone "Leader-only" record.
+export async function setRole(chapterId: string, userId: string, role: Role): Promise<Membership> {
+  const existing = await getMembership(chapterId, userId);
+  if (!existing) {
+    throw new Error(`Cannot set role: ${userId} is not a member of chapter ${chapterId}`);
+  }
+
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(chapterId, userId),
+      UpdateExpression: "SET #role = :role",
+      ExpressionAttributeNames: { "#role": "role" },
+      ExpressionAttributeValues: { ":role": role },
+    }),
+  );
+  return { ...existing, role };
+}
+
+export async function setMutedByLeader(
+  chapterId: string,
+  userId: string,
+  mutedByLeader: boolean,
+): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(chapterId, userId),
+      UpdateExpression: "SET mutedByLeader = :m",
+      ExpressionAttributeValues: { ":m": mutedByLeader },
+    }),
+  );
+}
+
+// A Member's own preference to hide other Members' messages - distinct
+// from mutedByLeader, which stops the Member from *sending* messages.
+export async function setSelfMuted(
+  chapterId: string,
+  userId: string,
+  selfMuted: boolean,
+): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(chapterId, userId),
+      UpdateExpression: "SET selfMuted = :m",
+      ExpressionAttributeValues: { ":m": selfMuted },
+    }),
+  );
+}

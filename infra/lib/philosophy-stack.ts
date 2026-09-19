@@ -1,0 +1,71 @@
+import * as cdk from "aws-cdk-lib";
+import type { Construct } from "constructs";
+import { PhilosophyTable } from "./constructs/table";
+import { PhilosophyBudget } from "./constructs/budget";
+import { PhilosophySecrets } from "./constructs/secrets";
+import { PhilosophyAuth } from "./constructs/auth";
+import { PhilosophyApi } from "./constructs/api";
+import { WebFrontend } from "./constructs/web-frontend";
+
+const NOTIFICATION_EMAIL = "you@example.com";
+
+// Must be globally unique across all of Cognito in this region.
+const COGNITO_DOMAIN_PREFIX = "practical-philosophy";
+
+export class PhilosophyStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+    super(scope, id, props);
+
+    cdk.Tags.of(this).add("Project", "arc-philosophy");
+
+    // Chicken-and-egg: the Cognito OAuth callback URL wants the web app's
+    // CloudFront domain, but that domain doesn't exist until WebFrontend is
+    // deployed once. First deploy with the localhost default (for local
+    // dev against a deployed backend); after it finishes, redeploy with
+    // `cdk deploy --context webCallbackUrl=https://<WebUrl output>/callback`
+    // to point Cognito at the real deployed frontend.
+    const webCallbackUrl =
+      (this.node.tryGetContext("webCallbackUrl") as string | undefined) ??
+      "http://localhost:5173/callback";
+    const googleClientId =
+      (this.node.tryGetContext("googleClientId") as string | undefined) ??
+      "REPLACE_ME_GOOGLE_CLIENT_ID";
+
+    const { table } = new PhilosophyTable(this, "Table");
+    const secrets = new PhilosophySecrets(this, "Secrets");
+    new PhilosophyBudget(this, "Budget", { emailAddress: NOTIFICATION_EMAIL });
+
+    const auth = new PhilosophyAuth(this, "Auth", {
+      googleClientId,
+      googleClientSecretValue: secrets.googleClientSecret.secretValue,
+      domainPrefix: COGNITO_DOMAIN_PREFIX,
+      callbackUrls: [webCallbackUrl, "http://localhost:5173/callback"],
+      logoutUrls: [webCallbackUrl, "http://localhost:5173/callback"],
+    });
+
+    const api = new PhilosophyApi(this, "Api", {
+      table,
+      userPool: auth.userPool,
+      userPoolClient: auth.userPoolClient,
+    });
+
+    const web = new WebFrontend(this, "WebFrontend", {
+      apiUrl: api.api.apiEndpoint,
+      userPoolId: auth.userPool.userPoolId,
+      userPoolClientId: auth.userPoolClient.userPoolClientId,
+      cognitoDomain: `${COGNITO_DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
+      region: this.region,
+    });
+
+    new cdk.CfnOutput(this, "ApiUrl", { value: api.api.apiEndpoint });
+    new cdk.CfnOutput(this, "TableName", { value: table.tableName });
+    new cdk.CfnOutput(this, "WebUrl", {
+      value: `https://${web.distribution.distributionDomainName}`,
+    });
+    new cdk.CfnOutput(this, "UserPoolId", { value: auth.userPool.userPoolId });
+    new cdk.CfnOutput(this, "UserPoolClientId", { value: auth.userPoolClient.userPoolClientId });
+    new cdk.CfnOutput(this, "CognitoDomain", {
+      value: `${COGNITO_DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
+    });
+  }
+}

@@ -1,0 +1,106 @@
+import { config } from "./config";
+
+// Cognito Hosted UI, authorization-code + PKCE flow - required for a public
+// SPA client (no client secret to hold). See docs/PLAN.md's Stack section
+// for why this is Hosted UI rather than arc-personal-assistant's direct
+// InitiateAuth (that flow needs 2 pre-created accounts; this product needs
+// open Google-only self-service signup).
+
+const VERIFIER_KEY = "philosophy.pkce_verifier";
+const ID_TOKEN_KEY = "philosophy.id_token";
+const ACCESS_TOKEN_KEY = "philosophy.access_token";
+
+const redirectUri = `${window.location.origin}/callback`;
+
+function base64UrlEncode(bytes: ArrayBuffer): string {
+  const binary = String.fromCharCode(...new Uint8Array(bytes));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function randomVerifier(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return base64UrlEncode(bytes.buffer);
+}
+
+async function challengeFor(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return base64UrlEncode(digest);
+}
+
+export async function buildLoginUrl(): Promise<string> {
+  const verifier = randomVerifier();
+  sessionStorage.setItem(VERIFIER_KEY, verifier);
+  const challenge = await challengeFor(verifier);
+
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: config.userPoolClientId,
+    redirect_uri: redirectUri,
+    scope: "openid email profile",
+    identity_provider: "Google",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  return `https://${config.cognitoDomain}/oauth2/authorize?${params.toString()}`;
+}
+
+export function logoutUrl(): string {
+  clearTokens();
+  const params = new URLSearchParams({
+    client_id: config.userPoolClientId,
+    logout_uri: redirectUri,
+  });
+  return `https://${config.cognitoDomain}/logout?${params.toString()}`;
+}
+
+export async function exchangeCodeForTokens(code: string): Promise<void> {
+  const verifier = sessionStorage.getItem(VERIFIER_KEY);
+  if (!verifier) throw new Error("Missing PKCE verifier - login flow was not started here");
+
+  const response = await fetch(`https://${config.cognitoDomain}/oauth2/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: config.userPoolClientId,
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: verifier,
+    }),
+  });
+  if (!response.ok) throw new Error(`Token exchange failed: ${response.status}`);
+
+  const tokens = (await response.json()) as { id_token: string; access_token: string };
+  sessionStorage.setItem(ID_TOKEN_KEY, tokens.id_token);
+  sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
+  sessionStorage.removeItem(VERIFIER_KEY);
+}
+
+export function getIdToken(): string | null {
+  return sessionStorage.getItem(ID_TOKEN_KEY);
+}
+
+export function clearTokens(): void {
+  sessionStorage.removeItem(ID_TOKEN_KEY);
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  sessionStorage.removeItem(VERIFIER_KEY);
+}
+
+export interface Claims {
+  sub: string;
+  email?: string;
+  "cognito:groups"?: string[];
+}
+
+// Decoded for display/role-gating in the UI only - never trusted as
+// authorization on its own. The API re-validates the token's signature via
+// the API Gateway JWT authorizer on every request (see
+// infra/lib/constructs/api.ts).
+export function decodeClaims(idToken: string): Claims {
+  const payload = idToken.split(".")[1];
+  return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as Claims;
+}
+
+export function isAdmin(claims: Claims): boolean {
+  return Boolean(claims["cognito:groups"]?.includes("Admins"));
+}

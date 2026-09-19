@@ -101,6 +101,24 @@ Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
   write), documented as a runbook step when `infra/` is built — not a UI
   flow.
 - **Media lifecycle/retention**: not yet decided — see Open Questions.
+- **Deploying** (once built, not yet run — see Prerequisites below):
+  1. `npm run build --workspace web` (CDK's `WebFrontend` construct deploys
+     `web/dist`, so it must exist before `cdk synth`/`cdk deploy`).
+  2. `cdk deploy` from `infra/`. First deploy uses a `localhost` OAuth
+     callback URL as a placeholder.
+  3. Note the `WebUrl` output, then redeploy with
+     `cdk deploy --context webCallbackUrl=https://<WebUrl>/callback` so
+     Cognito's Hosted UI redirects to the real deployed frontend (see
+     `infra/lib/philosophy-stack.ts`'s comment on this chicken-and-egg).
+  4. Populate the `philosophy/google-oauth-client-secret` Secrets Manager
+     entry with the real value via the AWS Console (never the CLI/shell),
+     and pass the matching client ID via
+     `cdk deploy --context googleClientId=...`.
+- **Prerequisites this repo can't automate**: an AWS account with CDK
+  bootstrapped (`cdk bootstrap`), and a Google Cloud OAuth client (Web
+  application type, authorized redirect URI = the Cognito domain's
+  `/oauth2/idpresponse`) created in Google Cloud Console — both are manual,
+  human-only setup steps.
 
 ## Repo Structure
 
@@ -109,22 +127,34 @@ arc-philosophy/
   docs/
     SPEC.md
     PLAN.md
-  api/                # Lambda handlers + business logic
+  api/                 # Lambda handler + business logic (@philosophy/api)
     src/
-      chapters/        # chapter CRUD, nearest-chapter lookup
-      chat/            # short-polling message endpoints, mute state
-      meetings/        # meeting CRUD, RSVP, recurrence expansion
-      admin/           # Leader/Admin management, audit log, analytics
-      lib/             # dynamo client, auth helpers
-  web/                 # React + Vite SPA
-  infra/               # AWS CDK app (API GW, Lambda, DynamoDB, S3,
-                        #  CloudFront, Cognito, EventBridge, Budgets, IAM)
+      chapters/         # chapter directory, membership, nearest-chapter lookup
+      chat/             # short-polling message endpoints
+      admin/            # audit log
+      http/             # single Lambda router (routed by event.routeKey)
+      lib/              # dynamo client, JWT-claims authz helpers
+  web/                  # React + Vite SPA (@philosophy/web)
+    src/
+      pages/             # Login, Callback, ChapterDirectory, ChapterChat, AdminAuditLog
+      lib/               # Cognito Hosted UI + PKCE auth, API client, config
+  infra/                # AWS CDK app (@philosophy/infra)
+    lib/constructs/      # Table, Auth, Api, WebFrontend, Budget, Secrets
 ```
 
 No `connector/` workspace (no multi-channel bot concern — this is a
 single native web app, not a bot bridging to an external chat platform).
-No `shared/` workspace yet either; revisit once Meeting/RSVP types are
-duplicated enough between `api` and `web` to justify it (likely Phase 2).
+No `shared/` workspace yet either; `api` and `web` each keep their own
+copy of the domain types (`api/src/types.ts` / `web/src/lib/types.ts`) —
+revisit once that duplication actually hurts, likely Phase 2 when
+Meeting/RSVP types are added.
+
+**Built so far** (this pass): chapter directory + nearest-chapter lookup,
+join/leave, Leader appointment/removal (Admin-only), chat (post/poll,
+self-mute, Leader/Admin mute, announcement-only mode), the audit log, and
+the CDK stack wiring all of it together (DynamoDB, Cognito + Google Hosted
+UI, HTTP API, S3 + CloudFront). **Not yet done**: an actual `cdk deploy`
+(needs the prerequisites above) and Meetings/RSVP (Phase 2).
 
 ## Implementation Phases
 

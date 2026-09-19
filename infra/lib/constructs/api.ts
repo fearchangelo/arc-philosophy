@@ -1,0 +1,86 @@
+import * as path from "node:path";
+import * as cdk from "aws-cdk-lib";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
+import * as integrations from "aws-cdk-lib/aws-apigatewayv2-integrations";
+import * as authorizers from "aws-cdk-lib/aws-apigatewayv2-authorizers";
+import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as cognito from "aws-cdk-lib/aws-cognito";
+import { Construct } from "constructs";
+
+export interface PhilosophyApiProps {
+  table: dynamodb.Table;
+  userPool: cognito.UserPool;
+  userPoolClient: cognito.UserPoolClient;
+}
+
+// One Lambda behind an HTTP API (Cognito JWT authorizer), routed internally
+// by `event.routeKey` (see api/src/http/handler.ts) - mirrors
+// arc-personal-assistant's CrudApi/CrudHandler shape. Short-polling chat
+// (GET .../messages) is just another route here, deliberately not a
+// WebSocket API - see docs/PLAN.md's Stack section.
+export class PhilosophyApi extends Construct {
+  public readonly api: apigwv2.HttpApi;
+
+  constructor(scope: Construct, id: string, props: PhilosophyApiProps) {
+    super(scope, id);
+
+    const fn = new lambdaNode.NodejsFunction(this, "Handler", {
+      entry: path.join(__dirname, "../../../api/src/http/handler.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(10),
+      environment: { TABLE_NAME: props.table.tableName },
+    });
+    props.table.grantReadWriteData(fn);
+
+    const authorizer = new authorizers.HttpUserPoolAuthorizer("Authorizer", props.userPool, {
+      userPoolClients: [props.userPoolClient],
+    });
+
+    this.api = new apigwv2.HttpApi(this, "Api", {
+      corsPreflight: {
+        allowOrigins: ["*"],
+        allowMethods: [
+          apigwv2.CorsHttpMethod.GET,
+          apigwv2.CorsHttpMethod.POST,
+          apigwv2.CorsHttpMethod.PUT,
+          apigwv2.CorsHttpMethod.DELETE,
+        ],
+        allowHeaders: ["authorization", "content-type"],
+      },
+    });
+
+    const integration = new integrations.HttpLambdaIntegration("Integration", fn);
+
+    const routes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
+      { path: "/chapters", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
+      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/membership",
+        methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
+      },
+      {
+        path: "/chapters/{chapterId}/leaders/{userId}",
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+      },
+      {
+        path: "/chapters/{chapterId}/messages",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
+      },
+      { path: "/chapters/{chapterId}/mode", methods: [apigwv2.HttpMethod.PUT] },
+      {
+        path: "/chapters/{chapterId}/members/{userId}/mute",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
+      { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
+      { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
+    ];
+
+    for (const route of routes) {
+      this.api.addRoutes({ path: route.path, methods: route.methods, integration, authorizer });
+    }
+  }
+}

@@ -28,6 +28,11 @@ export default [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" },
       ],
+      // TypeScript itself catches undefined-reference errors (and knows
+      // about global types like RequestInit/React's JSX namespace that
+      // plain no-undef doesn't) - the standard typescript-eslint guidance
+      // is to turn this off for .ts/.tsx files.
+      "no-undef": "off",
     },
   },
   prettier,
