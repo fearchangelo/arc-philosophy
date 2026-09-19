@@ -70,37 +70,120 @@ a {
   padding: 24px 20px 64px;
 }
 
-.header {
-  border-bottom: 2px solid var(--line);
-  padding: 20px;
+.app-shell {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+  min-height: 100%;
 }
 
-.header nav {
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  border-right: 2px solid var(--line);
+  padding: 20px 16px;
   display: flex;
-  gap: 20px;
-  font-size: 13px;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.sidebar .wordmark {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sidebar .wordmark .mark {
+  font-size: 22px;
+}
+
+.sidebar .wordmark h1 {
+  font-size: 16px;
+}
+
+.admin-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-weight: 600;
+  padding: 3px 8px;
 }
 
-.header nav a,
-.header nav button {
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 600;
+  flex: 1;
+}
+
+.sidebar nav a,
+.sidebar nav button {
   background: none;
   border: none;
-  padding: 0;
+  padding: 8px 0;
   cursor: pointer;
   text-decoration: none;
+  text-align: left;
 }
 
-.header nav a:hover,
-.header nav button:hover {
+.sidebar nav a:hover,
+.sidebar nav button:hover {
   text-decoration: underline;
+}
+
+.sidebar nav .nav-section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #ddd;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.sign-out-btn {
+  margin-top: auto;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 2px solid var(--line);
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .sidebar .wordmark {
+    flex-direction: row;
+    align-items: center;
+  }
+  .sidebar nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 14px;
+    flex: unset;
+  }
+  .sidebar nav .nav-section {
+    display: none;
+  }
+  .sign-out-btn {
+    margin-top: 0;
+  }
 }
 
 .btn {

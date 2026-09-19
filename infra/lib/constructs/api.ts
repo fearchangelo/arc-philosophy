@@ -149,10 +149,12 @@ export class PhilosophyApi extends Construct {
       },
       { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/meetings", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/{weekId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/geocode", methods: [apigwv2.HttpMethod.GET] },
     ];
 
     for (const route of routes) {

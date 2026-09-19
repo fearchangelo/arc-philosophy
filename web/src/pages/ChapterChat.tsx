@@ -122,6 +122,14 @@ export function ChapterChat() {
     <div className="page">
       <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
 
+      {chapter?.groupPhotoUrl && (
+        <img
+          src={chapter.groupPhotoUrl}
+          alt={`${chapter.name} group photo`}
+          style={{ maxWidth: "100%", maxHeight: 280, display: "block", marginBottom: 16, objectFit: "cover" }}
+        />
+      )}
+
       {canModerate && chapter && (
         <p className="muted-toggle">
           Chapter is <strong>{chapter.mode}</strong>.{" "}
@@ -147,7 +155,9 @@ export function ChapterChat() {
         {messages.map((m) => (
           <div className="chat-message" key={m.id}>
             <div className="meta">
-              {m.senderRole} &middot; {new Date(m.sentAt).toLocaleTimeString()}
+              {m.senderName}
+              {m.senderRole !== "member" && ` (${m.senderRole})`} &middot;{" "}
+              {new Date(m.sentAt).toLocaleTimeString()}
               {canModerate && m.senderRole === "member" && (
                 <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
                   {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}

@@ -13,3 +13,19 @@ export function isAdmin(claims: Record<string, unknown>): boolean {
 export function userIdOf(claims: Record<string, unknown>): string {
   return (claims.sub as string | undefined) ?? "";
 }
+
+// Google-authenticated users have given_name/family_name/email from
+// federation; phone/OTP accounts (start-phone-signin.ts) have none of
+// that, only phone_number as their Username - "Member" is the fallback
+// for that case, not a broken lookup.
+export function displayNameOf(claims: Record<string, unknown>): string {
+  const givenName = claims.given_name as string | undefined;
+  const familyName = claims.family_name as string | undefined;
+  const fullName = [givenName, familyName].filter(Boolean).join(" ");
+  if (fullName) return fullName;
+
+  const email = claims.email as string | undefined;
+  if (email) return email;
+
+  return "Member";
+}

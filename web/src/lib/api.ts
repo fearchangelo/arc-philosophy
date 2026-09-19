@@ -9,6 +9,7 @@ import type {
   ChatMessage,
   Collation,
   EffectiveTopic,
+  HistoricalMeeting,
   Meeting,
   Membership,
   MessagePage,
@@ -56,6 +57,10 @@ export const api = {
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
+  geocode: (city: string, country: string) =>
+    request<{ lat: number; lng: number }>(
+      `/geocode?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`,
+    ),
   appointLeader: (chapterId: string, userId: string) =>
     request<Membership>(`/chapters/${chapterId}/leaders/${userId}`, { method: "PUT" }),
   removeLeader: (chapterId: string, userId: string) =>
@@ -87,6 +92,13 @@ export const api = {
   getAnalytics: (weeks?: number) => {
     const q = weeks ? `?weeks=${weeks}` : "";
     return request<AnalyticsSummary>(`/admin/analytics${q}`);
+  },
+  listMeetingHistory: (from?: string, to?: string) => {
+    const params = new URLSearchParams();
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    const q = params.toString();
+    return request<HistoricalMeeting[]>(`/admin/meetings${q ? `?${q}` : ""}`);
   },
   getCollation: (weekId: string) => request<Collation>(`/admin/collations/${weekId}`),
   generateCollation: () => request<Collation>("/admin/collations/generate", { method: "POST" }),

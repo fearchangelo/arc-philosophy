@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import type { Chapter } from "../lib/types";
 
 // Admin-only (see NewChapter.tsx's comment - same reasoning applies here).
@@ -8,6 +9,7 @@ export function EditChapter() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -18,6 +20,21 @@ export function EditChapter() {
 
   function set<K extends keyof Chapter>(key: K, value: Chapter[K]) {
     setChapter((c) => (c ? { ...c, [key]: value } : c));
+  }
+
+  async function handleLocate() {
+    if (!chapter) return;
+    setLocating(true);
+    setError(null);
+    try {
+      const coords = await api.geocode(chapter.city, chapter.country);
+      set("lat", coords.lat);
+      set("lng", coords.lng);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not locate that city");
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -69,41 +86,33 @@ export function EditChapter() {
           <input value={chapter.country} onChange={(e) => set("country", e.target.value)} required />
         </label>
         <label>
-          Language (IETF tag)
-          <input
-            value={chapter.language}
-            onChange={(e) => set("language", e.target.value)}
-            required
-          />
+          Language
+          <select value={chapter.language} onChange={(e) => set("language", e.target.value)} required>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
-          Timezone (IANA)
-          <input
-            value={chapter.timezone}
-            onChange={(e) => set("timezone", e.target.value)}
-            required
-          />
+          Timezone
+          <select value={chapter.timezone} onChange={(e) => set("timezone", e.target.value)} required>
+            {TIMEZONES.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </select>
         </label>
-        <label>
-          Latitude
-          <input
-            type="number"
-            step="any"
-            value={chapter.lat}
-            onChange={(e) => set("lat", Number(e.target.value))}
-            required
-          />
-        </label>
-        <label>
-          Longitude
-          <input
-            type="number"
-            step="any"
-            value={chapter.lng}
-            onChange={(e) => set("lng", Number(e.target.value))}
-            required
-          />
-        </label>
+        <div>
+          <p style={{ fontSize: 13, color: "var(--muted)", margin: "0 0 6px" }}>
+            Location: {chapter.lat.toFixed(4)}, {chapter.lng.toFixed(4)}
+          </p>
+          <button type="button" className="btn outline" onClick={handleLocate} disabled={locating}>
+            {locating ? "Locating…" : "Re-locate from City/Country"}
+          </button>
+        </div>
         <label>
           Logo URL
           <input value={chapter.logoUrl ?? ""} onChange={(e) => set("logoUrl", e.target.value)} />

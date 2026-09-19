@@ -37,6 +37,11 @@ export interface ChatMessage {
   chapterId: string;
   id: string;
   senderId: string;
+  /** Denormalized at write time, from the sender's own JWT claims - so
+   *  the web app can show "Alex Example" instead of a raw Cognito
+   *  sub, without a separate per-message profile lookup. Falls back to a
+   *  generic label for phone/OTP accounts, which have no name claim. */
+  senderName: string;
   /** Denormalized at write time so read-side self-mute filtering (SPEC.md
    *  "Chat") needs no per-message membership lookup. */
   senderRole: SenderRole;

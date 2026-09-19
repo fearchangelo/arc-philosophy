@@ -18,6 +18,7 @@ function key(chapterId: string, messageId: string) {
 export async function postMessage(
   chapterId: string,
   senderId: string,
+  senderName: string,
   senderRole: SenderRole,
   text: string,
 ): Promise<ChatMessage> {
@@ -31,6 +32,7 @@ export async function postMessage(
     chapterId,
     id: ulid(),
     senderId,
+    senderName,
     senderRole,
     text: trimmed,
     sentAt: new Date().toISOString(),
@@ -48,25 +50,39 @@ export interface MessagePage {
 }
 
 // `since` is the last message id a client has already seen (exclusive).
+//
+// This chapter's PK also holds METADATA, MEMBER#, MEETING#, RECURRENCE,
+// and TOPIC_OVERRIDE# items, several of which sort lexicographically
+// *after* any "MESSAGE#<ulid>" value - so this needs to be scoped to the
+// MESSAGE# range, not just "greater than `since`". DynamoDB allows only
+// one operator in a KeyConditionExpression's sort-key clause (no
+// combining `>` with begins_with), and a FilterExpression can't reference
+// a key attribute like SK at all (an earlier version of this function
+// tried exactly that and DynamoDB rejected every request with it as a
+// ValidationException - the mocked tests didn't catch it because the
+// mock never validates real DynamoDB expression rules, only that we sent
+// the shape we intended to). BETWEEN is the one range form the sort key
+// does support, so it's used for both branches here.
 export async function listMessagesSince(chapterId: string, since?: string): Promise<MessagePage> {
   const result = await ddb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
-      KeyConditionExpression: since
-        ? "PK = :pk AND SK > :since"
-        : "PK = :pk AND begins_with(SK, :prefix)",
-      // `SK > :since` alone isn't scoped to the MESSAGE# range - this
-      // chapter's PK also holds METADATA, MEMBER#, MEETING#, RECURRENCE,
-      // and TOPIC_OVERRIDE# items, several of which sort lexicographically
-      // *after* any "MESSAGE#<ulid>" value and would otherwise leak into
-      // the poll response. The no-cursor branch already scopes correctly
-      // via begins_with in its key condition; this filter gives the
-      // cursor branch the same effective bound (DynamoDB doesn't allow
-      // combining `>` and `begins_with` in one KeyConditionExpression).
-      FilterExpression: since ? "begins_with(SK, :prefix)" : undefined,
-      ExpressionAttributeValues: since
-        ? { ":pk": `CHAPTER#${chapterId}`, ":since": `MESSAGE#${since}`, ":prefix": "MESSAGE#" }
-        : { ":pk": `CHAPTER#${chapterId}`, ":prefix": "MESSAGE#" },
+      KeyConditionExpression: "PK = :pk AND SK BETWEEN :from AND :to",
+      ExpressionAttributeValues: {
+        ":pk": `CHAPTER#${chapterId}`,
+        // Appending any character to `since` produces a lower bound
+        // strictly greater than that exact (already-seen) key: ULIDs are
+        // a fixed 26 characters and unique, so any later real message's
+        // key differs from it within those 26 characters - the
+        // comparison resolves there, before the appended character is
+        // ever considered, so what's appended doesn't matter beyond
+        // making the bound longer than an exact match.
+        ":from": since ? `MESSAGE#${since}!` : "MESSAGE#",
+        // "~" sorts above every character in a ULID's alphabet (digits
+        // and uppercase letters), so this bound includes every message
+        // without reaching into the chapter's other item types.
+        ":to": "MESSAGE#~",
+      },
     }),
   );
   const messages = (result.Items ?? []) as ChatMessage[];

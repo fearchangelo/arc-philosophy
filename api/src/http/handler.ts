@@ -2,7 +2,7 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { isAdmin, userIdOf } from "../lib/authz.js";
+import { displayNameOf, isAdmin, userIdOf } from "../lib/authz.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
@@ -15,6 +15,7 @@ import * as topicCatalog from "../topic-catalog/repo.js";
 import { getAnalyticsSummary } from "../admin/analytics-repo.js";
 import { generateCollation, getCollation } from "../collation/repo.js";
 import { createUploadUrl } from "../media/presign.js";
+import { geocodeCity } from "../geocode/geocode.js";
 import { HttpError, json } from "./respond.js";
 import type { SenderRole } from "../types.js";
 
@@ -67,6 +68,21 @@ async function requireLeaderOrAdmin(
   if (m?.role !== "leader") throw new HttpError(403, "Leader or Admin only");
 }
 
+// A Member can only see a chapter's actual content (its chat, topic,
+// meeting schedule) once they've joined it - browsing the chapter
+// directory itself (GET /chapters, and a single chapter's own basic
+// info) stays open to any signed-in user, since that's how someone
+// decides whether to join in the first place.
+async function requireMember(
+  claims: Record<string, unknown>,
+  chapterId: string,
+  userId: string,
+): Promise<void> {
+  if (isAdmin(claims)) return;
+  const m = await membership.getMembership(chapterId, userId);
+  if (!m) throw new HttpError(403, "Join the chapter first");
+}
+
 async function senderRoleFor(
   claims: Record<string, unknown>,
   chapterId: string,
@@ -83,6 +99,7 @@ export async function handler(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const claims = event.requestContext.authorizer?.jwt.claims ?? {};
   const userId = userIdOf(claims);
+  const userName = displayNameOf(claims);
   const p = event.pathParameters ?? {};
   const q = event.queryStringParameters ?? {};
 
@@ -194,7 +211,7 @@ export async function handler(
           }
         }
         const message = await toHttpError(
-          () => chat.postMessage(chapterId, userId, role, body(event).text as string),
+          () => chat.postMessage(chapterId, userId, userName, role, body(event).text as string),
           400,
         );
         return json(201, message);
@@ -244,6 +261,7 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/meetings": {
+        await requireMember(claims, p.chapterId!, userId);
         const weeksAhead = parsePositiveInt(q.weeksAhead);
         const list = await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead);
         // Enriched per-caller so a Member can tell whether they've already
@@ -341,6 +359,7 @@ export async function handler(
             await chat.postMessage(
               c.id,
               userId,
+              userName,
               "admin",
               `This week's topic: ${topic.text}`,
             );
@@ -357,6 +376,7 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/topic": {
+        await requireMember(claims, p.chapterId!, userId);
         const topic = await topics.getEffectiveTopic(p.chapterId!, isoWeekId());
         if (!topic) throw new HttpError(404, "No topic published yet this week");
         return json(200, topic);
@@ -377,6 +397,7 @@ export async function handler(
         await chat.postMessage(
           p.chapterId!,
           userId,
+          userName,
           role,
           `This week's topic (set by your chapter): ${override.text}`,
         );
@@ -414,6 +435,16 @@ export async function handler(
         return json(200, await getAnalyticsSummary(weeks));
       }
 
+      case "GET /admin/meetings": {
+        requireAdmin(claims);
+        const today = new Date().toISOString().slice(0, 10);
+        const defaultFrom = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const from = q.from ?? defaultFrom;
+        const to = q.to ?? today;
+        const list = await meetings.listMeetingsInRange(from, to);
+        return json(200, list.sort((a, b) => b.date.localeCompare(a.date)));
+      }
+
       case "GET /admin/collations/{weekId}": {
         requireAdmin(claims);
         const collation = await getCollation(p.weekId!);
@@ -434,6 +465,16 @@ export async function handler(
       case "GET /admin/audit-log": {
         requireAdmin(claims);
         return json(200, await audit.list(parsePositiveInt(q.limit), q.before));
+      }
+
+      case "GET /geocode": {
+        requireAdmin(claims);
+        const city = q.city;
+        const country = q.country;
+        if (!city || !country) throw new HttpError(400, "city and country are required");
+        const result = await geocodeCity(city, country);
+        if (!result) throw new HttpError(404, "No match found for that city/country");
+        return json(200, result);
       }
 
       case "GET /admin/users": {

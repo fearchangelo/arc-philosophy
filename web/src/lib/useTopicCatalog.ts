@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import type { TopicCatalogEntry } from "./types";
 
 // Shared by AdminWeeklyTopic.tsx and TopicBanner.tsx's override form - both
-// want the same <datalist> of catalog names for autocomplete, and neither
-// treats a failed fetch as fatal (it's a nice-to-have suggestion list, not
-// required to set a topic).
-export function useTopicCatalogNames(): string[] {
-  const [names, setNames] = useState<string[]>([]);
+// want the same catalog for picking an existing topic, and neither treats
+// a failed fetch as fatal (it's a nice-to-have picker, not required to set
+// a topic by typing one directly).
+export function useTopicCatalog(): TopicCatalogEntry[] {
+  const [topics, setTopics] = useState<TopicCatalogEntry[]>([]);
 
   useEffect(() => {
     api
       .listTopicCatalog()
-      .then((topics) => setNames(topics.map((t) => t.name)))
+      .then(setTopics)
       .catch(() => {
-        /* autocomplete is a nice-to-have; silently do without it */
+        /* the picker is a nice-to-have; silently do without it */
       });
   }, []);
 
-  return names;
+  return topics;
 }

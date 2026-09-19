@@ -1,12 +1,14 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
-import { useTopicCatalogNames } from "../lib/useTopicCatalog";
+import { useTopicCatalog } from "../lib/useTopicCatalog";
 
 // Admin-only (see NewChapter.tsx's comment). Publishing is an explicit
 // action, not a Sunday cron (docs/PLAN.md's Stack section) - an Admin
 // comes here and clicks publish when they're ready to.
 export function AdminWeeklyTopic() {
-  const catalogNames = useTopicCatalogNames();
+  const catalog = useTopicCatalog();
+  const [selectedSlug, setSelectedSlug] = useState("");
   const [text, setText] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
@@ -43,6 +45,7 @@ export function AdminWeeklyTopic() {
       await api.publishWeeklyTopic(photoUrl, text);
       setStatus("Published - posted to every chapter without its own override this week.");
       setText("");
+      setSelectedSlug("");
       setPhotoUrl(undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not publish topic");
@@ -60,19 +63,45 @@ export function AdminWeeklyTopic() {
       </p>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
+          Pick from the topic catalog (optional)
+          <select
+            value={selectedSlug}
+            onChange={(e) => {
+              const slug = e.target.value;
+              setSelectedSlug(slug);
+              const entry = catalog.find((t) => t.slug === slug);
+              if (entry) setText(entry.name);
+            }}
+          >
+            <option value="">— choose an existing topic —</option>
+            {catalog.map((t) => (
+              <option key={t.slug} value={t.slug}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {selectedSlug && (
+          <p style={{ color: "var(--muted)", fontSize: 13, margin: "-8px 0 0" }}>
+            {catalog.find((t) => t.slug === selectedSlug)?.description}
+          </p>
+        )}
+        <label>
           Topic
           <input
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            list="topic-catalog-names"
+            onChange={(e) => {
+              setText(e.target.value);
+              setSelectedSlug("");
+            }}
             required
           />
         </label>
-        <datalist id="topic-catalog-names">
-          {catalogNames.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
+        <p style={{ margin: "-8px 0 0" }}>
+          <Link to="/topic-catalog" style={{ fontSize: 13 }}>
+            Manage the topic catalog
+          </Link>
+        </p>
         <label>
           Image
           <input

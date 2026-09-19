@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
-import { useTopicCatalogNames } from "../lib/useTopicCatalog";
+import { useTopicCatalog } from "../lib/useTopicCatalog";
 import type { EffectiveTopic } from "../lib/types";
 
 // SPEC.md's Weekly Topic: shows the global directive, or a chapter's own
@@ -8,7 +8,8 @@ import type { EffectiveTopic } from "../lib/types";
 // is scoped to this chapter only - publishing the global topic is a
 // separate Admin-only page (see AdminWeeklyTopic.tsx).
 export function TopicBanner({ chapterId, canModerate }: { chapterId: string; canModerate: boolean }) {
-  const catalogNames = useTopicCatalogNames();
+  const catalog = useTopicCatalog();
+  const [selectedSlug, setSelectedSlug] = useState("");
   const [topic, setTopic] = useState<EffectiveTopic | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -49,6 +50,7 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
     try {
       await api.setChapterTopic(chapterId, photoUrl ?? topic?.imageUrl ?? "", text);
       setEditing(false);
+      setSelectedSlug("");
       setTopic(await api.getChapterTopic(chapterId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not set topic");
@@ -77,23 +79,39 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
         </button>
       )}
       {canModerate && editing && (
-        <form className="inline-form" onSubmit={handleSubmit} style={{ flexWrap: "wrap" }}>
-          <input
-            placeholder="This week's topic"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            list="topic-catalog-names"
-            required
-          />
-          <datalist id="topic-catalog-names">
-            {catalogNames.map((name) => (
-              <option key={name} value={name} />
+        <form onSubmit={handleSubmit}>
+          <select
+            value={selectedSlug}
+            onChange={(e) => {
+              const slug = e.target.value;
+              setSelectedSlug(slug);
+              const entry = catalog.find((t) => t.slug === slug);
+              if (entry) setText(entry.name);
+            }}
+            style={{ marginBottom: 8, display: "block" }}
+          >
+            <option value="">— choose an existing topic —</option>
+            {catalog.map((t) => (
+              <option key={t.slug} value={t.slug}>
+                {t.name}
+              </option>
             ))}
-          </datalist>
-          <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
-          <button className="btn outline" type="submit" disabled={uploading}>
-            Save
-          </button>
+          </select>
+          <div className="inline-form" style={{ flexWrap: "wrap" }}>
+            <input
+              placeholder="This week's topic"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setSelectedSlug("");
+              }}
+              required
+            />
+            <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+            <button className="btn outline" type="submit" disabled={uploading}>
+              Save
+            </button>
+          </div>
         </form>
       )}
       {error && <p className="error">{error}</p>}

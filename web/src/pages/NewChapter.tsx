@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 
 const emptyForm = {
   name: "",
@@ -10,8 +11,6 @@ const emptyForm = {
   timezone: "",
   logoUrl: "",
   groupPhotoUrl: "",
-  lat: "",
-  lng: "",
 };
 
 // Admin-only (see docs/SPEC.md's Roles & Permissions: "Admins: create and
@@ -20,16 +19,39 @@ const emptyForm = {
 // a form a non-Admin can't submit.
 export function NewChapter() {
   const [form, setForm] = useState(emptyForm);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   function set<K extends keyof typeof emptyForm>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+    setCoords(null); // city/country changed - the old coordinates no longer apply
+  }
+
+  async function handleLocate() {
+    if (!form.city || !form.country) {
+      setError("Enter a city and country first");
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    try {
+      setCoords(await api.geocode(form.city, form.country));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not locate that city");
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!coords) {
+      setError('Click "Locate" to find this chapter\'s coordinates first');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -41,8 +63,8 @@ export function NewChapter() {
         timezone: form.timezone,
         logoUrl: form.logoUrl || null,
         groupPhotoUrl: form.groupPhotoUrl || null,
-        lat: Number(form.lat),
-        lng: Number(form.lng),
+        lat: coords.lat,
+        lng: coords.lng,
       });
       navigate(`/chapters/${chapter.id}`);
     } catch (err) {
@@ -67,33 +89,38 @@ export function NewChapter() {
           Country
           <input value={form.country} onChange={(e) => set("country", e.target.value)} required />
         </label>
+        <div>
+          <button type="button" className="btn outline" onClick={handleLocate} disabled={locating}>
+            {locating ? "Locating…" : "Locate"}
+          </button>
+          {coords && (
+            <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 0" }}>
+              Located: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+            </p>
+          )}
+        </div>
         <label>
-          Language (IETF tag, e.g. en, fr, pt-BR)
-          <input value={form.language} onChange={(e) => set("language", e.target.value)} required />
+          Language
+          <select value={form.language} onChange={(e) => set("language", e.target.value)} required>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
-          Timezone (IANA, e.g. America/Toronto)
-          <input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} required />
-        </label>
-        <label>
-          Latitude
-          <input
-            type="number"
-            step="any"
-            value={form.lat}
-            onChange={(e) => set("lat", e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Longitude
-          <input
-            type="number"
-            step="any"
-            value={form.lng}
-            onChange={(e) => set("lng", e.target.value)}
-            required
-          />
+          Timezone
+          <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} required>
+            <option value="" disabled>
+              — choose a timezone —
+            </option>
+            {TIMEZONES.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Logo URL (optional)

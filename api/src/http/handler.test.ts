@@ -9,6 +9,7 @@ vi.mock("../admin/audit-repo.js");
 vi.mock("../admin/users-repo.js");
 vi.mock("../topics/repo.js");
 vi.mock("../topic-catalog/repo.js");
+vi.mock("../geocode/geocode.js");
 
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -18,6 +19,7 @@ import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
 import * as topicCatalog from "../topic-catalog/repo.js";
+import * as geocode from "../geocode/geocode.js";
 import { handler } from "./handler.js";
 import type { Membership } from "../types.js";
 
@@ -190,6 +192,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       chapterId: "c1",
       id: "m1",
       senderId: "member1",
+      senderName: "Member",
       senderRole: "leader",
       text: "hi",
       sentAt: "2026-01-01T00:00:00.000Z",
@@ -200,7 +203,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
     );
 
     expect(res.statusCode).toBe(201);
-    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "leader", "hi");
+    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Member", "leader", "hi");
   });
 
   it("allows an Admin to post without any membership lookup", async () => {
@@ -208,6 +211,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       chapterId: "c1",
       id: "m1",
       senderId: "admin1",
+      senderName: "Member",
       senderRole: "admin",
       text: "hi",
       sentAt: "2026-01-01T00:00:00.000Z",
@@ -348,7 +352,23 @@ describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
 });
 
 describe("GET /chapters/{chapterId}/topic", () => {
-  it("returns 404 when no topic has been published or overridden this week", async () => {
+  it("rejects a non-member with 403 before ever checking for a topic", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/topic",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(topics.getEffectiveTopic).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for a member when no topic has been published or overridden this week", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
     vi.mocked(topics.getEffectiveTopic).mockResolvedValue(undefined);
 
     const res = await handler(
@@ -360,6 +380,58 @@ describe("GET /chapters/{chapterId}/topic", () => {
     );
 
     expect(res.statusCode).toBe(404);
+  });
+
+  it("allows an Admin with no membership at all", async () => {
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+      weekId: "2026-W06",
+      imageUrl: "https://x",
+      text: "Free Will",
+      source: "global",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/topic",
+        claims: asAdmin,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /chapters/{chapterId}/meetings", () => {
+  it("rejects a non-member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.listUpcomingMeetings).not.toHaveBeenCalled();
+  });
+
+  it("allows a member to list meetings", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
   });
 });
 
@@ -399,7 +471,13 @@ describe("POST /admin/weekly-topic", () => {
 
     expect(res.statusCode).toBe(201);
     expect(chat.postMessage).toHaveBeenCalledTimes(1);
-    expect(chat.postMessage).toHaveBeenCalledWith("c1", "admin1", "admin", "This week's topic: Free will");
+    expect(chat.postMessage).toHaveBeenCalledWith(
+      "c1",
+      "admin1",
+      "Member",
+      "admin",
+      "This week's topic: Free will",
+    );
   });
 
   it("rejects a non-Admin with 403", async () => {
@@ -491,5 +569,89 @@ describe("POST /topic-catalog", () => {
     );
 
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("GET /admin/meetings", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asMember }));
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.listMeetingsInRange).not.toHaveBeenCalled();
+  });
+
+  it("defaults to the last 90 days when no range is given, sorted most-recent-first", async () => {
+    vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+      { chapterId: "c1", date: "2026-01-01" } as never,
+      { chapterId: "c2", date: "2026-02-01" } as never,
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body ?? "[]");
+    expect(body.map((m: { date: string }) => m.date)).toEqual(["2026-02-01", "2026-01-01"]);
+  });
+
+  it("honors an explicit from/to range", async () => {
+    vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([]);
+
+    await handler(
+      makeEvent({
+        routeKey: "GET /admin/meetings",
+        claims: asAdmin,
+        queryStringParameters: { from: "2026-01-01", to: "2026-01-31" },
+      }),
+    );
+
+    expect(meetings.listMeetingsInRange).toHaveBeenCalledWith("2026-01-01", "2026-01-31");
+  });
+});
+
+describe("GET /geocode", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "GET /geocode", claims: asMember, queryStringParameters: { city: "x", country: "y" } }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(geocode.geocodeCity).not.toHaveBeenCalled();
+  });
+
+  it("requires both city and country", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "GET /geocode", claims: asAdmin, queryStringParameters: { city: "x" } }),
+    );
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("returns 404 when nothing matches", async () => {
+    vi.mocked(geocode.geocodeCity).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /geocode",
+        claims: asAdmin,
+        queryStringParameters: { city: "Nowhereville", country: "Nowhere" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("returns the coordinates for an Admin", async () => {
+    vi.mocked(geocode.geocodeCity).mockResolvedValue({ lat: 45.5, lng: -73.6 });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /geocode",
+        claims: asAdmin,
+        queryStringParameters: { city: "Montreal", country: "Canada" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({ lat: 45.5, lng: -73.6 });
   });
 });

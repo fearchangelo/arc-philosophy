@@ -42,6 +42,7 @@ export interface ChatMessage {
   chapterId: string;
   id: string;
   senderId: string;
+  senderName: string;
   senderRole: "member" | "leader" | "admin";
   text: string;
   sentAt: string;
@@ -73,6 +74,21 @@ export interface RecurrenceRule {
 }
 
 export type MeetingSource = "manual" | "recurring";
+
+// GET /admin/meetings returns raw materialized Meeting records - no
+// `rsvped` (that's only meaningful from a single calling member's point
+// of view) and no virtual/not-yet-materialized entries.
+export interface HistoricalMeeting {
+  chapterId: string;
+  date: string;
+  time: string;
+  address: string;
+  source: MeetingSource;
+  attendanceCount: number | null;
+  photoUrl: string | null;
+  topic: string | null;
+  createdAt: string;
+}
 
 export interface MeetingBase {
   chapterId: string;
