@@ -6,6 +6,8 @@ import { Callback } from "./pages/Callback";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
 import { AdminAuditLog } from "./pages/AdminAuditLog";
+import { NewChapter } from "./pages/NewChapter";
+import { EditChapter } from "./pages/EditChapter";
 
 export function App() {
   return (
@@ -24,10 +26,26 @@ export function App() {
           }
         />
         <Route
+          path="/chapters/new"
+          element={
+            <RequireAuth>
+              <NewChapter />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/chapters/:chapterId"
           element={
             <RequireAuth>
               <ChapterChat />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/chapters/:chapterId/edit"
+          element={
+            <RequireAuth>
+              <EditChapter />
             </RequireAuth>
           }
         />

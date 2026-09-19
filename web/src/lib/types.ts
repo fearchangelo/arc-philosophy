@@ -29,6 +29,15 @@ export interface ChapterSummary {
   distanceKm?: number;
 }
 
+export interface Membership {
+  chapterId: string;
+  userId: string;
+  role: "member" | "leader";
+  mutedByLeader: boolean;
+  selfMuted: boolean;
+  joinedAt: string;
+}
+
 export interface ChatMessage {
   chapterId: string;
   id: string;

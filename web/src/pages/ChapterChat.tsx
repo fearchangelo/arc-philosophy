@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import type { Chapter, ChatMessage } from "../lib/types";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
+import type { Chapter, ChatMessage, Membership } from "../lib/types";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
 // docs/PLAN.md's Stack section). 5s keeps the chat feeling responsive
@@ -12,18 +14,25 @@ const POLL_INTERVAL_MS = 5000;
 export function ChapterChat() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
+  const [membership, setMembership] = useState<Membership | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
+  const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const cursor = useRef<string | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
 
+  const token = getIdToken();
+  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
+  const canModerate = admin || membership?.role === "leader";
+
   useEffect(() => {
     if (!chapterId) return;
-    api.joinChapter(chapterId).catch(() => {
-      /* already a member, or will surface on first action below */
-    });
+    api
+      .joinChapter(chapterId)
+      .then(setMembership)
+      .catch((err: unknown) => setError(String(err)));
     api.getChapter(chapterId).then(setChapter).catch((err: unknown) => setError(String(err)));
   }, [chapterId]);
 
@@ -80,22 +89,66 @@ export function ChapterChat() {
     }
   }
 
+  async function toggleChapterMode() {
+    if (!chapterId || !chapter) return;
+    const next = chapter.mode === "open" ? "announcement-only" : "open";
+    try {
+      await api.setChapterMode(chapterId, next);
+      setChapter({ ...chapter, mode: next });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change chapter mode");
+    }
+  }
+
+  async function handleMute(senderId: string) {
+    if (!chapterId) return;
+    const nextMuted = !mutedSenders.has(senderId);
+    try {
+      await api.muteMember(chapterId, senderId, nextMuted);
+      setMutedSenders((prev) => {
+        const next = new Set(prev);
+        if (nextMuted) next.add(senderId);
+        else next.delete(senderId);
+        return next;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update mute");
+    }
+  }
+
   return (
     <div className="page">
       <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
-      {chapter?.mode === "announcement-only" && (
+
+      {canModerate && chapter && (
+        <p className="muted-toggle">
+          Chapter is <strong>{chapter.mode}</strong>.{" "}
+          <button className="mute-btn" onClick={toggleChapterMode}>
+            Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
+          </button>
+        </p>
+      )}
+      {!canModerate && chapter?.mode === "announcement-only" && (
         <p className="muted-toggle">This chapter is announcement-only right now.</p>
       )}
+
       <label className="muted-toggle">
         <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} /> Only show
         Leader/Admin messages
       </label>
+
+      {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
 
       <div className="chat-log" ref={logRef}>
         {messages.map((m) => (
           <div className="chat-message" key={m.id}>
             <div className="meta">
               {m.senderRole} &middot; {new Date(m.sentAt).toLocaleTimeString()}
+              {canModerate && m.senderRole === "member" && (
+                <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
+                  {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
+                </button>
+              )}
             </div>
             <div>{m.text}</div>
           </div>

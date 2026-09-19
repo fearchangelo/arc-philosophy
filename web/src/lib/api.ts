@@ -1,6 +1,14 @@
 import { config } from "./config";
 import { getIdToken } from "./auth";
-import type { AuditPage, Chapter, ChapterSummary, ChatMessage, MessagePage } from "./types";
+import type {
+  AuditPage,
+  Chapter,
+  ChapterMode,
+  ChapterSummary,
+  ChatMessage,
+  Membership,
+  MessagePage,
+} from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getIdToken();
@@ -26,10 +34,27 @@ export const api = {
     return request<ChapterSummary[]>(`/chapters${q}`);
   },
   getChapter: (chapterId: string) => request<Chapter>(`/chapters/${chapterId}`),
+  createChapter: (input: Omit<Chapter, "id" | "mode" | "createdAt">) =>
+    request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
+  updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
+    request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),
+  setChapterMode: (chapterId: string, mode: ChapterMode) =>
+    request(`/chapters/${chapterId}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
   joinChapter: (chapterId: string) =>
-    request(`/chapters/${chapterId}/membership`, { method: "POST" }),
+    request<Membership>(`/chapters/${chapterId}/membership`, { method: "POST" }),
   leaveChapter: (chapterId: string) =>
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
+  findUserByEmail: (email: string) =>
+    request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
+  appointLeader: (chapterId: string, userId: string) =>
+    request<Membership>(`/chapters/${chapterId}/leaders/${userId}`, { method: "PUT" }),
+  removeLeader: (chapterId: string, userId: string) =>
+    request<Membership>(`/chapters/${chapterId}/leaders/${userId}`, { method: "DELETE" }),
+  muteMember: (chapterId: string, userId: string, muted: boolean) =>
+    request(`/chapters/${chapterId}/members/${userId}/mute`, {
+      method: "PUT",
+      body: JSON.stringify({ muted }),
+    }),
   listMessages: (chapterId: string, since?: string) => {
     const q = since ? `?since=${since}` : "";
     return request<MessagePage>(`/chapters/${chapterId}/messages${q}`);
