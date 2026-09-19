@@ -11,8 +11,8 @@ admin oversight) across ~100 chapters in 30 countries.
   authorizer).
 - `web/` — React + Vite SPA, served from S3 + CloudFront.
 - `infra/` — AWS CDK (TypeScript): API Gateway, Lambda, DynamoDB
-  (single-table, on-demand), S3, CloudFront, Cognito (Google federation),
-  EventBridge Scheduler, Budgets, IAM.
+  (single-table, on-demand), S3, CloudFront, Cognito (Google federation +
+  phone/OTP custom auth), EventBridge Scheduler, Budgets, IAM.
 - Vitest for tests, ESLint (flat config) + Prettier for lint/format.
 
 ## Domain vocabulary
@@ -20,7 +20,8 @@ admin oversight) across ~100 chapters in 30 countries.
 - **Chapter** — usually one per city; has a name, logo, group photo,
   preferred language, timezone, and a chat-enabled/announcement-only
   toggle.
-- **Member** — signs in via Google SSO, joins a chapter, can chat/RSVP.
+- **Member** — signs in via Google SSO or phone+SMS-OTP, joins a chapter,
+  can chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
   chat, meetings, and weekly topic override.
 - **Admin** — single global tier; manages chapters, Leaders, other Admins,
@@ -53,3 +54,9 @@ admin oversight) across ~100 chapters in 30 countries.
 - Relaxed HA is intentional: scheduled maintenance windows and occasional
   outages are explicitly accepted (see PLAN.md → Operational Concerns).
   Don't over-engineer redundancy the product doesn't need.
+- Phone sign-in uses Cognito's **custom auth challenge** Lambda triggers
+  (`api/src/auth/`), not the newer built-in passwordless flow — keep it
+  that way unless there's a real reason to revisit (see PLAN.md → Stack).
+  SMS cost/deliverability across 30 countries is a known, unresolved risk
+  (PLAN.md → Risks) — don't assume phone sign-in is free or universally
+  deliverable when reasoning about cost or reach.

@@ -71,9 +71,16 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
   if (!response.ok) throw new Error(`Token exchange failed: ${response.status}`);
 
   const tokens = (await response.json()) as { id_token: string; access_token: string };
-  sessionStorage.setItem(ID_TOKEN_KEY, tokens.id_token);
-  sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
+  storeTokens(tokens.id_token, tokens.access_token);
   sessionStorage.removeItem(VERIFIER_KEY);
+}
+
+// Shared by both sign-in paths (Google's Hosted UI above, and
+// phone-auth.ts's Cognito CUSTOM_AUTH flow) so there's one place that
+// knows how tokens are persisted.
+export function storeTokens(idToken: string, accessToken: string): void {
+  sessionStorage.setItem(ID_TOKEN_KEY, idToken);
+  sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
 }
 
 export function getIdToken(): string | null {

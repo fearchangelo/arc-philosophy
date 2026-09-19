@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Header } from "./components/Header";
 import { RequireAuth } from "./components/RequireAuth";
 import { Login } from "./pages/Login";
+import { PhoneLogin } from "./pages/PhoneLogin";
 import { Callback } from "./pages/Callback";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
@@ -19,6 +20,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/chapters" replace />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/login/phone" element={<PhoneLogin />} />
         <Route path="/callback" element={<Callback />} />
         <Route
           path="/chapters"

@@ -55,6 +55,24 @@ announcement-heavy, not high-throughput).
   (unlike the sibling project's Baileys/WhatsApp connector), so 100% of
   this system is Lambda/API Gateway/DynamoDB/S3/CloudFront: zero
   always-on compute cost.
+- **Phone/SMS-OTP sign-in: a Cognito custom auth challenge**, not the
+  newer built-in passwordless `USER_AUTH` flow — the custom-challenge
+  Lambda-trigger mechanism (`DefineAuthChallenge`/`CreateAuthChallenge`/
+  `VerifyAuthChallengeResponse`) has been stable for years and is fully
+  documented, versus a newer API this repo has no way to verify by
+  deploying. The phone number is the Cognito `Username` itself (not an
+  alias). `CreateAuthChallenge` sends a fresh 6-digit code by SNS on every
+  challenge round (capped at 3 attempts by `DefineAuthChallenge`) —
+  **see Risks for SMS cost/deliverability across 30 countries**, which is
+  the real complexity here, not the auth mechanism itself. A small public
+  (unauthenticated) endpoint, `POST /auth/phone/start`, exists only
+  because `CUSTOM_AUTH` requires the user to already exist — it
+  provisions the Cognito user (via `AdminCreateUser` +
+  `AdminSetUserPassword` with a random, never-used, immediately-permanent
+  password, to skip the `FORCE_CHANGE_PASSWORD` state) before the browser
+  talks to Cognito's `InitiateAuth`/`RespondToAuthChallenge` directly —
+  the same "public client, no backend proxy" shape as the Hosted UI token
+  exchange already uses.
 - **AWS Budgets** alarm — a notification, not a hard spending cutoff.
   Dollar threshold TBD once real sizing exists (see Open Questions).
 
@@ -62,9 +80,13 @@ announcement-heavy, not high-throughput).
 
 ```
 Browser <-> [CloudFront -> S3: React/Vite SPA]
-                |  (Cognito Hosted UI login redirect, Google federation)
+                |
+                |-- (Cognito Hosted UI login redirect, Google federation)
+                |-- (phone: POST /auth/phone/start, then InitiateAuth/
+                |    RespondToAuthChallenge straight to Cognito - CUSTOM_AUTH
+                |    triggers SMS via SNS)
                 v
-        [Cognito User Pool: Google IdP, self-service signup]
+        [Cognito User Pool: Google IdP + phone/OTP custom auth]
                 |  JWT bearer token
                 v
         [API Gateway HTTP API (Cognito JWT authorizer)] -> [Lambda handlers]
@@ -101,6 +123,14 @@ Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
   write), documented as a runbook step when `infra/` is built — not a UI
   flow.
 - **Media lifecycle/retention**: not yet decided — see Open Questions.
+- **SNS SMS sandbox**: a new AWS account's SNS SMS sending starts in a
+  sandbox mode that can only deliver to phone numbers you've manually
+  verified in the SNS console, with a very low default monthly spend
+  limit. Phone/OTP sign-in will only work for verified test numbers until
+  AWS Support approves production access (a manual request, not something
+  `cdk deploy` can do) and the spend limit is raised — add this as a
+  deploy prerequisite alongside the ones below, and see Risks for the
+  ongoing cost/deliverability picture once that's granted.
 - **Deploying** (once built, not yet run — see Prerequisites below):
   1. `npm run build --workspace web` (CDK's `WebFrontend` construct deploys
      `web/dist`, so it must exist before `cdk synth`/`cdk deploy`).
@@ -115,9 +145,12 @@ Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
      and pass the matching client ID via
      `cdk deploy --context googleClientId=...`.
 - **Prerequisites this repo can't automate**: an AWS account with CDK
-  bootstrapped (`cdk bootstrap`), and a Google Cloud OAuth client (Web
+  bootstrapped (`cdk bootstrap`); a Google Cloud OAuth client (Web
   application type, authorized redirect URI = the Cognito domain's
-  `/oauth2/idpresponse`) created in Google Cloud Console — both are manual,
+  `/oauth2/idpresponse`) created in Google Cloud Console; and, for phone/
+  OTP sign-in to work beyond manually-verified test numbers, an AWS
+  Support request to move SNS SMS out of sandbox mode plus a raised
+  spending limit (see the SNS SMS sandbox note above) — all manual,
   human-only setup steps.
 
 ## Repo Structure
@@ -164,12 +197,15 @@ per-week breakdown) backed by a new GSI so it doesn't need a full table
 scan, a weekly cross-chapter photo collation (an EventBridge-scheduled
 job, Monday 06:00 UTC, regenerable on demand — see the note in
 Implementation Phases below on what "collation" means here), and
-pagination + a client-side filter on the audit log view. The CDK stack
-wires all of it together (DynamoDB with GSI1, Cognito + Google Hosted UI,
+pagination + a client-side filter on the audit log view. Since then:
+phone number + SMS-OTP sign-in as a second option alongside Google (a
+Cognito custom auth challenge — see Stack above), with 114 tests total
+across the `api` workspace. The CDK stack wires all of it together
+(DynamoDB with GSI1, Cognito + Google Hosted UI + phone/OTP custom auth,
 HTTP API, S3 + CloudFront for both the web app and media, EventBridge
 Scheduler). **Not yet done**: an actual `cdk deploy` (needs the
-prerequisites above) — everything else in the three-phase roadmap is
-implemented and tested.
+prerequisites above, now including SNS SMS sandbox removal) — everything
+else in the three-phase roadmap is implemented and tested.
 
 ## Implementation Phases
 
@@ -204,7 +240,17 @@ implemented and tested.
   risk — accepted for MVP simplicity, revisit if the network's Admin
   workload grows.
 - **Google-only SSO** is a lock-in risk for Members without a Google
-  account until other providers are added.
+  account until other providers are added — phone/OTP sign-in now covers
+  much of this gap.
+- **SMS cost and deliverability across 30 countries** is a real,
+  unresolved risk for the phone/OTP sign-in path: per-message SNS pricing
+  varies enormously by country, some countries require sender-ID or
+  template pre-registration before SMS is deliverable at all, and carrier
+  filtering/blocking of OTP-style messages is common and country-specific.
+  This directly cuts against the "low cost" constraint in a way Google
+  SSO never did (Google sign-in costs nothing per user; every phone
+  sign-in costs real money and might just not arrive in some countries).
+  Nothing in this codebase mitigates that today — see Open Questions.
 - **Localization** — 30 countries means real variance in language and
   timezone; Phase 1 stores per-chapter language/timezone but does not yet
   commit to a full UI localization strategy.
@@ -226,3 +272,9 @@ implements a given phase:
   is reviewed and real load/concurrency assumptions exist. Order-of-
   magnitude expectation is tens of dollars/month at the current
   ~100-chapter scale, but that is a placeholder, not a committed number.
+- **SMS OTP cost controls and country scope**: should phone sign-in be
+  offered everywhere, or restricted to countries with reasonable SNS SMS
+  pricing/deliverability? Is a per-number or per-day rate limit needed on
+  `POST /auth/phone/start` beyond Cognito's own 3-attempts-per-code cap,
+  to bound the cost of abuse (someone repeatedly requesting codes to a
+  number they don't own)? None of this is implemented yet.

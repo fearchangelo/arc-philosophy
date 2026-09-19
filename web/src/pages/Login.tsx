@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
 
@@ -24,9 +24,14 @@ export function Login() {
       <p style={{ color: "var(--muted)", marginBottom: 24 }}>
         In-person meetups around the globe.
       </p>
-      <button className="btn" onClick={handleSignIn}>
-        Sign in with Google
-      </button>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
+        <button className="btn" onClick={handleSignIn}>
+          Sign in with Google
+        </button>
+        <Link to="/login/phone" className="btn outline" style={{ width: "auto" }}>
+          Sign in with phone number
+        </Link>
+      </div>
       {error && <p className="error">{error}</p>}
     </div>
   );

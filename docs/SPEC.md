@@ -10,8 +10,16 @@ network-wide visibility across all chapters.
 ## Users & Access Control
 
 - Three tiers: **Admin** (global), **Leader** (per chapter), **Member**.
-- Members sign in via Google SSO (AWS Cognito). No self-service signup for
-  Leaders/Admins — those are appointments made by an Admin.
+- Members sign in one of two ways — both self-service, no password ever
+  collected from or known to the user:
+  - **Google SSO** (Cognito Hosted UI).
+  - **Phone number + SMS one-time code.** The phone number *is* the
+    account identifier (Cognito `Username`); a fresh 6-digit code is
+    texted on each sign-in attempt, valid for 5 minutes, up to 3 tries
+    before the user has to request a new one. No self-service
+    username/password signup exists for either path.
+- No self-service signup for Leaders/Admins — those are appointments made
+  by an Admin.
 - There is a single global Admin tier (no regional/scoped admins). **The
   first Admin account is seeded manually during setup, not created
   through the app.**
@@ -154,5 +162,9 @@ Full detail for each phase lives in `PLAN.md` → Implementation Phases.
 8. ✅ The web app is a permanent option for all three roles, not just an
    interim MVP step — native apps are additional clients, not a
    replacement for it.
+9. ✅ Phone number + SMS OTP is a second sign-in method alongside Google,
+   with no password ever collected from the user (see `PLAN.md` → Stack
+   for how this is implemented, and → Risks for SMS deliverability/cost
+   considerations across 30 countries).
 
 See `PLAN.md` → Open Questions for unresolved items.
