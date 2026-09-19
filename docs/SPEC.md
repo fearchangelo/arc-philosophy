@@ -93,9 +93,13 @@ Everything a Member can do in their own chapter, plus:
 
 ## Web Frontend
 
-- A responsive web app for this phase.
-- The backend is built API-first, so native iOS and Android apps can
-  become additional clients later without rearchitecting.
+- A responsive web app, usable by all three roles (Admin, Leader,
+  Member) — built first.
+- The web app is a **permanent, fully-supported option**, not a
+  throwaway MVP step: once native iOS/Android apps exist, anyone who
+  doesn't want to install an app can keep using the web app instead.
+- The backend is built API-first, so native iOS and Android apps become
+  additional clients later, without rearchitecting.
 
 ## Data Model (conceptual)
 
@@ -147,5 +151,8 @@ Full detail for each phase lives in `PLAN.md` → Implementation Phases.
    chat attachment.
 7. ✅ Nearest-chapter suggestion uses browser geolocation matched against
    chapter city, not a manual-only picker.
+8. ✅ The web app is a permanent option for all three roles, not just an
+   interim MVP step — native apps are additional clients, not a
+   replacement for it.
 
 See `PLAN.md` → Open Questions for unresolved items.
