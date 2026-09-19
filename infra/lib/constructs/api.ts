@@ -7,6 +7,7 @@ import * as authorizers from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as iam from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
 
 export interface PhilosophyApiProps {
@@ -32,9 +33,20 @@ export class PhilosophyApi extends Construct {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(10),
-      environment: { TABLE_NAME: props.table.tableName },
+      environment: {
+        TABLE_NAME: props.table.tableName,
+        USER_POOL_ID: props.userPool.userPoolId,
+      },
     });
     props.table.grantReadWriteData(fn);
+    // Admin-only lookup so a Leader can be appointed by email instead of by
+    // raw Cognito `sub` (api/src/admin/users-repo.ts).
+    fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["cognito-idp:ListUsers"],
+        resources: [props.userPool.userPoolArn],
+      }),
+    );
 
     const authorizer = new authorizers.HttpUserPoolAuthorizer("Authorizer", props.userPool, {
       userPoolClients: [props.userPoolClient],
@@ -57,7 +69,7 @@ export class PhilosophyApi extends Construct {
 
     const routes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
       { path: "/chapters", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
-      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
       {
         path: "/chapters/{chapterId}/membership",
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
@@ -77,6 +89,7 @@ export class PhilosophyApi extends Construct {
       },
       { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
     ];
 
     for (const route of routes) {

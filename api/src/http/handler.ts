@@ -7,6 +7,7 @@ import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
 import * as audit from "../admin/audit-repo.js";
+import * as users from "../admin/users-repo.js";
 import { HttpError, json } from "./respond.js";
 import type { SenderRole } from "../types.js";
 
@@ -81,6 +82,29 @@ export async function handler(
       case "GET /chapters/{chapterId}": {
         const chapter = await chapters.getChapter(p.chapterId!);
         if (!chapter) throw new HttpError(404, "Chapter not found");
+        return json(200, chapter);
+      }
+
+      case "PUT /chapters/{chapterId}": {
+        requireAdmin(claims);
+        const b = body(event);
+        const edits: chapters.ChapterEdits = {};
+        for (const field of [
+          "name",
+          "city",
+          "country",
+          "language",
+          "timezone",
+          "logoUrl",
+          "groupPhotoUrl",
+        ] as const) {
+          if (b[field] !== undefined) edits[field] = b[field] as string;
+        }
+        if (b.lat !== undefined) edits.lat = Number(b.lat);
+        if (b.lng !== undefined) edits.lng = Number(b.lng);
+
+        const chapter = await chapters.updateChapter(p.chapterId!, edits);
+        await audit.record(userId, "chapter.update", chapter.id);
         return json(200, chapter);
       }
 
@@ -161,6 +185,15 @@ export async function handler(
         requireAdmin(claims);
         const limit = q.limit ? Number(q.limit) : undefined;
         return json(200, await audit.list(limit, q.before));
+      }
+
+      case "GET /admin/users": {
+        requireAdmin(claims);
+        const email = q.email;
+        if (!email || email.includes('"')) throw new HttpError(400, "Invalid email");
+        const found = await users.findUserByEmail(email);
+        if (!found) throw new HttpError(404, "No user with that email");
+        return json(200, found);
       }
 
       default:

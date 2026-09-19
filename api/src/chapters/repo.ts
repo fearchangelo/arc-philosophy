@@ -90,3 +90,39 @@ export async function setChapterMode(chapterId: string, mode: ChapterMode): Prom
     }),
   );
 }
+
+export type ChapterEdits = Partial<
+  Pick<
+    Chapter,
+    "name" | "city" | "country" | "language" | "timezone" | "logoUrl" | "groupPhotoUrl" | "lat" | "lng"
+  >
+>;
+
+// Admin-only chapter edits (SPEC.md "Admins: create and edit chapters").
+// Keeps the directory copy (see the key-shape note above) in sync in the
+// same transaction the metadata update runs in, so the two can't drift.
+export async function updateChapter(chapterId: string, edits: ChapterEdits): Promise<Chapter> {
+  const current = await getChapter(chapterId);
+  if (!current) throw new Error(`Chapter ${chapterId} not found`);
+
+  const updated: Chapter = { ...current, ...edits };
+  const summary: ChapterSummary = {
+    id: updated.id,
+    name: updated.name,
+    city: updated.city,
+    country: updated.country,
+    lat: updated.lat,
+    lng: updated.lng,
+  };
+
+  await ddb.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        { Put: { TableName: TABLE_NAME, Item: { ...updated, ...metadataKey(chapterId) } } },
+        { Put: { TableName: TABLE_NAME, Item: { ...summary, ...directoryKey(chapterId) } } },
+      ],
+    }),
+  );
+
+  return updated;
+}
