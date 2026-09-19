@@ -4,13 +4,20 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 vi.mock("../chapters/repo.js");
 vi.mock("../chapters/membership-repo.js");
 vi.mock("../chat/repo.js");
+vi.mock("../meetings/repo.js");
 vi.mock("../admin/audit-repo.js");
+vi.mock("../admin/users-repo.js");
+vi.mock("../topics/repo.js");
 
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
+import * as meetings from "../meetings/repo.js";
 import * as audit from "../admin/audit-repo.js";
+import * as users from "../admin/users-repo.js";
+import * as topics from "../topics/repo.js";
 import { handler } from "./handler.js";
+import type { Membership } from "../types.js";
 
 function makeEvent(opts: {
   routeKey: string;
@@ -34,7 +41,9 @@ const asAdmin = { sub: "admin1", "cognito:groups": ["Admins"] };
 const asMember = { sub: "member1" };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // resetAllMocks (not clearAllMocks) so a mockResolvedValue/mockRejectedValue
+  // set in one test can't leak its implementation into the next.
+  vi.resetAllMocks();
 });
 
 describe("POST /chapters", () => {
@@ -209,5 +218,221 @@ describe("POST /chapters/{chapterId}/messages", () => {
     expect(res.statusCode).toBe(201);
     expect(membership.getMembership).not.toHaveBeenCalled();
     expect(chapters.getChapter).not.toHaveBeenCalled();
+  });
+});
+
+function membershipFixture(overrides: Partial<Membership>): Membership {
+  return {
+    chapterId: "c1",
+    userId: "member1",
+    role: "member" as const,
+    mutedByLeader: false,
+    selfMuted: false,
+    joinedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("PUT /chapters/{chapterId}/self-mute", () => {
+  const route = "PUT /chapters/{chapterId}/self-mute";
+  const pathParameters = { chapterId: "c1" };
+
+  it("returns 404 when the caller hasn't joined the chapter", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { selfMuted: true } }),
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(membership.setSelfMuted).not.toHaveBeenCalled();
+  });
+
+  it("sets the preference for an existing member", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { selfMuted: true } }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(membership.setSelfMuted).toHaveBeenCalledWith("c1", "member1", true);
+  });
+});
+
+describe("PUT /chapters/{chapterId}/members/{userId}/mute", () => {
+  const route = "PUT /chapters/{chapterId}/members/{userId}/mute";
+  const pathParameters = { chapterId: "c1", userId: "target1" };
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { muted: true } }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(membership.setMutedByLeader).not.toHaveBeenCalled();
+  });
+
+  it("allows a Leader to mute a member and records an audit entry", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { muted: true } }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(membership.setMutedByLeader).toHaveBeenCalledWith("c1", "target1", true);
+    expect(audit.record).toHaveBeenCalledWith("member1", "member.mute", "c1:target1");
+  });
+});
+
+describe("PUT /chapters/{chapterId}/mode", () => {
+  const route = "PUT /chapters/{chapterId}/mode";
+  const pathParameters = { chapterId: "c1" };
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { mode: "announcement-only" } }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(chapters.setChapterMode).not.toHaveBeenCalled();
+  });
+
+  it("allows an Admin regardless of membership", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { mode: "open" } }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(chapters.setChapterMode).toHaveBeenCalledWith("c1", "open");
+  });
+});
+
+describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
+  const route = "POST /chapters/{chapterId}/meetings/{date}/rsvp";
+  const pathParameters = { chapterId: "c1", date: "2026-02-05" };
+
+  it("rejects a non-member with 403 and never calls rsvp", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.rsvp).not.toHaveBeenCalled();
+  });
+
+  it("maps a repo validation error to 400, not 500", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.rsvp).mockRejectedValue(new Error("No meeting scheduled for chapter c1 on 2026-02-05"));
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("lets an Admin RSVP without a membership check", async () => {
+    const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+    expect(res.statusCode).toBe(204);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(meetings.rsvp).toHaveBeenCalledWith("c1", "2026-02-05", "admin1");
+  });
+});
+
+describe("GET /chapters/{chapterId}/topic", () => {
+  it("returns 404 when no topic has been published or overridden this week", async () => {
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/topic",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("POST /admin/weekly-topic", () => {
+  it("announces to chapters without an override and skips chapters with one", async () => {
+    vi.mocked(topics.publishGlobalTopic).mockResolvedValue({
+      weekId: "2026-W06",
+      imageUrl: "https://x/topic.jpg",
+      text: "Free will",
+      publishedBy: "admin1",
+      publishedAt: "2026-02-05T00:00:00.000Z",
+    });
+    vi.mocked(chapters.listChapters).mockResolvedValue([
+      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0 },
+      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0 },
+    ]);
+    vi.mocked(topics.getChapterOverride).mockImplementation(async (chapterId) =>
+      chapterId === "c2"
+        ? {
+            chapterId: "c2",
+            weekId: "2026-W06",
+            imageUrl: "https://x/override.jpg",
+            text: "Override",
+            setBy: "leader1",
+            setAt: "2026-02-05T00:00:00.000Z",
+          }
+        : undefined,
+    );
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /admin/weekly-topic",
+        claims: asAdmin,
+        body: { imageUrl: "https://x/topic.jpg", text: "Free will" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(chat.postMessage).toHaveBeenCalledTimes(1);
+    expect(chat.postMessage).toHaveBeenCalledWith("c1", "admin1", "admin", "This week's topic: Free will");
+  });
+
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "POST /admin/weekly-topic", claims: asMember, body: { text: "x", imageUrl: "y" } }),
+    );
+    expect(res.statusCode).toBe(403);
+    expect(topics.publishGlobalTopic).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /admin/users", () => {
+  it("rejects a malformed email with 400 without calling Cognito", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /admin/users",
+        claims: asAdmin,
+        queryStringParameters: { email: 'a"b@example.com' },
+      }),
+    );
+    expect(res.statusCode).toBe(400);
+    expect(users.findUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when no user matches", async () => {
+    vi.mocked(users.findUserByEmail).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /admin/users",
+        claims: asAdmin,
+        queryStringParameters: { email: "nobody@example.com" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
   });
 });
