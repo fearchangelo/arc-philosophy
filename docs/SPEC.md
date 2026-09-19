@@ -93,6 +93,17 @@ Everything a Member can do in their own chapter, plus:
 - A Leader can override it with their own topic for their chapter,
   instead of the global default.
 
+## Topic Catalog
+
+- A separate, reusable library of discussion topics (name + description),
+  independent of the Weekly Topic above — this is a reference list to
+  pick from (or add to) when writing a topic, not itself something that
+  gets published anywhere. Readable by any signed-in Member; only Admins
+  add to it.
+- Each Meeting also carries its own `topic` field (nullable) — a record
+  of what was actually discussed, separate from whatever the Weekly
+  Topic mechanism published that week.
+
 ## Audit Log
 
 - Every Admin and Leader action is logged (e.g. chapter edits, Leader/Admin

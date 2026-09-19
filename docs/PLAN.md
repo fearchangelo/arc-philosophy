@@ -197,15 +197,31 @@ per-week breakdown) backed by a new GSI so it doesn't need a full table
 scan, a weekly cross-chapter photo collation (an EventBridge-scheduled
 job, Monday 06:00 UTC, regenerable on demand — see the note in
 Implementation Phases below on what "collation" means here), and
-pagination + a client-side filter on the audit log view. Since then:
-phone number + SMS-OTP sign-in as a second option alongside Google (a
-Cognito custom auth challenge — see Stack above), with 114 tests total
-across the `api` workspace. The CDK stack wires all of it together
-(DynamoDB with GSI1, Cognito + Google Hosted UI + phone/OTP custom auth,
-HTTP API, S3 + CloudFront for both the web app and media, EventBridge
-Scheduler). **Not yet done**: an actual `cdk deploy` (needs the
-prerequisites above, now including SNS SMS sandbox removal) — everything
-else in the three-phase roadmap is implemented and tested.
+pagination + a client-side filter on the audit log view. Then: phone
+number + SMS-OTP sign-in as a second option alongside Google (a Cognito
+custom auth challenge — see Stack above); a code-review pass that found
+and fixed ten real bugs (see git history around "Fix all ten issues from
+a code-review round" for the full list — a missing `Bearer ` prefix that
+would have 401'd every authenticated request was the most severe); a
+Topic Catalog (reusable {name, description} library, independent of the
+Weekly Topic publish/override flow) with a `topic` field added to
+Meeting so a historical meeting can record what was actually discussed.
+The CDK stack wires all of it together (DynamoDB with GSI1, Cognito +
+Google Hosted UI + phone/OTP custom auth, HTTP API, S3 + CloudFront for
+both the web app and media, EventBridge Scheduler), and every resource
+it creates is tagged `Project=arc-philosophy`.
+
+**Deployed and live** as of this writing: `PhilosophyStack` is running in
+`ca-central-1` with a real Google OAuth client wired end-to-end (verified:
+Hosted UI correctly redirects to Google's consent screen). Seeded with
+real content via `scripts/seed/` (see that folder's README): 84 chapters
+(76 with a real group photo) from practicalphilosophy.club's locations
+page, 1,613 historical meetings with real attendance counts and topics
+backfilled from a 38-week attendance spreadsheet, and 38 topics in the
+catalog. **Still open**: no Admin account exists yet (bootstrapped by
+adding a real Cognito user — created on their first Google sign-in — to
+the `Admins` group; nobody had signed in as of this writing), and phone/
+OTP sign-in is still SNS-sandbox-limited to manually-verified numbers.
 
 ## Implementation Phases
 
