@@ -59,6 +59,24 @@ export class PhilosophyApi extends Construct {
       userPoolClients: [props.userPoolClient],
     });
 
+    // Deliberately unauthenticated (no `authorizer` below) - it's the
+    // pre-login bootstrap step for phone/OTP sign-in (api/src/auth/start-
+    // phone-signin.ts), called before the browser has any token at all.
+    const startPhoneSignInFn = new lambdaNode.NodejsFunction(this, "StartPhoneSignIn", {
+      entry: path.join(__dirname, "../../../api/src/auth/start-phone-signin.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(10),
+      environment: { USER_POOL_ID: props.userPool.userPoolId },
+    });
+    startPhoneSignInFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword"],
+        resources: [props.userPool.userPoolArn],
+      }),
+    );
+
     this.api = new apigwv2.HttpApi(this, "Api", {
       corsPreflight: {
         allowOrigins: ["*"],
@@ -139,5 +157,12 @@ export class PhilosophyApi extends Construct {
     for (const route of routes) {
       this.api.addRoutes({ path: route.path, methods: route.methods, integration, authorizer });
     }
+
+    this.api.addRoutes({
+      path: "/auth/phone/start",
+      methods: [apigwv2.HttpMethod.POST],
+      integration: new integrations.HttpLambdaIntegration("StartPhoneSignInIntegration", startPhoneSignInFn),
+      // No authorizer - see startPhoneSignInFn's comment above.
+    });
   }
 }

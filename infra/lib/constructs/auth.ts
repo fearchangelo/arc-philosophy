@@ -1,5 +1,9 @@
+import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as iam from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
 
 export interface PhilosophyAuthProps {
@@ -42,6 +46,47 @@ export class PhilosophyAuth extends Construct {
       description: "Global Admin tier - see docs/SPEC.md's Users & Access Control",
     });
 
+    // Phone + SMS-OTP sign-in (SPEC.md's Users & Access Control: "no
+    // password stored") as a second option alongside Google - a Cognito
+    // custom auth challenge, not the newer built-in passwordless USER_AUTH
+    // flow, so it uses well-established Lambda triggers instead of a
+    // feature this repo can't verify by deploying. See api/src/auth/ for
+    // the trigger implementations and start-phone-signin.ts for the public
+    // bootstrap endpoint that creates the Cognito user (see
+    // infra/lib/constructs/api.ts's unauthenticated /auth/phone/start
+    // route) before the browser talks to Cognito directly.
+    const defineAuthChallenge = new lambdaNode.NodejsFunction(this, "DefineAuthChallenge", {
+      entry: path.join(__dirname, "../../../api/src/auth/define-challenge.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(5),
+    });
+    const createAuthChallenge = new lambdaNode.NodejsFunction(this, "CreateAuthChallenge", {
+      entry: path.join(__dirname, "../../../api/src/auth/create-challenge.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(10),
+    });
+    // SNS's direct-to-phone-number Publish has no resource-level ARN to
+    // scope to - Resource: "*" is the standard, documented IAM shape for
+    // SMS sending via SNS.
+    createAuthChallenge.addToRolePolicy(
+      new iam.PolicyStatement({ actions: ["sns:Publish"], resources: ["*"] }),
+    );
+    const verifyAuthChallenge = new lambdaNode.NodejsFunction(this, "VerifyAuthChallenge", {
+      entry: path.join(__dirname, "../../../api/src/auth/verify-challenge.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(5),
+    });
+
+    this.userPool.addTrigger(cognito.UserPoolOperation.DEFINE_AUTH_CHALLENGE, defineAuthChallenge);
+    this.userPool.addTrigger(cognito.UserPoolOperation.CREATE_AUTH_CHALLENGE, createAuthChallenge);
+    this.userPool.addTrigger(
+      cognito.UserPoolOperation.VERIFY_AUTH_CHALLENGE_RESPONSE,
+      verifyAuthChallenge,
+    );
+
     const google = new cognito.UserPoolIdentityProviderGoogle(this, "Google", {
       userPool: this.userPool,
       clientId: props.googleClientId,
@@ -62,6 +107,9 @@ export class PhilosophyAuth extends Construct {
     this.userPoolClient = this.userPool.addClient("WebClient", {
       generateSecret: false, // public client - a static SPA can't hold a secret
       supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.GOOGLE],
+      // Lets the same client also drive the phone/OTP CUSTOM_AUTH flow
+      // (web/src/lib/phone-auth.ts) alongside Google's OAuth flow below.
+      authFlows: { custom: true },
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [
