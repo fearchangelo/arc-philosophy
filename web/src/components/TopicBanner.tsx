@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
+import { useTopicCatalogNames } from "../lib/useTopicCatalog";
 import type { EffectiveTopic } from "../lib/types";
 
 // SPEC.md's Weekly Topic: shows the global directive, or a chapter's own
@@ -7,6 +8,7 @@ import type { EffectiveTopic } from "../lib/types";
 // is scoped to this chapter only - publishing the global topic is a
 // separate Admin-only page (see AdminWeeklyTopic.tsx).
 export function TopicBanner({ chapterId, canModerate }: { chapterId: string; canModerate: boolean }) {
+  const catalogNames = useTopicCatalogNames();
   const [topic, setTopic] = useState<EffectiveTopic | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -80,8 +82,14 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
             placeholder="This week's topic"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            list="topic-catalog-names"
             required
           />
+          <datalist id="topic-catalog-names">
+            {catalogNames.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
           <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
           <button className="btn outline" type="submit" disabled={uploading}>
             Save

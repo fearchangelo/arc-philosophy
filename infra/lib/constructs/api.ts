@@ -147,6 +147,7 @@ export class PhilosophyApi extends Construct {
         path: "/admin/weekly-topic/photo-upload-url",
         methods: [apigwv2.HttpMethod.GET],
       },
+      { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/{weekId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },

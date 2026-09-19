@@ -78,12 +78,15 @@ function meetingGsiKeys(chapterId: string, date: string) {
 async function putMeeting(
   chapterId: string,
   date: string,
-  fields: Pick<Meeting, "time" | "address" | "source">,
+  fields: Pick<Meeting, "time" | "address" | "source"> & { topic?: string | null },
 ): Promise<Meeting> {
   const meeting: Meeting = {
     chapterId,
     date,
-    ...fields,
+    time: fields.time,
+    address: fields.address,
+    source: fields.source,
+    topic: fields.topic ?? null,
     attendanceCount: null,
     photoUrl: null,
     createdAt: new Date().toISOString(),
@@ -132,10 +135,11 @@ export async function createManualMeeting(
   date: string,
   time: string,
   address: string,
+  topic?: string,
 ): Promise<Meeting> {
   const existing = await getMeeting(chapterId, date);
   if (existing) throw new Error(`A meeting already exists for ${chapterId} on ${date}`);
-  return putMeeting(chapterId, date, { time, address, source: "manual" });
+  return putMeeting(chapterId, date, { time, address, source: "manual", topic });
 }
 
 // Materializes a virtual recurring occurrence into a real item the first

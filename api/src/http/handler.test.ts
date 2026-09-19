@@ -8,6 +8,7 @@ vi.mock("../meetings/repo.js");
 vi.mock("../admin/audit-repo.js");
 vi.mock("../admin/users-repo.js");
 vi.mock("../topics/repo.js");
+vi.mock("../topic-catalog/repo.js");
 
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -16,6 +17,7 @@ import * as meetings from "../meetings/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
+import * as topicCatalog from "../topic-catalog/repo.js";
 import { handler } from "./handler.js";
 import type { Membership } from "../types.js";
 
@@ -434,5 +436,60 @@ describe("GET /admin/users", () => {
     );
 
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("GET /topic-catalog", () => {
+  it("is readable by a plain Member, no admin check", async () => {
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue([]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+  });
+});
+
+describe("POST /topic-catalog", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /topic-catalog",
+        claims: asMember,
+        body: { name: "Free Will", description: "x" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(topicCatalog.createTopic).not.toHaveBeenCalled();
+  });
+
+  it("creates the entry and records an audit entry for an Admin", async () => {
+    vi.mocked(topicCatalog.createTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      description: "x",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /topic-catalog",
+        claims: asAdmin,
+        body: { name: "Free Will", description: "x" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.create", "free-will");
+  });
+
+  it("maps a repo validation error to 400, not 500", async () => {
+    vi.mocked(topicCatalog.createTopic).mockRejectedValue(new Error("must contain at least one letter"));
+
+    const res = await handler(
+      makeEvent({ routeKey: "POST /topic-catalog", claims: asAdmin, body: { name: "&&&", description: "x" } }),
+    );
+
+    expect(res.statusCode).toBe(400);
   });
 });

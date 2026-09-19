@@ -76,6 +76,11 @@ export interface Meeting {
    *  to be unreliable (SPEC.md's Meetings section). */
   attendanceCount: number | null;
   photoUrl: string | null;
+  /** What was actually discussed - independent of the live WeeklyTopic
+   *  publish/override flow (topics/repo.ts), which is about the *current*
+   *  week only. Set at creation (e.g. bulk-imported history) or left null
+   *  for a meeting nobody's recorded a topic for. */
+  topic: string | null;
   createdAt: string;
 }
 
@@ -87,6 +92,17 @@ export type VirtualMeeting = Pick<Meeting, "chapterId" | "date" | "time" | "addr
 };
 
 export type MeetingOrVirtual = (Meeting & { materialized: true }) | VirtualMeeting;
+
+// A reusable library of discussion topics (name + description), separate
+// from WeeklyTopic/TopicOverride above (which are about what's live *this*
+// week). Lets an Admin/Leader pick from - or grow - an established set of
+// topics instead of typing one from scratch every time.
+export interface TopicCatalogEntry {
+  slug: string;
+  name: string;
+  description: string;
+  createdAt: string;
+}
 
 export interface Rsvp {
   chapterId: string;

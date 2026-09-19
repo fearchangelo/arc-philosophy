@@ -23,6 +23,7 @@ describe("generateCollation", () => {
         source: "recurring",
         attendanceCount: 10,
         photoUrl: "https://x/c1.jpg",
+        topic: null,
         createdAt: "",
       },
       {
@@ -33,6 +34,7 @@ describe("generateCollation", () => {
         source: "manual",
         attendanceCount: 5,
         photoUrl: null, // no photo posted
+        topic: null,
         createdAt: "",
       },
     ]);

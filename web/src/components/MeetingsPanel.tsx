@@ -23,7 +23,7 @@ export function MeetingsPanel({
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recurrenceForm, setRecurrenceForm] = useState({ dayOfWeek: "4", time: "19:00", address: "" });
-  const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "" });
+  const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "", topic: "" });
 
   async function refresh() {
     try {
@@ -64,8 +64,14 @@ export function MeetingsPanel({
   async function handleCreateManual(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await api.createMeeting(chapterId, manualForm.date, manualForm.time, manualForm.address);
-      setManualForm({ date: "", time: "19:00", address: "" });
+      await api.createMeeting(
+        chapterId,
+        manualForm.date,
+        manualForm.time,
+        manualForm.address,
+        manualForm.topic || undefined,
+      );
+      setManualForm({ date: "", time: "19:00", address: "", topic: "" });
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create meeting");
@@ -135,6 +141,11 @@ export function MeetingsPanel({
               onChange={(e) => setManualForm((f) => ({ ...f, address: e.target.value }))}
               required
             />
+            <input
+              placeholder="Topic (optional)"
+              value={manualForm.topic}
+              onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
+            />
             <button className="btn outline" type="submit">
               Add
             </button>
@@ -162,6 +173,9 @@ function MeetingRow({
         <span>
           {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}
           <span className="distance"> ({meeting.source})</span>
+          {meeting.materialized && meeting.topic && (
+            <span className="distance"> &mdash; topic: {meeting.topic}</span>
+          )}
         </span>
         <span style={{ display: "flex", gap: 12 }}>
           <button className="mute-btn" onClick={() => onRsvp(meeting)}>

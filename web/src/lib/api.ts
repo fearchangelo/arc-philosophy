@@ -14,6 +14,7 @@ import type {
   MessagePage,
   RecurrenceRule,
   Rsvp,
+  TopicCatalogEntry,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -90,11 +91,15 @@ export const api = {
   getCollation: (weekId: string) => request<Collation>(`/admin/collations/${weekId}`),
   generateCollation: () => request<Collation>("/admin/collations/generate", { method: "POST" }),
 
+  listTopicCatalog: () => request<TopicCatalogEntry[]>("/topic-catalog"),
+  createTopicCatalogEntry: (name: string, description: string) =>
+    request<TopicCatalogEntry>("/topic-catalog", { method: "POST", body: JSON.stringify({ name, description }) }),
+
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
-  createMeeting: (chapterId: string, date: string, time: string, address: string) =>
+  createMeeting: (chapterId: string, date: string, time: string, address: string, topic?: string) =>
     request<Meeting>(`/chapters/${chapterId}/meetings`, {
       method: "POST",
-      body: JSON.stringify({ date, time, address }),
+      body: JSON.stringify({ date, time, address, topic }),
     }),
   setRecurrence: (chapterId: string, rule: Omit<RecurrenceRule, "chapterId">) =>
     request(`/chapters/${chapterId}/recurrence`, { method: "PUT", body: JSON.stringify(rule) }),

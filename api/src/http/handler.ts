@@ -11,6 +11,7 @@ import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
 import { isoWeekId } from "../topics/week.js";
+import * as topicCatalog from "../topic-catalog/repo.js";
 import { getAnalyticsSummary } from "../admin/analytics-repo.js";
 import { generateCollation, getCollation } from "../collation/repo.js";
 import { createUploadUrl } from "../media/presign.js";
@@ -267,6 +268,7 @@ export async function handler(
               b.date as string,
               b.time as string,
               b.address as string,
+              b.topic as string | undefined,
             ),
           400,
         );
@@ -389,6 +391,21 @@ export async function handler(
           200,
           await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType),
         );
+      }
+
+      case "GET /topic-catalog": {
+        return json(200, await topicCatalog.listTopics());
+      }
+
+      case "POST /topic-catalog": {
+        requireAdmin(claims);
+        const b = body(event);
+        const entry = await toHttpError(
+          () => topicCatalog.createTopic(b.name as string, b.description as string),
+          400,
+        );
+        await audit.record(userId, "topic-catalog.create", entry.slug);
+        return json(201, entry);
       }
 
       case "GET /admin/analytics": {

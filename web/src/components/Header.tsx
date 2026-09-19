@@ -14,6 +14,7 @@ export function Header() {
       {token && (
         <nav>
           <Link to="/chapters">Chapters</Link>
+          <Link to="/topic-catalog">Topics</Link>
           {admin && <Link to="/chapters/new">New Chapter</Link>}
           {admin && <Link to="/admin/weekly-topic">Weekly Topic</Link>}
           {admin && <Link to="/admin/analytics">Analytics</Link>}

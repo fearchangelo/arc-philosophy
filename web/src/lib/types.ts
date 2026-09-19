@@ -88,6 +88,7 @@ export type Meeting =
       materialized: true;
       attendanceCount: number | null;
       photoUrl: string | null;
+      topic: string | null;
       createdAt: string;
     })
   | (MeetingBase & { materialized: false });
@@ -133,4 +134,11 @@ export interface Collation {
   weekId: string;
   photos: CollationPhoto[];
   generatedAt: string;
+}
+
+export interface TopicCatalogEntry {
+  slug: string;
+  name: string;
+  description: string;
+  createdAt: string;
 }

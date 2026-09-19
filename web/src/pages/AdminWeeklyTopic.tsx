@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
+import { useTopicCatalogNames } from "../lib/useTopicCatalog";
 
 // Admin-only (see NewChapter.tsx's comment). Publishing is an explicit
 // action, not a Sunday cron (docs/PLAN.md's Stack section) - an Admin
 // comes here and clicks publish when they're ready to.
 export function AdminWeeklyTopic() {
+  const catalogNames = useTopicCatalogNames();
   const [text, setText] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
@@ -59,8 +61,18 @@ export function AdminWeeklyTopic() {
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
           Topic
-          <input value={text} onChange={(e) => setText(e.target.value)} required />
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            list="topic-catalog-names"
+            required
+          />
         </label>
+        <datalist id="topic-catalog-names">
+          {catalogNames.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <label>
           Image
           <input

@@ -12,6 +12,7 @@ import { EditChapter } from "./pages/EditChapter";
 import { AdminWeeklyTopic } from "./pages/AdminWeeklyTopic";
 import { AdminAnalytics } from "./pages/AdminAnalytics";
 import { AdminCollation } from "./pages/AdminCollation";
+import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
 
 export function App() {
   return (
@@ -83,6 +84,14 @@ export function App() {
           element={
             <RequireAuth>
               <AdminCollation />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/topic-catalog"
+          element={
+            <RequireAuth>
+              <AdminTopicCatalog />
             </RequireAuth>
           }
         />
