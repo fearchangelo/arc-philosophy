@@ -8,12 +8,16 @@ import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as s3 from "aws-cdk-lib/aws-s3";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { Construct } from "constructs";
 
 export interface PhilosophyApiProps {
   table: dynamodb.Table;
   userPool: cognito.UserPool;
   userPoolClient: cognito.UserPoolClient;
+  mediaBucket: s3.Bucket;
+  mediaDistribution: cloudfront.Distribution;
 }
 
 // One Lambda behind an HTTP API (Cognito JWT authorizer), routed internally
@@ -36,9 +40,12 @@ export class PhilosophyApi extends Construct {
       environment: {
         TABLE_NAME: props.table.tableName,
         USER_POOL_ID: props.userPool.userPoolId,
+        MEDIA_BUCKET: props.mediaBucket.bucketName,
+        MEDIA_DOMAIN: props.mediaDistribution.distributionDomainName,
       },
     });
     props.table.grantReadWriteData(fn);
+    props.mediaBucket.grantPut(fn);
     // Admin-only lookup so a Leader can be appointed by email instead of by
     // raw Cognito `sub` (api/src/admin/users-repo.ts).
     fn.addToRolePolicy(
@@ -88,6 +95,30 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.PUT],
       },
       { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
+      {
+        path: "/chapters/{chapterId}/recurrence",
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/rsvp",
+        methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/rsvps",
+        methods: [apigwv2.HttpMethod.GET],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/attendance",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/photo-upload-url",
+        methods: [apigwv2.HttpMethod.GET],
+      },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
     ];

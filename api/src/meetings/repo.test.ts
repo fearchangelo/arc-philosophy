@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { mockClient } from "aws-sdk-client-mock";
+import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb } from "../lib/dynamo.js";
+import {
+  createManualMeeting,
+  listUpcomingMeetings,
+  reportAttendance,
+  rsvp,
+} from "./repo.js";
+
+const ddbMock = mockClient(ddb);
+
+beforeEach(() => {
+  ddbMock.reset();
+});
+
+describe("createManualMeeting", () => {
+  it("throws if a meeting already exists for that date", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: { chapterId: "c1", date: "2026-02-05" } });
+    await expect(createManualMeeting("c1", "2026-02-05", "19:00", "123 Main St")).rejects.toThrow(
+      /already exists/,
+    );
+  });
+
+  it("creates a manual meeting when the date is free", async () => {
+    ddbMock.on(GetCommand).resolves({});
+    ddbMock.on(PutCommand).resolves({});
+
+    const meeting = await createManualMeeting("c1", "2026-02-05", "19:00", "123 Main St");
+
+    expect(meeting.source).toBe("manual");
+    expect(meeting.attendanceCount).toBeNull();
+  });
+});
+
+describe("rsvp", () => {
+  it("throws when there is no meeting and no matching recurrence", async () => {
+    ddbMock.on(GetCommand).resolves({}); // no meeting, no recurrence
+    await expect(rsvp("c1", "2026-02-05", "u1")).rejects.toThrow(/No meeting scheduled/);
+  });
+
+  it("materializes a recurring occurrence before writing the RSVP", async () => {
+    // 2026-02-05 is a Thursday (day 4).
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMeeting -> none yet
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }); // getRecurrence
+    ddbMock.on(PutCommand).resolves({});
+
+    await rsvp("c1", "2026-02-05", "u1");
+
+    const puts = ddbMock.commandCalls(PutCommand);
+    expect(puts).toHaveLength(2); // materialized meeting + rsvp item
+    expect(puts[0].args[0].input.Item).toMatchObject({ source: "recurring" });
+  });
+
+  it("does not materialize when a meeting already exists", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", source: "manual" } });
+    ddbMock.on(PutCommand).resolves({});
+
+    await rsvp("c1", "2026-02-05", "u1");
+
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1); // just the rsvp
+  });
+});
+
+describe("reportAttendance", () => {
+  it("sets attendanceCount and photoUrl on the meeting", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: { chapterId: "c1", date: "2026-02-05" } });
+    ddbMock.on(UpdateCommand).resolves({
+      Attributes: { chapterId: "c1", date: "2026-02-05", attendanceCount: 12, photoUrl: "https://x" },
+    });
+
+    const result = await reportAttendance("c1", "2026-02-05", {
+      attendanceCount: 12,
+      photoUrl: "https://x",
+    });
+
+    expect(result.attendanceCount).toBe(12);
+    const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toMatchObject({ ":count": 12, ":photoUrl": "https://x" });
+  });
+});
+
+describe("listUpcomingMeetings", () => {
+  it("merges materialized meetings with virtual recurring occurrences, deduplicated by date", async () => {
+    // 2026-01-01 is a Thursday.
+    const now = new Date("2026-01-01T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        {
+          chapterId: "c1",
+          date: "2026-01-01",
+          time: "19:00",
+          address: "Old address",
+          source: "manual",
+        },
+      ],
+    });
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } });
+
+    const meetings = await listUpcomingMeetings("c1", 2, now);
+
+    // The materialized 2026-01-01 entry should win over its virtual
+    // counterpart (same weekday as the recurrence), not appear twice.
+    const dates = meetings.map((m) => m.date);
+    expect(new Set(dates).size).toBe(dates.length);
+    expect(meetings.find((m) => m.date === "2026-01-01")).toMatchObject({
+      materialized: true,
+      address: "Old address",
+    });
+    expect(meetings.find((m) => m.date === "2026-01-08")).toMatchObject({
+      materialized: false,
+      address: "123 Main St",
+    });
+  });
+});

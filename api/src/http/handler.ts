@@ -6,8 +6,10 @@ import { isAdmin, userIdOf } from "../lib/authz.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
+import * as meetings from "../meetings/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
+import { createUploadUrl } from "../media/presign.js";
 import { HttpError, json } from "./respond.js";
 import type { SenderRole } from "../types.js";
 
@@ -179,6 +181,96 @@ export async function handler(
         if (!m) throw new HttpError(404, "Join the chapter first");
         await membership.setSelfMuted(p.chapterId!, userId, Boolean(body(event).selfMuted));
         return json(204, {});
+      }
+
+      case "PUT /chapters/{chapterId}/recurrence": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const b = body(event);
+        await meetings.setRecurrence({
+          chapterId: p.chapterId!,
+          dayOfWeek: Number(b.dayOfWeek),
+          time: b.time as string,
+          address: b.address as string,
+        });
+        await audit.record(userId, "meeting.recurrence.set", p.chapterId!);
+        return json(204, {});
+      }
+
+      case "DELETE /chapters/{chapterId}/recurrence": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await meetings.removeRecurrence(p.chapterId!);
+        await audit.record(userId, "meeting.recurrence.remove", p.chapterId!);
+        return json(204, {});
+      }
+
+      case "GET /chapters/{chapterId}/meetings": {
+        const weeksAhead = q.weeksAhead ? Number(q.weeksAhead) : undefined;
+        return json(200, await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead));
+      }
+
+      case "POST /chapters/{chapterId}/meetings": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const b = body(event);
+        try {
+          const meeting = await meetings.createManualMeeting(
+            p.chapterId!,
+            b.date as string,
+            b.time as string,
+            b.address as string,
+          );
+          await audit.record(userId, "meeting.create", `${p.chapterId}:${meeting.date}`);
+          return json(201, meeting);
+        } catch (err) {
+          throw new HttpError(400, err instanceof Error ? err.message : "Could not create meeting");
+        }
+      }
+
+      case "POST /chapters/{chapterId}/meetings/{date}/rsvp": {
+        if (!isAdmin(claims)) {
+          const m = await membership.getMembership(p.chapterId!, userId);
+          if (!m) throw new HttpError(403, "Join the chapter first");
+        }
+        try {
+          await meetings.rsvp(p.chapterId!, p.date!, userId);
+        } catch (err) {
+          throw new HttpError(400, err instanceof Error ? err.message : "Could not RSVP");
+        }
+        return json(204, {});
+      }
+
+      case "DELETE /chapters/{chapterId}/meetings/{date}/rsvp": {
+        await meetings.cancelRsvp(p.chapterId!, p.date!, userId);
+        return json(204, {});
+      }
+
+      case "GET /chapters/{chapterId}/meetings/{date}/rsvps": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        return json(200, await meetings.listRsvps(p.chapterId!, p.date!));
+      }
+
+      case "PUT /chapters/{chapterId}/meetings/{date}/attendance": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const b = body(event);
+        try {
+          const meeting = await meetings.reportAttendance(p.chapterId!, p.date!, {
+            attendanceCount: Number(b.attendanceCount),
+            photoUrl: b.photoUrl as string | undefined,
+          });
+          await audit.record(userId, "meeting.attendance.report", `${p.chapterId}:${p.date}`);
+          return json(200, meeting);
+        } catch (err) {
+          throw new HttpError(400, err instanceof Error ? err.message : "Could not report attendance");
+        }
+      }
+
+      case "GET /chapters/{chapterId}/meetings/{date}/photo-upload-url": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        const result = await createUploadUrl(
+          `chapters/${p.chapterId}/meetings/${p.date}`,
+          contentType,
+        );
+        return json(200, result);
       }
 
       case "GET /admin/audit-log": {

@@ -1,0 +1,221 @@
+import {
+  DeleteCommand,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
+import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import { nextWeekdayDates } from "./occurrences.js";
+import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp } from "../types.js";
+
+// Single-table key shapes (see docs/PLAN.md's Stack section):
+//   PK=CHAPTER#<id>, SK=RECURRENCE                   -> RecurrenceRule (at
+//     most one per chapter for Phase 2 - SPEC.md's Meetings section)
+//   PK=CHAPTER#<id>, SK=MEETING#<date>                -> Meeting
+//   PK=CHAPTER#<id>, SK=MEETING#<date>#RSVP#<userId>  -> Rsvp
+// A materialized Meeting and its RSVPs share the "MEETING#<date>" prefix,
+// so listing meetings filters on `attribute_exists(source)` (only Meeting
+// items have it) rather than a second index.
+
+function chapterPk(chapterId: string) {
+  return `CHAPTER#${chapterId}`;
+}
+
+function recurrenceKey(chapterId: string) {
+  return { PK: chapterPk(chapterId), SK: "RECURRENCE" };
+}
+
+function meetingKey(chapterId: string, date: string) {
+  return { PK: chapterPk(chapterId), SK: `MEETING#${date}` };
+}
+
+function rsvpKey(chapterId: string, date: string, userId: string) {
+  return { PK: chapterPk(chapterId), SK: `MEETING#${date}#RSVP#${userId}` };
+}
+
+export async function setRecurrence(rule: RecurrenceRule): Promise<void> {
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...rule, ...recurrenceKey(rule.chapterId) },
+    }),
+  );
+}
+
+export async function getRecurrence(chapterId: string): Promise<RecurrenceRule | undefined> {
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: recurrenceKey(chapterId) }),
+  );
+  return result.Item as RecurrenceRule | undefined;
+}
+
+export async function removeRecurrence(chapterId: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: recurrenceKey(chapterId) }));
+}
+
+export async function getMeeting(chapterId: string, date: string): Promise<Meeting | undefined> {
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: meetingKey(chapterId, date) }),
+  );
+  return result.Item as Meeting | undefined;
+}
+
+async function putMeeting(
+  chapterId: string,
+  date: string,
+  fields: Pick<Meeting, "time" | "address" | "source">,
+): Promise<Meeting> {
+  const meeting: Meeting = {
+    chapterId,
+    date,
+    ...fields,
+    attendanceCount: null,
+    photoUrl: null,
+    createdAt: new Date().toISOString(),
+  };
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...meeting, ...meetingKey(chapterId, date) } }),
+  );
+  return meeting;
+}
+
+export async function createManualMeeting(
+  chapterId: string,
+  date: string,
+  time: string,
+  address: string,
+): Promise<Meeting> {
+  const existing = await getMeeting(chapterId, date);
+  if (existing) throw new Error(`A meeting already exists for ${chapterId} on ${date}`);
+  return putMeeting(chapterId, date, { time, address, source: "manual" });
+}
+
+// Materializes a virtual recurring occurrence into a real item the first
+// time anyone RSVPs or a Leader reports on it - see occurrences.ts's
+// header comment. Not exported: callers go through rsvp()/reportAttendance()
+// so this stays the single place that decides whether a date is a valid
+// meeting (manual item already there, or matches the active recurrence).
+async function ensureMeeting(chapterId: string, date: string): Promise<Meeting> {
+  const existing = await getMeeting(chapterId, date);
+  if (existing) return existing;
+
+  const recurrence = await getRecurrence(chapterId);
+  const dayOfWeek = new Date(`${date}T00:00:00Z`).getUTCDay();
+  if (recurrence && recurrence.dayOfWeek === dayOfWeek) {
+    return putMeeting(chapterId, date, {
+      time: recurrence.time,
+      address: recurrence.address,
+      source: "recurring",
+    });
+  }
+
+  throw new Error(`No meeting scheduled for chapter ${chapterId} on ${date}`);
+}
+
+const DEFAULT_WEEKS_AHEAD = 8;
+
+// Merges materialized meetings with not-yet-materialized recurring
+// occurrences, sorted soonest-first. A date only ever appears once, even
+// though it may be backed by either a real item or a virtual one.
+export async function listUpcomingMeetings(
+  chapterId: string,
+  weeksAhead = DEFAULT_WEEKS_AHEAD,
+  now = new Date(),
+): Promise<MeetingOrVirtual[]> {
+  const today = now.toISOString().slice(0, 10);
+
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      FilterExpression: "attribute_exists(#src)",
+      ExpressionAttributeNames: { "#src": "source" },
+      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": "MEETING#" },
+    }),
+  );
+  const materialized = ((result.Items ?? []) as Meeting[]).filter((m) => m.date >= today);
+  const materializedDates = new Set(materialized.map((m) => m.date));
+
+  const recurrence = await getRecurrence(chapterId);
+  const virtual = recurrence
+    ? nextWeekdayDates(recurrence.dayOfWeek, weeksAhead, new Date(today))
+        .filter((date) => !materializedDates.has(date))
+        .map(
+          (date) =>
+            ({
+              chapterId,
+              date,
+              time: recurrence.time,
+              address: recurrence.address,
+              source: "recurring" as const,
+              materialized: false as const,
+            }) satisfies MeetingOrVirtual,
+        )
+    : [];
+
+  return [...materialized.map((m) => ({ ...m, materialized: true as const })), ...virtual].sort(
+    (a, b) => a.date.localeCompare(b.date),
+  );
+}
+
+export async function rsvp(chapterId: string, date: string, userId: string): Promise<void> {
+  await ensureMeeting(chapterId, date);
+  const entry: Rsvp = { chapterId, date, userId, rsvpAt: new Date().toISOString() };
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...entry, ...rsvpKey(chapterId, date, userId) },
+    }),
+  );
+}
+
+export async function cancelRsvp(chapterId: string, date: string, userId: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }));
+}
+
+export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": `MEETING#${date}#RSVP#` },
+    }),
+  );
+  return (result.Items ?? []) as Rsvp[];
+}
+
+export interface AttendanceReport {
+  attendanceCount: number;
+  photoUrl?: string;
+}
+
+// RSVP counts are known to be unreliable (SPEC.md's Meetings section), so
+// this is a separate, Leader-reported figure - recorded after the fact,
+// possibly for a recurring occurrence nobody had RSVP'd to yet.
+export async function reportAttendance(
+  chapterId: string,
+  date: string,
+  report: AttendanceReport,
+): Promise<Meeting> {
+  await ensureMeeting(chapterId, date);
+
+  const names = ["#count = :count"];
+  const values: Record<string, unknown> = { ":count": report.attendanceCount };
+  if (report.photoUrl !== undefined) {
+    names.push("photoUrl = :photoUrl");
+    values[":photoUrl"] = report.photoUrl;
+  }
+
+  const result = await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: meetingKey(chapterId, date),
+      UpdateExpression: `SET ${names.join(", ")}`,
+      ExpressionAttributeNames: { "#count": "attendanceCount" },
+      ExpressionAttributeValues: values,
+      ReturnValues: "ALL_NEW",
+    }),
+  );
+  return result.Attributes as Meeting;
+}

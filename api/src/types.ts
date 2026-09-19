@@ -51,3 +51,46 @@ export interface AuditLogEntry {
   target: string;
   at: string;
 }
+
+/** At most one recurring series per chapter for Phase 2 (SPEC.md's Meetings
+ *  section: "e.g. every Thursday") - multiple concurrent series is a
+ *  hypothetical Phase 3+ need, not a stated one. */
+export interface RecurrenceRule {
+  chapterId: string;
+  dayOfWeek: number; // 0 = Sunday .. 6 = Saturday
+  time: string; // "HH:mm", interpreted in the chapter's timezone
+  address: string;
+}
+
+export type MeetingSource = "manual" | "recurring";
+
+export interface Meeting {
+  chapterId: string;
+  /** ISO date, YYYY-MM-DD - also the sort key suffix, so one meeting per
+   *  chapter per day. */
+  date: string;
+  time: string;
+  address: string;
+  source: MeetingSource;
+  /** Leader-reported count, separate from RSVPs because RSVP data is known
+   *  to be unreliable (SPEC.md's Meetings section). */
+  attendanceCount: number | null;
+  photoUrl: string | null;
+  createdAt: string;
+}
+
+/** A meeting occurrence that hasn't been RSVP'd/reported on yet, so it has
+ *  no DynamoDB item of its own - computed by occurrences.ts. */
+export type VirtualMeeting = Pick<Meeting, "chapterId" | "date" | "time" | "address"> & {
+  source: "recurring";
+  materialized: false;
+};
+
+export type MeetingOrVirtual = (Meeting & { materialized: true }) | VirtualMeeting;
+
+export interface Rsvp {
+  chapterId: string;
+  date: string;
+  userId: string;
+  rsvpAt: string;
+}

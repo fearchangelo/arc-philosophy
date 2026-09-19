@@ -5,6 +5,7 @@ import { PhilosophyBudget } from "./constructs/budget";
 import { PhilosophySecrets } from "./constructs/secrets";
 import { PhilosophyAuth } from "./constructs/auth";
 import { PhilosophyApi } from "./constructs/api";
+import { MediaBucket } from "./constructs/media-bucket";
 import { WebFrontend } from "./constructs/web-frontend";
 
 const NOTIFICATION_EMAIL = "you@example.com";
@@ -43,10 +44,14 @@ export class PhilosophyStack extends cdk.Stack {
       logoutUrls: [webCallbackUrl, "http://localhost:5173/callback"],
     });
 
+    const media = new MediaBucket(this, "Media");
+
     const api = new PhilosophyApi(this, "Api", {
       table,
       userPool: auth.userPool,
       userPoolClient: auth.userPoolClient,
+      mediaBucket: media.bucket,
+      mediaDistribution: media.distribution,
     });
 
     const web = new WebFrontend(this, "WebFrontend", {
@@ -66,6 +71,9 @@ export class PhilosophyStack extends cdk.Stack {
     new cdk.CfnOutput(this, "UserPoolClientId", { value: auth.userPoolClient.userPoolClientId });
     new cdk.CfnOutput(this, "CognitoDomain", {
       value: `${COGNITO_DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
+    });
+    new cdk.CfnOutput(this, "MediaDomain", {
+      value: media.distribution.distributionDomainName,
     });
   }
 }
