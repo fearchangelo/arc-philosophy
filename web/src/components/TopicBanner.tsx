@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { api, uploadPhoto } from "../lib/api";
+import type { EffectiveTopic } from "../lib/types";
+
+// SPEC.md's Weekly Topic: shows the global directive, or a chapter's own
+// override if a Leader has set one for this week. The override form here
+// is scoped to this chapter only - publishing the global topic is a
+// separate Admin-only page (see AdminWeeklyTopic.tsx).
+export function TopicBanner({ chapterId, canModerate }: { chapterId: string; canModerate: boolean }) {
+  const [topic, setTopic] = useState<EffectiveTopic | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getChapterTopic(chapterId)
+      .then(setTopic)
+      .catch(() => setTopic(null))
+      .finally(() => setLoaded(true));
+  }, [chapterId]);
+
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadUrl, photoUrl: newUrl } = await api.getChapterTopicPhotoUploadUrl(
+        chapterId,
+        file.type,
+      );
+      await uploadPhoto(uploadUrl, file);
+      setPhotoUrl(newUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload photo");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api.setChapterTopic(chapterId, photoUrl ?? topic?.imageUrl ?? "", text);
+      setEditing(false);
+      setTopic(await api.getChapterTopic(chapterId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not set topic");
+    }
+  }
+
+  if (!loaded) return null;
+
+  return (
+    <div className="admin-panel">
+      {topic ? (
+        <>
+          <h3>This Week&rsquo;s Topic {topic.source === "override" && "(chapter override)"}</h3>
+          {topic.imageUrl && (
+            <img src={topic.imageUrl} alt="" style={{ maxWidth: 240, display: "block", marginBottom: 8 }} />
+          )}
+          <p>{topic.text}</p>
+        </>
+      ) : (
+        <p style={{ color: "var(--muted)" }}>No topic published yet this week.</p>
+      )}
+
+      {canModerate && !editing && (
+        <button className="mute-btn" onClick={() => setEditing(true)}>
+          Override for this chapter
+        </button>
+      )}
+      {canModerate && editing && (
+        <form className="inline-form" onSubmit={handleSubmit} style={{ flexWrap: "wrap" }}>
+          <input
+            placeholder="This week's topic"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            required
+          />
+          <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+          <button className="btn outline" type="submit" disabled={uploading}>
+            Save
+          </button>
+        </form>
+      )}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

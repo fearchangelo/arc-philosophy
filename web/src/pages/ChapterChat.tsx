@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
 import { MeetingsPanel } from "../components/MeetingsPanel";
+import { TopicBanner } from "../components/TopicBanner";
 import type { Chapter, ChatMessage, Membership } from "../lib/types";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
@@ -139,6 +140,7 @@ export function ChapterChat() {
       </label>
 
       {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
+      {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
 
       <div className="chat-log" ref={logRef}>

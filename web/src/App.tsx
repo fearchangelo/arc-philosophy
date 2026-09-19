@@ -8,6 +8,7 @@ import { ChapterChat } from "./pages/ChapterChat";
 import { AdminAuditLog } from "./pages/AdminAuditLog";
 import { NewChapter } from "./pages/NewChapter";
 import { EditChapter } from "./pages/EditChapter";
+import { AdminWeeklyTopic } from "./pages/AdminWeeklyTopic";
 
 export function App() {
   return (
@@ -46,6 +47,14 @@ export function App() {
           element={
             <RequireAuth>
               <EditChapter />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/weekly-topic"
+          element={
+            <RequireAuth>
+              <AdminWeeklyTopic />
             </RequireAuth>
           }
         />

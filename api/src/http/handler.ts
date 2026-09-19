@@ -9,6 +9,8 @@ import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
+import * as topics from "../topics/repo.js";
+import { isoWeekId } from "../topics/week.js";
 import { createUploadUrl } from "../media/presign.js";
 import { HttpError, json } from "./respond.js";
 import type { SenderRole } from "../types.js";
@@ -281,6 +283,79 @@ export async function handler(
           contentType,
         );
         return json(200, result);
+      }
+
+      case "POST /admin/weekly-topic": {
+        requireAdmin(claims);
+        const b = body(event);
+        const weekId = isoWeekId();
+        const topic = await topics.publishGlobalTopic(
+          weekId,
+          b.imageUrl as string,
+          b.text as string,
+          userId,
+        );
+        // Announce to every chapter that hasn't set its own override for
+        // this week yet (SPEC.md's Weekly Topic: a Leader override takes
+        // precedence, so their chat already got their own announcement).
+        const allChapters = await chapters.listChapters();
+        await Promise.all(
+          allChapters.map(async (c) => {
+            const override = await topics.getChapterOverride(c.id, weekId);
+            if (override) return;
+            await chat.postMessage(
+              c.id,
+              userId,
+              "admin",
+              `This week's topic: ${topic.text}`,
+            );
+          }),
+        );
+        await audit.record(userId, "topic.publish", weekId);
+        return json(201, topic);
+      }
+
+      case "GET /admin/weekly-topic/photo-upload-url": {
+        requireAdmin(claims);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(200, await createUploadUrl("topics/global", contentType));
+      }
+
+      case "GET /chapters/{chapterId}/topic": {
+        const topic = await topics.getEffectiveTopic(p.chapterId!, isoWeekId());
+        if (!topic) throw new HttpError(404, "No topic published yet this week");
+        return json(200, topic);
+      }
+
+      case "PUT /chapters/{chapterId}/topic": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const b = body(event);
+        const weekId = isoWeekId();
+        const override = await topics.setChapterOverride(
+          p.chapterId!,
+          weekId,
+          b.imageUrl as string,
+          b.text as string,
+          userId,
+        );
+        const { role } = await senderRoleFor(claims, p.chapterId!, userId);
+        await chat.postMessage(
+          p.chapterId!,
+          userId,
+          role,
+          `This week's topic (set by your chapter): ${override.text}`,
+        );
+        await audit.record(userId, "topic.override.set", `${p.chapterId}:${weekId}`);
+        return json(200, override);
+      }
+
+      case "GET /chapters/{chapterId}/topic/photo-upload-url": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(
+          200,
+          await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType),
+        );
       }
 
       case "GET /admin/audit-log": {

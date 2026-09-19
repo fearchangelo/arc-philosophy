@@ -6,6 +6,7 @@ import type {
   ChapterMode,
   ChapterSummary,
   ChatMessage,
+  EffectiveTopic,
   Meeting,
   Membership,
   MessagePage,
@@ -98,6 +99,24 @@ export const api = {
   getPhotoUploadUrl: (chapterId: string, date: string, contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/chapters/${chapterId}/meetings/${date}/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
+
+  getChapterTopic: (chapterId: string) =>
+    request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
+  setChapterTopic: (chapterId: string, imageUrl: string, text: string) =>
+    request(`/chapters/${chapterId}/topic`, {
+      method: "PUT",
+      body: JSON.stringify({ imageUrl, text }),
+    }),
+  getChapterTopicPhotoUploadUrl: (chapterId: string, contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/chapters/${chapterId}/topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
+  publishWeeklyTopic: (imageUrl: string, text: string) =>
+    request("/admin/weekly-topic", { method: "POST", body: JSON.stringify({ imageUrl, text }) }),
+  getWeeklyTopicPhotoUploadUrl: (contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/admin/weekly-topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
     ),
 };
 

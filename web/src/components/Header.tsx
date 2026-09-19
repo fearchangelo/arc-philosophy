@@ -15,6 +15,7 @@ export function Header() {
         <nav>
           <Link to="/chapters">Chapters</Link>
           {admin && <Link to="/chapters/new">New Chapter</Link>}
+          {admin && <Link to="/admin/weekly-topic">Weekly Topic</Link>}
           {admin && <Link to="/admin/audit-log">Audit Log</Link>}
           <button onClick={() => (window.location.href = logoutUrl())}>Sign out</button>
         </nav>

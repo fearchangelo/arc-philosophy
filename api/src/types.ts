@@ -94,3 +94,29 @@ export interface Rsvp {
   userId: string;
   rsvpAt: string;
 }
+
+export interface WeeklyTopic {
+  weekId: string;
+  imageUrl: string;
+  text: string;
+  publishedBy: string;
+  publishedAt: string;
+}
+
+export interface TopicOverride {
+  chapterId: string;
+  weekId: string;
+  imageUrl: string;
+  text: string;
+  setBy: string;
+  setAt: string;
+}
+
+/** What a chapter's chat actually shows for the current week - a Leader's
+ *  override if they set one, otherwise the global directive. */
+export interface EffectiveTopic {
+  weekId: string;
+  imageUrl: string;
+  text: string;
+  source: "override" | "global";
+}

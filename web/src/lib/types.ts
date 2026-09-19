@@ -98,3 +98,10 @@ export interface Rsvp {
   userId: string;
   rsvpAt: string;
 }
+
+export interface EffectiveTopic {
+  weekId: string;
+  imageUrl: string;
+  text: string;
+  source: "override" | "global";
+}

@@ -150,18 +150,20 @@ the duplication grew with Phase 2's Meeting/RSVP types and is worth
 revisiting if a third consumer (a native app) shows up, or if the two
 copies start actually drifting.
 
-**Built so far**: chapter directory + nearest-chapter lookup, join/leave,
-Leader appointment/removal by email (Admin-only), chapter editing, chat
-(post/poll, self-mute, Leader/Admin mute, announcement-only mode), the
-audit log — all of Phase 1 — plus Phase 2's meetings: manual and recurring
-scheduling (computed on read, materialized on first RSVP/attendance
-report), RSVP with per-member status, a Leader/Admin-only RSVP list,
-Leader-reported attendance, and a presigned-S3 meeting-photo upload
-(`MediaBucket` + CloudFront). The CDK stack wires all of it together
-(DynamoDB, Cognito + Google Hosted UI, HTTP API, S3 + CloudFront for both
-the web app and media). **Not yet done**: an actual `cdk deploy` (needs
-the prerequisites above), the global weekly topic (Phase 2's remaining
-piece), and Phase 3 (analytics, photo collation, expanded audit views).
+**Built so far**: all of Phase 1 (chapter directory + nearest-chapter
+lookup, join/leave, Leader appointment/removal by email, chapter editing,
+chat with self-mute/Leader-mute/announcement-only, the audit log) and all
+of Phase 2 (manual and recurring meeting scheduling computed on read and
+materialized on first RSVP/attendance report, RSVP with per-member status,
+a Leader/Admin-only RSVP list, Leader-reported attendance with a
+presigned-S3 photo upload, and the global weekly topic — keyed by ISO week,
+Admin-published, auto-announced to every chapter's chat except those with
+their own Leader override, which get their own announcement instead). The
+CDK stack wires all of it together (DynamoDB, Cognito + Google Hosted UI,
+HTTP API, S3 + CloudFront for both the web app and media). **Not yet
+done**: an actual `cdk deploy` (needs the prerequisites above) and Phase 3
+(admin analytics, weekly cross-chapter photo collation, expanded audit
+views).
 
 ## Implementation Phases
 
