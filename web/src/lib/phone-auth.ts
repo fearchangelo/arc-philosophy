@@ -26,26 +26,31 @@ async function cognitoRequest<T>(target: string, body: unknown): Promise<T> {
 }
 
 // Step 1 - ensures the Cognito user exists (our own API; see
-// api/src/auth/start-phone-signin.ts for why this step exists at all).
-export async function requestOtp(phoneNumber: string): Promise<void> {
+// api/src/auth/start-phone-signin.ts for why this step exists at all) and
+// returns the Cognito Username to use for it - a random UUID, NOT the
+// phone number (see that file's header comment for why: the User Pool's
+// UsernameAttributes require an email-shaped Username, so a synthetic one
+// is used instead and phone_number is looked up as a plain attribute).
+export async function requestOtp(phoneNumber: string): Promise<{ username: string }> {
   const response = await fetch(`${config.apiUrl}/auth/phone/start`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ phoneNumber }),
   });
+  const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
     throw new Error((body as { error?: string }).error ?? "Could not send code");
   }
+  return body as { username: string };
 }
 
 // Step 2 - starts the CUSTOM_AUTH dance, which triggers Cognito's
 // CreateAuthChallenge (sends the SMS) as a side effect.
-export async function initiateCustomAuth(phoneNumber: string): Promise<{ session: string }> {
+export async function initiateCustomAuth(username: string): Promise<{ session: string }> {
   const result = await cognitoRequest<{ Session: string }>("InitiateAuth", {
     AuthFlow: "CUSTOM_AUTH",
     ClientId: config.userPoolClientId,
-    AuthParameters: { USERNAME: phoneNumber },
+    AuthParameters: { USERNAME: username },
   });
   return { session: result.Session };
 }
@@ -59,7 +64,7 @@ export type VerifyOtpResult = { status: "success" } | { status: "retry"; session
 // itself raises NotAuthorizedException, which surfaces here as a thrown
 // Error (via cognitoRequest above) rather than a "retry" result.
 export async function verifyOtp(
-  phoneNumber: string,
+  username: string,
   session: string,
   code: string,
 ): Promise<VerifyOtpResult> {
@@ -71,7 +76,7 @@ export async function verifyOtp(
     ChallengeName: "CUSTOM_CHALLENGE",
     ClientId: config.userPoolClientId,
     Session: session,
-    ChallengeResponses: { USERNAME: phoneNumber, ANSWER: code },
+    ChallengeResponses: { USERNAME: username, ANSWER: code },
   });
 
   if (result.AuthenticationResult) {
