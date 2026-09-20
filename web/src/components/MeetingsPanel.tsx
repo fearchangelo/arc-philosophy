@@ -184,15 +184,15 @@ function MeetingRow({
 
   return (
     <li className="stack-row">
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span>
+      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+        <span style={{ minWidth: 0, flex: "1 1 200px", overflowWrap: "break-word" }}>
           {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}
           <span className="distance"> ({meeting.source})</span>
           {meeting.materialized && meeting.topic && (
             <span className="distance"> &mdash; topic: {meeting.topic}</span>
           )}
         </span>
-        <span style={{ display: "flex", gap: 12 }}>
+        <span style={{ display: "flex", gap: 12, flexShrink: 0 }}>
           <button className="mute-btn" onClick={() => onRsvp(meeting)}>
             {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
           </button>

@@ -42,6 +42,13 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* A safety net, not the fix - an unwrapped flex row with long content
+     (e.g. MeetingsPanel.tsx's address line) forcing one element wider
+     than the viewport used to drag the whole page (sticky topnav
+     included) into horizontal scroll on mobile. Fix overflow at its
+     source when you find it; this just stops it from taking the page
+     down too. */
+  overflow-x: hidden;
 }
 
 button,
@@ -270,12 +277,19 @@ a {
   width: 100%;
 }
 
+.mobile-nav-links {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .topnav {
     padding: 10px 16px;
   }
   .topnav-links {
     display: none;
+  }
+  .mobile-nav-links {
+    display: block;
   }
   .page {
     padding: 24px 18px 56px;
@@ -362,6 +376,12 @@ a {
   padding: 24px;
   max-width: 380px;
   width: 100%;
+}
+
+.modal-card.large {
+  max-width: 640px;
+  max-height: 82vh;
+  overflow-y: auto;
 }
 
 .modal-message {
@@ -1044,6 +1064,16 @@ thead th {
   align-items: center;
   gap: 6px;
   text-align: center;
+  background: none;
+  border: none;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.member-card:hover {
+  background: var(--paper);
 }
 
 .member-avatar {

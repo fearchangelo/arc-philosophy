@@ -1,0 +1,19 @@
+import type { Membership } from "../lib/types";
+
+// Shared by ChapterMembersPanel.tsx's preview grid and RosterModal.tsx's
+// full grid, so a member always looks and behaves the same regardless of
+// which one it's rendered in.
+export function MemberCard({ member, onClick }: { member: Membership; onClick: () => void }) {
+  return (
+    <button className="member-card" type="button" onClick={onClick}>
+      {member.profilePictureUrl ? (
+        <img className="member-avatar" src={member.profilePictureUrl} alt="" />
+      ) : (
+        <div className="member-avatar-placeholder" aria-hidden="true">
+          {(member.userName ?? "?").charAt(0).toUpperCase()}
+        </div>
+      )}
+      <span className="member-name">{member.userName ?? "Member"}</span>
+    </button>
+  );
+}

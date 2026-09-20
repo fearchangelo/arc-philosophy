@@ -245,7 +245,7 @@ export function ChapterChat() {
       </label>
 
       {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
-      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} />}
+      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}

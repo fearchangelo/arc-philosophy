@@ -79,6 +79,24 @@ export function TopNav() {
           </button>
           {open && (
             <div className="topnav-dropdown">
+              {/* Only visible below the breakpoint where .topnav-links itself
+                  is hidden (see index.css) - the top bar is the primary nav
+                  on desktop, this is mobile's only way to reach it. */}
+              <div className="mobile-nav-links">
+                <NavLink to="/chapters" end className={navLinkClass} onClick={() => setOpen(false)}>
+                  Chapters
+                </NavLink>
+                {admin && (
+                  <NavLink to="/admin/meetings" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Meetings
+                  </NavLink>
+                )}
+                <NavLink to="/topic-catalog" className={navLinkClass} onClick={() => setOpen(false)}>
+                  Topics
+                </NavLink>
+                <span className="nav-section" />
+              </div>
+
               <NavLink to="/profile" className={navLinkClass} onClick={() => setOpen(false)}>
                 Your Profile
               </NavLink>
@@ -86,6 +104,9 @@ export function TopNav() {
               {admin && (
                 <>
                   <span className="nav-section">Admin</span>
+                  <NavLink to="/admin/users" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Users
+                  </NavLink>
                   <NavLink to="/admin/analytics" className={navLinkClass} onClick={() => setOpen(false)}>
                     Analytics
                   </NavLink>
