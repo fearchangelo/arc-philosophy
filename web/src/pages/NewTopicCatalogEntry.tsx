@@ -47,7 +47,7 @@ export function NewTopicCatalogEntry() {
   return (
     <div className="page">
       <h2>New Topic</h2>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>
+      <p className="hint">
         Add a discussion topic to the shared catalog - pick from these (or add your own) when
         setting the weekly topic or a chapter override.
       </p>

@@ -4,6 +4,7 @@ import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
@@ -33,6 +34,7 @@ export function ChapterChat() {
   const [membershipChecked, setMembershipChecked] = useState(false);
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
@@ -115,13 +117,13 @@ export function ChapterChat() {
     }
   }
 
-  async function handleLeave() {
+  const leaveWarning =
+    membership?.role === "leader"
+      ? "Leave this chapter? You're a leader here, so this also gives up your leadership."
+      : "Leave this chapter?";
+
+  async function confirmLeave() {
     if (!chapterId) return;
-    const warning =
-      membership?.role === "leader"
-        ? "Leave this chapter? You're a leader here, so this also gives up your leadership."
-        : "Leave this chapter?";
-    if (!window.confirm(warning)) return;
     setLeaving(true);
     setError(null);
     try {
@@ -129,6 +131,7 @@ export function ChapterChat() {
       navigate("/chapters");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not leave chapter");
+      setConfirmingLeave(false);
     } finally {
       setLeaving(false);
     }
@@ -192,7 +195,7 @@ export function ChapterChat() {
         {chapter?.groupPhotoUrl && (
           <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
         )}
-        <p style={{ color: "var(--muted)" }}>Join this chapter to see its chat, meetings, and topic.</p>
+        <p className="muted">Join this chapter to see its chat, meetings, and topic.</p>
         <button className="btn" onClick={handleJoin} disabled={joining}>
           {joining ? "Joining…" : "Join Chapter"}
         </button>
@@ -212,7 +215,7 @@ export function ChapterChat() {
             </div>
           )}
           {membership && (
-            <button className="link-btn" onClick={handleLeave} disabled={leaving}>
+            <button className="link-btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
               {leaving ? "Leaving…" : "Leave Chapter"}
             </button>
           )}
@@ -279,7 +282,7 @@ export function ChapterChat() {
             </div>
           );
         })}
-        {messages.length === 0 && <p style={{ color: "var(--muted)" }}>No messages yet.</p>}
+        {messages.length === 0 && <p className="muted">No messages yet.</p>}
       </div>
 
       <form className="chat-form" onSubmit={handleSend}>
@@ -294,6 +297,16 @@ export function ChapterChat() {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
+
+      <ConfirmDialog
+        open={confirmingLeave}
+        message={leaveWarning}
+        confirmLabel={leaving ? "Leaving…" : "Leave Chapter"}
+        danger
+        busy={leaving}
+        onConfirm={confirmLeave}
+        onCancel={() => setConfirmingLeave(false)}
+      />
     </div>
   );
 }

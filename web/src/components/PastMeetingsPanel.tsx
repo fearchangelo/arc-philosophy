@@ -12,6 +12,10 @@ import type { PastMeeting } from "../lib/types";
 export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
   const [meetings, setMeetings] = useState<PastMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Collapsed by default - this list is unbounded (every past meeting ever
+  // held) and was the single biggest contributor to ChapterChat.tsx
+  // reading as a long admin dump rather than a page centered on its chat.
+  const [expanded, setExpanded] = useState(false);
   const token = getIdToken();
   const userId = token ? decodeClaims(token).sub : "";
 
@@ -36,11 +40,17 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="admin-panel">
-      <h3>Past Meetings</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h3>Past Meetings ({meetings.length})</h3>
+        {meetings.length > 0 && (
+          <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? "Hide" : "Show"}
+          </button>
+        )}
+      </div>
       {error && <p className="error">{error}</p>}
-      {meetings.length === 0 ? (
-        <p style={{ color: "var(--muted)" }}>No past meetings yet.</p>
-      ) : (
+      {meetings.length === 0 && <p className="muted">No past meetings yet.</p>}
+      {expanded && meetings.length > 0 && (
         <ul className="chapter-list">
           {meetings.map((m) => (
             <PastMeetingRow key={m.date} meeting={m} userId={userId} onRate={handleRate} />
@@ -88,7 +98,7 @@ function PastMeetingRow({
   }
 
   return (
-    <li style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+    <li className="stack-row">
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <span>
           {meeting.date} at {meeting.time} &mdash; {meeting.address}

@@ -17,7 +17,7 @@ export function AdminAnalytics() {
       {!summary && !error && <p className="loading">Loading&hellip;</p>}
       {summary && (
         <>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>
+          <p className="hint">
             {summary.fromDate} to {summary.toDate}
           </p>
           <div className="stats">

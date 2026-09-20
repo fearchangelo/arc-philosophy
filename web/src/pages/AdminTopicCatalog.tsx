@@ -32,7 +32,7 @@ export function AdminTopicCatalog() {
           </Link>
         )}
       </div>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>
+      <p className="hint">
         A shared library of discussion topics - pick from these (or add your own) when setting the
         weekly topic or a chapter override.
       </p>
@@ -60,7 +60,7 @@ export function AdminTopicCatalog() {
                 )}
                 <div>
                   <strong>{t.name}</strong>
-                  <div style={{ color: "var(--muted)", fontSize: 13 }}>{t.description}</div>
+                  <div className="hint">{t.description}</div>
                 </div>
               </div>
               {t.jumpOffQuestions && (

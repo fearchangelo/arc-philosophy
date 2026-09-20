@@ -57,7 +57,7 @@ export function AdminWeeklyTopic() {
   return (
     <div className="page">
       <h2>Publish Weekly Topic</h2>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>
+      <p className="hint">
         Posted to every chapter&rsquo;s chat, unless a Leader has already set their own
         override for this week (see docs/SPEC.md&rsquo;s Weekly Topic section).
       </p>

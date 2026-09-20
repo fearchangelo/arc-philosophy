@@ -348,7 +348,7 @@ function PastMeetingRow({
   }
 
   return (
-    <li style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+    <li className="stack-row">
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <span>
           {meeting.date} &mdash; {meeting.chapterName}
@@ -411,7 +411,7 @@ function UpcomingMeetingRow({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <li style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+    <li className="stack-row">
       <button
         onClick={() => setExpanded((v) => !v)}
         style={{

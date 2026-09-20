@@ -144,7 +144,7 @@ export function EditChapter() {
             disabled={uploadingLogo}
           />
         </label>
-        {uploadingLogo && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {uploadingLogo && <p className="hint">Uploading…</p>}
         {chapter.logoUrl && (
           <img src={chapter.logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />
         )}
@@ -157,7 +157,7 @@ export function EditChapter() {
             disabled={uploadingGroupPhoto}
           />
         </label>
-        {uploadingGroupPhoto && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {uploadingGroupPhoto && <p className="hint">Uploading…</p>}
         {chapter.groupPhotoUrl && (
           <img
             src={chapter.groupPhotoUrl}

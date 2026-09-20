@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 
 function rowKey(m: HistoricalMeeting): string {
@@ -36,6 +37,7 @@ export function AdminMeetings() {
   const [topicFilter, setTopicFilter] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const chapterById = useMemo(() => new Map((chapters ?? []).map((c) => [c.id, c])), [chapters]);
@@ -122,9 +124,8 @@ export function AdminMeetings() {
     });
   }
 
-  async function handleDeleteSelected() {
+  async function confirmDeleteSelected() {
     if (selected.size === 0) return;
-    if (!window.confirm(`Delete ${selected.size} meeting(s)? This cannot be undone.`)) return;
     setDeleting(true);
     setError(null);
     try {
@@ -136,9 +137,11 @@ export function AdminMeetings() {
         .filter((m) => selected.has(rowKey(m)))
         .map((m) => ({ chapterId: m.chapterId, date: m.date }));
       await api.deleteMeetings(items);
+      setConfirmingDelete(false);
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete meetings");
+      setConfirmingDelete(false);
     } finally {
       setDeleting(false);
     }
@@ -218,7 +221,7 @@ export function AdminMeetings() {
         <button
           className="btn outline"
           type="button"
-          onClick={handleDeleteSelected}
+          onClick={() => setConfirmingDelete(true)}
           disabled={selected.size === 0 || deleting}
         >
           {deleting ? "Deleting…" : `Delete Selected (${selected.size})`}
@@ -279,6 +282,16 @@ export function AdminMeetings() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        message={`Delete ${selected.size} meeting(s)? This cannot be undone.`}
+        confirmLabel={deleting ? "Deleting…" : "Delete"}
+        danger
+        busy={deleting}
+        onConfirm={confirmDeleteSelected}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </div>
   );
 }

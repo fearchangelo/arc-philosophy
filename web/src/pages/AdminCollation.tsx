@@ -64,7 +64,7 @@ export function AdminCollation() {
       {error && <p className="error">{error}</p>}
       {collation && (
         <>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>
+          <p className="hint">
             {collation.photos.length} photo(s) &middot; generated{" "}
             {new Date(collation.generatedAt).toLocaleString()}
           </p>

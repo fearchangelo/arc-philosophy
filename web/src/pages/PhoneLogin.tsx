@@ -111,7 +111,7 @@ export function PhoneLogin() {
 
         {step.name === "code" && (
           <form className="form-grid" onSubmit={handleVerify}>
-            <p style={{ color: "var(--muted)", fontSize: 13 }}>We texted a code to {step.displayNumber}.</p>
+            <p className="hint">We texted a code to {step.displayNumber}.</p>
             <label>
               Code
               <input

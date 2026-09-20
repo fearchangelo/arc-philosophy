@@ -24,6 +24,10 @@ export function MeetingsPanel({
   const [error, setError] = useState<string | null>(null);
   const [recurrenceForm, setRecurrenceForm] = useState({ dayOfWeek: "4", time: "19:00", address: "" });
   const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "", topic: "" });
+  // Collapsed by default - these two forms used to sit permanently open
+  // under the upcoming-meetings list, which most visits to this panel
+  // never touch (they're just checking what's scheduled).
+  const [schedulingOpen, setSchedulingOpen] = useState(false);
 
   async function refresh() {
     try {
@@ -92,9 +96,20 @@ export function MeetingsPanel({
         </ul>
       )}
 
-      {canModerate && (
+      {canModerate && !schedulingOpen && (
+        <button className="mute-btn" onClick={() => setSchedulingOpen(true)}>
+          + Schedule a meeting
+        </button>
+      )}
+
+      {canModerate && schedulingOpen && (
         <>
-          <h3>Recurring Meeting</h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3>Recurring Meeting</h3>
+            <button className="mute-btn" onClick={() => setSchedulingOpen(false)}>
+              Hide
+            </button>
+          </div>
           <form className="inline-form" onSubmit={handleSetRecurrence}>
             <select
               value={recurrenceForm.dayOfWeek}
@@ -168,7 +183,7 @@ function MeetingRow({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <li style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+    <li className="stack-row">
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <span>
           {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}

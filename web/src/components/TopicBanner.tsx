@@ -70,7 +70,7 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
           <p>{topic.text}</p>
         </>
       ) : (
-        <p style={{ color: "var(--muted)" }}>No topic published yet this week.</p>
+        <p className="muted">No topic published yet this week.</p>
       )}
 
       {canModerate && !editing && (

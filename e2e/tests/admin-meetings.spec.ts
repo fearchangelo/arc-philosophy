@@ -20,6 +20,7 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await expect(firstChapterLink).toBeVisible({ timeout: 10_000 });
   await firstChapterLink.click();
 
+  await page.getByRole("button", { name: "+ Schedule a meeting" }).click();
   const oneOffForm = page.locator("form.inline-form").filter({ has: page.locator('input[type="date"]') });
   await oneOffForm.locator('input[type="date"]').fill(date);
   await oneOffForm.locator('input[placeholder="Address"]').fill("123 E2E Test St");
@@ -41,8 +42,8 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await expect(page.locator(".stat .num").first()).toHaveText("1");
 
   await row.locator('input[type="checkbox"]').check();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: /delete selected/i }).click();
+  await page.locator(".modal-card").getByRole("button", { name: "Delete" }).click();
 
   await expect(page.getByText(topic)).toHaveCount(0, { timeout: 10_000 });
 });

@@ -153,7 +153,7 @@ export function NewChapter() {
             disabled={uploadingLogo}
           />
         </label>
-        {uploadingLogo && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {uploadingLogo && <p className="hint">Uploading…</p>}
         {logoUrl && <img src={logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />}
         <label>
           Group photo (optional)
@@ -164,7 +164,7 @@ export function NewChapter() {
             disabled={uploadingGroupPhoto}
           />
         </label>
-        {uploadingGroupPhoto && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {uploadingGroupPhoto && <p className="hint">Uploading…</p>}
         {groupPhotoUrl && (
           <img src={groupPhotoUrl} alt="" style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }} />
         )}

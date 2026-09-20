@@ -22,7 +22,7 @@ export function ChapterMembersPanel({ chapterId }: { chapterId: string }) {
       <h3>Members{members ? ` (${members.length})` : ""}</h3>
       {error && <p className="error">{error}</p>}
       {!members && !error && <p className="loading">Loading&hellip;</p>}
-      {members && members.length === 0 && <p style={{ color: "var(--muted)" }}>No members yet.</p>}
+      {members && members.length === 0 && <p className="muted">No members yet.</p>}
       {members && members.length > 0 && (
         <div className="member-grid">
           {members.map((m) => (

@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="auth-shell">
           <div className="auth-card">
             <h3 style={{ marginTop: 0 }}>Something went wrong</h3>
-            <p style={{ color: "var(--muted)" }}>
+            <p className="muted">
               This page hit an unexpected error. Reloading usually fixes it.
             </p>
             <p className="error">{this.state.error.message}</p>

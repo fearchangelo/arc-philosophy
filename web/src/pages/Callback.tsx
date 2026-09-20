@@ -36,7 +36,7 @@ export function Callback() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        {status === "pending" && <p style={{ color: "var(--muted)" }}>Signing you in&hellip;</p>}
+        {status === "pending" && <p className="muted">Signing you in&hellip;</p>}
         {status === "error" && <p className="error">{error}</p>}
       </div>
     </div>

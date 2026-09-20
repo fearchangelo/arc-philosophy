@@ -42,7 +42,7 @@ export function AdminAuditLog() {
   return (
     <div className="page">
       <h2>Audit Log</h2>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>
+      <p className="hint">
         Admin/Leader actions only &mdash; visible to Admins only (see docs/SPEC.md).
       </p>
       <input
