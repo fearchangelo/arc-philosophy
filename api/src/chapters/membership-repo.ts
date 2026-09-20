@@ -1,6 +1,7 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import { adjustMemberCount } from "./repo.js";
 import type { Membership, Role } from "../types.js";
 
 // PK=CHAPTER#<chapterId>, SK=MEMBER#<userId> - exported so
@@ -55,11 +56,21 @@ export async function joinChapter(
       Item: { ...membership, ...key(chapterId, userId), ...gsi2Key(chapterId, userId) },
     }),
   );
+  await adjustMemberCount(chapterId, 1);
   return membership;
 }
 
 export async function leaveChapter(chapterId: string, userId: string): Promise<void> {
-  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+  // ReturnValues tells us whether a membership actually existed to delete -
+  // without it, leaving twice (a double-click, or a retry after a dropped
+  // response) would decrement the chapter's memberCount a second time for
+  // the same real departure.
+  const result = await ddb.send(
+    new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId), ReturnValues: "ALL_OLD" }),
+  );
+  if (result.Attributes) {
+    await adjustMemberCount(chapterId, -1);
+  }
 }
 
 // The chapter's full roster, for the Members screen (ChapterMembers.tsx) -

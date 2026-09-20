@@ -27,16 +27,23 @@ export interface Chapter {
   lng: number;
   mode: ChapterMode;
   createdAt: string;
+  /** Denormalized join/leave counter (chapters/repo.ts's adjustMemberCount) -
+   *  kept in sync by joinChapter/leaveChapter rather than computed by
+   *  counting MEMBER# rows on every listChapters() call, which was one
+   *  DynamoDB Query per chapter on every page load. Chapters created
+   *  before this field existed need scripts/backfill-member-counts.ts run
+   *  once against them. */
+  memberCount: number;
 }
 
 /** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.
- *  distanceKm and memberCount are computed at read time in listChapters(),
- *  not stored on the persisted directory item - absent from the shape
- *  createChapter/updateChapter write. */
+ *  distanceKm is computed at read time in listChapters(); memberCount is
+ *  stored on the directory item itself (see Chapter.memberCount above) and
+ *  kept in sync in the same write as the Chapter's own copy. */
 export type ChapterSummary = Pick<
   Chapter,
-  "id" | "name" | "city" | "country" | "lat" | "lng"
-> & { distanceKm?: number; memberCount?: number };
+  "id" | "name" | "city" | "country" | "lat" | "lng" | "memberCount"
+> & { distanceKm?: number };
 
 export interface Membership {
   chapterId: string;

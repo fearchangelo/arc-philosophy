@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { createChapter, getChapter, listChapters, updateChapter } from "./repo.js";
+import { adjustMemberCount, createChapter, getChapter, listChapters, updateChapter } from "./repo.js";
 import type { Chapter } from "../types.js";
 
 const ddbMock = mockClient(ddb);
@@ -31,6 +31,7 @@ describe("createChapter", () => {
 
     expect(chapter.mode).toBe("open");
     expect(chapter.id).toBeTruthy();
+    expect(chapter.memberCount).toBe(0);
     const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
     expect(call?.TransactItems).toHaveLength(2);
   });
@@ -48,6 +49,7 @@ describe("updateChapter", () => {
       ...baseInput,
       mode: "open",
       createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 3,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -58,6 +60,25 @@ describe("updateChapter", () => {
     expect(updated.name).toBe("Montreal");
     const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
     expect(call?.TransactItems).toHaveLength(2);
+  });
+
+  it("preserves memberCount through an edit instead of resetting it", async () => {
+    const existing: Chapter = {
+      id: "c1",
+      ...baseInput,
+      mode: "open",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 12,
+    };
+    ddbMock.on(GetCommand).resolves({ Item: existing });
+    ddbMock.on(TransactWriteCommand).resolves({});
+
+    const updated = await updateChapter("c1", { city: "Laval" });
+
+    expect(updated.memberCount).toBe(12);
+    const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    const directoryPut = call?.TransactItems?.[1]?.Put;
+    expect(directoryPut?.Item).toMatchObject({ memberCount: 12 });
   });
 });
 
@@ -81,18 +102,43 @@ describe("getChapter / listChapters", () => {
     expect(result[0].distanceKm).toBeCloseTo(0, 5);
   });
 
-  it("includes each chapter's member count via a Select: COUNT query", async () => {
+  it("reads memberCount straight off the directory item, with no extra query", async () => {
     ddbMock
       .on(QueryCommand, { ExpressionAttributeValues: { ":pk": "CHAPTERS" } })
-      .resolves({ Items: [{ id: "c1", name: "A", city: "X", country: "Y", lat: 0, lng: 0 }] });
-    ddbMock
-      .on(QueryCommand, {
-        ExpressionAttributeValues: { ":pk": "CHAPTER#c1", ":prefix": "MEMBER#" },
-      })
-      .resolves({ Count: 7 });
+      .resolves({ Items: [{ id: "c1", name: "A", city: "X", country: "Y", lat: 0, lng: 0, memberCount: 7 }] });
 
     const result = await listChapters();
 
     expect(result[0].memberCount).toBe(7);
+    // Exactly the one directory Query - no per-chapter Select: COUNT fan-out.
+    expect(ddbMock.commandCalls(QueryCommand)).toHaveLength(1);
+  });
+});
+
+describe("adjustMemberCount", () => {
+  it("adds the given delta to both the metadata and directory copies", async () => {
+    ddbMock.on(TransactWriteCommand).resolves({});
+
+    await adjustMemberCount("c1", 1);
+
+    const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    expect(call?.TransactItems).toHaveLength(2);
+    expect(call?.TransactItems?.[0]?.Update?.Key).toEqual({ PK: "CHAPTER#c1", SK: "METADATA" });
+    expect(call?.TransactItems?.[1]?.Update?.Key).toEqual({ PK: "CHAPTERS", SK: "CHAPTER#c1" });
+    for (const item of call?.TransactItems ?? []) {
+      expect(item.Update?.UpdateExpression).toBe("ADD memberCount :delta");
+      expect(item.Update?.ExpressionAttributeValues).toEqual({ ":delta": 1 });
+    }
+  });
+
+  it("supports a negative delta for leaving", async () => {
+    ddbMock.on(TransactWriteCommand).resolves({});
+
+    await adjustMemberCount("c1", -1);
+
+    const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    for (const item of call?.TransactItems ?? []) {
+      expect(item.Update?.ExpressionAttributeValues).toEqual({ ":delta": -1 });
+    }
   });
 });

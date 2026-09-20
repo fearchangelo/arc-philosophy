@@ -100,6 +100,7 @@ describe("POST /chapters", () => {
       lng: -73.6,
       mode: "open",
       createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 0,
     });
 
     const res = await handler(
@@ -182,6 +183,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       lng: 0,
       mode: "announcement-only",
       createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 0,
     });
 
     const res = await handler(
@@ -214,6 +216,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       lng: 0,
       mode: "announcement-only",
       createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 0,
     });
     vi.mocked(chat.postMessage).mockResolvedValue({
       chapterId: "c1",
@@ -789,8 +792,8 @@ describe("POST /admin/weekly-topic", () => {
       publishedAt: "2026-02-05T00:00:00.000Z",
     });
     vi.mocked(chapters.listChapters).mockResolvedValue([
-      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0 },
-      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0 },
+      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0, memberCount: 0 },
+      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0, memberCount: 0 },
     ]);
     vi.mocked(topics.getChapterOverride).mockImplementation(async (chapterId) =>
       chapterId === "c2"

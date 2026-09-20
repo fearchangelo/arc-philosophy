@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  DeleteCommand,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  TransactWriteCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
 import {
   getMembership,
@@ -16,6 +23,11 @@ const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
   ddbMock.reset();
+  // joinChapter/leaveChapter both fire a TransactWriteCommand (via
+  // adjustMemberCount) whenever they actually create/remove a membership -
+  // defaulted here so tests that aren't specifically about the counter
+  // don't each need to stub it just to avoid an unmocked-command error.
+  ddbMock.on(TransactWriteCommand).resolves({});
 });
 
 describe("joinChapter", () => {
@@ -79,16 +91,60 @@ describe("joinChapter", () => {
       GSI2SK: "CHAPTER#c1",
     });
   });
+
+  it("increments the chapter's memberCount when a new membership is created", async () => {
+    ddbMock.on(GetCommand).resolves({});
+
+    await joinChapter("c1", "u2", "Alice");
+
+    const transact = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    expect(transact?.TransactItems).toHaveLength(2);
+    for (const item of transact?.TransactItems ?? []) {
+      expect(item.Update?.UpdateExpression).toBe("ADD memberCount :delta");
+      expect(item.Update?.ExpressionAttributeValues).toEqual({ ":delta": 1 });
+    }
+  });
+
+  it("does not touch memberCount when the membership already existed", async () => {
+    ddbMock.on(GetCommand).resolves({
+      Item: { chapterId: "c1", userId: "u1", role: "member", joinedAt: "x" },
+    });
+
+    await joinChapter("c1", "u1", "Ignored Name");
+
+    expect(ddbMock.commandCalls(TransactWriteCommand)).toHaveLength(0);
+  });
 });
 
 describe("leaveChapter", () => {
   it("deletes the membership item for this chapter and user", async () => {
-    ddbMock.on(DeleteCommand).resolves({});
+    ddbMock.on(DeleteCommand).resolves({ Attributes: { chapterId: "c1", userId: "u1" } });
 
     await leaveChapter("c1", "u1");
 
     const del = ddbMock.commandCalls(DeleteCommand)[0];
     expect(del.args[0].input.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEMBER#u1" });
+    expect(del.args[0].input.ReturnValues).toBe("ALL_OLD");
+  });
+
+  it("decrements the chapter's memberCount when a membership actually existed", async () => {
+    ddbMock.on(DeleteCommand).resolves({ Attributes: { chapterId: "c1", userId: "u1" } });
+
+    await leaveChapter("c1", "u1");
+
+    const transact = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    expect(transact?.TransactItems).toHaveLength(2);
+    for (const item of transact?.TransactItems ?? []) {
+      expect(item.Update?.ExpressionAttributeValues).toEqual({ ":delta": -1 });
+    }
+  });
+
+  it("does not decrement memberCount when there was no membership to delete (e.g. leaving twice)", async () => {
+    ddbMock.on(DeleteCommand).resolves({});
+
+    await leaveChapter("c1", "u1");
+
+    expect(ddbMock.commandCalls(TransactWriteCommand)).toHaveLength(0);
   });
 });
 

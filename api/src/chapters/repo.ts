@@ -19,7 +19,7 @@ function directoryKey(chapterId: string) {
   return { PK: "CHAPTERS", SK: `CHAPTER#${chapterId}` };
 }
 
-export type NewChapter = Omit<Chapter, "id" | "mode" | "createdAt">;
+export type NewChapter = Omit<Chapter, "id" | "mode" | "createdAt" | "memberCount">;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
   const chapter: Chapter = {
@@ -27,6 +27,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     id: randomUUID(),
     mode: "open",
     createdAt: new Date().toISOString(),
+    memberCount: 0,
   };
 
   const summary: ChapterSummary = {
@@ -36,6 +37,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     country: chapter.country,
     lat: chapter.lat,
     lng: chapter.lng,
+    memberCount: chapter.memberCount,
   };
 
   await ddb.send(
@@ -59,8 +61,11 @@ export async function getChapter(chapterId: string): Promise<Chapter | undefined
 
 // Select: "COUNT" reads only the item count, not the member items
 // themselves - cheap even for the largest (up to ~5,000-member) chapters
-// (see docs/PLAN.md's Non-Functional Requirements).
-async function countMembers(chapterId: string): Promise<number> {
+// (see docs/PLAN.md's Non-Functional Requirements). No longer called from
+// listChapters (see Chapter.memberCount) - kept for
+// scripts/backfill-member-counts.ts, which uses it as the source of truth
+// to initialize memberCount on chapters that predate that field.
+export async function countMembers(chapterId: string): Promise<number> {
   const result = await ddb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
@@ -74,7 +79,10 @@ async function countMembers(chapterId: string): Promise<number> {
 
 // Sorted nearest-first when `near` is given, otherwise alphabetical by name
 // - see distance.ts for why this is a plain in-memory computation rather
-// than a geospatial index.
+// than a geospatial index. memberCount comes straight off the directory
+// item (see Chapter.memberCount) - this used to be one extra Query per
+// chapter to count MEMBER# rows, which meant a network-wide chapter list
+// (currently ~75 chapters) fired ~75 parallel queries on every page load.
 export async function listChapters(near?: { lat: number; lng: number }): Promise<ChapterSummary[]> {
   const result = await ddb.send(
     new QueryCommand({
@@ -84,17 +92,47 @@ export async function listChapters(near?: { lat: number; lng: number }): Promise
     }),
   );
   const summaries = (result.Items ?? []) as ChapterSummary[];
-  const withCounts = await Promise.all(
-    summaries.map(async (chapter) => ({ ...chapter, memberCount: await countMembers(chapter.id) })),
-  );
 
   if (!near) {
-    return withCounts.sort((a, b) => a.name.localeCompare(b.name));
+    return [...summaries].sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  return withCounts
+  return summaries
     .map((chapter) => ({ ...chapter, distanceKm: distanceKm(near, chapter) }))
     .sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+// Keeps both the Chapter (metadata) and directory copies of memberCount in
+// sync - see the key-shape note above. Called from
+// membership-repo.ts's joinChapter/leaveChapter after their own write
+// succeeds, not in the same transaction: a display counter doesn't need
+// the same atomicity guarantee as the membership row itself, and
+// scripts/backfill-member-counts.ts is the reconciliation path for the
+// rare case a count-adjust call fails independently of the membership
+// write that triggered it.
+export async function adjustMemberCount(chapterId: string, delta: number): Promise<void> {
+  await ddb.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: TABLE_NAME,
+            Key: metadataKey(chapterId),
+            UpdateExpression: "ADD memberCount :delta",
+            ExpressionAttributeValues: { ":delta": delta },
+          },
+        },
+        {
+          Update: {
+            TableName: TABLE_NAME,
+            Key: directoryKey(chapterId),
+            UpdateExpression: "ADD memberCount :delta",
+            ExpressionAttributeValues: { ":delta": delta },
+          },
+        },
+      ],
+    }),
+  );
 }
 
 export async function setChapterMode(chapterId: string, mode: ChapterMode): Promise<void> {
@@ -131,6 +169,7 @@ export async function updateChapter(chapterId: string, edits: ChapterEdits): Pro
     country: updated.country,
     lat: updated.lat,
     lng: updated.lng,
+    memberCount: updated.memberCount,
   };
 
   await ddb.send(
