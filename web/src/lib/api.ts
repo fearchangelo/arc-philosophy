@@ -1,6 +1,7 @@
 import { config } from "./config";
 import { getIdToken } from "./auth";
 import type {
+  AdminUserSummary,
   AnalyticsSummary,
   AuditPage,
   Chapter,
@@ -95,6 +96,9 @@ export const api = {
     ),
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
+  listAllUsers: () => request<AdminUserSummary[]>("/admin/users"),
+  grantAdmin: (sub: string) => request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "PUT" }),
+  revokeAdmin: (sub: string) => request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "DELETE" }),
   geocode: (city: string, country: string) =>
     request<{ lat: number; lng: number }>(
       `/geocode?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`,

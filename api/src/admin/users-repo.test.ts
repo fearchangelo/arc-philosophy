@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { CognitoIdentityProviderClient, ListUsersCommand } from "@aws-sdk/client-cognito-identity-provider";
-import { findUserByEmail } from "./users-repo.js";
+import {
+  AdminAddUserToGroupCommand,
+  AdminRemoveUserFromGroupCommand,
+  CognitoIdentityProviderClient,
+  ListUsersCommand,
+  ListUsersInGroupCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+import { findUserByEmail, listAllUsers, setAdminStatus } from "./users-repo.js";
 
 const cognitoMock = mockClient(CognitoIdentityProviderClient);
 
@@ -49,5 +55,140 @@ describe("findUserByEmail", () => {
     });
 
     expect(await findUserByEmail("person@example.com")).toBeUndefined();
+  });
+});
+
+describe("listAllUsers", () => {
+  it("marks a user as Admin only if they're in the Admins group", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "email", Value: "admin@example.com" },
+          ],
+          UserCreateDate: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        {
+          Attributes: [
+            { Name: "sub", Value: "u2" },
+            { Name: "email", Value: "member@example.com" },
+          ],
+          UserCreateDate: new Date("2026-01-02T00:00:00.000Z"),
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({
+      Users: [{ Attributes: [{ Name: "sub", Value: "u1" }] }],
+    });
+
+    const result = await listAllUsers();
+
+    expect(result.find((u) => u.sub === "u1")?.isAdmin).toBe(true);
+    expect(result.find((u) => u.sub === "u2")?.isAdmin).toBe(false);
+  });
+
+  it("prefers given+family name over email for displayName", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "email", Value: "person@example.com" },
+            { Name: "given_name", Value: "Alice" },
+            { Name: "family_name", Value: "Smith" },
+          ],
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result[0].displayName).toBe("Alice Smith");
+  });
+
+  it("falls back to phone_number, then \"Member\", for phone/OTP accounts with no name or email", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        { Attributes: [{ Name: "sub", Value: "u1" }, { Name: "phone_number", Value: "+15551234567" }] },
+        { Attributes: [{ Name: "sub", Value: "u2" }] },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result.find((u) => u.sub === "u1")?.displayName).toBe("+15551234567");
+    expect(result.find((u) => u.sub === "u2")?.displayName).toBe("Member");
+  });
+
+  it("treats a phone/OTP account's synthetic @phone.invalid email as no email at all", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "email", Value: "abc-123@phone.invalid" },
+            { Name: "phone_number", Value: "+15551234567" },
+          ],
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result[0].displayName).toBe("+15551234567");
+    expect(result[0].email).toBe("");
+  });
+
+  it("pages through ListUsersCommand and ListUsersInGroupCommand until their tokens run out", async () => {
+    cognitoMock
+      .on(ListUsersCommand)
+      .resolvesOnce({
+        Users: [{ Attributes: [{ Name: "sub", Value: "u1" }] }],
+        PaginationToken: "page2",
+      })
+      .resolvesOnce({ Users: [{ Attributes: [{ Name: "sub", Value: "u2" }] }] });
+    cognitoMock
+      .on(ListUsersInGroupCommand)
+      .resolvesOnce({ Users: [], NextToken: "page2" })
+      .resolvesOnce({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result).toHaveLength(2);
+    expect(cognitoMock.commandCalls(ListUsersCommand)).toHaveLength(2);
+    expect(cognitoMock.commandCalls(ListUsersInGroupCommand)).toHaveLength(2);
+  });
+});
+
+describe("setAdminStatus", () => {
+  it("resolves sub to the real Cognito Username before adding to the Admins group", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({ Users: [{ Username: "Google_12345" }] });
+    cognitoMock.on(AdminAddUserToGroupCommand).resolves({});
+
+    await setAdminStatus("u1", true);
+
+    const call = cognitoMock.commandCalls(AdminAddUserToGroupCommand)[0]?.args[0].input;
+    expect(call?.Username).toBe("Google_12345");
+    expect(call?.GroupName).toBe("Admins");
+  });
+
+  it("removes from the Admins group when isAdmin is false", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({ Users: [{ Username: "Google_12345" }] });
+    cognitoMock.on(AdminRemoveUserFromGroupCommand).resolves({});
+
+    await setAdminStatus("u1", false);
+
+    expect(cognitoMock.commandCalls(AdminAddUserToGroupCommand)).toHaveLength(0);
+    expect(cognitoMock.commandCalls(AdminRemoveUserFromGroupCommand)).toHaveLength(1);
+  });
+
+  it("throws when no Cognito user matches that sub", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({ Users: [] });
+
+    await expect(setAdminStatus("missing", true)).rejects.toThrow(/No Cognito user found/);
   });
 });

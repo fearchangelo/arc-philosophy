@@ -16,6 +16,7 @@ import { AdminCollation } from "./pages/AdminCollation";
 import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
 import { NewTopicCatalogEntry } from "./pages/NewTopicCatalogEntry";
 import { AdminMeetings } from "./pages/AdminMeetings";
+import { AdminUsers } from "./pages/AdminUsers";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -86,6 +87,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <AdminMeetings />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <RequireAuth>
+                  <AdminUsers />
                 </RequireAuth>
               }
             />

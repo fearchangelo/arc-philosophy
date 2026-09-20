@@ -639,10 +639,30 @@ export async function handler(
       case "GET /admin/users": {
         requireAdmin(claims);
         const email = q.email;
-        if (!email || email.includes('"')) throw new HttpError(400, "Invalid email");
+        if (!email) return json(200, await users.listAllUsers());
+        if (email.includes('"')) throw new HttpError(400, "Invalid email");
         const found = await users.findUserByEmail(email);
         if (!found) throw new HttpError(404, "No user with that email");
         return json(200, found);
+      }
+
+      case "PUT /admin/users/{sub}/admin": {
+        requireAdmin(claims);
+        await users.setAdminStatus(p.sub!, true);
+        await audit.record(userId, "admin.grant", p.sub!);
+        return json(200, {});
+      }
+
+      case "DELETE /admin/users/{sub}/admin": {
+        requireAdmin(claims);
+        // A real, easy-to-hit lockout otherwise: the only path back from
+        // "no Admins left" is a manual Cognito console/CLI fix (see
+        // CLAUDE.md - the first Admin is seeded outside the app for the
+        // same reason there's no in-app path to create one from scratch).
+        if (p.sub === userId) throw new HttpError(400, "You can't remove your own Admin access");
+        await users.setAdminStatus(p.sub!, false);
+        await audit.record(userId, "admin.revoke", p.sub!);
+        return json(200, {});
       }
 
       default:

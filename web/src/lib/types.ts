@@ -11,6 +11,18 @@ export interface UserProfile {
   hasCustomDisplayName: boolean;
 }
 
+// GET /admin/users (no email param) - the User Management screen's roster,
+// distinct from UserProfile (this app's own Profile.tsx data) since it
+// comes straight from Cognito and covers every account, not just the
+// caller's own.
+export interface AdminUserSummary {
+  sub: string;
+  email: string;
+  displayName: string;
+  isAdmin: boolean;
+  createdAt: string;
+}
+
 export interface Chapter {
   id: string;
   name: string;

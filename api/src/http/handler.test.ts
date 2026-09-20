@@ -139,6 +139,85 @@ describe("GET /admin/audit-log", () => {
   });
 });
 
+describe("GET /admin/users", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(makeEvent({ routeKey: "GET /admin/users", claims: asMember }));
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("lists every user when no email query param is given", async () => {
+    vi.mocked(users.listAllUsers).mockResolvedValue([
+      { sub: "u1", email: "a@x.com", displayName: "Alice", isAdmin: false, createdAt: "2026-01-01" },
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /admin/users", claims: asAdmin }));
+
+    expect(res.statusCode).toBe(200);
+    expect(users.listAllUsers).toHaveBeenCalled();
+    expect(users.findUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it("looks up a single user by email when the query param is given", async () => {
+    vi.mocked(users.findUserByEmail).mockResolvedValue({ sub: "u1", email: "a@x.com" });
+
+    const res = await handler(
+      makeEvent({ routeKey: "GET /admin/users", claims: asAdmin, queryStringParameters: { email: "a@x.com" } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(users.listAllUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /admin/users/{sub}/admin", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "PUT /admin/users/{sub}/admin", claims: asMember, pathParameters: { sub: "u1" } }),
+    );
+    expect(res.statusCode).toBe(403);
+    expect(users.setAdminStatus).not.toHaveBeenCalled();
+  });
+
+  it("grants Admin and records an audit entry", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "PUT /admin/users/{sub}/admin", claims: asAdmin, pathParameters: { sub: "u1" } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(users.setAdminStatus).toHaveBeenCalledWith("u1", true);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "admin.grant", "u1");
+  });
+});
+
+describe("DELETE /admin/users/{sub}/admin", () => {
+  it("refuses to let an Admin remove their own Admin access", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "DELETE /admin/users/{sub}/admin",
+        claims: asAdmin,
+        pathParameters: { sub: "admin1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(users.setAdminStatus).not.toHaveBeenCalled();
+  });
+
+  it("revokes another user's Admin status and records an audit entry", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "DELETE /admin/users/{sub}/admin",
+        claims: asAdmin,
+        pathParameters: { sub: "u2" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(users.setAdminStatus).toHaveBeenCalledWith("u2", false);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "admin.revoke", "u2");
+  });
+});
+
 describe("POST /chapters/{chapterId}/messages", () => {
   const route = "POST /chapters/{chapterId}/messages";
   const pathParameters = { chapterId: "c1" };

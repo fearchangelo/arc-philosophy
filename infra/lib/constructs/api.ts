@@ -49,10 +49,16 @@ export class PhilosophyApi extends Construct {
     props.table.grantReadWriteData(fn);
     props.mediaBucket.grantPut(fn);
     // Admin-only lookup so a Leader can be appointed by email instead of by
-    // raw Cognito `sub` (api/src/admin/users-repo.ts).
+    // raw Cognito `sub`, plus the User Management screen's list-all-users
+    // and grant/revoke-Admin actions (api/src/admin/users-repo.ts).
     fn.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ["cognito-idp:ListUsers"],
+        actions: [
+          "cognito-idp:ListUsers",
+          "cognito-idp:ListUsersInGroup",
+          "cognito-idp:AdminAddUserToGroup",
+          "cognito-idp:AdminRemoveUserFromGroup",
+        ],
         resources: [props.userPool.userPoolArn],
       }),
     );
@@ -181,6 +187,7 @@ export class PhilosophyApi extends Construct {
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/users/{sub}/admin", methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE] },
       { path: "/geocode", methods: [apigwv2.HttpMethod.GET] },
     ];
 
