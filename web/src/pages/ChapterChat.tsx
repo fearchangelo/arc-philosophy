@@ -158,26 +158,37 @@ export function ChapterChat() {
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
 
       <div className="chat-log" ref={logRef}>
-        {messages.map((m) => (
-          <div className="chat-message" key={m.id}>
-            <div className="avatar" style={{ background: avatarColor(m.senderName) }} aria-hidden="true">
-              {m.senderName.charAt(0).toUpperCase()}
-            </div>
-            <div className="bubble">
-              <div className="meta">
-                <strong>{m.senderName}</strong>
-                {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
-                {new Date(m.sentAt).toLocaleTimeString()}
-                {canModerate && m.senderRole === "member" && (
-                  <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
-                    {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
-                  </button>
-                )}
+        {messages.map((m) => {
+          // senderName was added after chat launched - messages written
+          // before that migration have no such field in DynamoDB (it's
+          // not backfilled), so this can genuinely be undefined for real
+          // historical data. Rendering that crashed the entire page (a
+          // real reported bug: avatarColor()/.charAt() on undefined threw
+          // "undefined is not an object", taking down everything since
+          // there was no per-message error isolation) - falling back to
+          // the sender's role keeps old messages displayable.
+          const senderName = m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
+          return (
+            <div className="chat-message" key={m.id}>
+              <div className="avatar" style={{ background: avatarColor(senderName) }} aria-hidden="true">
+                {senderName.charAt(0).toUpperCase()}
               </div>
-              <div className="text">{m.text}</div>
+              <div className="bubble">
+                <div className="meta">
+                  <strong>{senderName}</strong>
+                  {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
+                  {new Date(m.sentAt).toLocaleTimeString()}
+                  {canModerate && m.senderRole === "member" && (
+                    <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
+                      {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
+                    </button>
+                  )}
+                </div>
+                <div className="text">{m.text}</div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {messages.length === 0 && <p style={{ color: "var(--muted)" }}>No messages yet.</p>}
       </div>
 
