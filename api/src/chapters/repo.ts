@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { distanceKm } from "./distance.js";
-import type { Chapter, ChapterMode, ChapterSummary } from "../types.js";
+import type { Chapter, ChapterMode, ChapterStatus, ChapterSummary } from "../types.js";
 
 // Single-table key shapes (see docs/PLAN.md's Stack section):
 //   PK=CHAPTER#<id>,  SK=METADATA         -> full Chapter record
@@ -19,7 +19,7 @@ function directoryKey(chapterId: string) {
   return { PK: "CHAPTERS", SK: `CHAPTER#${chapterId}` };
 }
 
-export type NewChapter = Omit<Chapter, "id" | "mode" | "createdAt" | "memberCount">;
+export type NewChapter = Omit<Chapter, "id" | "mode" | "createdAt" | "memberCount" | "status">;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
   const chapter: Chapter = {
@@ -28,6 +28,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     mode: "open",
     createdAt: new Date().toISOString(),
     memberCount: 0,
+    status: "active",
   };
 
   const summary: ChapterSummary = {
@@ -38,6 +39,8 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     lat: chapter.lat,
     lng: chapter.lng,
     memberCount: chapter.memberCount,
+    createdAt: chapter.createdAt,
+    status: chapter.status,
   };
 
   await ddb.send(
@@ -147,6 +150,36 @@ export async function setChapterMode(chapterId: string, mode: ChapterMode): Prom
   );
 }
 
+// Unlike setChapterMode, this updates both copies (see the key-shape note
+// above) - status is part of ChapterSummary (the Chapters directory sorts
+// and filters on it), while mode never was.
+export async function setChapterStatus(chapterId: string, status: ChapterStatus): Promise<void> {
+  await ddb.send(
+    new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: TABLE_NAME,
+            Key: metadataKey(chapterId),
+            UpdateExpression: "SET #status = :status",
+            ExpressionAttributeNames: { "#status": "status" },
+            ExpressionAttributeValues: { ":status": status },
+          },
+        },
+        {
+          Update: {
+            TableName: TABLE_NAME,
+            Key: directoryKey(chapterId),
+            UpdateExpression: "SET #status = :status",
+            ExpressionAttributeNames: { "#status": "status" },
+            ExpressionAttributeValues: { ":status": status },
+          },
+        },
+      ],
+    }),
+  );
+}
+
 export type ChapterEdits = Partial<
   Pick<
     Chapter,
@@ -170,6 +203,8 @@ export async function updateChapter(chapterId: string, edits: ChapterEdits): Pro
     lat: updated.lat,
     lng: updated.lng,
     memberCount: updated.memberCount,
+    createdAt: updated.createdAt,
+    status: updated.status,
   };
 
   await ddb.send(

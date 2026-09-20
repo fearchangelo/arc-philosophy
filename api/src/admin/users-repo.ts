@@ -6,6 +6,7 @@ import {
   ListUsersInGroupCommand,
   type AttributeType,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { listMemberships } from "../chapters/membership-repo.js";
 
 const cognito = new CognitoIdentityProviderClient({});
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
@@ -21,7 +22,16 @@ export interface AdminUserSummary {
   email: string;
   displayName: string;
   isAdmin: boolean;
+  isLeader: boolean;
   createdAt: string;
+  /** Every chapter this account has a Membership row in - empty for a
+   *  signed-up user who's never joined one. Used by the User Management
+   *  screen's Chapter/Country filters (country is derived client-side by
+   *  cross-referencing GET /chapters, not duplicated here). */
+  chapterIds: string[];
+  /** Summed across every chapter's Membership.meetingsAttended - a
+   *  network-wide total, not per-chapter. */
+  meetingsAttended: number;
 }
 
 function attr(attributes: AttributeType[] | undefined, name: string): string | undefined {
@@ -104,18 +114,29 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
     nextToken = page.NextToken;
   } while (nextToken);
 
-  return users
-    .map((u) => {
+  // One GSI2 query per user for their chapter memberships - fine at this
+  // screen's current scale (a handful to low dozens of real accounts,
+  // admin-only and not on any hot path), same reasoning as
+  // findUserByEmail's per-appointment lookup. Revisit if the user base
+  // grows enough to make this slow.
+  const summaries = await Promise.all(
+    users.map(async (u) => {
       const sub = attr(u.Attributes, "sub") ?? "";
+      const memberships = sub ? await listMemberships(sub) : [];
       return {
         sub,
         email: realEmail(u.Attributes),
         displayName: displayNameFromAttributes(u.Attributes),
         isAdmin: adminSubs.has(sub),
+        isLeader: memberships.some((m) => m.role === "leader"),
         createdAt: u.UserCreateDate?.toISOString() ?? "",
+        chapterIds: memberships.map((m) => m.chapterId),
+        meetingsAttended: memberships.reduce((sum, m) => sum + (m.meetingsAttended ?? 0), 0),
       };
-    })
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    }),
+  );
+
+  return summaries.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 // Resolves sub -> Cognito's own Username (not the same thing for a

@@ -328,6 +328,17 @@ export async function handler(
         return json(204, {});
       }
 
+      case "PUT /chapters/{chapterId}/status": {
+        // Admin-only, unlike mode above: whether a chapter is a going
+        // concern at all is a network-level call (SPEC.md "Admins: create
+        // and edit chapters"), not a per-chapter Leader's to make.
+        requireAdmin(claims);
+        const status = body(event).status as "active" | "inactive";
+        await chapters.setChapterStatus(p.chapterId!, status);
+        await audit.record(userId, "chapter.status.set", `${p.chapterId}:${status}`);
+        return json(204, {});
+      }
+
       case "PUT /chapters/{chapterId}/members/{userId}/mute": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const muted = Boolean(body(event).muted);
@@ -485,6 +496,8 @@ export async function handler(
           b.imageUrl as string,
           b.text as string,
           userId,
+          (b.description as string | undefined) ?? null,
+          (b.jumpOffQuestions as string | undefined) ?? null,
         );
         // Announce to every chapter that hasn't set its own override for
         // this week yet (SPEC.md's Weekly Topic: a Leader override takes
@@ -530,6 +543,8 @@ export async function handler(
           b.imageUrl as string,
           b.text as string,
           userId,
+          (b.description as string | undefined) ?? null,
+          (b.jumpOffQuestions as string | undefined) ?? null,
         );
         const { role } = await senderRoleFor(claims, p.chapterId!, userId);
         await chat.postMessage(
@@ -571,6 +586,22 @@ export async function handler(
         );
         await audit.record(userId, "topic-catalog.create", entry.slug);
         return json(201, entry);
+      }
+
+      case "PUT /topic-catalog/{slug}": {
+        requireAdmin(claims);
+        const b = body(event);
+        const edits = {
+          ...(b.name !== undefined ? { name: b.name as string } : {}),
+          ...(b.description !== undefined ? { description: b.description as string } : {}),
+          ...(b.imageUrl !== undefined ? { imageUrl: b.imageUrl as string | null } : {}),
+          ...(b.jumpOffQuestions !== undefined
+            ? { jumpOffQuestions: b.jumpOffQuestions as string | null }
+            : {}),
+        };
+        const entry = await toHttpError(() => topicCatalog.updateTopic(p.slug!, edits), 404);
+        await audit.record(userId, "topic-catalog.update", entry.slug);
+        return json(200, entry);
       }
 
       case "GET /topic-catalog/photo-upload-url": {

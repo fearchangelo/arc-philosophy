@@ -1,6 +1,11 @@
 export type Role = "member" | "leader";
 export type SenderRole = Role | "admin";
 export type ChapterMode = "open" | "announcement-only";
+// Distinct from ChapterMode: mode is about chat behavior, status is about
+// whether this chapter is a going concern at all (e.g. one that's quietly
+// stopped meeting) - an Admin-only toggle, sorted/filtered on in the
+// Chapters directory (ChapterDirectory.tsx).
+export type ChapterStatus = "active" | "inactive";
 
 // A user's own display preferences, independent of any chapter membership
 // - a member belongs to one or more chapters, but has exactly one profile.
@@ -34,15 +39,21 @@ export interface Chapter {
    *  before this field existed need scripts/backfill-member-counts.ts run
    *  once against them. */
   memberCount: number;
+  /** Admin-only, defaults to "active" at creation - see ChapterStatus.
+   *  Chapters created before this field existed need
+   *  scripts/backfill-chapter-status.ts run once against them. */
+  status: ChapterStatus;
 }
 
 /** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.
- *  distanceKm is computed at read time in listChapters(); memberCount is
- *  stored on the directory item itself (see Chapter.memberCount above) and
- *  kept in sync in the same write as the Chapter's own copy. */
+ *  distanceKm is computed at read time in listChapters(); memberCount and
+ *  status are stored on the directory item itself (see Chapter.memberCount/
+ *  status above) and kept in sync in the same write as the Chapter's own
+ *  copy - createdAt is written once at creation and never edited, so
+ *  there's no sync-drift risk carrying it over unchanged. */
 export type ChapterSummary = Pick<
   Chapter,
-  "id" | "name" | "city" | "country" | "lat" | "lng" | "memberCount"
+  "id" | "name" | "city" | "country" | "lat" | "lng" | "memberCount" | "createdAt" | "status"
 > & { distanceKm?: number };
 
 export interface Membership {
@@ -179,6 +190,12 @@ export interface WeeklyTopic {
   weekId: string;
   imageUrl: string;
   text: string;
+  /** Snapshotted from the chosen topic-catalog.ts entry at publish time
+   *  (null for a free-typed topic with no catalog entry) - see
+   *  EffectiveTopic below for why this is captured here rather than
+   *  looked up by name at read time. */
+  description: string | null;
+  jumpOffQuestions: string | null;
   publishedBy: string;
   publishedAt: string;
 }
@@ -188,15 +205,25 @@ export interface TopicOverride {
   weekId: string;
   imageUrl: string;
   text: string;
+  description: string | null;
+  jumpOffQuestions: string | null;
   setBy: string;
   setAt: string;
 }
 
 /** What a chapter's chat actually shows for the current week - a Leader's
- *  override if they set one, otherwise the global directive. */
+ *  override if they set one, otherwise the global directive.
+ *  description/jumpOffQuestions are snapshotted onto WeeklyTopic/
+ *  TopicOverride at publish time (topic-catalog.ts's TopicCatalogEntry is
+ *  the only other place they live) rather than looked up by matching
+ *  `text` against the catalog here - that would silently break for any
+ *  Leader/Admin who edited the text after picking a catalog entry, or who
+ *  never picked one at all. */
 export interface EffectiveTopic {
   weekId: string;
   imageUrl: string;
   text: string;
+  description: string | null;
+  jumpOffQuestions: string | null;
   source: "override" | "global";
 }

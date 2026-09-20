@@ -22,8 +22,18 @@ export async function publishGlobalTopic(
   imageUrl: string,
   text: string,
   publishedBy: string,
+  description: string | null = null,
+  jumpOffQuestions: string | null = null,
 ): Promise<WeeklyTopic> {
-  const topic: WeeklyTopic = { weekId, imageUrl, text, publishedBy, publishedAt: new Date().toISOString() };
+  const topic: WeeklyTopic = {
+    weekId,
+    imageUrl,
+    text,
+    description,
+    jumpOffQuestions,
+    publishedBy,
+    publishedAt: new Date().toISOString(),
+  };
   await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...topic, ...globalKey(weekId) } }));
   return topic;
 }
@@ -39,8 +49,19 @@ export async function setChapterOverride(
   imageUrl: string,
   text: string,
   setBy: string,
+  description: string | null = null,
+  jumpOffQuestions: string | null = null,
 ): Promise<TopicOverride> {
-  const override: TopicOverride = { chapterId, weekId, imageUrl, text, setBy, setAt: new Date().toISOString() };
+  const override: TopicOverride = {
+    chapterId,
+    weekId,
+    imageUrl,
+    text,
+    description,
+    jumpOffQuestions,
+    setBy,
+    setAt: new Date().toISOString(),
+  };
   await ddb.send(
     new PutCommand({ TableName: TABLE_NAME, Item: { ...override, ...overrideKey(chapterId, weekId) } }),
   );
@@ -63,11 +84,25 @@ export async function getEffectiveTopic(
 ): Promise<EffectiveTopic | undefined> {
   const override = await getChapterOverride(chapterId, weekId);
   if (override) {
-    return { weekId, imageUrl: override.imageUrl, text: override.text, source: "override" };
+    return {
+      weekId,
+      imageUrl: override.imageUrl,
+      text: override.text,
+      description: override.description ?? null,
+      jumpOffQuestions: override.jumpOffQuestions ?? null,
+      source: "override",
+    };
   }
   const global = await getGlobalTopic(weekId);
   if (global) {
-    return { weekId, imageUrl: global.imageUrl, text: global.text, source: "global" };
+    return {
+      weekId,
+      imageUrl: global.imageUrl,
+      text: global.text,
+      description: global.description ?? null,
+      jumpOffQuestions: global.jumpOffQuestions ?? null,
+      source: "global",
+    };
   }
   return undefined;
 }

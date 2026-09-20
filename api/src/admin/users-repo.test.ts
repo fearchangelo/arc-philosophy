@@ -7,12 +7,20 @@ import {
   ListUsersCommand,
   ListUsersInGroupCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb } from "../lib/dynamo.js";
 import { findUserByEmail, listAllUsers, setAdminStatus } from "./users-repo.js";
 
 const cognitoMock = mockClient(CognitoIdentityProviderClient);
+const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
   cognitoMock.reset();
+  // listAllUsers looks up each user's chapter memberships via GSI2 -
+  // defaulted to "none" so tests that aren't specifically about that
+  // don't each need to stub it.
+  ddbMock.reset();
+  ddbMock.on(QueryCommand).resolves({ Items: [] });
 });
 
 describe("findUserByEmail", () => {
@@ -161,6 +169,39 @@ describe("listAllUsers", () => {
     expect(result).toHaveLength(2);
     expect(cognitoMock.commandCalls(ListUsersCommand)).toHaveLength(2);
     expect(cognitoMock.commandCalls(ListUsersInGroupCommand)).toHaveLength(2);
+  });
+
+  it("includes chapterIds, isLeader, and a summed meetingsAttended from that user's memberships", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [{ Attributes: [{ Name: "sub", Value: "u1" }] }],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { chapterId: "c1", userId: "u1", role: "member", meetingsAttended: 3 },
+        { chapterId: "c2", userId: "u1", role: "leader", meetingsAttended: 5 },
+      ],
+    });
+
+    const result = await listAllUsers();
+
+    expect(result[0].chapterIds).toEqual(["c1", "c2"]);
+    expect(result[0].isLeader).toBe(true);
+    expect(result[0].meetingsAttended).toBe(8);
+  });
+
+  it("gives a user with no chapters an empty chapterIds and zero meetingsAttended", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [{ Attributes: [{ Name: "sub", Value: "u1" }] }],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+
+    const result = await listAllUsers();
+
+    expect(result[0].chapterIds).toEqual([]);
+    expect(result[0].isLeader).toBe(false);
+    expect(result[0].meetingsAttended).toBe(0);
   });
 });
 

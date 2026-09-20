@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { createTopic, getTopic, listTopics, slugify } from "./repo.js";
+import { createTopic, getTopic, listTopics, slugify, updateTopic } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -55,6 +55,36 @@ describe("getTopic", () => {
   it("returns undefined when nothing matches the slug", async () => {
     ddbMock.on(GetCommand).resolves({});
     expect(await getTopic("nope")).toBeUndefined();
+  });
+});
+
+describe("updateTopic", () => {
+  it("throws when the topic does not exist", async () => {
+    ddbMock.on(GetCommand).resolves({});
+    await expect(updateTopic("missing", { name: "New Name" })).rejects.toThrow(/not found/);
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
+  });
+
+  it("merges edits onto the existing entry without changing its slug", async () => {
+    ddbMock.on(GetCommand).resolves({
+      Item: {
+        slug: "free-will",
+        name: "Free Will",
+        description: "Old description",
+        imageUrl: null,
+        jumpOffQuestions: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    ddbMock.on(PutCommand).resolves({});
+
+    const updated = await updateTopic("free-will", { description: "New description" });
+
+    expect(updated.slug).toBe("free-will");
+    expect(updated.name).toBe("Free Will");
+    expect(updated.description).toBe("New description");
+    const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
+    expect(item).toMatchObject({ PK: "TOPIC_CATALOG", SK: "free-will", description: "New description" });
   });
 });
 

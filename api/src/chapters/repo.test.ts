@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { adjustMemberCount, createChapter, getChapter, listChapters, updateChapter } from "./repo.js";
+import {
+  adjustMemberCount,
+  createChapter,
+  getChapter,
+  listChapters,
+  setChapterStatus,
+  updateChapter,
+} from "./repo.js";
 import type { Chapter } from "../types.js";
 
 const ddbMock = mockClient(ddb);
@@ -50,6 +57,7 @@ describe("updateChapter", () => {
       mode: "open",
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 3,
+      status: "active",
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -69,6 +77,7 @@ describe("updateChapter", () => {
       mode: "open",
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 12,
+      status: "active",
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -139,6 +148,23 @@ describe("adjustMemberCount", () => {
     const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
     for (const item of call?.TransactItems ?? []) {
       expect(item.Update?.ExpressionAttributeValues).toEqual({ ":delta": -1 });
+    }
+  });
+});
+
+describe("setChapterStatus", () => {
+  it("sets status on both the metadata and directory copies", async () => {
+    ddbMock.on(TransactWriteCommand).resolves({});
+
+    await setChapterStatus("c1", "inactive");
+
+    const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    expect(call?.TransactItems).toHaveLength(2);
+    expect(call?.TransactItems?.[0]?.Update?.Key).toEqual({ PK: "CHAPTER#c1", SK: "METADATA" });
+    expect(call?.TransactItems?.[1]?.Update?.Key).toEqual({ PK: "CHAPTERS", SK: "CHAPTER#c1" });
+    for (const item of call?.TransactItems ?? []) {
+      expect(item.Update?.UpdateExpression).toBe("SET #status = :status");
+      expect(item.Update?.ExpressionAttributeValues).toEqual({ ":status": "inactive" });
     }
   });
 });

@@ -101,6 +101,7 @@ describe("POST /chapters", () => {
       mode: "open",
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
+      status: "active",
     });
 
     const res = await handler(
@@ -147,7 +148,16 @@ describe("GET /admin/users", () => {
 
   it("lists every user when no email query param is given", async () => {
     vi.mocked(users.listAllUsers).mockResolvedValue([
-      { sub: "u1", email: "a@x.com", displayName: "Alice", isAdmin: false, createdAt: "2026-01-01" },
+      {
+        sub: "u1",
+        email: "a@x.com",
+        displayName: "Alice",
+        isAdmin: false,
+        isLeader: false,
+        createdAt: "2026-01-01",
+        chapterIds: [],
+        meetingsAttended: 0,
+      },
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /admin/users", claims: asAdmin }));
@@ -263,6 +273,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       mode: "announcement-only",
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
+      status: "active",
     });
 
     const res = await handler(
@@ -296,6 +307,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       mode: "announcement-only",
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
+      status: "active",
     });
     vi.mocked(chat.postMessage).mockResolvedValue({
       chapterId: "c1",
@@ -429,6 +441,32 @@ describe("PUT /chapters/{chapterId}/mode", () => {
   });
 });
 
+describe("PUT /chapters/{chapterId}/status", () => {
+  const route = "PUT /chapters/{chapterId}/status";
+  const pathParameters = { chapterId: "c1" };
+
+  it("rejects a Leader with 403 - unlike mode, this is Admin-only", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { status: "inactive" } }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(chapters.setChapterStatus).not.toHaveBeenCalled();
+  });
+
+  it("sets the status and records an audit entry for an Admin", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { status: "inactive" } }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(chapters.setChapterStatus).toHaveBeenCalledWith("c1", "inactive");
+    expect(audit.record).toHaveBeenCalledWith("admin1", "chapter.status.set", "c1:inactive");
+  });
+});
+
 describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
   const route = "POST /chapters/{chapterId}/meetings/{date}/rsvp";
   const pathParameters = { chapterId: "c1", date: "2026-02-05" };
@@ -496,6 +534,8 @@ describe("GET /chapters/{chapterId}/topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x",
       text: "Free Will",
+      description: null,
+      jumpOffQuestions: null,
       source: "global",
     });
 
@@ -867,12 +907,14 @@ describe("POST /admin/weekly-topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x/topic.jpg",
       text: "Free will",
+      description: null,
+      jumpOffQuestions: null,
       publishedBy: "admin1",
       publishedAt: "2026-02-05T00:00:00.000Z",
     });
     vi.mocked(chapters.listChapters).mockResolvedValue([
-      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0, memberCount: 0 },
-      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0, memberCount: 0 },
+      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0, memberCount: 0, createdAt: "x", status: "active" },
+      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0, memberCount: 0, createdAt: "x", status: "active" },
     ]);
     vi.mocked(topics.getChapterOverride).mockImplementation(async (chapterId) =>
       chapterId === "c2"
@@ -881,6 +923,8 @@ describe("POST /admin/weekly-topic", () => {
             weekId: "2026-W06",
             imageUrl: "https://x/override.jpg",
             text: "Override",
+            description: null,
+            jumpOffQuestions: null,
             setBy: "leader1",
             setAt: "2026-02-05T00:00:00.000Z",
           }
@@ -1029,6 +1073,61 @@ describe("POST /topic-catalog", () => {
     );
 
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("PUT /topic-catalog/{slug}", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /topic-catalog/{slug}",
+        claims: asMember,
+        pathParameters: { slug: "free-will" },
+        body: { description: "New description" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(topicCatalog.updateTopic).not.toHaveBeenCalled();
+  });
+
+  it("updates only the given fields for an Admin", async () => {
+    vi.mocked(topicCatalog.updateTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      description: "New description",
+      imageUrl: null,
+      jumpOffQuestions: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /topic-catalog/{slug}",
+        claims: asAdmin,
+        pathParameters: { slug: "free-will" },
+        body: { description: "New description" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", { description: "New description" });
+    expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.update", "free-will");
+  });
+
+  it("maps a repo not-found error to 404", async () => {
+    vi.mocked(topicCatalog.updateTopic).mockRejectedValue(new Error("Topic missing not found"));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /topic-catalog/{slug}",
+        claims: asAdmin,
+        pathParameters: { slug: "missing" },
+        body: { description: "x" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
   });
 });
 

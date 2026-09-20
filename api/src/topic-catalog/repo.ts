@@ -40,6 +40,25 @@ export async function createTopic(
   return entry;
 }
 
+export type TopicEdits = Partial<
+  Pick<TopicCatalogEntry, "name" | "description" | "imageUrl" | "jumpOffQuestions">
+>;
+
+// The slug (this item's key) is fixed at creation and never re-derived
+// from an edited name - same reasoning as a URL slug that outlives a
+// renamed page. Every chapter/global topic that was ever published from
+// this entry already has its own independent snapshot of description/
+// jumpOffQuestions (see types.ts's WeeklyTopic), so editing the catalog
+// entry afterward can't retroactively change history.
+export async function updateTopic(slug: string, edits: TopicEdits): Promise<TopicCatalogEntry> {
+  const current = await getTopic(slug);
+  if (!current) throw new Error(`Topic ${slug} not found`);
+
+  const updated: TopicCatalogEntry = { ...current, ...edits };
+  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...updated, ...key(slug) } }));
+  return updated;
+}
+
 export async function getTopic(slug: string): Promise<TopicCatalogEntry | undefined> {
   const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: key(slug) }));
   return result.Item as TopicCatalogEntry | undefined;
