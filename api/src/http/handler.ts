@@ -180,6 +180,12 @@ export async function handler(
         ] as const) {
           if (b[field] !== undefined) edits[field] = b[field] as string;
         }
+        if (b.defaultMeetingAddress !== undefined) {
+          edits.defaultMeetingAddress = b.defaultMeetingAddress as string | null;
+        }
+        if (b.meetingInstructions !== undefined) {
+          edits.meetingInstructions = b.meetingInstructions as string | null;
+        }
         if (b.lat !== undefined) edits.lat = Number(b.lat);
         if (b.lng !== undefined) edits.lng = Number(b.lng);
 

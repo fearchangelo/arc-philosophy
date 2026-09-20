@@ -41,6 +41,8 @@ export interface Chapter {
   mode: ChapterMode;
   createdAt: string;
   status: ChapterStatus;
+  defaultMeetingAddress: string | null;
+  meetingInstructions: string | null;
 }
 
 export interface ChapterSummary {

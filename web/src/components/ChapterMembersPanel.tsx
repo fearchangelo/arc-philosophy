@@ -5,7 +5,11 @@ import { MemberProfileModal } from "./MemberProfileModal";
 import { RosterModal } from "./RosterModal";
 import type { Membership } from "../lib/types";
 
-const PREVIEW_COUNT = 8;
+// 9, not 10 - the 10th grid slot is the "+N more" tile itself, so a full
+// preview page (5 columns wide at this panel's usual width) reads as a
+// complete 2-row grid rather than 8 people plus an oddly floating link
+// underneath.
+const PREVIEW_COUNT = 9;
 
 function RosterSection({
   title,
@@ -19,6 +23,7 @@ function RosterSection({
   onShowAll: () => void;
 }) {
   const preview = members.slice(0, PREVIEW_COUNT);
+  const remaining = members.length - PREVIEW_COUNT;
   return (
     <div className="admin-panel">
       <h3>
@@ -26,18 +31,19 @@ function RosterSection({
       </h3>
       {members.length === 0 && <p className="muted">No {title.toLowerCase()} yet.</p>}
       {members.length > 0 && (
-        <>
-          <div className="member-grid">
-            {preview.map((m) => (
-              <MemberCard key={m.userId} member={m} onClick={() => onSelect(m)} />
-            ))}
-          </div>
-          {members.length > PREVIEW_COUNT && (
-            <button className="mute-btn" onClick={onShowAll} style={{ marginTop: 12 }}>
-              +{members.length - PREVIEW_COUNT} more
+        <div className="member-grid">
+          {preview.map((m) => (
+            <MemberCard key={m.userId} member={m} onClick={() => onSelect(m)} />
+          ))}
+          {remaining > 0 && (
+            <button className="member-card" type="button" onClick={onShowAll}>
+              <div className="member-avatar-placeholder" aria-hidden="true">
+                &hellip;
+              </div>
+              <span className="member-name">+{remaining} more</span>
             </button>
           )}
-        </>
+        </div>
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { AdminUserProfileModal } from "../components/AdminUserProfileModal";
 import { MultiSelectFilter } from "../components/MultiSelectFilter";
+import { flagForCountryName } from "../lib/countryCodes";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
 
 // Admin-only (see NewChapter.tsx's comment) - the API itself also enforces
@@ -42,7 +43,10 @@ export function AdminUsers() {
   const chaptersById = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
 
   const countryOptions = useMemo(
-    () => [...new Set(chapters.map((c) => c.country))].sort().map((c) => ({ value: c, label: c })),
+    () =>
+      [...new Set(chapters.map((c) => c.country))]
+        .sort()
+        .map((c) => ({ value: c, label: `${flagForCountryName(c)} ${c}`.trim() })),
     [chapters],
   );
   const chapterOptions = useMemo(

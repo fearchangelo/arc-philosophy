@@ -102,6 +102,8 @@ describe("POST /chapters", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
       status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
     });
 
     const res = await handler(
@@ -274,6 +276,8 @@ describe("POST /chapters/{chapterId}/messages", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
       status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
     });
 
     const res = await handler(
@@ -308,6 +312,8 @@ describe("POST /chapters/{chapterId}/messages", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 0,
       status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
     });
     vi.mocked(chat.postMessage).mockResolvedValue({
       chapterId: "c1",

@@ -58,6 +58,8 @@ describe("updateChapter", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 3,
       status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -78,6 +80,8 @@ describe("updateChapter", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       memberCount: 12,
       status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -88,6 +92,29 @@ describe("updateChapter", () => {
     const call = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
     const directoryPut = call?.TransactItems?.[1]?.Put;
     expect(directoryPut?.Item).toMatchObject({ memberCount: 12 });
+  });
+
+  it("sets the default meeting address and instructions", async () => {
+    const existing: Chapter = {
+      id: "c1",
+      ...baseInput,
+      mode: "open",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      memberCount: 0,
+      status: "active",
+      defaultMeetingAddress: null,
+      meetingInstructions: null,
+    };
+    ddbMock.on(GetCommand).resolves({ Item: existing });
+    ddbMock.on(TransactWriteCommand).resolves({});
+
+    const updated = await updateChapter("c1", {
+      defaultMeetingAddress: "123 Main St",
+      meetingInstructions: "Ring unit 4B",
+    });
+
+    expect(updated.defaultMeetingAddress).toBe("123 Main St");
+    expect(updated.meetingInstructions).toBe("Ring unit 4B");
   });
 });
 

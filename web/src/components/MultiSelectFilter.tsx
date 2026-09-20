@@ -38,10 +38,23 @@ export function MultiSelectFilter({
     <div className="multiselect" ref={ref}>
       <button type="button" className="multiselect-btn" onClick={() => setOpen((v) => !v)}>
         {label}
-        {selected.size > 0 ? ` (${selected.size})` : ""}
+        {/* Always rendered (just hidden at zero) so the count going from
+            nothing to 1-2 digits never changes the button's width. */}
+        <span className="multiselect-count" style={{ visibility: selected.size > 0 ? "visible" : "hidden" }}>
+          {" "}
+          ({selected.size})
+        </span>
       </button>
       {open && (
         <div className="multiselect-dropdown">
+          <button
+            type="button"
+            className="multiselect-option multiselect-clear"
+            onClick={() => onChange(new Set())}
+            disabled={selected.size === 0}
+          >
+            Clear all
+          </button>
           {options.length === 0 && <p className="muted" style={{ padding: "8px 12px" }}>No options.</p>}
           {options.map((o) => (
             <label key={o.value} className="multiselect-option">

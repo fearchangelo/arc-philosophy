@@ -19,7 +19,10 @@ function directoryKey(chapterId: string) {
   return { PK: "CHAPTERS", SK: `CHAPTER#${chapterId}` };
 }
 
-export type NewChapter = Omit<Chapter, "id" | "mode" | "createdAt" | "memberCount" | "status">;
+export type NewChapter = Omit<
+  Chapter,
+  "id" | "mode" | "createdAt" | "memberCount" | "status" | "defaultMeetingAddress" | "meetingInstructions"
+>;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
   const chapter: Chapter = {
@@ -29,6 +32,8 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     createdAt: new Date().toISOString(),
     memberCount: 0,
     status: "active",
+    defaultMeetingAddress: null,
+    meetingInstructions: null,
   };
 
   const summary: ChapterSummary = {
@@ -183,7 +188,17 @@ export async function setChapterStatus(chapterId: string, status: ChapterStatus)
 export type ChapterEdits = Partial<
   Pick<
     Chapter,
-    "name" | "city" | "country" | "language" | "timezone" | "logoUrl" | "groupPhotoUrl" | "lat" | "lng"
+    | "name"
+    | "city"
+    | "country"
+    | "language"
+    | "timezone"
+    | "logoUrl"
+    | "groupPhotoUrl"
+    | "lat"
+    | "lng"
+    | "defaultMeetingAddress"
+    | "meetingInstructions"
   >
 >;
 

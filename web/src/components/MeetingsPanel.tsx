@@ -16,9 +16,16 @@ function formatDate(date: string): string {
 export function MeetingsPanel({
   chapterId,
   canModerate,
+  defaultAddress,
+  instructions,
 }: {
   chapterId: string;
   canModerate: boolean;
+  /** Chapter.defaultMeetingAddress/meetingInstructions - passed down once
+   *  ChapterChat.tsx's own chapter fetch resolves, which is usually after
+   *  this component has already mounted (see the effect below). */
+  defaultAddress?: string | null;
+  instructions?: string | null;
 }) {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +35,16 @@ export function MeetingsPanel({
   // under the upcoming-meetings list, which most visits to this panel
   // never touch (they're just checking what's scheduled).
   const [schedulingOpen, setSchedulingOpen] = useState(false);
+
+  // Pre-fills the address once the chapter's default is known, but only
+  // while the field is still untouched - defaultAddress usually arrives a
+  // beat after mount (see the prop comment above), and this must never
+  // clobber something a Leader already started typing.
+  useEffect(() => {
+    if (!defaultAddress) return;
+    setRecurrenceForm((f) => (f.address ? f : { ...f, address: defaultAddress }));
+    setManualForm((f) => (f.address ? f : { ...f, address: defaultAddress }));
+  }, [defaultAddress]);
 
   async function refresh() {
     try {
@@ -94,6 +111,12 @@ export function MeetingsPanel({
           ))}
           {meetings.length === 0 && <li>No upcoming meetings scheduled.</li>}
         </ul>
+      )}
+
+      {instructions && (
+        <p className="hint" style={{ whiteSpace: "pre-line" }}>
+          <strong>Getting there:</strong> {instructions}
+        </p>
       )}
 
       {canModerate && !schedulingOpen && (

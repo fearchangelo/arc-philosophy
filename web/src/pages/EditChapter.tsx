@@ -76,6 +76,8 @@ export function EditChapter() {
           groupPhotoUrl: chapter.groupPhotoUrl,
           lat: chapter.lat,
           lng: chapter.lng,
+          defaultMeetingAddress: chapter.defaultMeetingAddress || null,
+          meetingInstructions: chapter.meetingInstructions || null,
         }),
         // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
         // called alongside updateChapter here since this form edits both
@@ -149,6 +151,46 @@ export function EditChapter() {
             {locating ? "Locating…" : "Re-locate from City/Country"}
           </button>
         </div>
+        <label>
+          Default Meeting Address (optional)
+          <input
+            value={chapter.defaultMeetingAddress ?? ""}
+            onChange={(e) => set("defaultMeetingAddress", e.target.value || null)}
+            placeholder="123 Main St, Springfield"
+          />
+        </label>
+        {chapter.defaultMeetingAddress && (
+          <p style={{ fontSize: 13, margin: "-8px 0 0" }}>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(chapter.defaultMeetingAddress)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View on Google Maps
+            </a>
+          </p>
+        )}
+        <label>
+          Instructions (optional)
+          <textarea
+            value={chapter.meetingInstructions ?? ""}
+            onChange={(e) => set("meetingInstructions", e.target.value || null)}
+            placeholder="e.g. Ring unit 4B, enter through the back door"
+            rows={3}
+            style={{
+              padding: "11px 14px",
+              border: "1px solid var(--line-strong)",
+              borderRadius: "var(--radius-sm)",
+              background: "var(--surface)",
+              fontFamily: "inherit",
+              fontSize: "inherit",
+              fontWeight: 400,
+              textTransform: "none",
+              letterSpacing: "normal",
+              resize: "vertical",
+            }}
+          />
+        </label>
         <label>
           Logo
           <input

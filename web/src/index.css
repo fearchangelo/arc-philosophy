@@ -1291,6 +1291,32 @@ thead th {
   background: var(--paper);
 }
 
+.multiselect-count {
+  display: inline-block;
+  min-width: 4ch;
+}
+
+.multiselect-clear {
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 4px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.multiselect-clear:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.multiselect-clear:not(:disabled):hover {
+  background: var(--paper);
+}
+
 /* TopicBanner.tsx's clickable topic title, opening TopicDetailModal */
 .topic-title-btn {
   display: block;

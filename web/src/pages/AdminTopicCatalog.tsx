@@ -58,8 +58,15 @@ export function AdminTopicCatalog() {
                     }}
                   />
                 )}
-                <div>
-                  <strong>{t.name}</strong>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                    <strong>{t.name}</strong>
+                    {admin && (
+                      <Link className="link-btn" to={`/topic-catalog/${t.slug}/edit`}>
+                        Edit
+                      </Link>
+                    )}
+                  </div>
                   <div className="hint">{t.description}</div>
                 </div>
               </div>

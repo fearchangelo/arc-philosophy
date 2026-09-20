@@ -65,7 +65,12 @@ export const api = {
     return request<ChapterSummary[]>(`/chapters${q}`);
   },
   getChapter: (chapterId: string) => request<Chapter>(`/chapters/${chapterId}`),
-  createChapter: (input: Omit<Chapter, "id" | "mode" | "createdAt" | "status">) =>
+  createChapter: (
+    input: Omit<
+      Chapter,
+      "id" | "mode" | "createdAt" | "status" | "defaultMeetingAddress" | "meetingInstructions"
+    >,
+  ) =>
     request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
   updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
     request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),

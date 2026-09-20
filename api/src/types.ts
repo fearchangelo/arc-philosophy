@@ -43,6 +43,18 @@ export interface Chapter {
    *  Chapters created before this field existed need
    *  scripts/backfill-chapter-status.ts run once against them. */
   status: ChapterStatus;
+  /** Pre-fills MeetingsPanel.tsx's address field for both the recurring and
+   *  one-off meeting forms, so a Leader doesn't retype the same address
+   *  every time - optional, null until an Admin sets it via
+   *  EditChapter.tsx. Not part of ChapterSummary (like logoUrl/
+   *  groupPhotoUrl, this is chapter-detail-level, not directory-listing
+   *  data). */
+  defaultMeetingAddress: string | null;
+  /** Free text shown alongside the address (e.g. "Ring unit 4B", "Enter
+   *  through the back door") - meaningful only together with an address,
+   *  but stored independently so clearing one doesn't require clearing
+   *  the other. */
+  meetingInstructions: string | null;
 }
 
 /** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.

@@ -15,6 +15,7 @@ import { AdminAnalytics } from "./pages/AdminAnalytics";
 import { AdminCollation } from "./pages/AdminCollation";
 import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
 import { NewTopicCatalogEntry } from "./pages/NewTopicCatalogEntry";
+import { EditTopicCatalogEntry } from "./pages/EditTopicCatalogEntry";
 import { AdminMeetings } from "./pages/AdminMeetings";
 import { AdminUsers } from "./pages/AdminUsers";
 import { Profile } from "./pages/Profile";
@@ -135,6 +136,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <NewTopicCatalogEntry />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/topic-catalog/:slug/edit"
+              element={
+                <RequireAuth>
+                  <EditTopicCatalogEntry />
                 </RequireAuth>
               }
             />

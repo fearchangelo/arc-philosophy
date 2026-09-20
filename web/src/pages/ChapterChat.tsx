@@ -228,7 +228,7 @@ export function ChapterChat() {
               never gates them into the "not a member yet" early return
               further down that everyone else sees this same button in. */}
           {membershipChecked && !membership && (
-            <button className="link-btn" onClick={handleJoin} disabled={joining}>
+            <button className="btn" onClick={handleJoin} disabled={joining} style={{ marginTop: 8 }}>
               {joining ? "Joining…" : "Join Chapter"}
             </button>
           )}
@@ -248,7 +248,14 @@ export function ChapterChat() {
 
       {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
-      {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
+      {chapterId && (
+        <MeetingsPanel
+          chapterId={chapterId}
+          canModerate={canModerate}
+          defaultAddress={chapter?.defaultMeetingAddress}
+          instructions={chapter?.meetingInstructions}
+        />
+      )}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
       <div className="admin-panel">

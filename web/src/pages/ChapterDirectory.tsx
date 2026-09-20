@@ -80,9 +80,12 @@ export function ChapterDirectory() {
       case "members":
         return list.sort((a, b) => (b.memberCount ?? 0) - (a.memberCount ?? 0));
       case "created":
-        return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); // newest first
+        // ?? "" guards a chapter whose directory copy predates createdAt
+        // being added to it (see scripts/seed/backfill-chapter-created-at.ts) -
+        // without it, one stray undefined crashes the whole page.
+        return list.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")); // newest first
       case "status":
-        return list.sort((a, b) => a.status.localeCompare(b.status) || a.name.localeCompare(b.name));
+        return list.sort((a, b) => (a.status ?? "").localeCompare(b.status ?? "") || a.name.localeCompare(b.name));
       case "name":
       default:
         return list.sort((a, b) => a.name.localeCompare(b.name));
