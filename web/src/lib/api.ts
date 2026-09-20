@@ -21,6 +21,18 @@ import type {
   UserProfile,
 } from "./types";
 
+// Carries the HTTP status so callers can distinguish an *expected* status
+// (e.g. 404 "not a member yet" - see ChapterChat.tsx's join prompt) from a
+// genuine failure, rather than pattern-matching the error message.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getIdToken();
   const response = await fetch(`${config.apiUrl}${path}`, {
@@ -36,7 +48,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error((body as { error?: string }).error ?? `Request failed: ${response.status}`);
+    throw new ApiError(
+      (body as { error?: string }).error ?? `Request failed: ${response.status}`,
+      response.status,
+    );
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -54,6 +69,8 @@ export const api = {
     request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),
   setChapterMode: (chapterId: string, mode: ChapterMode) =>
     request(`/chapters/${chapterId}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
+  getMyMembership: (chapterId: string) =>
+    request<Membership>(`/chapters/${chapterId}/membership`),
   joinChapter: (chapterId: string) =>
     request<Membership>(`/chapters/${chapterId}/membership`, { method: "POST" }),
   leaveChapter: (chapterId: string) =>
@@ -122,8 +139,20 @@ export const api = {
   generateCollation: () => request<Collation>("/admin/collations/generate", { method: "POST" }),
 
   listTopicCatalog: () => request<TopicCatalogEntry[]>("/topic-catalog"),
-  createTopicCatalogEntry: (name: string, description: string) =>
-    request<TopicCatalogEntry>("/topic-catalog", { method: "POST", body: JSON.stringify({ name, description }) }),
+  createTopicCatalogEntry: (
+    name: string,
+    description: string,
+    imageUrl?: string | null,
+    jumpOffQuestions?: string | null,
+  ) =>
+    request<TopicCatalogEntry>("/topic-catalog", {
+      method: "POST",
+      body: JSON.stringify({ name, description, imageUrl, jumpOffQuestions }),
+    }),
+  getTopicCatalogPhotoUploadUrl: (contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/topic-catalog/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
   listPastMeetings: (chapterId: string) => request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),

@@ -15,7 +15,6 @@ import { AdminAnalytics } from "./pages/AdminAnalytics";
 import { AdminCollation } from "./pages/AdminCollation";
 import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
 import { AdminMeetingHistory } from "./pages/AdminMeetingHistory";
-import { ChapterMembers } from "./pages/ChapterMembers";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -62,14 +61,6 @@ export function App() {
               element={
                 <RequireAuth>
                   <EditChapter />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/members"
-              element={
-                <RequireAuth>
-                  <ChapterMembers />
                 </RequireAuth>
               }
             />

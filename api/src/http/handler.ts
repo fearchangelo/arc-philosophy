@@ -171,6 +171,18 @@ export async function handler(
         return json(200, chapter);
       }
 
+      case "GET /chapters/{chapterId}/membership": {
+        // Read-only status check - does NOT create a membership. Lets the
+        // web app show a "Join this chapter" prompt for a non-member
+        // instead of ChapterChat.tsx's old behavior of silently joining
+        // anyone who merely opened the page (a real reported bug: an
+        // Admin who'd only ever clicked into a chapter to look around
+        // turned up as a member of it).
+        const m = await membership.getMembership(p.chapterId!, userId);
+        if (!m) throw new HttpError(404, "Not a member of this chapter");
+        return json(200, m);
+      }
+
       case "POST /chapters/{chapterId}/membership": {
         return json(200, await membership.joinChapter(p.chapterId!, userId, userName));
       }
@@ -201,10 +213,13 @@ export async function handler(
 
       case "PUT /me/profile": {
         const b = body(event);
-        const result = await profile.setProfile(userId, {
-          displayName: b.displayName as string | undefined,
-          profilePictureUrl: b.profilePictureUrl as string | undefined,
-        });
+        const displayName = b.displayName as string | undefined;
+        const profilePictureUrl = b.profilePictureUrl as string | undefined;
+        const result = await profile.setProfile(userId, { displayName, profilePictureUrl });
+        // Keeps the member list (ChapterMembersPanel.tsx) showing this
+        // person's current name/photo everywhere they're already a
+        // member, not just on messages/reviews sent after this edit.
+        await membership.syncProfileToMemberships(userId, { userName: displayName, profilePictureUrl });
         return json(200, result);
       }
 
@@ -511,11 +526,23 @@ export async function handler(
         requireAdmin(claims);
         const b = body(event);
         const entry = await toHttpError(
-          () => topicCatalog.createTopic(b.name as string, b.description as string),
+          () =>
+            topicCatalog.createTopic(
+              b.name as string,
+              b.description as string,
+              (b.imageUrl as string | undefined) ?? null,
+              (b.jumpOffQuestions as string | undefined) ?? null,
+            ),
           400,
         );
         await audit.record(userId, "topic-catalog.create", entry.slug);
         return json(201, entry);
+      }
+
+      case "GET /topic-catalog/photo-upload-url": {
+        requireAdmin(claims);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(200, await createUploadUrl("topic-catalog", contentType));
       }
 
       case "GET /admin/analytics": {

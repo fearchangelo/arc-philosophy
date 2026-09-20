@@ -42,10 +42,14 @@ export interface Membership {
   chapterId: string;
   userId: string;
   /** Denormalized at join time from the joiner's own JWT claims (same
-   *  pattern as ChatMessage.senderName) - lets the member list show a
-   *  real name without a per-member Cognito lookup. Memberships written
+   *  pattern as ChatMessage.senderName), and kept in sync afterward
+   *  whenever the member edits their Profile (see membership-repo.ts's
+   *  syncProfileToMemberships) - lets the member list show a real name
+   *  and photo without a per-member profile lookup. Memberships written
    *  before this field existed won't have it (undefined, not backfilled). */
   userName?: string;
+  /** Same denormalization as userName, from UserProfile.profilePictureUrl. */
+  profilePictureUrl?: string;
   role: Role;
   mutedByLeader: boolean;
   selfMuted: boolean;
@@ -130,6 +134,12 @@ export interface TopicCatalogEntry {
   slug: string;
   name: string;
   description: string;
+  imageUrl: string | null;
+  /** A handful of discussion-starter questions as free text (one long
+   *  field, not a structured list - matches how description is already a
+   *  single free-text field) - shown alongside the topic to help a
+   *  chapter's discussion get going. */
+  jumpOffQuestions: string | null;
   createdAt: string;
 }
 

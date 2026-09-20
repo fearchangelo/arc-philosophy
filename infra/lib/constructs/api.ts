@@ -92,14 +92,25 @@ export class PhilosophyApi extends Construct {
       },
     });
 
-    const integration = new integrations.HttpLambdaIntegration("Integration", fn);
+    // scopePermissionToRoute: false - the default (true) adds a distinct
+    // AWS::Lambda::Permission statement per route/method, scoped to that
+    // route's own SourceArn. With ~40 routes on one Lambda, that blew
+    // through Lambda's 20KB resource-policy size limit (a real deploy
+    // failure: "final policy size (20614) is bigger than the limit
+    // (20480)"). false collapses every route onto a single wildcard
+    // ("*/*/*") permission statement instead - functionally identical
+    // (this Lambda is only ever invoked via this API anyway), and CDK
+    // dedupes it across all `addRoutes` calls that share this integration.
+    const integration = new integrations.HttpLambdaIntegration("Integration", fn, {
+      scopePermissionToRoute: false,
+    });
 
     const routes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
       { path: "/chapters", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
       {
         path: "/chapters/{chapterId}/membership",
-        methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
       },
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },
@@ -160,6 +171,7 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.GET],
       },
       { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
+      { path: "/topic-catalog/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings/delete", methods: [apigwv2.HttpMethod.POST] },

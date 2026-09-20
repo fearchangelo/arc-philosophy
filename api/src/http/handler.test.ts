@@ -495,6 +495,23 @@ describe("PUT /me/profile", () => {
     expect(res.statusCode).toBe(200);
     expect(profile.setProfile).toHaveBeenCalledWith("u1", { displayName: "Phil", profilePictureUrl: undefined });
   });
+
+  it("syncs the edit onto every one of this user's existing memberships", async () => {
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil" });
+
+    await handler(
+      makeEvent({
+        routeKey: "PUT /me/profile",
+        claims: { sub: "u1" },
+        body: { displayName: "Phil", profilePictureUrl: "https://x/a.jpg" },
+      }),
+    );
+
+    expect(membership.syncProfileToMemberships).toHaveBeenCalledWith("u1", {
+      userName: "Phil",
+      profilePictureUrl: "https://x/a.jpg",
+    });
+  });
 });
 
 describe("a saved profile name is used everywhere a display name is shown", () => {
@@ -512,6 +529,38 @@ describe("a saved profile name is used everywhere a display name is shown", () =
     );
 
     expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Phil O'Sopher", "member", "hi");
+  });
+});
+
+describe("GET /chapters/{chapterId}/membership", () => {
+  it("returns 404 without creating a membership when the caller hasn't joined", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/membership",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(membership.joinChapter).not.toHaveBeenCalled();
+  });
+
+  it("returns the caller's own membership when they've already joined", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/membership",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).toHaveBeenCalledWith("c1", "member1");
   });
 });
 
@@ -759,6 +808,8 @@ describe("POST /topic-catalog", () => {
       slug: "free-will",
       name: "Free Will",
       description: "x",
+      imageUrl: null,
+      jumpOffQuestions: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
 
@@ -772,6 +823,38 @@ describe("POST /topic-catalog", () => {
 
     expect(res.statusCode).toBe(201);
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.create", "free-will");
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", "x", null, null);
+  });
+
+  it("passes imageUrl and jumpOffQuestions through when given", async () => {
+    vi.mocked(topicCatalog.createTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      description: "x",
+      imageUrl: "https://x/free-will.jpg",
+      jumpOffQuestions: "Do you feel free?",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    await handler(
+      makeEvent({
+        routeKey: "POST /topic-catalog",
+        claims: asAdmin,
+        body: {
+          name: "Free Will",
+          description: "x",
+          imageUrl: "https://x/free-will.jpg",
+          jumpOffQuestions: "Do you feel free?",
+        },
+      }),
+    );
+
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith(
+      "Free Will",
+      "x",
+      "https://x/free-will.jpg",
+      "Do you feel free?",
+    );
   });
 
   it("maps a repo validation error to 400, not 500", async () => {
@@ -782,6 +865,17 @@ describe("POST /topic-catalog", () => {
     );
 
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("GET /topic-catalog/photo-upload-url", () => {
+  // Only the auth gate is tested here, matching every other photo-upload-
+  // url route in this file - actually presigning (media/presign.ts) needs
+  // real AWS credentials to compute a SigV4 signature, which this test
+  // environment doesn't have.
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(makeEvent({ routeKey: "GET /topic-catalog/photo-upload-url", claims: asMember }));
+    expect(res.statusCode).toBe(403);
   });
 });
 

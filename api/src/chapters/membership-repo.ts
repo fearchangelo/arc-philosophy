@@ -90,6 +90,44 @@ export async function listMemberships(userId: string): Promise<Membership[]> {
   return (result.Items ?? []) as Membership[];
 }
 
+// Keeps every one of a user's memberships in sync with a Profile edit
+// (handler.ts's PUT /me/profile) - userName/profilePictureUrl are
+// denormalized onto each Membership row (see types.ts) so the member
+// list (ChapterMembersPanel.tsx) can render names/photos from a single
+// Query, not a per-member profile lookup. Fans out to every chapter a
+// person belongs to, which in practice is a handful of UpdateCommands,
+// not thousands.
+export async function syncProfileToMemberships(
+  userId: string,
+  edits: { userName?: string; profilePictureUrl?: string },
+): Promise<void> {
+  const sets: string[] = [];
+  const values: Record<string, unknown> = {};
+  if (edits.userName !== undefined) {
+    sets.push("userName = :userName");
+    values[":userName"] = edits.userName;
+  }
+  if (edits.profilePictureUrl !== undefined) {
+    sets.push("profilePictureUrl = :profilePictureUrl");
+    values[":profilePictureUrl"] = edits.profilePictureUrl;
+  }
+  if (sets.length === 0) return;
+
+  const memberships = await listMemberships(userId);
+  await Promise.all(
+    memberships.map((m) =>
+      ddb.send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: key(m.chapterId, userId),
+          UpdateExpression: `SET ${sets.join(", ")}`,
+          ExpressionAttributeValues: values,
+        }),
+      ),
+    ),
+  );
+}
+
 // Chapters a user leads, for the web app's "Your Chapters" section
 // (ChapterDirectory.tsx) - a plain array in the tiny-membership-count case
 // (a person leads a handful of chapters at most), not paginated.

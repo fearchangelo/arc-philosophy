@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { useParams } from "react-router-dom";
+import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
@@ -28,6 +29,8 @@ export function ChapterChat() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
+  const [membershipChecked, setMembershipChecked] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
@@ -39,18 +42,37 @@ export function ChapterChat() {
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const canModerate = admin || membership?.role === "leader";
+  // Admins can already view/moderate any chapter without being a member
+  // (the backend's requireMember/senderRoleFor both bypass for admins) -
+  // this only gates the join prompt below for everyone else.
+  const canView = admin || membership !== null;
 
   useEffect(() => {
     if (!chapterId) return;
+    // A read-only status check, NOT a join - visiting a chapter no longer
+    // silently enrolls you in it (a real reported bug: an Admin who'd
+    // only ever clicked into a chapter to look around turned up as a
+    // member of it, with no way to tell why). Joining is now the explicit
+    // handleJoin() action below.
     api
-      .joinChapter(chapterId)
-      .then(setMembership)
-      .catch((err: unknown) => setError(String(err)));
+      .getMyMembership(chapterId)
+      .then((m) => {
+        setMembership(m);
+        setMembershipChecked(true);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 404) {
+          setMembership(null);
+          setMembershipChecked(true);
+        } else {
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      });
     api.getChapter(chapterId).then(setChapter).catch((err: unknown) => setError(String(err)));
   }, [chapterId]);
 
   useEffect(() => {
-    if (!chapterId) return;
+    if (!chapterId || !canView) return;
     let cancelled = false;
 
     async function poll() {
@@ -72,11 +94,24 @@ export function ChapterChat() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [chapterId]);
+  }, [chapterId, canView]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [messages]);
+
+  async function handleJoin() {
+    if (!chapterId) return;
+    setJoining(true);
+    setError(null);
+    try {
+      setMembership(await api.joinChapter(chapterId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not join chapter");
+    } finally {
+      setJoining(false);
+    }
+  }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -129,6 +164,22 @@ export function ChapterChat() {
     }
   }
 
+  if (chapterId && membershipChecked && !canView) {
+    return (
+      <div className="page">
+        <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
+        {chapter?.groupPhotoUrl && (
+          <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
+        )}
+        <p style={{ color: "var(--muted)" }}>Join this chapter to see its chat, meetings, and topic.</p>
+        <button className="btn" onClick={handleJoin} disabled={joining}>
+          {joining ? "Joining…" : "Join Chapter"}
+        </button>
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+
   return (
     <div className="page">
       <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
@@ -155,11 +206,7 @@ export function ChapterChat() {
       </label>
 
       {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
-      {canModerate && chapterId && (
-        <p style={{ marginBottom: 16 }}>
-          <Link to={`/chapters/${chapterId}/members`}>View chapter members</Link>
-        </p>
-      )}
+      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} />}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}

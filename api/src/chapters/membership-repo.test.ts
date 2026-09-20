@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getMembership, joinChapter, listLeaderships, listMembers, setRole } from "./membership-repo.js";
+import {
+  getMembership,
+  joinChapter,
+  listLeaderships,
+  listMembers,
+  setRole,
+  syncProfileToMemberships,
+} from "./membership-repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -121,5 +128,45 @@ describe("listMembers", () => {
     expect(result).toEqual([{ chapterId: "c1", userId: "u1", userName: "Alice", role: "member" }]);
     const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
     expect(call?.ExpressionAttributeValues).toEqual({ ":pk": "CHAPTER#c1", ":prefix": "MEMBER#" });
+  });
+});
+
+describe("syncProfileToMemberships", () => {
+  it("updates userName and profilePictureUrl on every chapter this user belongs to", async () => {
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { chapterId: "c1", userId: "u1" },
+        { chapterId: "c2", userId: "u1" },
+      ],
+    });
+    ddbMock.on(UpdateCommand).resolves({});
+
+    await syncProfileToMemberships("u1", { userName: "Alice", profilePictureUrl: "https://x/a.jpg" });
+
+    const calls = ddbMock.commandCalls(UpdateCommand);
+    expect(calls).toHaveLength(2);
+    expect(calls[0].args[0].input.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEMBER#u1" });
+    expect(calls[0].args[0].input.UpdateExpression).toBe(
+      "SET userName = :userName, profilePictureUrl = :profilePictureUrl",
+    );
+    expect(calls[1].args[0].input.Key).toEqual({ PK: "CHAPTER#c2", SK: "MEMBER#u1" });
+  });
+
+  it("only sets the field(s) actually given", async () => {
+    ddbMock.on(QueryCommand).resolves({ Items: [{ chapterId: "c1", userId: "u1" }] });
+    ddbMock.on(UpdateCommand).resolves({});
+
+    await syncProfileToMemberships("u1", { userName: "Alice" });
+
+    const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(call?.UpdateExpression).toBe("SET userName = :userName");
+    expect(call?.ExpressionAttributeValues).toEqual({ ":userName": "Alice" });
+  });
+
+  it("does nothing (no Query, no Update) when neither field is given", async () => {
+    await syncProfileToMemberships("u1", {});
+
+    expect(ddbMock.commandCalls(QueryCommand)).toHaveLength(0);
+    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
   });
 });

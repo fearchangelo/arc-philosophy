@@ -40,6 +40,7 @@ export interface Membership {
   chapterId: string;
   userId: string;
   userName?: string;
+  profilePictureUrl?: string;
   role: "member" | "leader";
   mutedByLeader: boolean;
   selfMuted: boolean;
@@ -178,5 +179,7 @@ export interface TopicCatalogEntry {
   slug: string;
   name: string;
   description: string;
+  imageUrl: string | null;
+  jumpOffQuestions: string | null;
   createdAt: string;
 }
