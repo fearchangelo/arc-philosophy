@@ -82,7 +82,7 @@ export function MeetingsPanel({
     <div className="admin-panel">
       <h3>Meetings</h3>
       {error && <p className="error">{error}</p>}
-      {!meetings && <p>Loading&hellip;</p>}
+      {!meetings && <p className="loading">Loading&hellip;</p>}
       {meetings && (
         <ul className="chapter-list">
           {meetings.map((m) => (

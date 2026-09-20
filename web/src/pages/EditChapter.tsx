@@ -86,7 +86,7 @@ export function EditChapter() {
   if (!chapter) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p>Loading&hellip;</p>}
+        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
       </div>
     );
   }

@@ -233,7 +233,7 @@ export function Profile() {
         <h3>
           Your Chapters<span className="section-count">{myChapters?.length ?? 0}</span>
         </h3>
-        {!myChapters && <p>Loading&hellip;</p>}
+        {!myChapters && <p className="loading">Loading&hellip;</p>}
         {myChapters && (
           <ul className="tag-list">
             {myChapters.map((c) => (
@@ -288,7 +288,7 @@ export function Profile() {
         )}
 
         <h3>Upcoming Meetings You&rsquo;re Attending</h3>
-        {!upcoming && <p>Loading&hellip;</p>}
+        {!upcoming && <p className="loading">Loading&hellip;</p>}
         {upcoming && (
           <ul className="chapter-list" style={{ marginBottom: 32 }}>
             {upcoming.map((m) => (
@@ -303,7 +303,7 @@ export function Profile() {
         )}
 
         <h3>Meeting History</h3>
-        {!past && <p>Loading&hellip;</p>}
+        {!past && <p className="loading">Loading&hellip;</p>}
         {past && (
           <ul className="chapter-list">
             {past.map((m) => (

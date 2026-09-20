@@ -14,7 +14,7 @@ export function AdminAnalytics() {
     <div className="page">
       <h2>Analytics</h2>
       {error && <p className="error">{error}</p>}
-      {!summary && !error && <p>Loading&hellip;</p>}
+      {!summary && !error && <p className="loading">Loading&hellip;</p>}
       {summary && (
         <>
           <p style={{ color: "var(--muted)", fontSize: 13 }}>

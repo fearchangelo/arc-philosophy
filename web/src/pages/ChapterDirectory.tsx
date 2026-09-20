@@ -4,13 +4,6 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import type { ChapterSummary } from "../lib/types";
 
-const selectStyle = {
-  padding: "11px 14px",
-  border: "1px solid var(--line-strong)",
-  borderRadius: "var(--radius-sm)",
-  background: "var(--surface)",
-};
-
 function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDistance: boolean }) {
   return (
     <li>
@@ -115,7 +108,7 @@ export function ChapterDirectory() {
 
   return (
     <div className="page">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+      <div className="page-header">
         <h2>Chapters</h2>
         {admin && (
           <Link className="btn" to="/chapters/new">
@@ -137,18 +130,9 @@ export function ChapterDirectory() {
       )}
 
       {admin && (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
-          <input
-            placeholder="Filter by name"
-            value={nameFilter}
-            onChange={(e) => setNameFilter(e.target.value)}
-            style={{ ...selectStyle, flex: "1 1 200px" }}
-          />
-          <select
-            value={countryFilter}
-            onChange={(e) => handleCountryChange(e.target.value)}
-            style={{ ...selectStyle, flex: "1 1 160px" }}
-          >
+        <div className="filter-bar">
+          <input placeholder="Filter by name" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} />
+          <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
             <option value="">All Countries</option>
             {countries.map((country) => (
               <option key={country} value={country}>
@@ -156,11 +140,7 @@ export function ChapterDirectory() {
               </option>
             ))}
           </select>
-          <select
-            value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
-            style={{ ...selectStyle, flex: "1 1 160px" }}
-          >
+          <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>
             <option value="">All Cities</option>
             {cities.map((city) => (
               <option key={city} value={city}>
@@ -171,7 +151,7 @@ export function ChapterDirectory() {
         </div>
       )}
       {error && <p className="error">{error}</p>}
-      {!visible && !error && <p>Loading&hellip;</p>}
+      {!visible && !error && <p className="loading">Loading&hellip;</p>}
       {visible && (
         <ul className="chapter-list" data-testid="all-chapters">
           {visible.map((chapter) => (

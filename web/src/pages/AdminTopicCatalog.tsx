@@ -24,7 +24,7 @@ export function AdminTopicCatalog() {
 
   return (
     <div className="page">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+      <div className="page-header">
         <h2>Topic Catalog</h2>
         {admin && (
           <Link className="btn" to="/topic-catalog/new">
@@ -39,7 +39,7 @@ export function AdminTopicCatalog() {
 
       {error && <p className="error">{error}</p>}
 
-      {!topics && <p>Loading&hellip;</p>}
+      {!topics && <p className="loading">Loading&hellip;</p>}
       {topics && (
         <ul className="chapter-list">
           {topics.map((t) => (

@@ -3,13 +3,6 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 
-const selectStyle = {
-  padding: "9px 12px",
-  border: "1px solid var(--line-strong)",
-  borderRadius: "var(--radius-sm)",
-  background: "var(--surface)",
-};
-
 function rowKey(m: HistoricalMeeting): string {
   return `${m.chapterId}-${m.date}`;
 }
@@ -34,7 +27,7 @@ function daysFromNowIso(days: number): string {
 // per week) that this stays instant.
 export function AdminMeetings() {
   const [meetings, setMeetings] = useState<HistoricalMeeting[] | null>(null);
-  const [chapters, setChapters] = useState<ChapterSummary[]>([]);
+  const [chapters, setChapters] = useState<ChapterSummary[] | null>(null);
   const [from, setFrom] = useState(todayIso());
   const [to, setTo] = useState(daysFromNowIso(90));
   const [chapterFilter, setChapterFilter] = useState("");
@@ -45,7 +38,7 @@ export function AdminMeetings() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const chapterById = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
+  const chapterById = useMemo(() => new Map((chapters ?? []).map((c) => [c.id, c])), [chapters]);
 
   useEffect(() => {
     api.listChapters().then(setChapters);
@@ -74,13 +67,13 @@ export function AdminMeetings() {
     setChapterFilter("");
   }
 
-  const countries = useMemo(() => [...new Set(chapters.map((c) => c.country))].sort(), [chapters]);
+  const countries = useMemo(() => [...new Set((chapters ?? []).map((c) => c.country))].sort(), [chapters]);
   const cities = useMemo(() => {
-    const pool = countryFilter ? chapters.filter((c) => c.country === countryFilter) : chapters;
+    const pool = countryFilter ? (chapters ?? []).filter((c) => c.country === countryFilter) : chapters ?? [];
     return [...new Set(pool.map((c) => c.city))].sort();
   }, [chapters, countryFilter]);
   const chapterOptions = useMemo(() => {
-    let pool = chapters;
+    let pool = chapters ?? [];
     if (countryFilter) pool = pool.filter((c) => c.country === countryFilter);
     if (cityFilter) pool = pool.filter((c) => c.city === cityFilter);
     return [...pool].sort((a, b) => a.name.localeCompare(b.name));
@@ -153,7 +146,7 @@ export function AdminMeetings() {
 
   return (
     <div className="page">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+      <div className="page-header">
         <h2>Meetings</h2>
         <Link className="btn outline" to="/admin/weekly-topic">
           Set Weekly Topic
@@ -172,8 +165,8 @@ export function AdminMeetings() {
         Defaults to the next 90 days &mdash; pick a past range to see meeting history.
       </p>
 
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
-        <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)} style={selectStyle}>
+      <div className="filter-bar">
+        <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
           <option value="">All Countries</option>
           {countries.map((c) => (
             <option key={c} value={c}>
@@ -187,7 +180,6 @@ export function AdminMeetings() {
             setCityFilter(e.target.value);
             setChapterFilter("");
           }}
-          style={selectStyle}
         >
           <option value="">All Cities</option>
           {cities.map((c) => (
@@ -196,7 +188,7 @@ export function AdminMeetings() {
             </option>
           ))}
         </select>
-        <select value={chapterFilter} onChange={(e) => setChapterFilter(e.target.value)} style={selectStyle}>
+        <select value={chapterFilter} onChange={(e) => setChapterFilter(e.target.value)}>
           <option value="">All Chapters</option>
           {chapterOptions.map((c) => (
             <option key={c.id} value={c.id}>
@@ -204,12 +196,7 @@ export function AdminMeetings() {
             </option>
           ))}
         </select>
-        <input
-          placeholder="Filter by topic"
-          value={topicFilter}
-          onChange={(e) => setTopicFilter(e.target.value)}
-          style={{ ...selectStyle, flex: "1 1 180px" }}
-        />
+        <input placeholder="Filter by topic" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
       </div>
 
       <div className="stats">
@@ -239,8 +226,8 @@ export function AdminMeetings() {
       </div>
 
       {error && <p className="error">{error}</p>}
-      {!visible && !error && <p>Loading&hellip;</p>}
-      {visible && (
+      {(!visible || !chapters) && !error && <p className="loading">Loading&hellip;</p>}
+      {visible && chapters && (
         <div className="table-scroll">
           <table>
             <thead>

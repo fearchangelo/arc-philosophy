@@ -606,6 +606,72 @@ h3 {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Every <select> gets this look by default (not just inside .form-grid) -
+   one shared rule instead of each page hand-rolling its own inline style
+   object for filter-bar dropdowns. */
+select {
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* A filter/search row above a list (Chapters, Meetings) - the same
+   look as .inline-form, but not a <form> since these filter reactively
+   rather than on submit. */
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.filter-bar input {
+  flex: 1 1 200px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.filter-bar input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.filter-bar select {
+  flex: 1 1 160px;
+}
+
+/* The title + primary-action row atop a browse screen (Chapters,
+   Meetings, Topic Catalog) - one shared layout instead of each page
+   redeclaring the same flex row inline. */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.page-header h2 {
+  margin: 0;
+}
+
+.loading {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .inline-form {
   display: flex;
   gap: 10px;
