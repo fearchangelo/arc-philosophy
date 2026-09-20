@@ -68,25 +68,18 @@ a {
 }
 
 .wordmark .mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-  line-height: 1;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
 }
 
 .wordmark h1 {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 18px;
+  font-size: 16px;
+  text-transform: uppercase;
   letter-spacing: -0.01em;
   margin: 0;
   line-height: 1.15;
@@ -801,6 +794,19 @@ thead th {
 .auth-card .wordmark {
   justify-content: center;
   margin-bottom: 28px;
+}
+
+.auth-card .wordmark .mark {
+  width: 52px;
+  height: 52px;
+}
+
+.auth-card .wordmark h1 {
+  font-size: 26px;
+}
+
+.auth-card .wordmark .tagline {
+  font-size: 13px;
 }
 
 .auth-card .form-grid {

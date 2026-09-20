@@ -1,12 +1,10 @@
-// Echoes the reference brand mark: bold uppercase stacked wordmark, thin
-// tagline underneath, and a simple Phi mark - see docs/PLAN.md for the
-// product context.
+// Echoes the reference brand mark: the serif Phi logo mark plus a bold
+// uppercase stacked wordmark, with a thin tagline underneath - see
+// docs/PLAN.md for the product context.
 export function Wordmark() {
   return (
     <div className="wordmark">
-      <span className="mark" aria-hidden="true">
-        Φ
-      </span>
+      <img className="mark" src="/logo-mark.png" alt="" aria-hidden="true" />
       <div>
         <h1>
           Practical
