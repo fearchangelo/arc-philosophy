@@ -14,7 +14,10 @@ import { createManualMeeting, reportAttendance } from "../../api/src/meetings/re
 import { parseCsv, parseDate } from "./csv-utils.js";
 
 const PLACEHOLDER_TIME = "19:00";
-const PLACEHOLDER_ADDRESS = "Address not recorded (imported from historical attendance data)";
+// Kept short deliberately - this is user-facing copy (PastMeetingsPanel.tsx
+// renders it verbatim), not an internal log message, so it shouldn't read
+// like one.
+const PLACEHOLDER_ADDRESS = "Address not recorded";
 
 async function main() {
   const csvPath = process.argv[2];
