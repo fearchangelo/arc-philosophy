@@ -6,10 +6,11 @@ import { loginAsAdmin } from "./helpers.js";
 // cognito:groups claim into Go's "[Group1 Group2]" format rather than
 // handing the Lambda a real array or a comma-separated string - isAdmin()
 // (api/src/lib/authz.ts) never matched it, so every Admin action 403'd for
-// every real user regardless of token freshness. This asserts the actual
-// success message appears (not just "no error text visible yet", which
-// passes falsely if checked before the async request resolves).
-test("an admin can appoint a leader from a chapter's page", async ({ page }) => {
+// every real user regardless of token freshness. This exercises that same
+// backend check via the chapter roster's promote-to-Leader action
+// (ChapterMembersPanel.tsx -> MemberProfileModal.tsx), which replaced the
+// old standalone appoint-by-email form.
+test("an admin can promote a member to Leader from the chapter roster", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto("/chapters");
 
@@ -18,15 +19,23 @@ test("an admin can appoint a leader from a chapter's page", async ({ page }) => 
   await firstChapterLink.click();
   await expect(page).toHaveURL(/\/chapters\/[^/]+$/);
 
-  const moderatorPanel = page.locator(".admin-panel").filter({ hasText: "Leader" }).first();
-  await expect(moderatorPanel).toBeVisible();
+  const membersPanel = page
+    .locator(".admin-panel")
+    .filter({ has: page.getByRole("heading", { name: /^Members/ }) });
+  await expect(membersPanel).toBeVisible({ timeout: 10_000 });
 
-  const emailInput = moderatorPanel.locator('input[type="email"], input[placeholder*="mail" i]').first();
-  await emailInput.fill("e2e-admin@example.com");
-  await moderatorPanel.getByRole("button", { name: /appoint/i }).click();
+  const firstMemberCard = membersPanel.locator(".member-card").first();
+  await expect(firstMemberCard).toBeVisible();
+  const memberName = (await firstMemberCard.locator(".member-name").innerText()).trim();
+  await firstMemberCard.click();
 
-  await expect(moderatorPanel.getByText(/is now a Leader of this chapter/i)).toBeVisible({
-    timeout: 10_000,
-  });
+  await page.getByRole("button", { name: "Promote to Leader" }).click();
+
+  // The modal closes and the roster refetches - the same name should now
+  // show up under Leaders instead of just Members.
+  const leadersPanel = page
+    .locator(".admin-panel")
+    .filter({ has: page.getByRole("heading", { name: /^Leaders/ }) });
+  await expect(leadersPanel.getByText(memberName, { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/admin only/i)).toHaveCount(0);
 });

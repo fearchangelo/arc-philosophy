@@ -23,6 +23,7 @@ test.describe("Admin navigation", () => {
     await expect(nav.getByRole("link", { name: "Chapters" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Meetings" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Topics" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Users" })).toBeVisible();
 
     await nav.locator(".topnav-avatar-btn").click();
     const dropdown = page.locator(".topnav-dropdown");

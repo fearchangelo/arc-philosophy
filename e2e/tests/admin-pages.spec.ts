@@ -23,6 +23,13 @@ test.describe("Admin-only pages load without an Admin-only error", () => {
     await expect(page.getByText(/admin only/i)).toHaveCount(0);
   });
 
+  test("Users", async ({ page }) => {
+    await page.goto("/admin/users");
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(page.getByText(/admin only/i)).toHaveCount(0);
+    await expect(page.locator("table tbody tr").first()).toBeVisible({ timeout: 10_000 });
+  });
+
   test("Weekly Topic (Publish Topic)", async ({ page }) => {
     await page.goto("/admin/weekly-topic");
     await expect(page.getByText(/admin only/i)).toHaveCount(0);
