@@ -120,7 +120,7 @@ export function ChapterDirectory() {
       {leaderChapters.length > 0 && (
         <>
           <h3>Your Chapters</h3>
-          <ul className="chapter-list" style={{ marginBottom: 32 }}>
+          <ul className="chapter-list" data-testid="leader-chapters" style={{ marginBottom: 32 }}>
             {leaderChapters.map((chapter) => (
               <ChapterRow key={chapter.id} chapter={chapter} showDistance={!admin} />
             ))}
@@ -166,7 +166,7 @@ export function ChapterDirectory() {
       {error && <p className="error">{error}</p>}
       {!visible && !error && <p>Loading&hellip;</p>}
       {visible && (
-        <ul className="chapter-list">
+        <ul className="chapter-list" data-testid="all-chapters">
           {visible.map((chapter) => (
             <ChapterRow key={chapter.id} chapter={chapter} showDistance={!admin} />
           ))}

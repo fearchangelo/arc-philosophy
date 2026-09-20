@@ -123,10 +123,13 @@ export function AdminMeetingHistory() {
     setDeleting(true);
     setError(null);
     try {
-      const items = [...selected].map((key) => {
-        const [chapterId, date] = [key.slice(0, key.lastIndexOf("-")), key.slice(key.lastIndexOf("-") + 1)];
-        return { chapterId, date };
-      });
+      // Filtering the real meeting objects by key (rather than trying to
+      // split rowKey's "<chapterId>-<date>" string back apart) - both a
+      // chapter id (a UUID) and a date (YYYY-MM-DD) contain hyphens, so
+      // there's no way to un-concatenate that string correctly.
+      const items = (meetings ?? [])
+        .filter((m) => selected.has(rowKey(m)))
+        .map((m) => ({ chapterId: m.chapterId, date: m.date }));
       await api.deleteMeetings(items);
       load();
     } catch (err) {

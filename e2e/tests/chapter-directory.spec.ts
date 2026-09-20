@@ -8,7 +8,7 @@ test.describe("Chapter directory (admin)", () => {
   });
 
   test("shows member counts on each chapter row", async ({ page }) => {
-    const firstRow = page.locator("ul.chapter-list li").first();
+    const firstRow = page.getByTestId("all-chapters").locator("li").first();
     await expect(firstRow).toBeVisible({ timeout: 10_000 });
     await expect(firstRow.locator(".distance")).toContainText(/member/);
   });
@@ -23,7 +23,7 @@ test.describe("Chapter directory (admin)", () => {
     expect(cityOptions).toContain("Toronto");
     expect(cityOptions).not.toContain("Bali");
 
-    const rows = page.locator("ul.chapter-list li");
+    const rows = page.getByTestId("all-chapters").locator("li");
     await expect(rows.first()).toBeVisible();
     const count = await rows.count();
     for (let i = 0; i < count; i++) {
