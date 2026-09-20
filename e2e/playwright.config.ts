@@ -22,5 +22,14 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    // Real Safari/WebKit engine, not just Chrome - a production crash was
+    // reported that only reproduced in Safari (the "undefined is not an
+    // object (evaluating 'x.y')" message is WebKit's error phrasing, unlike
+    // Chrome's "Cannot read properties of undefined"), so Chromium alone
+    // isn't sufficient coverage for this app's real user base.
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+    },
   ],
 });
