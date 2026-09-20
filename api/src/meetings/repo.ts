@@ -1,5 +1,6 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import {
+  BatchWriteCommand,
   DeleteCommand,
   GetCommand,
   PutCommand,
@@ -128,6 +129,30 @@ export async function listMeetingsInRange(fromDate: string, toDate: string): Pro
     }),
   );
   return (result.Items ?? []) as Meeting[];
+}
+
+// Admin-only bulk cleanup (AdminMeetingHistory.tsx's "Delete selected") -
+// e.g. purging test/seed data or a batch of mistakenly-created meetings.
+// Only removes the Meeting item itself, not its RSVPs (SK-prefix siblings)
+// - a small amount of orphaned RSVP data for a deleted meeting is harmless
+// and never independently queried outside that meeting's own detail view.
+// BatchWriteCommand caps at 25 items per call, hence the chunking.
+export async function deleteMeetings(items: Array<{ chapterId: string; date: string }>): Promise<number> {
+  const chunks: (typeof items)[] = [];
+  for (let i = 0; i < items.length; i += 25) chunks.push(items.slice(i, i + 25));
+
+  for (const chunk of chunks) {
+    await ddb.send(
+      new BatchWriteCommand({
+        RequestItems: {
+          [TABLE_NAME]: chunk.map(({ chapterId, date }) => ({
+            DeleteRequest: { Key: meetingKey(chapterId, date) },
+          })),
+        },
+      }),
+    );
+  }
+  return items.length;
 }
 
 export async function createManualMeeting(

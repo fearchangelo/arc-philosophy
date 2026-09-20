@@ -101,6 +101,7 @@ export class PhilosophyApi extends Construct {
         path: "/chapters/{chapterId}/membership",
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
       },
+      { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/leaders/{userId}",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
@@ -152,6 +153,7 @@ export class PhilosophyApi extends Construct {
       { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/meetings/delete", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/collations/{weekId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },

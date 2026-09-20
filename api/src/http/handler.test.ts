@@ -608,6 +608,61 @@ describe("GET /admin/meetings", () => {
   });
 });
 
+describe("POST /admin/meetings/delete", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /admin/meetings/delete",
+        claims: asMember,
+        body: { items: [{ chapterId: "c1", date: "2026-01-01" }] },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+  });
+
+  it("deletes the given meetings and records one audit entry", async () => {
+    vi.mocked(meetings.deleteMeetings).mockResolvedValue(2);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /admin/meetings/delete",
+        claims: asAdmin,
+        body: {
+          items: [
+            { chapterId: "c1", date: "2026-01-01" },
+            { chapterId: "c2", date: "2026-01-02" },
+          ],
+        },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({ deleted: 2 });
+    expect(meetings.deleteMeetings).toHaveBeenCalledWith([
+      { chapterId: "c1", date: "2026-01-01" },
+      { chapterId: "c2", date: "2026-01-02" },
+    ]);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "meetings.bulk-delete", "2 meeting(s)");
+  });
+});
+
+describe("GET /me/leaderships", () => {
+  it("returns the chapter ids this user leads", async () => {
+    vi.mocked(membership.listLeaderships).mockResolvedValue([
+      { chapterId: "c1", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      { chapterId: "c2", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /me/leaderships", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toEqual(["c1", "c2"]);
+    expect(membership.listLeaderships).toHaveBeenCalledWith("member1");
+  });
+});
+
 describe("GET /geocode", () => {
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(

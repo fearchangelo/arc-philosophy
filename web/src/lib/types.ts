@@ -27,6 +27,7 @@ export interface ChapterSummary {
   lat: number;
   lng: number;
   distanceKm?: number;
+  memberCount?: number;
 }
 
 export interface Membership {

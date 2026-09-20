@@ -18,11 +18,14 @@ export interface Chapter {
   createdAt: string;
 }
 
-/** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts. */
+/** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.
+ *  distanceKm and memberCount are computed at read time in listChapters(),
+ *  not stored on the persisted directory item - absent from the shape
+ *  createChapter/updateChapter write. */
 export type ChapterSummary = Pick<
   Chapter,
   "id" | "name" | "city" | "country" | "lat" | "lng"
-> & { distanceKm?: number };
+> & { distanceKm?: number; memberCount?: number };
 
 export interface Membership {
   chapterId: string;

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getMembership, joinChapter, setRole } from "./membership-repo.js";
+import { getMembership, joinChapter, listLeaderships, setRole } from "./membership-repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -37,6 +37,18 @@ describe("joinChapter", () => {
     expect(result.mutedByLeader).toBe(false);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
   });
+
+  it("sets GSI2 attributes so listLeaderships can find this membership later", async () => {
+    ddbMock.on(GetCommand).resolves({});
+
+    await joinChapter("c1", "u2");
+
+    const put = ddbMock.commandCalls(PutCommand)[0];
+    expect(put.args[0].input.Item).toMatchObject({
+      GSI2PK: "MEMBER#u2",
+      GSI2SK: "CHAPTER#c1",
+    });
+  });
 });
 
 describe("setRole", () => {
@@ -70,5 +82,28 @@ describe("getMembership", () => {
   it("returns undefined when there is no item", async () => {
     ddbMock.on(GetCommand).resolves({});
     expect(await getMembership("c1", "u1")).toBeUndefined();
+  });
+});
+
+describe("listLeaderships", () => {
+  it("queries GSI2 for this user and returns only leader memberships", async () => {
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { chapterId: "c1", userId: "u1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      ],
+    });
+
+    const result = await listLeaderships("u1");
+
+    expect(result).toHaveLength(1);
+    expect(result[0].chapterId).toBe("c1");
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.IndexName).toBe("GSI2");
+    expect(call?.ExpressionAttributeValues).toMatchObject({ ":pk": "MEMBER#u1", ":leader": "leader" });
+  });
+
+  it("returns an empty array when the user leads nothing", async () => {
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+    expect(await listLeaderships("u1")).toEqual([]);
   });
 });

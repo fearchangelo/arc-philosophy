@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb } from "../lib/dynamo.js";
+import { BatchWriteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import {
   createManualMeeting,
+  deleteMeetings,
   listMeetingsInRange,
   listUpcomingMeetings,
   reportAttendance,
@@ -172,5 +173,43 @@ describe("listUpcomingMeetings", () => {
       materialized: false,
       address: "123 Main St",
     });
+  });
+});
+
+describe("deleteMeetings", () => {
+  it("does nothing for an empty list", async () => {
+    const count = await deleteMeetings([]);
+    expect(count).toBe(0);
+    expect(ddbMock.commandCalls(BatchWriteCommand)).toHaveLength(0);
+  });
+
+  it("sends one BatchWriteCommand for up to 25 items", async () => {
+    ddbMock.on(BatchWriteCommand).resolves({});
+
+    const count = await deleteMeetings([
+      { chapterId: "c1", date: "2026-01-01" },
+      { chapterId: "c2", date: "2026-01-02" },
+    ]);
+
+    expect(count).toBe(2);
+    const calls = ddbMock.commandCalls(BatchWriteCommand);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args[0].input.RequestItems?.[TABLE_NAME]).toEqual([
+      { DeleteRequest: { Key: { PK: "CHAPTER#c1", SK: "MEETING#2026-01-01" } } },
+      { DeleteRequest: { Key: { PK: "CHAPTER#c2", SK: "MEETING#2026-01-02" } } },
+    ]);
+  });
+
+  it("chunks into multiple BatchWriteCommands beyond 25 items", async () => {
+    ddbMock.on(BatchWriteCommand).resolves({});
+    const items = Array.from({ length: 30 }, (_, i) => ({
+      chapterId: "c1",
+      date: `2026-01-${String(i + 1).padStart(2, "0")}`,
+    }));
+
+    const count = await deleteMeetings(items);
+
+    expect(count).toBe(30);
+    expect(ddbMock.commandCalls(BatchWriteCommand)).toHaveLength(2);
   });
 });

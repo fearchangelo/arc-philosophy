@@ -80,4 +80,19 @@ describe("getChapter / listChapters", () => {
     expect(result[0].id).toBe("near");
     expect(result[0].distanceKm).toBeCloseTo(0, 5);
   });
+
+  it("includes each chapter's member count via a Select: COUNT query", async () => {
+    ddbMock
+      .on(QueryCommand, { ExpressionAttributeValues: { ":pk": "CHAPTERS" } })
+      .resolves({ Items: [{ id: "c1", name: "A", city: "X", country: "Y", lat: 0, lng: 0 }] });
+    ddbMock
+      .on(QueryCommand, {
+        ExpressionAttributeValues: { ":pk": "CHAPTER#c1", ":prefix": "MEMBER#" },
+      })
+      .resolves({ Count: 7 });
+
+    const result = await listChapters();
+
+    expect(result[0].memberCount).toBe(7);
+  });
 });

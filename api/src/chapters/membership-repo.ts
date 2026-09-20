@@ -1,11 +1,18 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { Membership, Role } from "../types.js";
 
 // PK=CHAPTER#<chapterId>, SK=MEMBER#<userId>
 function key(chapterId: string, userId: string) {
   return { PK: `CHAPTER#${chapterId}`, SK: `MEMBER#${userId}` };
+}
+
+// GSI2PK=MEMBER#<userId>, GSI2SK=CHAPTER#<chapterId> - the reverse lookup
+// (a user's own memberships across chapters) the base table's key shape
+// can't answer on its own. See infra/lib/constructs/table.ts.
+function gsi2Key(chapterId: string, userId: string) {
+  return { GSI2PK: `MEMBER#${userId}`, GSI2SK: `CHAPTER#${chapterId}` };
 }
 
 export async function getMembership(
@@ -31,13 +38,36 @@ export async function joinChapter(chapterId: string, userId: string): Promise<Me
     joinedAt: new Date().toISOString(),
   };
   await ddb.send(
-    new PutCommand({ TableName: TABLE_NAME, Item: { ...membership, ...key(chapterId, userId) } }),
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...membership, ...key(chapterId, userId), ...gsi2Key(chapterId, userId) },
+    }),
   );
   return membership;
 }
 
 export async function leaveChapter(chapterId: string, userId: string): Promise<void> {
   await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+}
+
+// Chapters a user leads, for the web app's "Your Chapters" section
+// (ChapterDirectory.tsx) - a plain array in the tiny-membership-count case
+// (a person leads a handful of chapters at most), not paginated.
+export async function listLeaderships(userId: string): Promise<Membership[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      IndexName: "GSI2",
+      KeyConditionExpression: "GSI2PK = :pk",
+      // `role` is a plain attribute, not part of GSI2's key schema, so
+      // filtering on it here is safe (unlike filtering on PK/SK - see
+      // chat/repo.ts's listMessagesSince for why that distinction matters).
+      FilterExpression: "#role = :leader",
+      ExpressionAttributeNames: { "#role": "role" },
+      ExpressionAttributeValues: { ":pk": `MEMBER#${userId}`, ":leader": "leader" },
+    }),
+  );
+  return (result.Items ?? []) as Membership[];
 }
 
 // Appointing/removing a Leader requires the person to already be a Member

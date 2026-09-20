@@ -57,6 +57,21 @@ export async function getChapter(chapterId: string): Promise<Chapter | undefined
   return result.Item as Chapter | undefined;
 }
 
+// Select: "COUNT" reads only the item count, not the member items
+// themselves - cheap even for the largest (up to ~5,000-member) chapters
+// (see docs/PLAN.md's Non-Functional Requirements).
+async function countMembers(chapterId: string): Promise<number> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      ExpressionAttributeValues: { ":pk": `CHAPTER#${chapterId}`, ":prefix": "MEMBER#" },
+      Select: "COUNT",
+    }),
+  );
+  return result.Count ?? 0;
+}
+
 // Sorted nearest-first when `near` is given, otherwise alphabetical by name
 // - see distance.ts for why this is a plain in-memory computation rather
 // than a geospatial index.
@@ -69,12 +84,15 @@ export async function listChapters(near?: { lat: number; lng: number }): Promise
     }),
   );
   const summaries = (result.Items ?? []) as ChapterSummary[];
+  const withCounts = await Promise.all(
+    summaries.map(async (chapter) => ({ ...chapter, memberCount: await countMembers(chapter.id) })),
+  );
 
   if (!near) {
-    return summaries.slice().sort((a, b) => a.name.localeCompare(b.name));
+    return withCounts.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  return summaries
+  return withCounts
     .map((chapter) => ({ ...chapter, distanceKm: distanceKm(near, chapter) }))
     .sort((a, b) => a.distanceKm - b.distanceKm);
 }

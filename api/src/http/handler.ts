@@ -167,6 +167,11 @@ export async function handler(
         return json(204, {});
       }
 
+      case "GET /me/leaderships": {
+        const list = await membership.listLeaderships(userId);
+        return json(200, list.map((m) => m.chapterId));
+      }
+
       case "PUT /chapters/{chapterId}/leaders/{userId}": {
         requireAdmin(claims);
         const result = await toHttpError(
@@ -443,6 +448,15 @@ export async function handler(
         const to = q.to ?? today;
         const list = await meetings.listMeetingsInRange(from, to);
         return json(200, list.sort((a, b) => b.date.localeCompare(a.date)));
+      }
+
+      case "POST /admin/meetings/delete": {
+        requireAdmin(claims);
+        const b = body(event);
+        const items = (b.items as Array<{ chapterId: string; date: string }> | undefined) ?? [];
+        const deleted = await meetings.deleteMeetings(items);
+        await audit.record(userId, "meetings.bulk-delete", `${deleted} meeting(s)`);
+        return json(200, { deleted });
       }
 
       case "GET /admin/collations/{weekId}": {

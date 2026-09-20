@@ -30,5 +30,17 @@ export class PhilosophyTable extends Construct {
       partitionKey: { name: "GSI1PK", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "GSI1SK", type: dynamodb.AttributeType.STRING },
     });
+
+    // "Which chapters is this user a member/leader of" - the base table's
+    // PK=CHAPTER#<id>/SK=MEMBER#<userId> shape only supports looking up one
+    // chapter's members, never the reverse (a user's own memberships
+    // across chapters), without a full table scan. GSI2PK="MEMBER#<userId>",
+    // GSI2SK="CHAPTER#<chapterId>" flips that. Only Membership items set
+    // these attributes.
+    this.table.addGlobalSecondaryIndex({
+      indexName: "GSI2",
+      partitionKey: { name: "GSI2PK", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "GSI2SK", type: dynamodb.AttributeType.STRING },
+    });
   }
 }

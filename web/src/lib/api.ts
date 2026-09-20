@@ -55,6 +55,7 @@ export const api = {
     request<Membership>(`/chapters/${chapterId}/membership`, { method: "POST" }),
   leaveChapter: (chapterId: string) =>
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
+  getMyLeaderships: () => request<string[]>("/me/leaderships"),
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
   geocode: (city: string, country: string) =>
@@ -100,6 +101,11 @@ export const api = {
     const q = params.toString();
     return request<HistoricalMeeting[]>(`/admin/meetings${q ? `?${q}` : ""}`);
   },
+  deleteMeetings: (items: Array<{ chapterId: string; date: string }>) =>
+    request<{ deleted: number }>("/admin/meetings/delete", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    }),
   getCollation: (weekId: string) => request<Collation>(`/admin/collations/${weekId}`),
   generateCollation: () => request<Collation>("/admin/collations/generate", { method: "POST" }),
 
