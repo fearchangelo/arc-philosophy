@@ -54,6 +54,29 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
+describe("GET /chapters/photo-upload-url", () => {
+  // Only the auth gate is tested here, matching every other photo-upload-
+  // url route in this file (media/presign.ts needs real AWS credentials
+  // to compute a SigV4 signature, which this test environment doesn't have).
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(makeEvent({ routeKey: "GET /chapters/photo-upload-url", claims: asMember }));
+    expect(res.statusCode).toBe(403);
+  });
+});
+
+describe("GET /chapters/{chapterId}/photo-upload-url", () => {
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/photo-upload-url",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+    expect(res.statusCode).toBe(403);
+  });
+});
+
 describe("POST /chapters", () => {
   it("rejects a non-Admin with 403 and never calls createChapter", async () => {
     const res = await handler(
@@ -462,7 +485,12 @@ describe("GET /me/profile", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body ?? "{}")).toEqual({ userId: "u1", displayName: "Alex", profilePictureUrl: null });
+    expect(JSON.parse(res.body ?? "{}")).toEqual({
+      userId: "u1",
+      displayName: "Alex",
+      profilePictureUrl: null,
+      hasCustomDisplayName: false,
+    });
   });
 
   it("prefers a saved display name and picture over the JWT-derived one", async () => {
@@ -480,6 +508,7 @@ describe("GET /me/profile", () => {
       userId: "u1",
       displayName: "Phil O'Sopher",
       profilePictureUrl: "https://x/a.jpg",
+      hasCustomDisplayName: true,
     });
   });
 });

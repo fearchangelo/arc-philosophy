@@ -107,7 +107,9 @@ export class PhilosophyApi extends Construct {
 
     const routes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
       { path: "/chapters", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
+      { path: "/chapters/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
+      { path: "/chapters/{chapterId}/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/membership",
         methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],

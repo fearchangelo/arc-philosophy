@@ -67,6 +67,14 @@ export const api = {
     request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
   updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
     request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),
+  getNewChapterPhotoUploadUrl: (contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/chapters/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
+  getChapterPhotoUploadUrl: (chapterId: string, contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/chapters/${chapterId}/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
   setChapterMode: (chapterId: string, mode: ChapterMode) =>
     request(`/chapters/${chapterId}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
   getMyMembership: (chapterId: string) =>

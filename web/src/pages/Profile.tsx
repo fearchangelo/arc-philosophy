@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { StarRating } from "../components/StarRating";
@@ -17,6 +17,13 @@ interface UpcomingRsvp {
 export function Profile() {
   const token = getIdToken();
   const userId = token ? decodeClaims(token).sub : "";
+  const [searchParams] = useSearchParams();
+  // Set by PhoneLogin.tsx on a phone/OTP account's first-ever sign-in -
+  // that flow has no name claim to fall back on (unlike Google
+  // federation), so this nudges toward setting one instead of silently
+  // leaving the account as "Member" everywhere. Never blocks navigation -
+  // just a prompt, not a gate.
+  const showWelcome = searchParams.get("welcome") === "1";
 
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
@@ -135,6 +142,16 @@ export function Profile() {
   return (
     <div className="page">
       <h2>Your Profile</h2>
+
+      {showWelcome && (
+        <div className="admin-panel" style={{ marginBottom: 24 }}>
+          <h3 style={{ marginTop: 0 }}>Welcome!</h3>
+          <p style={{ margin: 0 }}>
+            Set a display name (and, if you&rsquo;d like, a photo) so other members can recognize you in
+            chat and the roster.
+          </p>
+        </div>
+      )}
 
       <div className="profile-header">
         {profilePictureUrl ? (

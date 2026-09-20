@@ -124,6 +124,16 @@ export async function handler(
         return json(200, await chapters.listChapters(near));
       }
 
+      case "GET /chapters/photo-upload-url": {
+        // For NewChapter.tsx, where there's no chapter id yet to scope the
+        // upload key to - "new" is a fixed placeholder prefix (not this
+        // upload's eventual chapter's id, which doesn't exist until the
+        // form actually submits).
+        requireAdmin(claims);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(200, await createUploadUrl("chapters/new", contentType));
+      }
+
       case "POST /chapters": {
         requireAdmin(claims);
         const b = body(event);
@@ -171,6 +181,12 @@ export async function handler(
         return json(200, chapter);
       }
 
+      case "GET /chapters/{chapterId}/photo-upload-url": {
+        requireAdmin(claims);
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(200, await createUploadUrl(`chapters/${p.chapterId}`, contentType));
+      }
+
       case "GET /chapters/{chapterId}/membership": {
         // Read-only status check - does NOT create a membership. Lets the
         // web app show a "Join this chapter" prompt for a non-member
@@ -208,6 +224,14 @@ export async function handler(
           userId,
           displayName: saved?.displayName || displayNameOf(claims),
           profilePictureUrl: saved?.profilePictureUrl ?? null,
+          // Distinguishes "this person chose this name" from "nothing's
+          // been set, so this is just the JWT-derived fallback" - phone/
+          // OTP accounts (SPEC.md's Users & Access Control) have no name
+          // claim at all and fall back to the generic "Member", so
+          // web/src/pages/PhoneLogin.tsx uses this to send a first-time
+          // phone sign-in to set a real name/photo instead of silently
+          // leaving them as "Member" everywhere.
+          hasCustomDisplayName: Boolean(saved?.displayName),
         });
       }
 

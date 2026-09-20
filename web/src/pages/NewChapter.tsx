@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 
 const emptyForm = {
@@ -9,8 +9,6 @@ const emptyForm = {
   country: "",
   language: "en",
   timezone: "",
-  logoUrl: "",
-  groupPhotoUrl: "",
 };
 
 // Admin-only (see docs/SPEC.md's Roles & Permissions: "Admins: create and
@@ -21,6 +19,10 @@ export function NewChapter() {
   const [form, setForm] = useState(emptyForm);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [groupPhotoUrl, setGroupPhotoUrl] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingGroupPhoto, setUploadingGroupPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
@@ -46,6 +48,26 @@ export function NewChapter() {
     }
   }
 
+  async function handleImageChange(
+    e: React.ChangeEvent<HTMLInputElement>,
+    setUploading: (v: boolean) => void,
+    setUrl: (url: string) => void,
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadUrl, photoUrl } = await api.getNewChapterPhotoUploadUrl(file.type);
+      await uploadPhoto(uploadUrl, file);
+      setUrl(photoUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload image");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!coords) {
@@ -61,8 +83,8 @@ export function NewChapter() {
         country: form.country,
         language: form.language,
         timezone: form.timezone,
-        logoUrl: form.logoUrl || null,
-        groupPhotoUrl: form.groupPhotoUrl || null,
+        logoUrl,
+        groupPhotoUrl,
         lat: coords.lat,
         lng: coords.lng,
       });
@@ -123,14 +145,30 @@ export function NewChapter() {
           </select>
         </label>
         <label>
-          Logo URL (optional)
-          <input value={form.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} />
+          Logo (optional)
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={(e) => handleImageChange(e, setUploadingLogo, setLogoUrl)}
+            disabled={uploadingLogo}
+          />
         </label>
+        {uploadingLogo && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {logoUrl && <img src={logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />}
         <label>
-          Group photo URL (optional)
-          <input value={form.groupPhotoUrl} onChange={(e) => set("groupPhotoUrl", e.target.value)} />
+          Group photo (optional)
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={(e) => handleImageChange(e, setUploadingGroupPhoto, setGroupPhotoUrl)}
+            disabled={uploadingGroupPhoto}
+          />
         </label>
-        <button className="btn" type="submit" disabled={submitting}>
+        {uploadingGroupPhoto && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {groupPhotoUrl && (
+          <img src={groupPhotoUrl} alt="" style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }} />
+        )}
+        <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
           {submitting ? "Creating…" : "Create Chapter"}
         </button>
       </form>

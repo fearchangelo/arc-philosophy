@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import type { Chapter } from "../lib/types";
 
@@ -10,6 +10,8 @@ export function EditChapter() {
   const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [locating, setLocating] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingGroupPhoto, setUploadingGroupPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,6 +36,26 @@ export function EditChapter() {
       setError(err instanceof Error ? err.message : "Could not locate that city");
     } finally {
       setLocating(false);
+    }
+  }
+
+  async function handleImageChange(
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: "logoUrl" | "groupPhotoUrl",
+    setUploading: (v: boolean) => void,
+  ) {
+    const file = e.target.files?.[0];
+    if (!file || !chapterId) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadUrl, photoUrl } = await api.getChapterPhotoUploadUrl(chapterId, file.type);
+      await uploadPhoto(uploadUrl, file);
+      set(field, photoUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload image");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -114,17 +136,36 @@ export function EditChapter() {
           </button>
         </div>
         <label>
-          Logo URL
-          <input value={chapter.logoUrl ?? ""} onChange={(e) => set("logoUrl", e.target.value)} />
-        </label>
-        <label>
-          Group photo URL
+          Logo
           <input
-            value={chapter.groupPhotoUrl ?? ""}
-            onChange={(e) => set("groupPhotoUrl", e.target.value)}
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={(e) => handleImageChange(e, "logoUrl", setUploadingLogo)}
+            disabled={uploadingLogo}
           />
         </label>
-        <button className="btn" type="submit" disabled={submitting}>
+        {uploadingLogo && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {chapter.logoUrl && (
+          <img src={chapter.logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />
+        )}
+        <label>
+          Group photo
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={(e) => handleImageChange(e, "groupPhotoUrl", setUploadingGroupPhoto)}
+            disabled={uploadingGroupPhoto}
+          />
+        </label>
+        {uploadingGroupPhoto && <p style={{ fontSize: 13, color: "var(--muted)" }}>Uploading…</p>}
+        {chapter.groupPhotoUrl && (
+          <img
+            src={chapter.groupPhotoUrl}
+            alt=""
+            style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }}
+          />
+        )}
+        <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
           {submitting ? "Saving…" : "Save Changes"}
         </button>
       </form>

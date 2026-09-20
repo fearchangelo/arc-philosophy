@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
+import { api } from "../lib/api";
 import { getIdToken } from "../lib/auth";
 import { initiateCustomAuth, requestOtp, verifyOtp } from "../lib/phone-auth";
 import { COUNTRY_CODES, DEFAULT_COUNTRY_ISO2, flagEmoji } from "../lib/countryCodes";
@@ -46,7 +47,14 @@ export function PhoneLogin() {
     try {
       const result = await verifyOtp(step.username, step.session, code);
       if (result.status === "success") {
-        navigate("/chapters");
+        // Phone/OTP accounts have no name claim at all (unlike Google
+        // federation's given_name/family_name), so a brand-new one would
+        // otherwise show up as "Member" everywhere - chat, the roster,
+        // reviews - until someone thinks to visit Profile on their own.
+        // hasCustomDisplayName is false only for an account that's never
+        // set one, so returning phone users skip straight past this.
+        const profile = await api.getMyProfile().catch(() => null);
+        navigate(profile && !profile.hasCustomDisplayName ? "/profile?welcome=1" : "/chapters");
       } else {
         setStep({ ...step, session: result.session });
         setCode("");

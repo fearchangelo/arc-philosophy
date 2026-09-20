@@ -8,6 +8,7 @@ export interface UserProfile {
   userId: string;
   displayName: string;
   profilePictureUrl: string | null;
+  hasCustomDisplayName: boolean;
 }
 
 export interface Chapter {
