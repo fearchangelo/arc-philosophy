@@ -131,7 +131,7 @@ export const api = {
     const q = weeks ? `?weeks=${weeks}` : "";
     return request<AnalyticsSummary>(`/admin/analytics${q}`);
   },
-  listMeetingHistory: (from?: string, to?: string) => {
+  listAdminMeetings: (from?: string, to?: string) => {
     const params = new URLSearchParams();
     if (from) params.set("from", from);
     if (to) params.set("to", to);

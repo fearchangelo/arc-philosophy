@@ -14,7 +14,8 @@ import { AdminWeeklyTopic } from "./pages/AdminWeeklyTopic";
 import { AdminAnalytics } from "./pages/AdminAnalytics";
 import { AdminCollation } from "./pages/AdminCollation";
 import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
-import { AdminMeetingHistory } from "./pages/AdminMeetingHistory";
+import { NewTopicCatalogEntry } from "./pages/NewTopicCatalogEntry";
+import { AdminMeetings } from "./pages/AdminMeetings";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -81,10 +82,10 @@ export function App() {
               }
             />
             <Route
-              path="/admin/meeting-history"
+              path="/admin/meetings"
               element={
                 <RequireAuth>
-                  <AdminMeetingHistory />
+                  <AdminMeetings />
                 </RequireAuth>
               }
             />
@@ -117,6 +118,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <AdminTopicCatalog />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/topic-catalog/new"
+              element={
+                <RequireAuth>
+                  <NewTopicCatalogEntry />
                 </RequireAuth>
               }
             />

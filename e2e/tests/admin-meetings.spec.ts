@@ -27,9 +27,9 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await oneOffForm.getByRole("button", { name: "Add" }).click();
   await expect(page.getByText(topic)).toBeVisible({ timeout: 10_000 });
 
-  await page.goto("/admin/meeting-history");
-  // The future date this test uses falls outside the page's default
-  // (last-90-days) range, so an explicit range covering it is required.
+  await page.goto("/admin/meetings");
+  // The future date this test uses can fall outside the page's default
+  // (next-90-days) range, so an explicit range covering it is required.
   const dateInputs = page.locator('input[type="date"]');
   await dateInputs.nth(0).fill("2020-01-01");
   await dateInputs.nth(1).fill(date);

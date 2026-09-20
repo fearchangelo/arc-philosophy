@@ -115,7 +115,14 @@ export function ChapterDirectory() {
 
   return (
     <div className="page">
-      <h2>Chapters</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <h2>Chapters</h2>
+        {admin && (
+          <Link className="btn" to="/chapters/new">
+            + New Chapter
+          </Link>
+        )}
+      </div>
 
       {leaderChapters.length > 0 && (
         <>

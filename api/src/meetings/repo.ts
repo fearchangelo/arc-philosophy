@@ -131,7 +131,7 @@ export async function listMeetingsInRange(fromDate: string, toDate: string): Pro
   return (result.Items ?? []) as Meeting[];
 }
 
-// Admin-only bulk cleanup (AdminMeetingHistory.tsx's "Delete selected") -
+// Admin-only bulk cleanup (AdminMeetings.tsx's "Delete selected") -
 // e.g. purging test/seed data or a batch of mistakenly-created meetings.
 // Only removes the Meeting item itself, not its RSVPs (SK-prefix siblings)
 // - a small amount of orphaned RSVP data for a deleted meeting is harmless

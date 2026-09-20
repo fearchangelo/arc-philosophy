@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 
@@ -13,20 +14,29 @@ function rowKey(m: HistoricalMeeting): string {
   return `${m.chapterId}-${m.date}`;
 }
 
-// Admin-only past-event history: every materialized meeting in a date
-// range (default: last 90 days), across all chapters - built on the same
-// GSI1 range query analytics/collation already use (api/src/http/
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function daysFromNowIso(days: number): string {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+// Admin-only meeting browser across every chapter, defaulting to the next
+// 90 days (upcoming) rather than the past - an Admin can still pick a past
+// range in the date filter to get the old "history" view. Built on the
+// same GSI1 range query analytics/collation already use (api/src/http/
 // handler.ts's GET /admin/meetings), so it stays cheap regardless of how
 // large the chat/audit-log side of the table grows. Chapter/city/country/
 // topic filters and totals are computed client-side over that already-
 // fetched range, rather than round-tripping to the server per filter
 // change - the range is small enough (a handful of meetings per chapter
 // per week) that this stays instant.
-export function AdminMeetingHistory() {
+export function AdminMeetings() {
   const [meetings, setMeetings] = useState<HistoricalMeeting[] | null>(null);
   const [chapters, setChapters] = useState<ChapterSummary[]>([]);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(todayIso());
+  const [to, setTo] = useState(daysFromNowIso(90));
   const [chapterFilter, setChapterFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
@@ -48,7 +58,7 @@ export function AdminMeetingHistory() {
     setError(null);
     setSelected(new Set());
     api
-      .listMeetingHistory(fromOverride || undefined, toOverride || undefined)
+      .listAdminMeetings(fromOverride || undefined, toOverride || undefined)
       .then(setMeetings)
       .catch((err: unknown) => setError(String(err)));
   }
@@ -78,16 +88,18 @@ export function AdminMeetingHistory() {
 
   const visible = useMemo(() => {
     if (!meetings) return meetings;
-    return meetings.filter((m) => {
-      const chapter = chapterById.get(m.chapterId);
-      if (chapterFilter && m.chapterId !== chapterFilter) return false;
-      if (countryFilter && chapter?.country !== countryFilter) return false;
-      if (cityFilter && chapter?.city !== cityFilter) return false;
-      if (topicFilter.trim() && !(m.topic ?? "").toLowerCase().includes(topicFilter.trim().toLowerCase())) {
-        return false;
-      }
-      return true;
-    });
+    return meetings
+      .filter((m) => {
+        const chapter = chapterById.get(m.chapterId);
+        if (chapterFilter && m.chapterId !== chapterFilter) return false;
+        if (countryFilter && chapter?.country !== countryFilter) return false;
+        if (cityFilter && chapter?.city !== cityFilter) return false;
+        if (topicFilter.trim() && !(m.topic ?? "").toLowerCase().includes(topicFilter.trim().toLowerCase())) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
   }, [meetings, chapterById, chapterFilter, countryFilter, cityFilter, topicFilter]);
 
   const totals = useMemo(() => {
@@ -141,7 +153,12 @@ export function AdminMeetingHistory() {
 
   return (
     <div className="page">
-      <h2>Meeting History</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <h2>Meetings</h2>
+        <Link className="btn outline" to="/admin/weekly-topic">
+          Set Weekly Topic
+        </Link>
+      </div>
 
       <form className="inline-form" onSubmit={handleSubmit} style={{ flexWrap: "wrap" }}>
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -152,7 +169,7 @@ export function AdminMeetingHistory() {
         </button>
       </form>
       <p style={{ color: "var(--muted)", fontSize: 13, marginTop: -8 }}>
-        Date range defaults to the last 90 days.
+        Defaults to the next 90 days &mdash; pick a past range to see meeting history.
       </p>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>

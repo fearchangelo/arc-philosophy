@@ -21,11 +21,12 @@ test.describe("Admin navigation", () => {
     await expect(nav).toBeVisible();
     await expect(nav.locator(".admin-badge")).toHaveText("Admin");
     await expect(nav.getByRole("link", { name: "Chapters" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Meetings" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Topics" })).toBeVisible();
 
     await nav.locator(".topnav-avatar-btn").click();
     const dropdown = page.locator(".topnav-dropdown");
-    await expect(dropdown.getByRole("link", { name: "New Chapter" })).toBeVisible();
-    await expect(dropdown.getByRole("link", { name: "Weekly Topic" })).toBeVisible();
+    await expect(dropdown.getByRole("link", { name: "Analytics" })).toBeVisible();
     await expect(dropdown.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 

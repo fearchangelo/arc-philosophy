@@ -52,6 +52,11 @@ export function TopNav() {
         <NavLink to="/chapters" end className={navLinkClass}>
           Chapters
         </NavLink>
+        {admin && (
+          <NavLink to="/admin/meetings" className={navLinkClass}>
+            Meetings
+          </NavLink>
+        )}
         <NavLink to="/topic-catalog" className={navLinkClass}>
           Topics
         </NavLink>
@@ -77,29 +82,10 @@ export function TopNav() {
               <NavLink to="/profile" className={navLinkClass} onClick={() => setOpen(false)}>
                 Your Profile
               </NavLink>
-              <NavLink to="/chapters" end className={navLinkClass} onClick={() => setOpen(false)}>
-                Chapters
-              </NavLink>
-              <NavLink to="/topic-catalog" className={navLinkClass} onClick={() => setOpen(false)}>
-                Topics
-              </NavLink>
 
               {admin && (
                 <>
                   <span className="nav-section">Admin</span>
-                  <NavLink to="/chapters/new" className={navLinkClass} onClick={() => setOpen(false)}>
-                    New Chapter
-                  </NavLink>
-                  <NavLink to="/admin/weekly-topic" className={navLinkClass} onClick={() => setOpen(false)}>
-                    Weekly Topic
-                  </NavLink>
-                  <NavLink
-                    to="/admin/meeting-history"
-                    className={navLinkClass}
-                    onClick={() => setOpen(false)}
-                  >
-                    Meeting History
-                  </NavLink>
                   <NavLink to="/admin/analytics" className={navLinkClass} onClick={() => setOpen(false)}>
                     Analytics
                   </NavLink>
