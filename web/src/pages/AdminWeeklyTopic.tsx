@@ -42,7 +42,13 @@ export function AdminWeeklyTopic() {
     setError(null);
     setStatus(null);
     try {
-      await api.publishWeeklyTopic(photoUrl, text);
+      const selectedEntry = catalog.find((t) => t.slug === selectedSlug);
+      await api.publishWeeklyTopic(
+        photoUrl,
+        text,
+        selectedEntry?.description ?? null,
+        selectedEntry?.jumpOffQuestions ?? null,
+      );
       setStatus("Published - posted to every chapter without its own override this week.");
       setText("");
       setSelectedSlug("");

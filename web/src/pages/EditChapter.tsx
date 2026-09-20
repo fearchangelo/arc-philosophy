@@ -65,17 +65,24 @@ export function EditChapter() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.updateChapter(chapterId, {
-        name: chapter.name,
-        city: chapter.city,
-        country: chapter.country,
-        language: chapter.language,
-        timezone: chapter.timezone,
-        logoUrl: chapter.logoUrl,
-        groupPhotoUrl: chapter.groupPhotoUrl,
-        lat: chapter.lat,
-        lng: chapter.lng,
-      });
+      await Promise.all([
+        api.updateChapter(chapterId, {
+          name: chapter.name,
+          city: chapter.city,
+          country: chapter.country,
+          language: chapter.language,
+          timezone: chapter.timezone,
+          logoUrl: chapter.logoUrl,
+          groupPhotoUrl: chapter.groupPhotoUrl,
+          lat: chapter.lat,
+          lng: chapter.lng,
+        }),
+        // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
+        // called alongside updateChapter here since this form edits both
+        // together, but Admin-only for its own reason (a network-level
+        // call, not a per-chapter one).
+        api.setChapterStatus(chapterId, chapter.status),
+      ]);
       navigate(`/chapters/${chapterId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update chapter");
@@ -106,6 +113,13 @@ export function EditChapter() {
         <label>
           Country
           <input value={chapter.country} onChange={(e) => set("country", e.target.value)} required />
+        </label>
+        <label>
+          Status
+          <select value={chapter.status} onChange={(e) => set("status", e.target.value as Chapter["status"])}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
         </label>
         <label>
           Language

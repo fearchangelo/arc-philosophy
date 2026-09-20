@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { initials } from "../lib/initials";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
-import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
@@ -219,6 +219,19 @@ export function ChapterChat() {
               {leaving ? "Leaving…" : "Leave Chapter"}
             </button>
           )}
+          {/* membershipChecked && !membership, not just !membership - before
+              the check resolves this would otherwise flash "Join Chapter"
+              for every member for a moment. Shown regardless of canView
+              (i.e. even to Admins, who can already view/moderate without
+              being a member - see canView below): an Admin who leaves a
+              chapter is otherwise stuck with no way back in, since canView
+              never gates them into the "not a member yet" early return
+              further down that everyone else sees this same button in. */}
+          {membershipChecked && !membership && (
+            <button className="link-btn" onClick={handleJoin} disabled={joining}>
+              {joining ? "Joining…" : "Join Chapter"}
+            </button>
+          )}
         </div>
         {chapter?.groupPhotoUrl && (
           <div className="group-photo-wrap">
@@ -227,75 +240,84 @@ export function ChapterChat() {
         )}
       </div>
 
-      {canModerate && chapter && (
-        <p className="muted-toggle">
-          Chapter is <strong>{chapter.mode}</strong>.{" "}
-          <button className="mute-btn" onClick={toggleChapterMode}>
-            Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
-          </button>
-        </p>
-      )}
-      {!canModerate && chapter?.mode === "announcement-only" && (
-        <p className="muted-toggle">This chapter is announcement-only right now.</p>
+      {admin && chapterId && (
+        <Link className="btn large" to={`/chapters/${chapterId}/edit`} style={{ marginBottom: 20 }}>
+          Edit Chapter
+        </Link>
       )}
 
-      <label className="muted-toggle">
-        <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} /> Only show
-        Leader/Admin messages
-      </label>
-
-      {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
       {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
-      <div className="chat-log" ref={logRef}>
-        {messages.map((m) => {
-          // senderName was added after chat launched - messages written
-          // before that migration have no such field in DynamoDB (it's
-          // not backfilled), so this can genuinely be undefined for real
-          // historical data. Rendering that crashed the entire page (a
-          // real reported bug: avatarColor()/.charAt() on undefined threw
-          // "undefined is not an object", taking down everything since
-          // there was no per-message error isolation) - falling back to
-          // the sender's role keeps old messages displayable.
-          const senderName = m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
-          return (
-            <div className="chat-message" key={m.id}>
-              <div className="avatar" style={{ background: avatarColor(senderName) }} aria-hidden="true">
-                {senderName.charAt(0).toUpperCase()}
-              </div>
-              <div className="bubble">
-                <div className="meta">
-                  <strong>{senderName}</strong>
-                  {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
-                  {new Date(m.sentAt).toLocaleTimeString()}
-                  {canModerate && m.senderRole === "member" && (
-                    <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
-                      {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
-                    </button>
-                  )}
-                </div>
-                <div className="text">{m.text}</div>
-              </div>
-            </div>
-          );
-        })}
-        {messages.length === 0 && <p className="muted">No messages yet.</p>}
-      </div>
+      <div className="admin-panel">
+        <h3>Chat</h3>
 
-      <form className="chat-form" onSubmit={handleSend}>
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Message (text and emoji only)"
-          maxLength={2000}
-        />
-        <button className="btn" type="submit">
-          Send
-        </button>
-      </form>
+        {canModerate && chapter && (
+          <p className="muted-toggle">
+            {chapter.mode === "open" ? "Chat is enabled for all members." : "Chat is limited to Leaders and Admins."}{" "}
+            <button className="mute-btn" onClick={toggleChapterMode}>
+              Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
+            </button>
+          </p>
+        )}
+        {!canModerate && chapter?.mode === "announcement-only" && (
+          <p className="muted-toggle">Chat is limited to Leaders and Admins right now.</p>
+        )}
+
+        <label className="muted-toggle">
+          <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} /> Only show
+          Leader/Admin messages
+        </label>
+
+        <div className="chat-log" ref={logRef}>
+          {messages.map((m) => {
+            // senderName was added after chat launched - messages written
+            // before that migration have no such field in DynamoDB (it's
+            // not backfilled), so this can genuinely be undefined for real
+            // historical data. Rendering that crashed the entire page (a
+            // real reported bug: avatarColor()/.charAt() on undefined threw
+            // "undefined is not an object", taking down everything since
+            // there was no per-message error isolation) - falling back to
+            // the sender's role keeps old messages displayable.
+            const senderName = m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
+            return (
+              <div className="chat-message" key={m.id}>
+                <div className="avatar" style={{ background: avatarColor(senderName) }} aria-hidden="true">
+                  {initials(senderName)}
+                </div>
+                <div className="bubble">
+                  <div className="meta">
+                    <strong>{senderName}</strong>
+                    {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
+                    {new Date(m.sentAt).toLocaleTimeString()}
+                    {canModerate && m.senderRole === "member" && (
+                      <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
+                        {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
+                      </button>
+                    )}
+                  </div>
+                  <div className="text">{m.text}</div>
+                </div>
+              </div>
+            );
+          })}
+          {messages.length === 0 && <p className="muted">No messages yet.</p>}
+        </div>
+
+        <form className="chat-form" onSubmit={handleSend}>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Message (text and emoji only)"
+            maxLength={2000}
+          />
+          <button className="btn" type="submit">
+            Send
+          </button>
+        </form>
+      </div>
       {error && <p className="error">{error}</p>}
 
       <ConfirmDialog

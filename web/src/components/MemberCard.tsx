@@ -1,3 +1,4 @@
+import { initials } from "../lib/initials";
 import type { Membership } from "../lib/types";
 
 // Shared by ChapterMembersPanel.tsx's preview grid and RosterModal.tsx's
@@ -10,7 +11,7 @@ export function MemberCard({ member, onClick }: { member: Membership; onClick: (
         <img className="member-avatar" src={member.profilePictureUrl} alt="" />
       ) : (
         <div className="member-avatar-placeholder" aria-hidden="true">
-          {(member.userName ?? "?").charAt(0).toUpperCase()}
+          {initials(member.userName ?? "?")}
         </div>
       )}
       <span className="member-name">{member.userName ?? "Member"}</span>

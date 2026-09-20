@@ -6,6 +6,7 @@ import type {
   AuditPage,
   Chapter,
   ChapterMode,
+  ChapterStatus,
   ChapterSummary,
   ChatMessage,
   Collation,
@@ -64,7 +65,7 @@ export const api = {
     return request<ChapterSummary[]>(`/chapters${q}`);
   },
   getChapter: (chapterId: string) => request<Chapter>(`/chapters/${chapterId}`),
-  createChapter: (input: Omit<Chapter, "id" | "mode" | "createdAt">) =>
+  createChapter: (input: Omit<Chapter, "id" | "mode" | "createdAt" | "status">) =>
     request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
   updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
     request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),
@@ -78,6 +79,8 @@ export const api = {
     ),
   setChapterMode: (chapterId: string, mode: ChapterMode) =>
     request(`/chapters/${chapterId}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
+  setChapterStatus: (chapterId: string, status: ChapterStatus) =>
+    request(`/chapters/${chapterId}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
   getMyMembership: (chapterId: string) =>
     request<Membership>(`/chapters/${chapterId}/membership`),
   joinChapter: (chapterId: string) =>
@@ -161,6 +164,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ name, description, imageUrl, jumpOffQuestions }),
     }),
+  updateTopicCatalogEntry: (
+    slug: string,
+    edits: { name?: string; description?: string; imageUrl?: string | null; jumpOffQuestions?: string | null },
+  ) =>
+    request<TopicCatalogEntry>(`/topic-catalog/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      body: JSON.stringify(edits),
+    }),
   getTopicCatalogPhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/topic-catalog/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
@@ -200,17 +211,31 @@ export const api = {
 
   getChapterTopic: (chapterId: string) =>
     request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
-  setChapterTopic: (chapterId: string, imageUrl: string, text: string) =>
+  setChapterTopic: (
+    chapterId: string,
+    imageUrl: string,
+    text: string,
+    description: string | null = null,
+    jumpOffQuestions: string | null = null,
+  ) =>
     request(`/chapters/${chapterId}/topic`, {
       method: "PUT",
-      body: JSON.stringify({ imageUrl, text }),
+      body: JSON.stringify({ imageUrl, text, description, jumpOffQuestions }),
     }),
   getChapterTopicPhotoUploadUrl: (chapterId: string, contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/chapters/${chapterId}/topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
     ),
-  publishWeeklyTopic: (imageUrl: string, text: string) =>
-    request("/admin/weekly-topic", { method: "POST", body: JSON.stringify({ imageUrl, text }) }),
+  publishWeeklyTopic: (
+    imageUrl: string,
+    text: string,
+    description: string | null = null,
+    jumpOffQuestions: string | null = null,
+  ) =>
+    request("/admin/weekly-topic", {
+      method: "POST",
+      body: JSON.stringify({ imageUrl, text, description, jumpOffQuestions }),
+    }),
   getWeeklyTopicPhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/admin/weekly-topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,

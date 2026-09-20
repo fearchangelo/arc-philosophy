@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { initials } from "../lib/initials";
 import type { Membership } from "../lib/types";
 
 // Read-only profile view opened by clicking a member card in
@@ -62,7 +63,7 @@ export function MemberProfileModal({
               aria-hidden="true"
               style={{ width: 72, height: 72, fontSize: 24 }}
             >
-              {(member.userName ?? "?").charAt(0).toUpperCase()}
+              {initials(member.userName ?? "?")}
             </div>
           )}
           <h3 style={{ margin: 0 }}>{member.userName ?? "Member"}</h3>

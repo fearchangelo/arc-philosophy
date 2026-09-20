@@ -14,6 +14,7 @@ function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDi
         {chapter.name}
       </Link>
       <span className="distance">
+        {chapter.status === "inactive" && "Inactive · "}
         {showDistance && chapter.distanceKm !== undefined && `${Math.round(chapter.distanceKm)} km away · `}
         {chapter.memberCount ?? 0} member{chapter.memberCount === 1 ? "" : "s"}
       </span>
@@ -31,6 +32,7 @@ export function ChapterDirectory() {
   const [nameFilter, setNameFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
+  const [sortBy, setSortBy] = useState<"name" | "members" | "created" | "status">("name");
 
   useEffect(() => {
     // Any signed-in user could lead one or more chapters (independent of
@@ -72,10 +74,20 @@ export function ChapterDirectory() {
 
   const sorted = useMemo(() => {
     if (!chapters) return chapters;
-    return admin
-      ? [...chapters].sort((a, b) => a.country.localeCompare(b.country) || a.city.localeCompare(b.city))
-      : chapters;
-  }, [chapters, admin]);
+    if (!admin) return chapters; // distance-from-me order, set above - not user-selectable
+    const list = [...chapters];
+    switch (sortBy) {
+      case "members":
+        return list.sort((a, b) => (b.memberCount ?? 0) - (a.memberCount ?? 0));
+      case "created":
+        return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); // newest first
+      case "status":
+        return list.sort((a, b) => a.status.localeCompare(b.status) || a.name.localeCompare(b.name));
+      case "name":
+      default:
+        return list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+  }, [chapters, admin, sortBy]);
 
   // Cascading: the city dropdown only ever offers cities within whichever
   // country is currently selected (or every city, if "All Countries").
@@ -150,6 +162,12 @@ export function ChapterDirectory() {
                 {city}
               </option>
             ))}
+          </select>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+            <option value="name">Sort: A-Z</option>
+            <option value="members"># of Members</option>
+            <option value="created">Creation Date</option>
+            <option value="status">Status</option>
           </select>
         </div>
       )}

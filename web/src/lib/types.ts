@@ -3,6 +3,7 @@
 // this duplication actually starts hurting, likely Phase 2).
 
 export type ChapterMode = "open" | "announcement-only";
+export type ChapterStatus = "active" | "inactive";
 
 export interface UserProfile {
   userId: string;
@@ -20,7 +21,10 @@ export interface AdminUserSummary {
   email: string;
   displayName: string;
   isAdmin: boolean;
+  isLeader: boolean;
   createdAt: string;
+  chapterIds: string[];
+  meetingsAttended: number;
 }
 
 export interface Chapter {
@@ -36,6 +40,7 @@ export interface Chapter {
   lng: number;
   mode: ChapterMode;
   createdAt: string;
+  status: ChapterStatus;
 }
 
 export interface ChapterSummary {
@@ -45,6 +50,8 @@ export interface ChapterSummary {
   country: string;
   lat: number;
   lng: number;
+  createdAt: string;
+  status: ChapterStatus;
   distanceKm?: number;
   memberCount?: number;
 }
@@ -156,6 +163,8 @@ export interface EffectiveTopic {
   weekId: string;
   imageUrl: string;
   text: string;
+  description: string | null;
+  jumpOffQuestions: string | null;
   source: "override" | "global";
 }
 

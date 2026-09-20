@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
+import { TopicDetailModal } from "./TopicDetailModal";
 import type { EffectiveTopic } from "../lib/types";
 
 // SPEC.md's Weekly Topic: shows the global directive, or a chapter's own
@@ -17,6 +18,7 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showDetail, setShowDetail] = useState(false);
 
   useEffect(() => {
     api
@@ -48,7 +50,14 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await api.setChapterTopic(chapterId, photoUrl ?? topic?.imageUrl ?? "", text);
+      const selectedEntry = catalog.find((t) => t.slug === selectedSlug);
+      await api.setChapterTopic(
+        chapterId,
+        photoUrl ?? topic?.imageUrl ?? "",
+        text,
+        selectedEntry?.description ?? null,
+        selectedEntry?.jumpOffQuestions ?? null,
+      );
       setEditing(false);
       setSelectedSlug("");
       setTopic(await api.getChapterTopic(chapterId));
@@ -67,11 +76,15 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
           {topic.imageUrl && (
             <img src={topic.imageUrl} alt="" style={{ maxWidth: 240, display: "block", marginBottom: 8 }} />
           )}
-          <p>{topic.text}</p>
+          <button className="topic-title-btn" onClick={() => setShowDetail(true)}>
+            {topic.text}
+          </button>
         </>
       ) : (
         <p className="muted">No topic published yet this week.</p>
       )}
+
+      {topic && showDetail && <TopicDetailModal topic={topic} onClose={() => setShowDetail(false)} />}
 
       {canModerate && !editing && (
         <button className="mute-btn" onClick={() => setEditing(true)}>
