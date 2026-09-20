@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { api } from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
+import { initials } from "../lib/initials";
 import { Wordmark } from "./Wordmark";
 
 // react-router-dom v6's NavLink doesn't apply an "active" class string on
@@ -60,6 +61,11 @@ export function TopNav() {
         <NavLink to="/topic-catalog" className={navLinkClass}>
           Topics
         </NavLink>
+        {admin && (
+          <NavLink to="/admin/users" className={navLinkClass}>
+            Users
+          </NavLink>
+        )}
       </div>
 
       <div style={{ flex: 1 }} />
@@ -72,7 +78,7 @@ export function TopNav() {
               <img className="topnav-avatar" src={profilePictureUrl} alt="" />
             ) : (
               <span className="topnav-avatar-placeholder" aria-hidden="true">
-                {(displayName || "?").charAt(0).toUpperCase()}
+                {initials(displayName || "?")}
               </span>
             )}
             <span className="topnav-chevron">▾</span>
@@ -94,6 +100,11 @@ export function TopNav() {
                 <NavLink to="/topic-catalog" className={navLinkClass} onClick={() => setOpen(false)}>
                   Topics
                 </NavLink>
+                {admin && (
+                  <NavLink to="/admin/users" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Users
+                  </NavLink>
+                )}
                 <span className="nav-section" />
               </div>
 
@@ -104,9 +115,6 @@ export function TopNav() {
               {admin && (
                 <>
                   <span className="nav-section">Admin</span>
-                  <NavLink to="/admin/users" className={navLinkClass} onClick={() => setOpen(false)}>
-                    Users
-                  </NavLink>
                   <NavLink to="/admin/analytics" className={navLinkClass} onClick={() => setOpen(false)}>
                     Analytics
                   </NavLink>

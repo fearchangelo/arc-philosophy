@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
+import { initials } from "../lib/initials";
+import { flagForCountryName } from "../lib/countryCodes";
 import { StarRating } from "../components/StarRating";
 import type { ChapterSummary, PastMeeting, TopicCatalogEntry } from "../lib/types";
 
@@ -36,6 +38,9 @@ export function Profile() {
   const [leaderChapterIds, setLeaderChapterIds] = useState<Set<string>>(new Set());
   const [upcoming, setUpcoming] = useState<UpcomingRsvp[] | null>(null);
   const [past, setPast] = useState<Array<PastMeeting & { chapterName: string }> | null>(null);
+  const [pastExpanded, setPastExpanded] = useState(false);
+  const [pastFrom, setPastFrom] = useState("");
+  const [pastTo, setPastTo] = useState("");
   const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
@@ -145,6 +150,14 @@ export function Profile() {
   const ledChapters = myChapters?.filter((c) => leaderChapterIds.has(c.id)) ?? [];
   const memberChapters = myChapters?.filter((c) => !leaderChapterIds.has(c.id)) ?? [];
 
+  const PAST_PREVIEW_COUNT = 3;
+  const filteredPast = (past ?? []).filter((m) => {
+    if (pastFrom && m.date < pastFrom) return false;
+    if (pastTo && m.date > pastTo) return false;
+    return true;
+  });
+  const visiblePast = pastExpanded ? filteredPast : filteredPast.slice(0, PAST_PREVIEW_COUNT);
+
   return (
     <div className="profile-layout">
       <aside className="profile-card">
@@ -152,7 +165,7 @@ export function Profile() {
           <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
         ) : (
           <div className="profile-avatar-placeholder" aria-hidden="true">
-            {(displayName || "?").charAt(0).toUpperCase()}
+            {initials(displayName || "?")}
           </div>
         )}
         <h3>{displayName || "Your Profile"}</h3>
@@ -208,12 +221,13 @@ export function Profile() {
             <div className="label">Chapters</div>
           </div>
           <div>
-            <div className="num">{upcoming?.length ?? "—"}</div>
-            <div className="label">Upcoming</div>
-          </div>
-          <div>
+            {/* A review is this app's only per-user attendance signal (see
+                api/src/meetings/reviews-repo.ts's submitReview) - one review
+                per (meeting, user), ever, so this count already equals
+                Membership.meetingsAttended summed across every chapter,
+                with no extra API call needed. */}
             <div className="num">{past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}</div>
-            <div className="label">Reviews</div>
+            <div className="label">Meetings Attended</div>
           </div>
         </div>
       </aside>
@@ -230,27 +244,18 @@ export function Profile() {
         )}
         {error && <p className="error">{error}</p>}
 
-        <h3>
-          Your Chapters<span className="section-count">{myChapters?.length ?? 0}</span>
-        </h3>
         {!myChapters && <p className="loading">Loading&hellip;</p>}
-        {myChapters && (
-          <ul className="tag-list">
-            {myChapters.map((c) => (
-              <li key={c.id}>
-                <Link to={`/chapters/${c.id}`} style={{ textDecoration: "none" }}>
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-            {myChapters.length === 0 && (
+        {myChapters && myChapters.length === 0 && (
+          <>
+            <h3>Your Chapters</h3>
+            <ul className="chapter-list" style={{ marginBottom: 32 }}>
               <li style={{ borderStyle: "dashed" }}>
                 <Link to="/chapters" style={{ textDecoration: "none" }}>
                   Browse all chapters to join one
                 </Link>
               </li>
-            )}
-          </ul>
+            </ul>
+          </>
         )}
 
         {ledChapters.length > 0 && (
@@ -262,7 +267,7 @@ export function Profile() {
               {ledChapters.map((c) => (
                 <li key={c.id}>
                   <Link to={`/chapters/${c.id}`}>
-                    {c.name} &mdash; {c.city}, {c.country}
+                    {flagForCountryName(c.country)} {c.name}
                   </Link>
                 </li>
               ))}
@@ -279,7 +284,7 @@ export function Profile() {
               {memberChapters.map((c) => (
                 <li key={c.id}>
                   <Link to={`/chapters/${c.id}`}>
-                    {c.name} &mdash; {c.city}, {c.country}
+                    {flagForCountryName(c.country)} {c.name}
                   </Link>
                 </li>
               ))}
@@ -303,14 +308,26 @@ export function Profile() {
         )}
 
         <h3>Meeting History</h3>
+        <div className="filter-bar">
+          <input type="date" value={pastFrom} onChange={(e) => setPastFrom(e.target.value)} />
+          <span style={{ alignSelf: "center" }}>to</span>
+          <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
+        </div>
         {!past && <p className="loading">Loading&hellip;</p>}
         {past && (
-          <ul className="chapter-list">
-            {past.map((m) => (
-              <PastMeetingRow key={`${m.chapterId}-${m.date}`} meeting={m} userId={userId} onRate={handleRate} />
-            ))}
-            {past.length === 0 && <li>No past meetings yet.</li>}
-          </ul>
+          <>
+            <ul className="chapter-list">
+              {visiblePast.map((m) => (
+                <PastMeetingRow key={`${m.chapterId}-${m.date}`} meeting={m} userId={userId} onRate={handleRate} />
+              ))}
+              {filteredPast.length === 0 && <li>No past meetings match.</li>}
+            </ul>
+            {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
+              <button className="mute-btn" onClick={() => setPastExpanded(true)} style={{ marginTop: 12 }}>
+                +{filteredPast.length - PAST_PREVIEW_COUNT} more
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>
