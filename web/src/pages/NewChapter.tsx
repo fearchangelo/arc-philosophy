@@ -116,8 +116,8 @@ export function NewChapter() {
               — choose a timezone —
             </option>
             {TIMEZONES.map((tz) => (
-              <option key={tz} value={tz}>
-                {tz}
+              <option key={tz.value} value={tz.value}>
+                {tz.label}
               </option>
             ))}
           </select>

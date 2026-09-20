@@ -1,12 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { loginAsAdmin } from "./helpers.js";
 
-// Regression test for the exact user-reported failure: an Admin clicking
-// "Appoint Leader" got a hard "Admin only" error even though the account
-// really was in the Admins group - root-caused to a stale ID token issued
-// before the group was added, not an authorization bug. This proves a
-// freshly-issued admin token (which is what loginAsAdmin's real Cognito
-// sign-in produces every run) can actually complete the action end to end.
+// Regression test for a real bug: every backend admin check was silently
+// broken because API Gateway's HTTP API JWT authorizer re-stringifies the
+// cognito:groups claim into Go's "[Group1 Group2]" format rather than
+// handing the Lambda a real array or a comma-separated string - isAdmin()
+// (api/src/lib/authz.ts) never matched it, so every Admin action 403'd for
+// every real user regardless of token freshness. This asserts the actual
+// success message appears (not just "no error text visible yet", which
+// passes falsely if checked before the async request resolves).
 test("an admin can appoint a leader from a chapter's page", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto("/chapters");
@@ -23,6 +25,8 @@ test("an admin can appoint a leader from a chapter's page", async ({ page }) => 
   await emailInput.fill("e2e-admin@example.com");
   await moderatorPanel.getByRole("button", { name: /appoint/i }).click();
 
-  // The one thing this must never show again for a real Admin token.
+  await expect(moderatorPanel.getByText(/is now a Leader of this chapter/i)).toBeVisible({
+    timeout: 10_000,
+  });
   await expect(page.getByText(/admin only/i)).toHaveCount(0);
 });

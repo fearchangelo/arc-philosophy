@@ -2,20 +2,38 @@ import { describe, expect, it } from "vitest";
 import { displayNameOf, isAdmin, userIdOf } from "./authz.js";
 
 describe("isAdmin", () => {
-  it("is true when the Admins group is present as an array", () => {
+  it("is true when the Admins group is present as a real array (the raw ID token's own shape)", () => {
     expect(isAdmin({ "cognito:groups": ["Admins"] })).toBe(true);
   });
 
-  it("is true when the Admins group is present as a comma-joined string", () => {
-    expect(isAdmin({ "cognito:groups": "Leaders,Admins" })).toBe(true);
+  // What API Gateway's HTTP API JWT authorizer actually hands the Lambda -
+  // confirmed via CloudWatch logs against the real deployed API, not
+  // assumed: Go's default %v formatting of a []string, not JSON and not
+  // comma-separated. This is the format that matters in production; the
+  // plain-array case above only matters for code (like the frontend) that
+  // decodes the raw JWT itself.
+  it("is true when the Admins group is present in API Gateway's Go-stringified single-group format", () => {
+    expect(isAdmin({ "cognito:groups": "[Admins]" })).toBe(true);
+  });
+
+  it("is true when the Admins group is present alongside others in that same format", () => {
+    expect(isAdmin({ "cognito:groups": "[Admins ca-central-1_EXAMPLE01_Google]" })).toBe(true);
+  });
+
+  it("is true regardless of where Admins falls in a multi-group stringified list", () => {
+    expect(isAdmin({ "cognito:groups": "[SomeGroup Admins OtherGroup]" })).toBe(true);
   });
 
   it("is false with no groups claim", () => {
     expect(isAdmin({})).toBe(false);
   });
 
-  it("is false when other groups are present but not Admins", () => {
+  it("is false when other groups are present but not Admins, as an array", () => {
     expect(isAdmin({ "cognito:groups": ["Leaders"] })).toBe(false);
+  });
+
+  it("is false when other groups are present but not Admins, in the stringified format", () => {
+    expect(isAdmin({ "cognito:groups": "[Leaders]" })).toBe(false);
   });
 });
 

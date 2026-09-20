@@ -3,11 +3,29 @@
 // Leader status is chapter-scoped and lives in DynamoDB instead (see
 // chapters/repo.ts's Membership item), since it changes without requiring
 // token reissuance.
+//
+// The raw ID token encodes cognito:groups as a proper JSON array, but API
+// Gateway's HTTP API JWT authorizer does NOT hand the Lambda that array -
+// it re-stringifies every non-scalar claim into Go's default %v format
+// before putting it in event.requestContext.authorizer.jwt.claims:
+// "[Admins SomeOtherGroup]" (square brackets, SPACE-separated, no commas,
+// no quotes - confirmed via CloudWatch logs, where the sibling `identities`
+// claim came through as "[map[dateCreated:... providerName:Google ...]]",
+// unmistakably Go's fmt.Sprintf("%v", ...) on a slice/map, not JSON). This
+// silently broke every admin check server-side since the feature was
+// added: the frontend's own isAdmin() (web/src/lib/auth.ts) decodes the
+// raw token directly and was never affected, which is why the Admin badge
+// always rendered correctly while every backend admin action 403'd.
 export function isAdmin(claims: Record<string, unknown>): boolean {
-  const groups = claims["cognito:groups"];
-  if (Array.isArray(groups)) return groups.includes("Admins");
-  if (typeof groups === "string") return groups.split(",").includes("Admins");
-  return false;
+  return parseGroups(claims["cognito:groups"]).includes("Admins");
+}
+
+function parseGroups(value: unknown): string[] {
+  if (Array.isArray(value)) return value as string[];
+  if (typeof value !== "string") return [];
+  const trimmed = value.startsWith("[") && value.endsWith("]") ? value.slice(1, -1) : value;
+  if (!trimmed) return [];
+  return trimmed.split(/\s+/);
 }
 
 export function userIdOf(claims: Record<string, unknown>): string {
