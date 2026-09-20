@@ -2,28 +2,31 @@ import { test, expect } from "@playwright/test";
 import { loginAsAdmin } from "./helpers.js";
 
 // These reproduce, click for click, the exact flow reported broken: sign in
-// as an admin, expect a main screen with a sidebar of options, click into a
-// chapter, and have it actually stay on screen instead of going blank a few
-// seconds later (see docs/PLAN.md's chat-polling note - that's the 5s
-// window this needs to survive past).
+// as an admin, expect a main screen with navigation, click into a chapter,
+// and have it actually stay on screen instead of going blank a few seconds
+// later (see docs/PLAN.md's chat-polling note - that's the 5s window this
+// needs to survive past).
 test.describe("Admin navigation", () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
   });
 
-  test("logging in lands on a main screen with the sidebar, an Admin badge, and a sign-out option", async ({
+  test("logging in lands on a main screen with the top nav, an Admin badge, and a sign-out option", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/chapters$/);
 
-    const sidebar = page.locator("aside.sidebar");
-    await expect(sidebar).toBeVisible();
-    await expect(sidebar.locator(".admin-badge")).toHaveText("Admin");
-    await expect(sidebar.getByRole("link", { name: "Chapters" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "New Chapter" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Weekly Topic" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: "Sign out" })).toBeVisible();
+    const nav = page.locator("header.topnav");
+    await expect(nav).toBeVisible();
+    await expect(nav.locator(".admin-badge")).toHaveText("Admin");
+    await expect(nav.getByRole("link", { name: "Chapters" })).toBeVisible();
+
+    await nav.locator(".topnav-avatar-btn").click();
+    const dropdown = page.locator(".topnav-dropdown");
+    await expect(dropdown.getByRole("link", { name: "New Chapter" })).toBeVisible();
+    await expect(dropdown.getByRole("link", { name: "Weekly Topic" })).toBeVisible();
+    await expect(dropdown.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
   test("clicking Chapters shows the chapter list", async ({ page }) => {
@@ -46,7 +49,7 @@ test.describe("Admin navigation", () => {
     await expect(page).toHaveURL(/\/chapters\/[^/]+$/);
     const chatForm = page.locator("form.chat-form");
     await expect(chatForm).toBeVisible();
-    await expect(page.locator("aside.sidebar")).toBeVisible();
+    await expect(page.locator("header.topnav")).toBeVisible();
 
     // The reported bug: the page would render then go blank a few seconds
     // later. The chat log polls every 5s (ChapterChat.tsx's
@@ -54,13 +57,14 @@ test.describe("Admin navigation", () => {
     // catches a regression a single immediate check would miss.
     await page.waitForTimeout(11_000);
     await expect(chatForm).toBeVisible();
-    await expect(page.locator("aside.sidebar")).toBeVisible();
+    await expect(page.locator("header.topnav")).toBeVisible();
     await expect(page.getByText("Something went wrong")).toHaveCount(0);
   });
 
   test("signing out returns to the login screen", async ({ page }) => {
     await page.goto("/chapters");
-    await page.locator("aside.sidebar").getByRole("button", { name: "Sign out" }).click();
+    await page.locator(".topnav-avatar-btn").click();
+    await page.locator(".topnav-dropdown").getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 10_000 });
   });
 });

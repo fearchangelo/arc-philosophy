@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { api } from "../lib/api";
+import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
+import { Wordmark } from "./Wordmark";
+
+// react-router-dom v6's NavLink doesn't apply an "active" class string on
+// its own - it hands back an isActive flag via a className function.
+function navLinkClass({ isActive }: { isActive: boolean }): string {
+  return isActive ? "active" : "";
+}
+
+// A horizontal top bar (Meetup's layout, not this app's previous persistent
+// side column) - the account menu (avatar + dropdown) carries every nav
+// link that used to live in the sidebar, including the Admin section.
+export function TopNav() {
+  const token = getIdToken();
+  const admin = token ? isAdmin(decodeClaims(token)) : false;
+  const [open, setOpen] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    api
+      .getMyProfile()
+      .then((p) => {
+        setDisplayName(p.displayName);
+        setProfilePictureUrl(p.profilePictureUrl);
+      })
+      .catch(() => {});
+  }, [token]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  if (!token) return null;
+
+  return (
+    <header className="topnav">
+      <Link to="/chapters" style={{ textDecoration: "none" }}>
+        <Wordmark />
+      </Link>
+
+      <div className="topnav-links">
+        <NavLink to="/chapters" end className={navLinkClass}>
+          Chapters
+        </NavLink>
+        <NavLink to="/topic-catalog" className={navLinkClass}>
+          Topics
+        </NavLink>
+      </div>
+
+      <div style={{ flex: 1 }} />
+
+      <div className="topnav-right">
+        {admin && <span className="admin-badge">Admin</span>}
+        <div className="topnav-menu" ref={menuRef}>
+          <button className="topnav-avatar-btn" onClick={() => setOpen((v) => !v)} aria-label="Account menu">
+            {profilePictureUrl ? (
+              <img className="topnav-avatar" src={profilePictureUrl} alt="" />
+            ) : (
+              <span className="topnav-avatar-placeholder" aria-hidden="true">
+                {(displayName || "?").charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="topnav-chevron">▾</span>
+          </button>
+          {open && (
+            <div className="topnav-dropdown">
+              <NavLink to="/profile" className={navLinkClass} onClick={() => setOpen(false)}>
+                Your Profile
+              </NavLink>
+              <NavLink to="/chapters" end className={navLinkClass} onClick={() => setOpen(false)}>
+                Chapters
+              </NavLink>
+              <NavLink to="/topic-catalog" className={navLinkClass} onClick={() => setOpen(false)}>
+                Topics
+              </NavLink>
+
+              {admin && (
+                <>
+                  <span className="nav-section">Admin</span>
+                  <NavLink to="/chapters/new" className={navLinkClass} onClick={() => setOpen(false)}>
+                    New Chapter
+                  </NavLink>
+                  <NavLink to="/admin/weekly-topic" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Weekly Topic
+                  </NavLink>
+                  <NavLink
+                    to="/admin/meeting-history"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    Meeting History
+                  </NavLink>
+                  <NavLink to="/admin/analytics" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Analytics
+                  </NavLink>
+                  <NavLink to="/admin/collation" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Collation
+                  </NavLink>
+                  <NavLink to="/admin/audit-log" className={navLinkClass} onClick={() => setOpen(false)}>
+                    Audit Log
+                  </NavLink>
+                </>
+              )}
+
+              <span className="nav-section" />
+              <button onClick={() => (window.location.href = logoutUrl())}>Sign out</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

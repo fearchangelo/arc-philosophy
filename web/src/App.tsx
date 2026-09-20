@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Sidebar } from "./components/Sidebar";
+import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Login } from "./pages/Login";
@@ -21,10 +21,10 @@ export function App() {
   const location = useLocation();
   return (
     <div className="app-shell">
-      <Sidebar />
+      <TopNav />
       <main className="app-main">
         {/* Keyed on pathname so navigating away from a crashed page (via
-            the sidebar, which lives outside this boundary) remounts a
+            the nav bar, which lives outside this boundary) remounts a
             fresh boundary instead of staying stuck on the error screen. */}
         <ErrorBoundary key={location.pathname}>
           <Routes>

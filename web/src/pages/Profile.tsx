@@ -33,6 +33,7 @@ export function Profile() {
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [myChapters, setMyChapters] = useState<ChapterSummary[] | null>(null);
+  const [leaderChapterIds, setLeaderChapterIds] = useState<Set<string>>(new Set());
   const [upcoming, setUpcoming] = useState<UpcomingRsvp[] | null>(null);
   const [past, setPast] = useState<Array<PastMeeting & { chapterName: string }> | null>(null);
   const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
@@ -48,12 +49,14 @@ export function Profile() {
   useEffect(() => {
     async function load() {
       try {
-        const [chapterIds, allChapters, catalog] = await Promise.all([
+        const [chapterIds, allChapters, catalog, leaderIds] = await Promise.all([
           api.getMyMemberships(),
           api.listChapters(),
           api.listTopicCatalog(),
+          api.getMyLeaderships(),
         ]);
         setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t])));
+        setLeaderChapterIds(new Set(leaderIds));
 
         const byId = new Map(allChapters.map((c) => [c.id, c]));
         const mine = chapterIds.map((id) => byId.get(id)).filter((c): c is ChapterSummary => Boolean(c));
@@ -139,21 +142,12 @@ export function Profile() {
     );
   }
 
+  const ledChapters = myChapters?.filter((c) => leaderChapterIds.has(c.id)) ?? [];
+  const memberChapters = myChapters?.filter((c) => !leaderChapterIds.has(c.id)) ?? [];
+
   return (
-    <div className="page">
-      <h2>Your Profile</h2>
-
-      {showWelcome && (
-        <div className="admin-panel" style={{ marginBottom: 24 }}>
-          <h3 style={{ marginTop: 0 }}>Welcome!</h3>
-          <p style={{ margin: 0 }}>
-            Set a display name (and, if you&rsquo;d like, a photo) so other members can recognize you in
-            chat and the roster.
-          </p>
-        </div>
-      )}
-
-      <div className="profile-header">
+    <div className="profile-layout">
+      <aside className="profile-card">
         {profilePictureUrl ? (
           <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
         ) : (
@@ -161,7 +155,8 @@ export function Profile() {
             {(displayName || "?").charAt(0).toUpperCase()}
           </div>
         )}
-        <label className="btn outline" style={{ cursor: "pointer" }}>
+        <h3>{displayName || "Your Profile"}</h3>
+        <label className="change-photo" style={{ cursor: "pointer" }}>
           {uploading ? "Uploading…" : "Change photo"}
           <input
             type="file"
@@ -171,66 +166,153 @@ export function Profile() {
             style={{ display: "none" }}
           />
         </label>
-      </div>
 
-      <form onSubmit={handleSaveName} className="form-grid" style={{ marginBottom: 32 }}>
-        <label>
-          Display Name
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
-        </label>
-        <button className="btn" type="submit" disabled={savingProfile}>
-          {savingProfile ? "Saving…" : "Save"}
-        </button>
-        {profileSaved && <p style={{ fontSize: 13, color: "var(--muted)" }}>Saved.</p>}
-        {profileError && <p className="error">{profileError}</p>}
-      </form>
-
-      {error && <p className="error">{error}</p>}
-
-      <h3>Your Chapters</h3>
-      {!myChapters && <p>Loading&hellip;</p>}
-      {myChapters && (
-        <ul className="chapter-list" style={{ marginBottom: 32 }}>
-          {myChapters.map((c) => (
-            <li key={c.id}>
-              <Link to={`/chapters/${c.id}`}>
-                {c.name} &mdash; {c.city}, {c.country}
-              </Link>
-            </li>
-          ))}
-          {myChapters.length === 0 && (
-            <li>
-              You haven&rsquo;t joined a chapter yet. <Link to="/chapters">Browse all chapters</Link>.
-            </li>
-          )}
-        </ul>
-      )}
-
-      <h3>Upcoming Meetings You&rsquo;re Attending</h3>
-      {!upcoming && <p>Loading&hellip;</p>}
-      {upcoming && (
-        <ul className="chapter-list" style={{ marginBottom: 32 }}>
-          {upcoming.map((m) => (
-            <UpcomingMeetingRow
-              key={`${m.chapterId}-${m.date}`}
-              meeting={m}
-              topic={m.topic ? topicsByName.get(m.topic.trim().toLowerCase()) : undefined}
+        <form onSubmit={handleSaveName} style={{ marginTop: 18 }}>
+          <label
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+              color: "var(--muted)",
+            }}
+          >
+            Display Name
+            <input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              required
+              style={{
+                fontWeight: 400,
+                textTransform: "none",
+                letterSpacing: "normal",
+                padding: "9px 12px",
+                border: "1px solid var(--line-strong)",
+                borderRadius: "var(--radius-sm)",
+              }}
             />
-          ))}
-          {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
-        </ul>
-      )}
+          </label>
+          <button className="btn outline" type="submit" disabled={savingProfile} style={{ marginTop: 10, width: "100%" }}>
+            {savingProfile ? "Saving…" : "Save"}
+          </button>
+          {profileSaved && <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>Saved.</p>}
+          {profileError && <p className="error">{profileError}</p>}
+        </form>
 
-      <h3>Meeting History</h3>
-      {!past && <p>Loading&hellip;</p>}
-      {past && (
-        <ul className="chapter-list">
-          {past.map((m) => (
-            <PastMeetingRow key={`${m.chapterId}-${m.date}`} meeting={m} userId={userId} onRate={handleRate} />
-          ))}
-          {past.length === 0 && <li>No past meetings yet.</li>}
-        </ul>
-      )}
+        <div className="profile-stats">
+          <div>
+            <div className="num">{myChapters?.length ?? "—"}</div>
+            <div className="label">Chapters</div>
+          </div>
+          <div>
+            <div className="num">{upcoming?.length ?? "—"}</div>
+            <div className="label">Upcoming</div>
+          </div>
+          <div>
+            <div className="num">{past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}</div>
+            <div className="label">Reviews</div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="profile-content">
+        {showWelcome && (
+          <div className="admin-panel">
+            <h3 style={{ marginTop: 0 }}>Welcome!</h3>
+            <p style={{ margin: 0 }}>
+              Set a display name (and, if you&rsquo;d like, a photo) so other members can recognize you in
+              chat and the roster.
+            </p>
+          </div>
+        )}
+        {error && <p className="error">{error}</p>}
+
+        <h3>
+          Your Chapters<span className="section-count">{myChapters?.length ?? 0}</span>
+        </h3>
+        {!myChapters && <p>Loading&hellip;</p>}
+        {myChapters && (
+          <ul className="tag-list">
+            {myChapters.map((c) => (
+              <li key={c.id}>
+                <Link to={`/chapters/${c.id}`} style={{ textDecoration: "none" }}>
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+            {myChapters.length === 0 && (
+              <li style={{ borderStyle: "dashed" }}>
+                <Link to="/chapters" style={{ textDecoration: "none" }}>
+                  Browse all chapters to join one
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+
+        {ledChapters.length > 0 && (
+          <>
+            <h3>
+              Leadership<span className="section-count">{ledChapters.length}</span>
+            </h3>
+            <ul className="chapter-list" style={{ marginBottom: 32 }}>
+              {ledChapters.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/chapters/${c.id}`}>
+                    {c.name} &mdash; {c.city}, {c.country}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {memberChapters.length > 0 && (
+          <>
+            <h3>
+              Member<span className="section-count">{memberChapters.length}</span>
+            </h3>
+            <ul className="chapter-list" style={{ marginBottom: 32 }}>
+              {memberChapters.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/chapters/${c.id}`}>
+                    {c.name} &mdash; {c.city}, {c.country}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3>Upcoming Meetings You&rsquo;re Attending</h3>
+        {!upcoming && <p>Loading&hellip;</p>}
+        {upcoming && (
+          <ul className="chapter-list" style={{ marginBottom: 32 }}>
+            {upcoming.map((m) => (
+              <UpcomingMeetingRow
+                key={`${m.chapterId}-${m.date}`}
+                meeting={m}
+                topic={m.topic ? topicsByName.get(m.topic.trim().toLowerCase()) : undefined}
+              />
+            ))}
+            {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
+          </ul>
+        )}
+
+        <h3>Meeting History</h3>
+        {!past && <p>Loading&hellip;</p>}
+        {past && (
+          <ul className="chapter-list">
+            {past.map((m) => (
+              <PastMeetingRow key={`${m.chapterId}-${m.date}`} meeting={m} userId={userId} onRate={handleRate} />
+            ))}
+            {past.length === 0 && <li>No past meetings yet.</li>}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

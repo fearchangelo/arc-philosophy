@@ -182,11 +182,21 @@ export function ChapterChat() {
 
   return (
     <div className="page">
-      <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
-
-      {chapter?.groupPhotoUrl && (
-        <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
-      )}
+      <div className="chapter-hero">
+        <div className="chapter-hero-info">
+          <h2>{chapter ? chapter.name : "Chapter"}</h2>
+          {chapter && (
+            <div className="chapter-hosted-by">
+              {chapter.city}, {chapter.country}
+            </div>
+          )}
+        </div>
+        {chapter?.groupPhotoUrl && (
+          <div className="group-photo-wrap">
+            <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
+          </div>
+        )}
+      </div>
 
       {canModerate && chapter && (
         <p className="muted-toggle">
