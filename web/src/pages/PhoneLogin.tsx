@@ -57,63 +57,61 @@ export function PhoneLogin() {
   }
 
   return (
-    <div className="page" style={{ textAlign: "center", paddingTop: 80 }}>
-      <div style={{ display: "flex", justifyContent: "center", marginBottom: 40 }}>
+    <div className="auth-shell">
+      <div className="auth-card">
         <Wordmark />
+
+        {step.name === "phone" && (
+          <form className="form-grid" onSubmit={handleSendCode}>
+            <label>
+              Phone number
+              <input
+                type="tel"
+                placeholder="+14155552671"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                required
+              />
+            </label>
+            <button className="btn" type="submit" disabled={submitting}>
+              {submitting ? "Sending…" : "Send code"}
+            </button>
+          </form>
+        )}
+
+        {step.name === "code" && (
+          <form className="form-grid" onSubmit={handleVerify}>
+            <p style={{ color: "var(--muted)", fontSize: 13 }}>We texted a code to {phoneNumber}.</p>
+            <label>
+              Code
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+              />
+            </label>
+            <button className="btn" type="submit" disabled={submitting}>
+              {submitting ? "Verifying…" : "Verify"}
+            </button>
+            <button
+              className="mute-btn"
+              type="button"
+              onClick={() => {
+                setStep({ name: "phone" });
+                setCode("");
+                setError(null);
+              }}
+            >
+              Use a different number
+            </button>
+          </form>
+        )}
+
+        {error && <p className="error">{error}</p>}
       </div>
-
-      {step.name === "phone" && (
-        <form className="form-grid" style={{ margin: "0 auto", textAlign: "left" }} onSubmit={handleSendCode}>
-          <label>
-            Phone number
-            <input
-              type="tel"
-              placeholder="+14155552671"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              required
-            />
-          </label>
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? "Sending…" : "Send code"}
-          </button>
-        </form>
-      )}
-
-      {step.name === "code" && (
-        <form className="form-grid" style={{ margin: "0 auto", textAlign: "left" }} onSubmit={handleVerify}>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>
-            We texted a code to {phoneNumber}.
-          </p>
-          <label>
-            Code
-            <input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              required
-            />
-          </label>
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? "Verifying…" : "Verify"}
-          </button>
-          <button
-            className="mute-btn"
-            type="button"
-            onClick={() => {
-              setStep({ name: "phone" });
-              setCode("");
-              setError(null);
-            }}
-          >
-            Use a different number
-          </button>
-        </form>
-      )}
-
-      {error && <p className="error">{error}</p>}
     </div>
   );
 }

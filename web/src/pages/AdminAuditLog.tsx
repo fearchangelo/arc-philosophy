@@ -49,7 +49,14 @@ export function AdminAuditLog() {
         placeholder="Filter by action, actor, or target (loaded entries only)"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--line)", marginBottom: 16 }}
+        style={{
+          width: "100%",
+          padding: "11px 14px",
+          border: "1px solid var(--line-strong)",
+          borderRadius: "var(--radius-sm)",
+          background: "var(--surface)",
+          marginBottom: 20,
+        }}
       />
       {error && <p className="error">{error}</p>}
       <ul className="chapter-list">

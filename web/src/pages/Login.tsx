@@ -17,22 +17,20 @@ export function Login() {
   }
 
   return (
-    <div className="page" style={{ textAlign: "center", paddingTop: 80 }}>
-      <div style={{ display: "flex", justifyContent: "center", marginBottom: 40 }}>
+    <div className="auth-shell">
+      <div className="auth-card">
         <Wordmark />
+        <p style={{ color: "var(--muted)", marginBottom: 28 }}>In-person meetups around the globe.</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <button className="btn" onClick={handleSignIn}>
+            Sign in with Google
+          </button>
+          <Link to="/login/phone" className="btn outline">
+            Sign in with phone number
+          </Link>
+        </div>
+        {error && <p className="error">{error}</p>}
       </div>
-      <p style={{ color: "var(--muted)", marginBottom: 24 }}>
-        In-person meetups around the globe.
-      </p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-        <button className="btn" onClick={handleSignIn}>
-          Sign in with Google
-        </button>
-        <Link to="/login/phone" className="btn outline" style={{ width: "auto" }}>
-          Sign in with phone number
-        </Link>
-      </div>
-      {error && <p className="error">{error}</p>}
     </div>
   );
 }

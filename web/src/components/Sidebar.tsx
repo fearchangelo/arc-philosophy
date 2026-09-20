@@ -1,6 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Wordmark } from "./Wordmark";
 import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
+
+// react-router-dom v6's NavLink doesn't apply an "active" class string on
+// its own - it hands back an isActive flag via a className function, which
+// this wires up so index.css's `.sidebar nav a.active` rule actually fires.
+function navLinkClass({ isActive }: { isActive: boolean }): string {
+  return isActive ? "active" : "";
+}
 
 // A persistent sidebar (not a top bar) so every available screen is
 // visible at a glance, rather than hidden behind a horizontally-wrapping
@@ -14,7 +21,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <Link to="/chapters" style={{ textDecoration: "none" }}>
           <Wordmark />
         </Link>
@@ -22,18 +29,34 @@ export function Sidebar() {
       </div>
 
       <nav>
-        <Link to="/chapters">Chapters</Link>
-        <Link to="/topic-catalog">Topics</Link>
+        <NavLink to="/chapters" end className={navLinkClass}>
+          Chapters
+        </NavLink>
+        <NavLink to="/topic-catalog" className={navLinkClass}>
+          Topics
+        </NavLink>
 
         {admin && (
           <>
             <span className="nav-section">Admin</span>
-            <Link to="/chapters/new">New Chapter</Link>
-            <Link to="/admin/weekly-topic">Weekly Topic</Link>
-            <Link to="/admin/meeting-history">Meeting History</Link>
-            <Link to="/admin/analytics">Analytics</Link>
-            <Link to="/admin/collation">Collation</Link>
-            <Link to="/admin/audit-log">Audit Log</Link>
+            <NavLink to="/chapters/new" className={navLinkClass}>
+              New Chapter
+            </NavLink>
+            <NavLink to="/admin/weekly-topic" className={navLinkClass}>
+              Weekly Topic
+            </NavLink>
+            <NavLink to="/admin/meeting-history" className={navLinkClass}>
+              Meeting History
+            </NavLink>
+            <NavLink to="/admin/analytics" className={navLinkClass}>
+              Analytics
+            </NavLink>
+            <NavLink to="/admin/collation" className={navLinkClass}>
+              Collation
+            </NavLink>
+            <NavLink to="/admin/audit-log" className={navLinkClass}>
+              Audit Log
+            </NavLink>
           </>
         )}
       </nav>

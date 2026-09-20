@@ -26,9 +26,11 @@ export function Callback() {
   if (status === "done" || getIdToken()) return <Navigate to="/chapters" replace />;
 
   return (
-    <div className="page">
-      {status === "pending" && <p>Signing you in&hellip;</p>}
-      {status === "error" && <p className="error">{error}</p>}
+    <div className="auth-shell">
+      <div className="auth-card">
+        {status === "pending" && <p style={{ color: "var(--muted)" }}>Signing you in&hellip;</p>}
+        {status === "error" && <p className="error">{error}</p>}
+      </div>
     </div>
   );
 }

@@ -13,6 +13,16 @@ import type { Chapter, ChatMessage, Membership } from "../lib/types";
 // largest (5,000-member) chapters proves it wrong.
 const POLL_INTERVAL_MS = 5000;
 
+const AVATAR_PALETTE = ["#b5502f", "#3f6b52", "#3a5a8c", "#8a5aa8", "#a8752f", "#5a7a8c"];
+
+// A stable, deterministic color per sender (not random) so the same person
+// always gets the same avatar color across polls/reloads.
+function avatarColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+}
+
 export function ChapterChat() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
@@ -123,11 +133,7 @@ export function ChapterChat() {
       <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
 
       {chapter?.groupPhotoUrl && (
-        <img
-          src={chapter.groupPhotoUrl}
-          alt={`${chapter.name} group photo`}
-          style={{ maxWidth: "100%", maxHeight: 280, display: "block", marginBottom: 16, objectFit: "cover" }}
-        />
+        <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
       )}
 
       {canModerate && chapter && (
@@ -154,17 +160,22 @@ export function ChapterChat() {
       <div className="chat-log" ref={logRef}>
         {messages.map((m) => (
           <div className="chat-message" key={m.id}>
-            <div className="meta">
-              {m.senderName}
-              {m.senderRole !== "member" && ` (${m.senderRole})`} &middot;{" "}
-              {new Date(m.sentAt).toLocaleTimeString()}
-              {canModerate && m.senderRole === "member" && (
-                <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
-                  {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
-                </button>
-              )}
+            <div className="avatar" style={{ background: avatarColor(m.senderName) }} aria-hidden="true">
+              {m.senderName.charAt(0).toUpperCase()}
             </div>
-            <div>{m.text}</div>
+            <div className="bubble">
+              <div className="meta">
+                <strong>{m.senderName}</strong>
+                {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
+                {new Date(m.sentAt).toLocaleTimeString()}
+                {canModerate && m.senderRole === "member" && (
+                  <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
+                    {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
+                  </button>
+                )}
+              </div>
+              <div className="text">{m.text}</div>
+            </div>
           </div>
         ))}
         {messages.length === 0 && <p style={{ color: "var(--muted)" }}>No messages yet.</p>}

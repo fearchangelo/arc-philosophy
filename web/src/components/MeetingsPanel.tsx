@@ -240,7 +240,15 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
   }
 
   return (
-    <div style={{ fontSize: 13, background: "var(--paper)", border: "1px solid #ddd", padding: 10 }}>
+    <div
+      style={{
+        fontSize: 13,
+        background: "var(--paper)",
+        border: "1px solid var(--line)",
+        borderRadius: "var(--radius-sm)",
+        padding: 14,
+      }}
+    >
       <p>RSVPs: {rsvps ? rsvps.length : "…"} (attendance below is the reliable count)</p>
       <div className="inline-form">
         <input
@@ -255,7 +263,13 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
           Save
         </button>
       </div>
-      {photoUrl && <img src={photoUrl} alt="Meeting group photo" style={{ maxWidth: 200, marginTop: 8 }} />}
+      {photoUrl && (
+        <img
+          src={photoUrl}
+          alt="Meeting group photo"
+          style={{ maxWidth: 200, marginTop: 10, borderRadius: "var(--radius-sm)", display: "block" }}
+        />
+      )}
       {error && <p className="error">{error}</p>}
     </div>
   );
