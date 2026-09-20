@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary } from "../lib/types";
 
 function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDistance: boolean }) {
+  const flag = flagForCountryName(chapter.country);
   return (
     <li>
       <Link to={`/chapters/${chapter.id}`}>
-        {chapter.name} &mdash; {chapter.city}, {chapter.country}
+        {flag ? `${flag} ` : ""}
+        {chapter.name}
       </Link>
       <span className="distance">
         {showDistance && chapter.distanceKm !== undefined && `${Math.round(chapter.distanceKm)} km away · `}

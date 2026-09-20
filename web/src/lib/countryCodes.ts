@@ -78,4 +78,14 @@ export function flagEmoji(iso2: string): string {
   return [...iso2.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join("");
 }
 
+// Chapter.country is a plain name (e.g. "Canada"), not an ISO2 code, so the
+// Chapters directory (which wants a flag) looks it up here instead of
+// storing a redundant code on every chapter. Returns "" (not undefined,
+// so callers can render it directly with no fallback logic) for a country
+// name not in COUNTRY_CODES - meaning add it there too, not just here.
+export function flagForCountryName(name: string): string {
+  const match = COUNTRY_CODES.find((c) => c.name === name);
+  return match ? flagEmoji(match.iso2) : "";
+}
+
 export const DEFAULT_COUNTRY_ISO2 = "US";

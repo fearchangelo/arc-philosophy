@@ -23,11 +23,13 @@ test.describe("Chapter directory (admin)", () => {
     expect(cityOptions).toContain("Toronto");
     expect(cityOptions).not.toContain("Bali");
 
+    // Rows show a flag + name (e.g. "🇨🇦 Vancouver"), not the country name
+    // as text - 🇨🇦 is the one country-identifying thing left to assert on.
     const rows = page.getByTestId("all-chapters").locator("li");
     await expect(rows.first()).toBeVisible();
     const count = await rows.count();
     for (let i = 0; i < count; i++) {
-      await expect(rows.nth(i)).toContainText("Canada");
+      await expect(rows.nth(i)).toContainText("🇨🇦");
     }
   });
 
