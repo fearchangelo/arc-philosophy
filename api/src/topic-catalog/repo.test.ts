@@ -30,8 +30,24 @@ describe("createTopic", () => {
     const entry = await createTopic("Free Will", "Do we really choose, or only feel like we do?");
 
     expect(entry.slug).toBe("free-will");
+    expect(entry.imageUrl).toBeNull();
+    expect(entry.jumpOffQuestions).toBeNull();
     const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
     expect(item).toMatchObject({ PK: "TOPIC_CATALOG", SK: "free-will", name: "Free Will" });
+  });
+
+  it("stores the image and jump-off questions when given", async () => {
+    ddbMock.on(PutCommand).resolves({});
+
+    const entry = await createTopic(
+      "Free Will",
+      "Do we really choose?",
+      "https://x/free-will.jpg",
+      "Do you feel free? What would change your mind?",
+    );
+
+    expect(entry.imageUrl).toBe("https://x/free-will.jpg");
+    expect(entry.jumpOffQuestions).toBe("Do you feel free? What would change your mind?");
   });
 });
 

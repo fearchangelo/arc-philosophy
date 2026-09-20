@@ -19,11 +19,23 @@ export function slugify(name: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-export async function createTopic(name: string, description: string): Promise<TopicCatalogEntry> {
+export async function createTopic(
+  name: string,
+  description: string,
+  imageUrl: string | null = null,
+  jumpOffQuestions: string | null = null,
+): Promise<TopicCatalogEntry> {
   const slug = slugify(name);
   if (!slug) throw new Error("Topic name must contain at least one letter or number");
 
-  const entry: TopicCatalogEntry = { slug, name, description, createdAt: new Date().toISOString() };
+  const entry: TopicCatalogEntry = {
+    slug,
+    name,
+    description,
+    imageUrl,
+    jumpOffQuestions,
+    createdAt: new Date().toISOString(),
+  };
   await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...entry, ...key(slug) } }));
   return entry;
 }
