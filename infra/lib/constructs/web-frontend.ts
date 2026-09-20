@@ -46,9 +46,34 @@ export class WebFrontend extends Construct {
       ],
     });
 
-    new s3deploy.BucketDeployment(this, "Deploy", {
+    const distRoot = path.join(__dirname, "../../../web/dist");
+
+    // Vite's hashed assets (assets/index-<hash>.js/.css) are safe to cache
+    // forever - a content change always produces a new filename, so there's
+    // no staleness risk. Deployed as its own BucketDeployment so it can get
+    // a different Cache-Control than index.html/config.js below.
+    new s3deploy.BucketDeployment(this, "DeployAssets", {
+      sources: [s3deploy.Source.asset(path.join(distRoot, "assets"))],
+      destinationBucket: bucket,
+      destinationKeyPrefix: "assets",
+      cacheControl: [
+        s3deploy.CacheControl.setPublic(),
+        s3deploy.CacheControl.maxAge(cdk.Duration.days(365)),
+        s3deploy.CacheControl.immutable(),
+      ],
+      prune: false,
+    });
+
+    // index.html and config.js are NOT content-hashed, so they must always
+    // be revalidated with the origin - otherwise a browser that cached them
+    // (S3/CloudFront send no Cache-Control by default, so browsers fall
+    // back to heuristic caching) can keep serving a stale bundle reference
+    // indefinitely after a deploy, even though CloudFront's own cache was
+    // invalidated. This was silently undermining every deploy in this repo
+    // so far: users would see old UI/behavior with no way to tell why.
+    new s3deploy.BucketDeployment(this, "DeployRoot", {
       sources: [
-        s3deploy.Source.asset(path.join(__dirname, "../../../web/dist")),
+        s3deploy.Source.asset(distRoot, { exclude: ["assets", "assets/**"] }),
         s3deploy.Source.data(
           "config.js",
           `window.PHILOSOPHY_CONFIG = ${JSON.stringify({
@@ -61,8 +86,10 @@ export class WebFrontend extends Construct {
         ),
       ],
       destinationBucket: bucket,
+      cacheControl: [s3deploy.CacheControl.noCache()],
+      prune: false,
       distribution: this.distribution,
-      distributionPaths: ["/*"],
+      distributionPaths: ["/", "/index.html", "/config.js"],
     });
   }
 }
