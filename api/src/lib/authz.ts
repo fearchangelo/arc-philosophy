@@ -47,3 +47,12 @@ export function displayNameOf(claims: Record<string, unknown>): string {
 
   return "Member";
 }
+
+// Google federation maps GOOGLE_PICTURE onto the standard `picture` claim
+// (infra/lib/constructs/auth.ts) - phone/OTP accounts have no such claim.
+// Used the same way as displayNameOf: only as a fallback for a user who
+// hasn't set their own photo in Profile.tsx, so a brand-new Google sign-in
+// shows their real avatar everywhere instead of a bare initial.
+export function pictureOf(claims: Record<string, unknown>): string | null {
+  return (claims.picture as string | undefined) || null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayNameOf, isAdmin, userIdOf } from "./authz.js";
+import { displayNameOf, isAdmin, pictureOf, userIdOf } from "./authz.js";
 
 describe("isAdmin", () => {
   it("is true when the Admins group is present as a real array (the raw ID token's own shape)", () => {
@@ -64,5 +64,17 @@ describe("displayNameOf", () => {
 
   it("uses just the given name when family name is missing", () => {
     expect(displayNameOf({ given_name: "Alex" })).toBe("Alex");
+  });
+});
+
+describe("pictureOf", () => {
+  it("reads the picture claim from Google federation", () => {
+    expect(pictureOf({ picture: "https://lh3.googleusercontent.com/a/abc" })).toBe(
+      "https://lh3.googleusercontent.com/a/abc",
+    );
+  });
+
+  it("returns null for phone/OTP accounts with no picture claim", () => {
+    expect(pictureOf({ sub: "abc" })).toBeNull();
   });
 });

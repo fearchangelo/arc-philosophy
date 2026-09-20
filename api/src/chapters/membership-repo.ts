@@ -33,6 +33,7 @@ export async function joinChapter(
   chapterId: string,
   userId: string,
   userName: string,
+  profilePictureUrl: string | null = null,
 ): Promise<Membership> {
   const existing = await getMembership(chapterId, userId);
   if (existing) return existing;
@@ -46,6 +47,7 @@ export async function joinChapter(
     selfMuted: false,
     joinedAt: new Date().toISOString(),
     meetingsAttended: 0,
+    ...(profilePictureUrl ? { profilePictureUrl } : {}),
   };
   await ddb.send(
     new PutCommand({

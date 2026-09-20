@@ -2,7 +2,7 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { displayNameOf, isAdmin, userIdOf } from "../lib/authz.js";
+import { displayNameOf, isAdmin, pictureOf, userIdOf } from "../lib/authz.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
@@ -96,15 +96,22 @@ async function senderRoleFor(
   return { role: m.role, m };
 }
 
-// Prefers an explicit profile display name (Profile.tsx) over the JWT
-// claims' derived name (Google given/family name, or "Member" for
-// phone/OTP accounts - see authz.ts's displayNameOf). One extra GetItem
-// per request, unconditionally - cheap on DynamoDB on-demand, and simpler
-// than threading a second, route-specific lookup through every place
-// userName is already used (chat, membership, reviews).
-async function resolveDisplayName(claims: Record<string, unknown>, userId: string): Promise<string> {
+// Prefers an explicit profile (Profile.tsx) over the JWT claims' derived
+// identity (Google given/family name + picture, or "Member"/no photo for
+// phone/OTP accounts - see authz.ts's displayNameOf/pictureOf). One extra
+// GetItem per request, unconditionally - cheap on DynamoDB on-demand, and
+// simpler than threading a second, route-specific lookup through every
+// place userName/profilePictureUrl is already used (chat, membership,
+// reviews).
+async function resolveIdentity(
+  claims: Record<string, unknown>,
+  userId: string,
+): Promise<{ userName: string; profilePictureUrl: string | null }> {
   const saved = await profile.getProfile(userId);
-  return saved?.displayName || displayNameOf(claims);
+  return {
+    userName: saved?.displayName || displayNameOf(claims),
+    profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
+  };
 }
 
 export async function handler(
@@ -112,7 +119,7 @@ export async function handler(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const claims = event.requestContext.authorizer?.jwt.claims ?? {};
   const userId = userIdOf(claims);
-  const userName = await resolveDisplayName(claims, userId);
+  const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(claims, userId);
   const p = event.pathParameters ?? {};
   const q = event.queryStringParameters ?? {};
 
@@ -200,7 +207,10 @@ export async function handler(
       }
 
       case "POST /chapters/{chapterId}/membership": {
-        return json(200, await membership.joinChapter(p.chapterId!, userId, userName));
+        return json(
+          200,
+          await membership.joinChapter(p.chapterId!, userId, userName, myProfilePictureUrl),
+        );
       }
 
       case "DELETE /chapters/{chapterId}/membership": {
@@ -223,7 +233,7 @@ export async function handler(
         return json(200, {
           userId,
           displayName: saved?.displayName || displayNameOf(claims),
-          profilePictureUrl: saved?.profilePictureUrl ?? null,
+          profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
           // Distinguishes "this person chose this name" from "nothing's
           // been set, so this is just the JWT-derived fallback" - phone/
           // OTP accounts (SPEC.md's Users & Access Control) have no name

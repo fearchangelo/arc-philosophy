@@ -493,6 +493,21 @@ describe("GET /me/profile", () => {
     });
   });
 
+  it("falls back to the JWT-derived picture (Google federation) when no profile has been saved", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /me/profile",
+        claims: { sub: "u1", given_name: "Alex", picture: "https://lh3.googleusercontent.com/a/abc" },
+      }),
+    );
+
+    expect(JSON.parse(res.body ?? "{}")).toMatchObject({
+      profilePictureUrl: "https://lh3.googleusercontent.com/a/abc",
+    });
+  });
+
   it("prefers a saved display name and picture over the JWT-derived one", async () => {
     vi.mocked(profile.getProfile).mockResolvedValue({
       userId: "u1",
@@ -590,6 +605,27 @@ describe("GET /chapters/{chapterId}/membership", () => {
 
     expect(res.statusCode).toBe(200);
     expect(membership.getMembership).toHaveBeenCalledWith("c1", "member1");
+  });
+});
+
+describe("POST /chapters/{chapterId}/membership", () => {
+  it("passes the JWT-derived picture (Google federation) through to joinChapter", async () => {
+    vi.mocked(membership.joinChapter).mockResolvedValue(membershipFixture({}));
+
+    await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/membership",
+        claims: { sub: "member1", given_name: "Alice", picture: "https://lh3.googleusercontent.com/a/abc" },
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(membership.joinChapter).toHaveBeenCalledWith(
+      "c1",
+      "member1",
+      "Alice",
+      "https://lh3.googleusercontent.com/a/abc",
+    );
   });
 });
 

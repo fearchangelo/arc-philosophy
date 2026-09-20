@@ -48,6 +48,26 @@ describe("joinChapter", () => {
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
   });
 
+  it("stores a profile picture (e.g. from Google federation) when one is given", async () => {
+    ddbMock.on(GetCommand).resolves({});
+
+    const result = await joinChapter("c1", "u2", "Alice", "https://lh3.googleusercontent.com/a/abc");
+
+    expect(result.profilePictureUrl).toBe("https://lh3.googleusercontent.com/a/abc");
+    const put = ddbMock.commandCalls(PutCommand)[0];
+    expect(put.args[0].input.Item).toMatchObject({ profilePictureUrl: "https://lh3.googleusercontent.com/a/abc" });
+  });
+
+  it("omits profilePictureUrl entirely when none is given (phone/OTP accounts)", async () => {
+    ddbMock.on(GetCommand).resolves({});
+
+    const result = await joinChapter("c1", "u2", "Alice");
+
+    expect(result.profilePictureUrl).toBeUndefined();
+    const put = ddbMock.commandCalls(PutCommand)[0];
+    expect(put.args[0].input.Item).not.toHaveProperty("profilePictureUrl");
+  });
+
   it("sets GSI2 attributes so listLeaderships can find this membership later", async () => {
     ddbMock.on(GetCommand).resolves({});
 
