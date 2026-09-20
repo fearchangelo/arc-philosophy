@@ -7,6 +7,7 @@ import {
   createManualMeeting,
   deleteMeetings,
   listMeetingsInRange,
+  listPastMeetings,
   listUpcomingMeetings,
   reportAttendance,
   rsvp,
@@ -211,5 +212,38 @@ describe("deleteMeetings", () => {
 
     expect(count).toBe(30);
     expect(ddbMock.commandCalls(BatchWriteCommand)).toHaveLength(2);
+  });
+});
+
+describe("listPastMeetings", () => {
+  it("filters to dates before today, most-recent-first", async () => {
+    const now = new Date("2026-03-15T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { chapterId: "c1", date: "2026-03-01", source: "manual" },
+        { chapterId: "c1", date: "2026-02-01", source: "manual" },
+      ],
+    });
+
+    const result = await listPastMeetings("c1", 20, now);
+
+    expect(result.map((m) => m.date)).toEqual(["2026-03-01", "2026-02-01"]);
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toMatchObject({ ":today": "2026-03-15" });
+  });
+
+  it("caps the result at the given limit", async () => {
+    const now = new Date("2026-03-15T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: Array.from({ length: 5 }, (_, i) => ({
+        chapterId: "c1",
+        date: `2026-01-0${i + 1}`,
+        source: "manual",
+      })),
+    });
+
+    const result = await listPastMeetings("c1", 2, now);
+
+    expect(result).toHaveLength(2);
   });
 });

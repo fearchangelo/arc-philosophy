@@ -32,6 +32,9 @@ export function Sidebar() {
         <NavLink to="/chapters" end className={navLinkClass}>
           Chapters
         </NavLink>
+        <NavLink to="/profile" className={navLinkClass}>
+          Your Profile
+        </NavLink>
         <NavLink to="/topic-catalog" className={navLinkClass}>
           Topics
         </NavLink>

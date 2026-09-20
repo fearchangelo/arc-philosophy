@@ -11,11 +11,14 @@ import type {
   EffectiveTopic,
   HistoricalMeeting,
   Meeting,
+  MeetingReview,
   Membership,
   MessagePage,
+  PastMeeting,
   RecurrenceRule,
   Rsvp,
   TopicCatalogEntry,
+  UserProfile,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -56,6 +59,15 @@ export const api = {
   leaveChapter: (chapterId: string) =>
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
   getMyLeaderships: () => request<string[]>("/me/leaderships"),
+  getMyMemberships: () => request<string[]>("/me/memberships"),
+  listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
+  getMyProfile: () => request<UserProfile>("/me/profile"),
+  updateMyProfile: (edits: { displayName?: string; profilePictureUrl?: string }) =>
+    request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }),
+  getMyProfilePhotoUploadUrl: (contentType: string) =>
+    request<{ uploadUrl: string; photoUrl: string }>(
+      `/me/profile/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
+    ),
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
   geocode: (city: string, country: string) =>
@@ -114,6 +126,12 @@ export const api = {
     request<TopicCatalogEntry>("/topic-catalog", { method: "POST", body: JSON.stringify({ name, description }) }),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
+  listPastMeetings: (chapterId: string) => request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
+  submitReview: (chapterId: string, date: string, rating: number, comment: string) =>
+    request<MeetingReview>(`/chapters/${chapterId}/meetings/${date}/review`, {
+      method: "POST",
+      body: JSON.stringify({ rating, comment }),
+    }),
   createMeeting: (chapterId: string, date: string, time: string, address: string, topic?: string) =>
     request<Meeting>(`/chapters/${chapterId}/meetings`, {
       method: "POST",

@@ -74,7 +74,7 @@ export class PhilosophyApi extends Construct {
     });
     startPhoneSignInFn.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ["cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword"],
+        actions: ["cognito-idp:ListUsers", "cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword"],
         resources: [props.userPool.userPoolArn],
       }),
     );
@@ -102,6 +102,10 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
       },
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/profile", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
+      { path: "/me/profile/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/members", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/leaders/{userId}",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
@@ -123,6 +127,11 @@ export class PhilosophyApi extends Construct {
       {
         path: "/chapters/{chapterId}/meetings",
         methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
+      },
+      { path: "/chapters/{chapterId}/meetings/past", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/review",
+        methods: [apigwv2.HttpMethod.POST],
       },
       {
         path: "/chapters/{chapterId}/meetings/{date}/rsvp",

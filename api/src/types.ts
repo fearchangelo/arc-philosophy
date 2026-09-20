@@ -2,6 +2,17 @@ export type Role = "member" | "leader";
 export type SenderRole = Role | "admin";
 export type ChapterMode = "open" | "announcement-only";
 
+// A user's own display preferences, independent of any chapter membership
+// - a member belongs to one or more chapters, but has exactly one profile.
+// Both fields are optional: unset means "derive from the JWT claims
+// instead" (see handler.ts's resolveDisplayName) rather than a broken
+// lookup.
+export interface UserProfile {
+  userId: string;
+  displayName?: string;
+  profilePictureUrl?: string;
+}
+
 export interface Chapter {
   id: string;
   name: string;
@@ -30,10 +41,20 @@ export type ChapterSummary = Pick<
 export interface Membership {
   chapterId: string;
   userId: string;
+  /** Denormalized at join time from the joiner's own JWT claims (same
+   *  pattern as ChatMessage.senderName) - lets the member list show a
+   *  real name without a per-member Cognito lookup. Memberships written
+   *  before this field existed won't have it (undefined, not backfilled). */
+  userName?: string;
   role: Role;
   mutedByLeader: boolean;
   selfMuted: boolean;
   joinedAt: string;
+  /** Incremented once per meeting the first time this member submits a
+   *  review for it (MeetingReview below) - a review is this app's only
+   *  attendance signal, since RSVP is known to be unreliable (SPEC.md's
+   *  Meetings section) and there's no separate per-member check-in flow. */
+  meetingsAttended?: number;
 }
 
 export interface ChatMessage {
@@ -117,6 +138,24 @@ export interface Rsvp {
   date: string;
   userId: string;
   rsvpAt: string;
+}
+
+// A member's own review of a meeting they say they attended - this app's
+// only attendance signal (see Membership.meetingsAttended above). One per
+// (chapterId, date, userId): resubmitting updates rating/comment in place
+// rather than creating a second review, and doesn't double-count
+// attendance.
+export interface MeetingReview {
+  chapterId: string;
+  date: string;
+  userId: string;
+  /** Denormalized at submit time, same as ChatMessage.senderName - shown
+   *  alongside the comment, which is visible to the whole chapter. */
+  userName: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface WeeklyTopic {

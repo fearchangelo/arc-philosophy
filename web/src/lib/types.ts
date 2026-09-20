@@ -4,6 +4,12 @@
 
 export type ChapterMode = "open" | "announcement-only";
 
+export interface UserProfile {
+  userId: string;
+  displayName: string;
+  profilePictureUrl: string | null;
+}
+
 export interface Chapter {
   id: string;
   name: string;
@@ -33,10 +39,12 @@ export interface ChapterSummary {
 export interface Membership {
   chapterId: string;
   userId: string;
+  userName?: string;
   role: "member" | "leader";
   mutedByLeader: boolean;
   selfMuted: boolean;
   joinedAt: string;
+  meetingsAttended?: number;
 }
 
 export interface ChatMessage {
@@ -116,6 +124,19 @@ export interface Rsvp {
   userId: string;
   rsvpAt: string;
 }
+
+export interface MeetingReview {
+  chapterId: string;
+  date: string;
+  userId: string;
+  userName: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PastMeeting = HistoricalMeeting & { reviews: MeetingReview[] };
 
 export interface EffectiveTopic {
   weekId: string;

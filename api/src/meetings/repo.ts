@@ -235,6 +235,31 @@ export async function listUpcomingMeetings(
   );
 }
 
+const DEFAULT_PAST_LIMIT = 20;
+
+// Most-recent-first past meetings for this chapter, for members to rate
+// (ChapterChat.tsx's PastMeetingsPanel) - unlike listUpcomingMeetings,
+// there's no virtual/recurring reconciliation here: a recurring occurrence
+// nobody ever RSVP'd or reported on was never materialized, so there's no
+// item and genuinely nothing to show or review for it.
+export async function listPastMeetings(
+  chapterId: string,
+  limit = DEFAULT_PAST_LIMIT,
+  now = new Date(),
+): Promise<Meeting[]> {
+  const today = now.toISOString().slice(0, 10);
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      FilterExpression: "attribute_exists(#src) AND #date < :today",
+      ExpressionAttributeNames: { "#src": "source", "#date": "date" },
+      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": "MEETING#", ":today": today },
+    }),
+  );
+  return ((result.Items ?? []) as Meeting[]).sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+}
+
 export async function rsvp(chapterId: string, date: string, userId: string): Promise<void> {
   await ensureMeeting(chapterId, date);
   const entry: Rsvp = { chapterId, date, userId, rsvpAt: new Date().toISOString() };

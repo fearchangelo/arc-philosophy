@@ -3,10 +3,14 @@ import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } fr
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { Membership, Role } from "../types.js";
 
-// PK=CHAPTER#<chapterId>, SK=MEMBER#<userId>
-function key(chapterId: string, userId: string) {
+// PK=CHAPTER#<chapterId>, SK=MEMBER#<userId> - exported so
+// meetings/reviews-repo.ts can build the membership half of its
+// TransactWriteCommand (incrementing meetingsAttended) without a second,
+// duplicated key-shape definition.
+export function membershipKey(chapterId: string, userId: string) {
   return { PK: `CHAPTER#${chapterId}`, SK: `MEMBER#${userId}` };
 }
+const key = membershipKey;
 
 // GSI2PK=MEMBER#<userId>, GSI2SK=CHAPTER#<chapterId> - the reverse lookup
 // (a user's own memberships across chapters) the base table's key shape
@@ -25,17 +29,23 @@ export async function getMembership(
 
 // A join is a no-op if the membership already exists, rather than an error
 // - joining a chapter you're already in isn't exceptional.
-export async function joinChapter(chapterId: string, userId: string): Promise<Membership> {
+export async function joinChapter(
+  chapterId: string,
+  userId: string,
+  userName: string,
+): Promise<Membership> {
   const existing = await getMembership(chapterId, userId);
   if (existing) return existing;
 
   const membership: Membership = {
     chapterId,
     userId,
+    userName,
     role: "member",
     mutedByLeader: false,
     selfMuted: false,
     joinedAt: new Date().toISOString(),
+    meetingsAttended: 0,
   };
   await ddb.send(
     new PutCommand({
@@ -48,6 +58,36 @@ export async function joinChapter(chapterId: string, userId: string): Promise<Me
 
 export async function leaveChapter(chapterId: string, userId: string): Promise<void> {
   await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+}
+
+// The chapter's full roster, for the Members screen (ChapterMembers.tsx) -
+// a plain array like listLeaderships(), since even the largest chapter's
+// membership (up to ~5,000 - docs/PLAN.md's Non-Functional Requirements)
+// is a bounded, cheap-enough single Query, not paginated.
+export async function listMembers(chapterId: string): Promise<Membership[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      ExpressionAttributeValues: { ":pk": `CHAPTER#${chapterId}`, ":prefix": "MEMBER#" },
+    }),
+  );
+  return (result.Items ?? []) as Membership[];
+}
+
+// Every chapter this user belongs to (any role), for the Profile page's
+// "Your Chapters" section - the same GSI2 query listLeaderships runs,
+// minus the role filter.
+export async function listMemberships(userId: string): Promise<Membership[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      IndexName: "GSI2",
+      KeyConditionExpression: "GSI2PK = :pk",
+      ExpressionAttributeValues: { ":pk": `MEMBER#${userId}` },
+    }),
+  );
+  return (result.Items ?? []) as Membership[];
 }
 
 // Chapters a user leads, for the web app's "Your Chapters" section

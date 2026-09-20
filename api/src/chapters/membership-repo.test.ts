@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getMembership, joinChapter, listLeaderships, setRole } from "./membership-repo.js";
+import { getMembership, joinChapter, listLeaderships, listMembers, setRole } from "./membership-repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -22,7 +22,7 @@ describe("joinChapter", () => {
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
 
-    const result = await joinChapter("c1", "u1");
+    const result = await joinChapter("c1", "u1", "Ignored Name");
 
     expect(result).toEqual(existing);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
@@ -31,17 +31,19 @@ describe("joinChapter", () => {
   it("creates a new member-role membership when none exists", async () => {
     ddbMock.on(GetCommand).resolves({});
 
-    const result = await joinChapter("c1", "u2");
+    const result = await joinChapter("c1", "u2", "Alice");
 
     expect(result.role).toBe("member");
     expect(result.mutedByLeader).toBe(false);
+    expect(result.userName).toBe("Alice");
+    expect(result.meetingsAttended).toBe(0);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
   });
 
   it("sets GSI2 attributes so listLeaderships can find this membership later", async () => {
     ddbMock.on(GetCommand).resolves({});
 
-    await joinChapter("c1", "u2");
+    await joinChapter("c1", "u2", "Alice");
 
     const put = ddbMock.commandCalls(PutCommand)[0];
     expect(put.args[0].input.Item).toMatchObject({
@@ -105,5 +107,19 @@ describe("listLeaderships", () => {
   it("returns an empty array when the user leads nothing", async () => {
     ddbMock.on(QueryCommand).resolves({ Items: [] });
     expect(await listLeaderships("u1")).toEqual([]);
+  });
+});
+
+describe("listMembers", () => {
+  it("queries the base table for every MEMBER# item under this chapter", async () => {
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", userId: "u1", userName: "Alice", role: "member" }],
+    });
+
+    const result = await listMembers("c1");
+
+    expect(result).toEqual([{ chapterId: "c1", userId: "u1", userName: "Alice", role: "member" }]);
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toEqual({ ":pk": "CHAPTER#c1", ":prefix": "MEMBER#" });
   });
 });

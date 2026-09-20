@@ -7,6 +7,8 @@ import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
+import * as reviews from "../meetings/reviews-repo.js";
+import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
@@ -94,12 +96,23 @@ async function senderRoleFor(
   return { role: m.role, m };
 }
 
+// Prefers an explicit profile display name (Profile.tsx) over the JWT
+// claims' derived name (Google given/family name, or "Member" for
+// phone/OTP accounts - see authz.ts's displayNameOf). One extra GetItem
+// per request, unconditionally - cheap on DynamoDB on-demand, and simpler
+// than threading a second, route-specific lookup through every place
+// userName is already used (chat, membership, reviews).
+async function resolveDisplayName(claims: Record<string, unknown>, userId: string): Promise<string> {
+  const saved = await profile.getProfile(userId);
+  return saved?.displayName || displayNameOf(claims);
+}
+
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const claims = event.requestContext.authorizer?.jwt.claims ?? {};
   const userId = userIdOf(claims);
-  const userName = displayNameOf(claims);
+  const userName = await resolveDisplayName(claims, userId);
   const p = event.pathParameters ?? {};
   const q = event.queryStringParameters ?? {};
 
@@ -159,7 +172,7 @@ export async function handler(
       }
 
       case "POST /chapters/{chapterId}/membership": {
-        return json(200, await membership.joinChapter(p.chapterId!, userId));
+        return json(200, await membership.joinChapter(p.chapterId!, userId, userName));
       }
 
       case "DELETE /chapters/{chapterId}/membership": {
@@ -170,6 +183,42 @@ export async function handler(
       case "GET /me/leaderships": {
         const list = await membership.listLeaderships(userId);
         return json(200, list.map((m) => m.chapterId));
+      }
+
+      case "GET /me/memberships": {
+        const list = await membership.listMemberships(userId);
+        return json(200, list.map((m) => m.chapterId));
+      }
+
+      case "GET /me/profile": {
+        const saved = await profile.getProfile(userId);
+        return json(200, {
+          userId,
+          displayName: saved?.displayName || displayNameOf(claims),
+          profilePictureUrl: saved?.profilePictureUrl ?? null,
+        });
+      }
+
+      case "PUT /me/profile": {
+        const b = body(event);
+        const result = await profile.setProfile(userId, {
+          displayName: b.displayName as string | undefined,
+          profilePictureUrl: b.profilePictureUrl as string | undefined,
+        });
+        return json(200, result);
+      }
+
+      case "GET /me/profile/photo-upload-url": {
+        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
+        return json(200, await createUploadUrl(`profiles/${userId}`, contentType));
+      }
+
+      case "GET /chapters/{chapterId}/members": {
+        // Same tier as the RSVP list (requireLeaderOrAdmin, not
+        // requireMember) - a member roster is oversight information, not
+        // ordinary chapter content every Member should see.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        return json(200, await membership.listMembers(p.chapterId!));
       }
 
       case "PUT /chapters/{chapterId}/leaders/{userId}": {
@@ -279,6 +328,41 @@ export async function handler(
           })),
         );
         return json(200, withRsvp);
+      }
+
+      case "GET /chapters/{chapterId}/meetings/past": {
+        await requireMember(claims, p.chapterId!, userId);
+        const limit = parsePositiveInt(q.limit);
+        const list = await meetings.listPastMeetings(p.chapterId!, limit);
+        const withReviews = await Promise.all(
+          list.map(async (m) => ({
+            ...m,
+            reviews: await reviews.listReviewsForMeeting(p.chapterId!, m.date),
+          })),
+        );
+        return json(200, withReviews);
+      }
+
+      case "POST /chapters/{chapterId}/meetings/{date}/review": {
+        await requireMember(claims, p.chapterId!, userId);
+        const b = body(event);
+        const rating = Number(b.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          throw new HttpError(400, "rating must be an integer from 1 to 5");
+        }
+        const review = await toHttpError(
+          () =>
+            reviews.submitReview(
+              p.chapterId!,
+              p.date!,
+              userId,
+              userName,
+              rating as 1 | 2 | 3 | 4 | 5,
+              (b.comment as string | undefined) ?? "",
+            ),
+          400,
+        );
+        return json(200, review);
       }
 
       case "POST /chapters/{chapterId}/meetings": {

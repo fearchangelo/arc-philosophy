@@ -5,6 +5,8 @@ vi.mock("../chapters/repo.js");
 vi.mock("../chapters/membership-repo.js");
 vi.mock("../chat/repo.js");
 vi.mock("../meetings/repo.js");
+vi.mock("../meetings/reviews-repo.js");
+vi.mock("../profile/repo.js");
 vi.mock("../admin/audit-repo.js");
 vi.mock("../admin/users-repo.js");
 vi.mock("../topics/repo.js");
@@ -15,6 +17,8 @@ import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
+import * as reviews from "../meetings/reviews-repo.js";
+import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
@@ -432,6 +436,215 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     );
 
     expect(res.statusCode).toBe(200);
+  });
+});
+
+describe("GET /me/memberships", () => {
+  it("returns the chapter ids this user has joined, any role", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "member1", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /me/memberships", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toEqual(["c1"]);
+    expect(membership.listMemberships).toHaveBeenCalledWith("member1");
+  });
+});
+
+describe("GET /me/profile", () => {
+  it("falls back to the JWT-derived name when no profile has been saved", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({ routeKey: "GET /me/profile", claims: { sub: "u1", given_name: "Alex" } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({ userId: "u1", displayName: "Alex", profilePictureUrl: null });
+  });
+
+  it("prefers a saved display name and picture over the JWT-derived one", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue({
+      userId: "u1",
+      displayName: "Phil O'Sopher",
+      profilePictureUrl: "https://x/a.jpg",
+    });
+
+    const res = await handler(
+      makeEvent({ routeKey: "GET /me/profile", claims: { sub: "u1", given_name: "Alex" } }),
+    );
+
+    expect(JSON.parse(res.body ?? "{}")).toEqual({
+      userId: "u1",
+      displayName: "Phil O'Sopher",
+      profilePictureUrl: "https://x/a.jpg",
+    });
+  });
+});
+
+describe("PUT /me/profile", () => {
+  it("saves the given fields for this user", async () => {
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil" });
+
+    const res = await handler(
+      makeEvent({ routeKey: "PUT /me/profile", claims: { sub: "u1" }, body: { displayName: "Phil" } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(profile.setProfile).toHaveBeenCalledWith("u1", { displayName: "Phil", profilePictureUrl: undefined });
+  });
+});
+
+describe("a saved profile name is used everywhere a display name is shown", () => {
+  it("uses the saved display name for a posted chat message, not the JWT-derived one", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue({ userId: "member1", displayName: "Phil O'Sopher" });
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/messages",
+        claims: { sub: "member1", given_name: "Ignored" },
+        pathParameters: { chapterId: "c1" },
+        body: { text: "hi" },
+      }),
+    );
+
+    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Phil O'Sopher", "member", "hi");
+  });
+});
+
+describe("GET /chapters/{chapterId}/members", () => {
+  it("rejects a plain member with 403 (Leader/Admin only, like the RSVP list)", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/members",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(membership.listMembers).not.toHaveBeenCalled();
+  });
+
+  it("allows a Leader to list the roster", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(membership.listMembers).mockResolvedValue([membershipFixture({})]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/members",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(membership.listMembers).toHaveBeenCalledWith("c1");
+  });
+});
+
+describe("GET /chapters/{chapterId}/meetings/past", () => {
+  it("rejects a non-member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings/past",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.listPastMeetings).not.toHaveBeenCalled();
+  });
+
+  it("embeds each meeting's reviews", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.listPastMeetings).mockResolvedValue([
+      { chapterId: "c1", date: "2026-01-01" } as never,
+    ]);
+    vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([
+      { chapterId: "c1", date: "2026-01-01", userId: "u1", userName: "Alice", rating: 5, comment: "Great" } as never,
+    ]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings/past",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body ?? "[]");
+    expect(body[0].reviews).toHaveLength(1);
+    expect(body[0].reviews[0].userName).toBe("Alice");
+  });
+});
+
+describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
+  it("rejects a non-member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-01" },
+        body: { rating: 5, comment: "Great" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(reviews.submitReview).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 6, 2.5, "x"])("rejects an out-of-range or non-integer rating (%s) with 400", async (rating) => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-01" },
+        body: { rating, comment: "x" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(reviews.submitReview).not.toHaveBeenCalled();
+  });
+
+  it("submits the review as this user with their display name", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(reviews.submitReview).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-01-01",
+      userId: "member1",
+      userName: "Member",
+      rating: 4,
+      comment: "Good session",
+      createdAt: "x",
+      updatedAt: "x",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-01" },
+        body: { rating: 4, comment: "Good session" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(reviews.submitReview).toHaveBeenCalledWith("c1", "2026-01-01", "member1", "Member", 4, "Good session");
   });
 });
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { ChapterModeratorPanel } from "../components/ChapterModeratorPanel";
 import { MeetingsPanel } from "../components/MeetingsPanel";
+import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
 import type { Chapter, ChatMessage, Membership } from "../lib/types";
 
@@ -154,8 +155,14 @@ export function ChapterChat() {
       </label>
 
       {admin && chapterId && <ChapterModeratorPanel chapterId={chapterId} />}
+      {canModerate && chapterId && (
+        <p style={{ marginBottom: 16 }}>
+          <Link to={`/chapters/${chapterId}/members`}>View chapter members</Link>
+        </p>
+      )}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && <MeetingsPanel chapterId={chapterId} canModerate={canModerate} />}
+      {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
       <div className="chat-log" ref={logRef}>
         {messages.map((m) => {
