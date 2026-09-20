@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import {
+  BatchWriteCommand,
   DeleteCommand,
   GetCommand,
   PutCommand,
@@ -15,6 +16,7 @@ import {
   leaveChapter,
   listLeaderships,
   listMembers,
+  seedFakeMembers,
   setRole,
   syncProfileToMemberships,
 } from "./membership-repo.js";
@@ -216,6 +218,43 @@ describe("listMembers", () => {
     expect(result).toEqual([{ chapterId: "c1", userId: "u1", userName: "Alice", role: "member" }]);
     const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
     expect(call?.ExpressionAttributeValues).toEqual({ ":pk": "CHAPTER#c1", ":prefix": "MEMBER#" });
+  });
+});
+
+describe("seedFakeMembers", () => {
+  it("writes one PutRequest per member via BatchWriteCommand", async () => {
+    ddbMock.on(BatchWriteCommand).resolves({});
+
+    await seedFakeMembers("c1", [
+      { userId: "fake-1", userName: "Alice Smith", joinedAt: "2025-01-01T00:00:00.000Z", meetingsAttended: 3 },
+      { userId: "fake-2", userName: "Bob Jones", joinedAt: "2025-02-01T00:00:00.000Z", meetingsAttended: 0 },
+    ]);
+
+    const call = ddbMock.commandCalls(BatchWriteCommand)[0]?.args[0].input;
+    const items = Object.values(call?.RequestItems ?? {})[0];
+    expect(items).toHaveLength(2);
+    expect(items?.[0]?.PutRequest?.Item).toMatchObject({
+      PK: "CHAPTER#c1",
+      SK: "MEMBER#fake-1",
+      GSI2PK: "MEMBER#fake-1",
+      GSI2SK: "CHAPTER#c1",
+      userName: "Alice Smith",
+      role: "member",
+    });
+  });
+
+  it("chunks into multiple BatchWriteCommand calls above 25 members", async () => {
+    ddbMock.on(BatchWriteCommand).resolves({});
+
+    const members = Array.from({ length: 30 }, (_, i) => ({
+      userId: `fake-${i}`,
+      userName: `Person ${i}`,
+      joinedAt: "2025-01-01T00:00:00.000Z",
+      meetingsAttended: 0,
+    }));
+    await seedFakeMembers("c1", members);
+
+    expect(ddbMock.commandCalls(BatchWriteCommand)).toHaveLength(2);
   });
 });
 

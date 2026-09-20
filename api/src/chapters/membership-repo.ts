@@ -1,5 +1,12 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  BatchWriteCommand,
+  DeleteCommand,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { adjustMemberCount } from "./repo.js";
 import type { Membership, Role } from "../types.js";
@@ -86,6 +93,40 @@ export async function listMembers(chapterId: string): Promise<Membership[]> {
     }),
   );
   return (result.Items ?? []) as Membership[];
+}
+
+// Bulk-creates member-role memberships for seed/demo purposes only (see
+// scripts/seed/seed-fake-members.ts) - unlike joinChapter, this skips the
+// existence check and doesn't touch memberCount (both wasteful at
+// seed-script scale, where the caller already knows there's no collision
+// and sets memberCount itself once, after every member is written).
+// BatchWriteCommand caps at 25 items per call, hence the chunking.
+export async function seedFakeMembers(
+  chapterId: string,
+  members: Array<{ userId: string; userName: string; joinedAt: string; meetingsAttended: number }>,
+): Promise<void> {
+  const items = members.map((m) => ({
+    PutRequest: {
+      Item: {
+        ...key(chapterId, m.userId),
+        ...gsi2Key(chapterId, m.userId),
+        chapterId,
+        userId: m.userId,
+        userName: m.userName,
+        role: "member" as const,
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: m.joinedAt,
+        meetingsAttended: m.meetingsAttended,
+      },
+    },
+  }));
+
+  for (let i = 0; i < items.length; i += 25) {
+    await ddb.send(
+      new BatchWriteCommand({ RequestItems: { [TABLE_NAME]: items.slice(i, i + 25) } }),
+    );
+  }
 }
 
 // Every chapter this user belongs to (any role), for the Profile page's
