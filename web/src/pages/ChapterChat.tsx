@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
@@ -27,10 +27,12 @@ function avatarColor(name: string): string {
 
 export function ChapterChat() {
   const { chapterId } = useParams<{ chapterId: string }>();
+  const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [membershipChecked, setMembershipChecked] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
@@ -113,6 +115,25 @@ export function ChapterChat() {
     }
   }
 
+  async function handleLeave() {
+    if (!chapterId) return;
+    const warning =
+      membership?.role === "leader"
+        ? "Leave this chapter? You're a leader here, so this also gives up your leadership."
+        : "Leave this chapter?";
+    if (!window.confirm(warning)) return;
+    setLeaving(true);
+    setError(null);
+    try {
+      await api.leaveChapter(chapterId);
+      navigate("/chapters");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not leave chapter");
+    } finally {
+      setLeaving(false);
+    }
+  }
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!chapterId || !draft.trim()) return;
@@ -189,6 +210,11 @@ export function ChapterChat() {
             <div className="chapter-hosted-by">
               {chapter.city}, {chapter.country}
             </div>
+          )}
+          {membership && (
+            <button className="link-btn" onClick={handleLeave} disabled={leaving}>
+              {leaving ? "Leaving…" : "Leave Chapter"}
+            </button>
           )}
         </div>
         {chapter?.groupPhotoUrl && (

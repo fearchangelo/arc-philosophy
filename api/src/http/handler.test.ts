@@ -593,6 +593,23 @@ describe("GET /chapters/{chapterId}/membership", () => {
   });
 });
 
+describe("DELETE /chapters/{chapterId}/membership", () => {
+  it("leaves the chapter for the calling user", async () => {
+    vi.mocked(membership.leaveChapter).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "DELETE /chapters/{chapterId}/membership",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(membership.leaveChapter).toHaveBeenCalledWith("c1", "member1");
+  });
+});
+
 describe("GET /chapters/{chapterId}/members", () => {
   it("rejects a plain member with 403 (Leader/Admin only, like the RSVP list)", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));

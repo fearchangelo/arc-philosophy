@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
 import {
   getMembership,
   joinChapter,
+  leaveChapter,
   listLeaderships,
   listMembers,
   setRole,
@@ -57,6 +58,17 @@ describe("joinChapter", () => {
       GSI2PK: "MEMBER#u2",
       GSI2SK: "CHAPTER#c1",
     });
+  });
+});
+
+describe("leaveChapter", () => {
+  it("deletes the membership item for this chapter and user", async () => {
+    ddbMock.on(DeleteCommand).resolves({});
+
+    await leaveChapter("c1", "u1");
+
+    const del = ddbMock.commandCalls(DeleteCommand)[0];
+    expect(del.args[0].input.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEMBER#u1" });
   });
 });
 
