@@ -16,6 +16,8 @@ export interface PhilosophyApiProps {
   table: dynamodb.Table;
   userPool: cognito.UserPool;
   userPoolClient: cognito.UserPoolClient;
+  /** Also accepted by the authorizer so e2e/ (Playwright) can call the real API - see auth.ts's testClient. */
+  testUserPoolClient: cognito.UserPoolClient;
   mediaBucket: s3.Bucket;
   mediaDistribution: cloudfront.Distribution;
 }
@@ -56,7 +58,7 @@ export class PhilosophyApi extends Construct {
     );
 
     const authorizer = new authorizers.HttpUserPoolAuthorizer("Authorizer", props.userPool, {
-      userPoolClients: [props.userPoolClient],
+      userPoolClients: [props.userPoolClient, props.testUserPoolClient],
     });
 
     // Deliberately unauthenticated (no `authorizer` below) - it's the

@@ -28,6 +28,7 @@ export interface PhilosophyAuthProps {
 export class PhilosophyAuth extends Construct {
   public readonly userPool: cognito.UserPool;
   public readonly userPoolClient: cognito.UserPoolClient;
+  public readonly testClient: cognito.UserPoolClient;
   public readonly domain: cognito.UserPoolDomain;
 
   constructor(scope: Construct, id: string, props: PhilosophyAuthProps) {
@@ -142,5 +143,19 @@ export class PhilosophyAuth extends Construct {
     // the client references the Google provider only by name in
     // supportedIdentityProviders, not by a direct attribute (Ref/GetAtt).
     this.userPoolClient.node.addDependency(google);
+
+    // USER_PASSWORD_AUTH client used only by e2e/ (Playwright) so tests can
+    // get a real, API-Gateway-valid ID token without driving Google's OAuth
+    // consent screen (fragile/bot-detected in a headless browser) or SMS.
+    // Entirely separate from the production WebClient above - it carries
+    // no OAuth/Hosted-UI config, only a direct password-auth flow, so it
+    // can't be used to widen the real login surface. See
+    // scripts/e2e/seed-test-admin.ts for the seeded test account.
+    this.testClient = this.userPool.addClient("TestClient", {
+      generateSecret: false,
+      authFlows: { userPassword: true, adminUserPassword: true },
+      accessTokenValidity: cdk.Duration.hours(1),
+      idTokenValidity: cdk.Duration.hours(1),
+    });
   }
 }

@@ -51,6 +51,7 @@ export class PhilosophyStack extends cdk.Stack {
       table,
       userPool: auth.userPool,
       userPoolClient: auth.userPoolClient,
+      testUserPoolClient: auth.testClient,
       mediaBucket: media.bucket,
       mediaDistribution: media.distribution,
     });
@@ -72,6 +73,7 @@ export class PhilosophyStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "UserPoolId", { value: auth.userPool.userPoolId });
     new cdk.CfnOutput(this, "UserPoolClientId", { value: auth.userPoolClient.userPoolClientId });
+    new cdk.CfnOutput(this, "TestClientId", { value: auth.testClient.userPoolClientId });
     new cdk.CfnOutput(this, "CognitoDomain", {
       value: `${COGNITO_DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
     });
