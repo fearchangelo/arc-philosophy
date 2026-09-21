@@ -97,12 +97,12 @@ function PastMeetingRow({
 
   return (
     <li className="stack-row">
-      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+      <div className="meeting-row-header">
         <span>
           {formatPastDate(meeting.date)}
           {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
         </span>
-        <span style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <span className="meeting-row-meta">
           <span className="distance">
             {meeting.attendanceCount !== null ? `${meeting.attendanceCount} attended` : "Attendance not reported"}
           </span>

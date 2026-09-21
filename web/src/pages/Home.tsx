@@ -94,7 +94,7 @@ export function Home() {
               {chapters.map((chapter) => {
                 const flag = flagForCountryName(chapter.country);
                 return (
-                  <li key={chapter.id}>
+                  <li key={chapter.id} className="link-row">
                     <Link to={`/chapters/${chapter.id}`}>
                       {flag ? `${flag} ` : ""}
                       {chapter.name}
@@ -118,7 +118,7 @@ export function Home() {
         {meetings && meetings.length > 0 && (
           <ul className="chapter-list">
             {visibleMeetings!.map((m) => (
-              <li key={`${m.chapterId}:${m.date}`}>
+              <li key={`${m.chapterId}:${m.date}`} className="link-row">
                 <Link to={`/chapters/${m.chapterId}/meetings/${m.date}`}>{m.chapterName}</Link>
                 <span className="distance">
                   {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)} &middot; {m.rsvpCount} RSVP

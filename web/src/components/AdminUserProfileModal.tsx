@@ -77,7 +77,7 @@ export function AdminUserProfileModal({
         {chapters.length > 0 && (
           <ul className="chapter-list" style={{ marginBottom: 18 }}>
             {chapters.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="link-row">
                 <Link to={`/chapters/${c.id}`} onClick={onClose}>
                   {flagForCountryName(c.country)} {c.name}
                 </Link>

@@ -516,16 +516,23 @@ h3 {
   text-decoration: none;
 }
 
-.chapter-list li a::after {
-  content: "→";
-  margin-left: 8px;
-  color: var(--accent);
-  display: inline-block;
-  transition: transform 0.15s ease;
+/* A row that's essentially a single link to somewhere else (a chapter, a
+   meeting) - link-row stretches that link's clickable area to the whole
+   card via a full-size ::before overlay, instead of just its text, while
+   keeping the <a> itself as the only real focusable/keyboard target (the
+   standard accessible "clickable card" pattern). Opt-in per <li>, not
+   automatic for every .chapter-list li a: some rows (e.g.
+   AdminTopicCatalog.tsx's topic entries) show more than just a link and
+   shouldn't turn their whole card into one. */
+.chapter-list li.link-row {
+  position: relative;
+  cursor: pointer;
 }
 
-.chapter-list li a:hover::after {
-  transform: translateX(3px);
+.chapter-list li.link-row > a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .chapter-list .distance {
@@ -770,6 +777,34 @@ select:focus {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+}
+
+/* A .stack-row's own header line: a long left-hand label (a date + topic,
+   which can run long) opposite a right-hand cluster of meta/actions
+   (attendance count, a rating, a button). On a narrow screen the label
+   wrapping onto multiple lines while flex-wrap also tries to keep both
+   sides on one "row" reads as broken/overlapping - past a breakpoint,
+   stack the two groups as their own full-width lines instead so each
+   gets room to wrap cleanly on its own. */
+.meeting-row-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meeting-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .meeting-row-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .inline-form {

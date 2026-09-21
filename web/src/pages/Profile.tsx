@@ -267,7 +267,7 @@ export function Profile() {
           <>
             <h3>Your Chapters</h3>
             <ul className="chapter-list" style={{ marginBottom: 32 }}>
-              <li style={{ borderStyle: "dashed" }}>
+              <li className="link-row" style={{ borderStyle: "dashed" }}>
                 <Link to="/chapters" style={{ textDecoration: "none" }}>
                   Browse all chapters to join one
                 </Link>
@@ -283,7 +283,7 @@ export function Profile() {
             </h3>
             <ul className="chapter-list" style={{ marginBottom: 32 }}>
               {ledChapters.map((c) => (
-                <li key={c.id}>
+                <li key={c.id} className="link-row">
                   <Link to={`/chapters/${c.id}`}>
                     {flagForCountryName(c.country)} {c.name}
                   </Link>
@@ -300,7 +300,7 @@ export function Profile() {
             </h3>
             <ul className="chapter-list" style={{ marginBottom: 32 }}>
               {memberChapters.map((c) => (
-                <li key={c.id}>
+                <li key={c.id} className="link-row">
                   <Link to={`/chapters/${c.id}`}>
                     {flagForCountryName(c.country)} {c.name}
                   </Link>
@@ -396,7 +396,7 @@ function PastMeetingRow({
 
   return (
     <li className="stack-row">
-      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+      <div className="meeting-row-header">
         <span>
           {meeting.date} &mdash; {meeting.chapterName}
           {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}

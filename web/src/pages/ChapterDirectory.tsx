@@ -9,7 +9,7 @@ import type { ChapterSummary } from "../lib/types";
 function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDistance: boolean }) {
   const flag = flagForCountryName(chapter.country);
   return (
-    <li>
+    <li className="link-row">
       <Link to={`/chapters/${chapter.id}`}>
         {flag ? `${flag} ` : ""}
         {chapter.name}
