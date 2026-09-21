@@ -21,7 +21,14 @@ function directoryKey(chapterId: string) {
 
 export type NewChapter = Omit<
   Chapter,
-  "id" | "mode" | "createdAt" | "memberCount" | "status" | "defaultMeetingAddress" | "meetingInstructions"
+  | "id"
+  | "mode"
+  | "createdAt"
+  | "memberCount"
+  | "status"
+  | "defaultMeetingAddress"
+  | "meetingInstructions"
+  | "description"
 >;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
@@ -34,6 +41,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     status: "active",
     defaultMeetingAddress: null,
     meetingInstructions: null,
+    description: null,
   };
 
   const summary: ChapterSummary = {
@@ -199,6 +207,7 @@ export type ChapterEdits = Partial<
     | "lng"
     | "defaultMeetingAddress"
     | "meetingInstructions"
+    | "description"
   >
 >;
 

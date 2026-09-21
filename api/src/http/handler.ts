@@ -70,11 +70,12 @@ async function requireLeaderOrAdmin(
   if (m?.role !== "leader") throw new HttpError(403, "Leader or Admin only");
 }
 
-// A Member can only see a chapter's actual content (its chat, topic,
-// meeting schedule) once they've joined it - browsing the chapter
-// directory itself (GET /chapters, and a single chapter's own basic
-// info) stays open to any signed-in user, since that's how someone
-// decides whether to join in the first place.
+// A Member can only see a chapter's actual content (its chat, topic, past
+// meetings/reviews) once they've joined it - browsing the chapter
+// directory itself (GET /chapters, a single chapter's own basic info, its
+// recurrence rule, and its upcoming meetings/RSVP counts) stays open to
+// any signed-in user, since that's how someone decides whether to join in
+// the first place.
 async function requireMember(
   claims: Record<string, unknown>,
   chapterId: string,
@@ -185,6 +186,9 @@ export async function handler(
         }
         if (b.meetingInstructions !== undefined) {
           edits.meetingInstructions = b.meetingInstructions as string | null;
+        }
+        if (b.description !== undefined) {
+          edits.description = b.description as string | null;
         }
         if (b.lat !== undefined) edits.lat = Number(b.lat);
         if (b.lng !== undefined) edits.lng = Number(b.lng);
@@ -360,6 +364,12 @@ export async function handler(
         return json(204, {});
       }
 
+      case "GET /chapters/{chapterId}/recurrence": {
+        // No requireMember - a signed-in non-member previewing the chapter
+        // needs this to show "meets every Thursday at 7pm" before joining.
+        return json(200, (await meetings.getRecurrence(p.chapterId!)) ?? null);
+      }
+
       case "PUT /chapters/{chapterId}/recurrence": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
@@ -368,6 +378,8 @@ export async function handler(
           dayOfWeek: Number(b.dayOfWeek),
           time: b.time as string,
           address: b.address as string,
+          intervalWeeks: b.intervalWeeks !== undefined ? Number(b.intervalWeeks) : 1,
+          startDate: (b.startDate as string | undefined) ?? new Date().toISOString().slice(0, 10),
         });
         await audit.record(userId, "meeting.recurrence.set", p.chapterId!);
         return json(204, {});
@@ -381,16 +393,19 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/meetings": {
-        await requireMember(claims, p.chapterId!, userId);
+        // No requireMember - a signed-in non-member previewing the chapter
+        // needs to see the next meeting and its RSVP count before joining.
         const weeksAhead = parsePositiveInt(q.weeksAhead);
         const list = await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead);
         // Enriched per-caller so a Member can tell whether they've already
-        // RSVP'd - the RSVP list itself stays Leader/Admin-only (SPEC.md's
-        // Meetings section).
+        // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
+        // *list* itself stays Leader/Admin-only (SPEC.md's Meetings
+        // section).
         const withRsvp = await Promise.all(
           list.map(async (m) => ({
             ...m,
             rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
+            rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
           })),
         );
         return json(200, withRsvp);

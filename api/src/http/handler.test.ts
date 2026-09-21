@@ -104,6 +104,7 @@ describe("POST /chapters", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     });
 
     const res = await handler(
@@ -278,6 +279,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     });
 
     const res = await handler(
@@ -314,6 +316,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     });
     vi.mocked(chat.postMessage).mockResolvedValue({
       chapterId: "c1",
@@ -558,24 +561,135 @@ describe("GET /chapters/{chapterId}/topic", () => {
   });
 });
 
-describe("GET /chapters/{chapterId}/meetings", () => {
-  it("rejects a non-member with 403", async () => {
-    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+describe("GET /chapters/{chapterId}/recurrence", () => {
+  it("returns the rule with no membership check", async () => {
+    vi.mocked(meetings.getRecurrence).mockResolvedValue({
+      chapterId: "c1",
+      dayOfWeek: 4,
+      time: "19:00",
+      address: "123 Main St",
+      intervalWeeks: 2,
+      startDate: "2026-01-01",
+    });
 
     const res = await handler(
       makeEvent({
-        routeKey: "GET /chapters/{chapterId}/meetings",
+        routeKey: "GET /chapters/{chapterId}/recurrence",
         claims: asMember,
         pathParameters: { chapterId: "c1" },
       }),
     );
 
-    expect(res.statusCode).toBe(403);
-    expect(meetings.listUpcomingMeetings).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(JSON.parse(res.body ?? "null")).toEqual({
+      chapterId: "c1",
+      dayOfWeek: 4,
+      time: "19:00",
+      address: "123 Main St",
+      intervalWeeks: 2,
+      startDate: "2026-01-01",
+    });
   });
 
-  it("allows a member to list meetings", async () => {
-    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+  it("returns null when no rule is set", async () => {
+    vi.mocked(meetings.getRecurrence).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/recurrence",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "\"missing\"")).toBeNull();
+  });
+});
+
+describe("PUT /chapters/{chapterId}/recurrence", () => {
+  const route = "PUT /chapters/{chapterId}/recurrence";
+  const pathParameters = { chapterId: "c1" };
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.setRecurrence).not.toHaveBeenCalled();
+  });
+
+  it("defaults intervalWeeks to 1 and startDate to today when omitted", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters,
+          body: { dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+        }),
+      );
+
+      expect(res.statusCode).toBe(204);
+      expect(meetings.setRecurrence).toHaveBeenCalledWith({
+        chapterId: "c1",
+        dayOfWeek: 4,
+        time: "19:00",
+        address: "123 Main St",
+        intervalWeeks: 1,
+        startDate: "2026-02-01",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes through an explicit intervalWeeks/startDate for a Leader", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: {
+          dayOfWeek: 4,
+          time: "19:00",
+          address: "123 Main St",
+          intervalWeeks: 4,
+          startDate: "2026-03-01",
+        },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(meetings.setRecurrence).toHaveBeenCalledWith({
+      chapterId: "c1",
+      dayOfWeek: 4,
+      time: "19:00",
+      address: "123 Main St",
+      intervalWeeks: 4,
+      startDate: "2026-03-01",
+    });
+  });
+});
+
+describe("GET /chapters/{chapterId}/meetings", () => {
+  it("allows a non-member to list meetings (a signed-in visitor previewing the chapter before joining)", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(undefined);
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([]);
 
     const res = await handler(
@@ -587,6 +701,58 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     );
 
     expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+  });
+
+  it("allows a member to list meetings, enriched with rsvped and rsvpCount", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
+      {
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "x",
+        source: "manual",
+        materialized: true,
+        attendanceCount: null,
+        photoUrl: null,
+        topic: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      userId: "member1",
+      rsvpAt: "x",
+    });
+    vi.mocked(meetings.countRsvps).mockResolvedValue(3);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toEqual([
+      {
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "x",
+        source: "manual",
+        materialized: true,
+        attendanceCount: null,
+        photoUrl: null,
+        topic: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        rsvped: true,
+        rsvpCount: 3,
+      },
+    ]);
   });
 });
 

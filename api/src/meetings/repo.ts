@@ -8,7 +8,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
-import { nextWeekdayDates } from "./occurrences.js";
+import { matchesRecurrence, nextRecurringDates } from "./occurrences.js";
 import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp } from "../types.js";
 
 // Single-table key shapes (see docs/PLAN.md's Stack section):
@@ -177,8 +177,7 @@ async function ensureMeeting(chapterId: string, date: string): Promise<Meeting> 
   if (existing) return existing;
 
   const recurrence = await getRecurrence(chapterId);
-  const dayOfWeek = new Date(`${date}T00:00:00Z`).getUTCDay();
-  if (recurrence && recurrence.dayOfWeek === dayOfWeek) {
+  if (recurrence && matchesRecurrence(recurrence, date)) {
     return putMeeting(chapterId, date, {
       time: recurrence.time,
       address: recurrence.address,
@@ -215,7 +214,7 @@ export async function listUpcomingMeetings(
 
   const recurrence = await getRecurrence(chapterId);
   const virtual = recurrence
-    ? nextWeekdayDates(recurrence.dayOfWeek, weeksAhead, new Date(today))
+    ? nextRecurringDates(recurrence, weeksAhead, new Date(today))
         .filter((date) => !materializedDates.has(date))
         .map(
           (date) =>
@@ -295,6 +294,23 @@ export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]
     }),
   );
   return (result.Items ?? []) as Rsvp[];
+}
+
+// Select: "COUNT" reads only the item count, not the RSVP items themselves
+// - same pattern as chapters/repo.ts's countMembers(). Used to show a
+// meeting's RSVP count to everyone (members and pre-join previewers alike),
+// without exposing the list of who RSVP'd (still Leader/Admin-only via
+// listRsvps above).
+export async function countRsvps(chapterId: string, date: string): Promise<number> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": `MEETING#${date}#RSVP#` },
+      Select: "COUNT",
+    }),
+  );
+  return result.Count ?? 0;
 }
 
 export interface AttendanceReport {

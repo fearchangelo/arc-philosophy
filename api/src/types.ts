@@ -55,6 +55,10 @@ export interface Chapter {
    *  but stored independently so clearing one doesn't require clearing
    *  the other. */
   meetingInstructions: string | null;
+  /** Shown on the chapter's own page (and to a signed-in non-member
+   *  previewing it before joining) - optional, null until an Admin sets
+   *  it via EditChapter.tsx. */
+  description: string | null;
 }
 
 /** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.
@@ -123,6 +127,14 @@ export interface RecurrenceRule {
   dayOfWeek: number; // 0 = Sunday .. 6 = Saturday
   time: string; // "HH:mm", interpreted in the chapter's timezone
   address: string;
+  /** 1 = every week, 2 = every 2 weeks, 4 = every month (interval-based -
+   *  every 4 weeks from `startDate`, not the calendar month). Rules written
+   *  before this field existed have none - treated as 1 everywhere it's
+   *  read, since weekly recurrence needs no anchor. */
+  intervalWeeks?: number;
+  /** YYYY-MM-DD anchor date `intervalWeeks` counts from - only meaningful
+   *  when intervalWeeks > 1 (see occurrences.ts's matchesRecurrence). */
+  startDate?: string;
 }
 
 export type MeetingSource = "manual" | "recurring";

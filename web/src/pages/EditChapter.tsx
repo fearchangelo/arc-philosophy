@@ -78,6 +78,7 @@ export function EditChapter() {
           lng: chapter.lng,
           defaultMeetingAddress: chapter.defaultMeetingAddress || null,
           meetingInstructions: chapter.meetingInstructions || null,
+          description: chapter.description || null,
         }),
         // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
         // called alongside updateChapter here since this form edits both
@@ -151,6 +152,27 @@ export function EditChapter() {
             {locating ? "Locating…" : "Re-locate from City/Country"}
           </button>
         </div>
+        <label>
+          Description (optional)
+          <textarea
+            value={chapter.description ?? ""}
+            onChange={(e) => set("description", e.target.value || null)}
+            placeholder="What this chapter is about, shown to prospective members before they join"
+            rows={3}
+            style={{
+              padding: "11px 14px",
+              border: "1px solid var(--line-strong)",
+              borderRadius: "var(--radius-sm)",
+              background: "var(--surface)",
+              fontFamily: "inherit",
+              fontSize: "inherit",
+              fontWeight: 400,
+              textTransform: "none",
+              letterSpacing: "normal",
+              resize: "vertical",
+            }}
+          />
+        </label>
         <label>
           Default Meeting Address (optional)
           <input

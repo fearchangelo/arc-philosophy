@@ -5,6 +5,7 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
@@ -195,7 +196,17 @@ export function ChapterChat() {
         {chapter?.groupPhotoUrl && (
           <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
         )}
-        <p className="muted">Join this chapter to see its chat, meetings, and topic.</p>
+        {chapter?.description && <p>{chapter.description}</p>}
+        {chapter && (
+          <p className="muted">
+            {chapter.memberCount} member{chapter.memberCount === 1 ? "" : "s"}
+            {chapter.defaultMeetingAddress && <> &middot; {chapter.defaultMeetingAddress}</>}
+          </p>
+        )}
+        <MeetingScheduleSummary chapterId={chapterId} />
+        <p className="muted" style={{ marginTop: 12 }}>
+          Join this chapter to see its chat, meetings, and topic.
+        </p>
         <button className="btn" onClick={handleJoin} disabled={joining}>
           {joining ? "Joining…" : "Join Chapter"}
         </button>
@@ -214,6 +225,8 @@ export function ChapterChat() {
               {chapter.city}, {chapter.country}
             </div>
           )}
+          {chapter?.description && <p>{chapter.description}</p>}
+          {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
           {membership && (
             <button
               className="btn"

@@ -4,6 +4,19 @@ import { decodeClaims, getIdToken } from "../lib/auth";
 import { StarRating } from "./StarRating";
 import type { PastMeeting } from "../lib/types";
 
+// "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
+// meaningful after the fact (unlike an upcoming one, where it tells you
+// when to show up).
+function formatPastDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 // Any chapter member can rate/comment on a past meeting - a review is
 // this app's only attendance signal (see api/src/types.ts's Membership.
 // meetingsAttended), so this is deliberately self-reported/trust-based
@@ -105,10 +118,13 @@ function PastMeetingRow({
     <li className="stack-row">
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <span>
-          {meeting.date} at {meeting.time} &mdash; {meeting.address}
+          {formatPastDate(meeting.date)}
           {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
         </span>
         <span style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <span className="distance">
+            {meeting.attendanceCount !== null ? `${meeting.attendanceCount} attended` : "Attendance not reported"}
+          </span>
           {avgRating !== null && (
             <span className="distance">
               {avgRating.toFixed(1)}★ ({meeting.reviews.length})

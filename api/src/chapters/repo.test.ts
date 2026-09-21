@@ -60,6 +60,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -82,6 +83,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});
@@ -104,6 +106,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
     ddbMock.on(TransactWriteCommand).resolves({});

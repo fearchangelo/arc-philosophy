@@ -68,7 +68,14 @@ export const api = {
   createChapter: (
     input: Omit<
       Chapter,
-      "id" | "mode" | "createdAt" | "status" | "defaultMeetingAddress" | "meetingInstructions"
+      | "id"
+      | "mode"
+      | "createdAt"
+      | "memberCount"
+      | "status"
+      | "defaultMeetingAddress"
+      | "meetingInstructions"
+      | "description"
     >,
   ) =>
     request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
@@ -194,6 +201,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ date, time, address, topic }),
     }),
+  getRecurrence: (chapterId: string) =>
+    request<RecurrenceRule | null>(`/chapters/${chapterId}/recurrence`),
   setRecurrence: (chapterId: string, rule: Omit<RecurrenceRule, "chapterId">) =>
     request(`/chapters/${chapterId}/recurrence`, { method: "PUT", body: JSON.stringify(rule) }),
   removeRecurrence: (chapterId: string) =>

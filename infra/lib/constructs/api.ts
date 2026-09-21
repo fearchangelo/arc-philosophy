@@ -142,7 +142,7 @@ export class PhilosophyApi extends Construct {
       { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
       {
         path: "/chapters/{chapterId}/recurrence",
-        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
       },
       {
         path: "/chapters/{chapterId}/meetings",

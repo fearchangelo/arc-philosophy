@@ -40,9 +40,11 @@ export interface Chapter {
   lng: number;
   mode: ChapterMode;
   createdAt: string;
+  memberCount: number;
   status: ChapterStatus;
   defaultMeetingAddress: string | null;
   meetingInstructions: string | null;
+  description: string | null;
 }
 
 export interface ChapterSummary {
@@ -103,6 +105,8 @@ export interface RecurrenceRule {
   dayOfWeek: number;
   time: string;
   address: string;
+  intervalWeeks?: number;
+  startDate?: string;
 }
 
 export type MeetingSource = "manual" | "recurring";
@@ -129,6 +133,7 @@ export interface MeetingBase {
   address: string;
   source: MeetingSource;
   rsvped: boolean;
+  rsvpCount: number;
 }
 
 export type Meeting =
