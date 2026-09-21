@@ -26,6 +26,12 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await oneOffForm.locator('input[placeholder="Address"]').fill("123 E2E Test St");
   await oneOffForm.locator('input[placeholder="Topic (optional)"]').fill(topic);
   await oneOffForm.getByRole("button", { name: "Add" }).click();
+  // The topic isn't shown inline on the pill/summary line anymore - it only
+  // shows in the selected meeting's detail card, behind "Show topic &
+  // details" (collapsed by default). Select this meeting's pill by its
+  // date (not its formatted label - that's locale-dependent) and expand it.
+  await page.locator(`.meeting-pill[data-date="${date}"]`).click();
+  await page.getByRole("button", { name: /Show topic/ }).click();
   await expect(page.getByText(topic)).toBeVisible({ timeout: 10_000 });
 
   await page.goto("/admin/meetings");

@@ -4,13 +4,31 @@ import type { Meeting, Rsvp, TopicCatalogEntry } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-function formatDate(date: string): string {
+function formatPillDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
-    weekday: "short",
     month: "short",
     day: "numeric",
     timeZone: "UTC",
   });
+}
+
+function formatFullDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+// Meeting.time is a plain "HH:MM" (24h) string, in the chapter's own
+// timezone - this is a display-only conversion to 12h, not a timezone
+// conversion.
+function formatTime12h(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
 }
 
 export function MeetingsPanel({
@@ -28,6 +46,7 @@ export function MeetingsPanel({
   instructions?: string | null;
 }) {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [recurrenceForm, setRecurrenceForm] = useState({ dayOfWeek: "4", time: "19:00", address: "" });
@@ -59,8 +78,17 @@ export function MeetingsPanel({
     refresh();
   }, [chapterId]);
 
+  // Keeps a valid selection as meetings load/refresh - defaults to the
+  // soonest upcoming one, and falls back to it again if the previously
+  // selected date drops off the list (e.g. it just passed, or a moderator
+  // deleted it).
+  useEffect(() => {
+    if (!meetings) return;
+    setSelectedDate((prev) => (prev && meetings.some((m) => m.date === prev) ? prev : (meetings[0]?.date ?? null)));
+  }, [meetings]);
+
   // Looked up by name (meetings only store the topic's plain text name, not
-  // a slug/id reference) to enrich the expanded row with the catalog's
+  // a slug/id reference) to enrich the detail card with the catalog's
   // description/jump-off questions/image - best-effort, so a topic that
   // isn't in the catalog (or was renamed since) just shows its name.
   useEffect(() => {
@@ -111,32 +139,41 @@ export function MeetingsPanel({
     }
   }
 
+  const selectedMeeting = meetings?.find((m) => m.date === selectedDate) ?? null;
+  const selectedTopicName = selectedMeeting?.materialized ? selectedMeeting.topic : null;
+  const selectedTopic = selectedTopicName ? topicsByName.get(selectedTopicName.trim().toLowerCase()) : undefined;
+
   return (
     <div className="admin-panel">
       <h3>Meetings</h3>
       {error && <p className="error">{error}</p>}
       {!meetings && <p className="loading">Loading&hellip;</p>}
-      {meetings && (
-        <ul className="chapter-list">
+      {meetings && meetings.length === 0 && <p className="muted">No upcoming meetings scheduled.</p>}
+
+      {meetings && meetings.length > 0 && (
+        <div className="meeting-pills">
           {meetings.map((m) => (
-            <MeetingRow
+            <button
               key={m.date}
-              meeting={m}
-              canModerate={canModerate}
-              onRsvp={handleRsvp}
-              topic={
-                m.materialized && m.topic ? topicsByName.get(m.topic.trim().toLowerCase()) : undefined
-              }
-            />
+              type="button"
+              data-date={m.date}
+              className={`meeting-pill${m.date === selectedDate ? " selected" : ""}`}
+              onClick={() => setSelectedDate(m.date)}
+            >
+              {formatPillDate(m.date)} @ {formatTime12h(m.time)}
+            </button>
           ))}
-          {meetings.length === 0 && <li>No upcoming meetings scheduled.</li>}
-        </ul>
+        </div>
       )}
 
-      {instructions && (
-        <p className="hint" style={{ whiteSpace: "pre-line" }}>
-          <strong>Getting there:</strong> {instructions}
-        </p>
+      {selectedMeeting && (
+        <MeetingDetailCard
+          meeting={selectedMeeting}
+          canModerate={canModerate}
+          onRsvp={handleRsvp}
+          instructions={instructions}
+          topic={selectedTopic}
+        />
       )}
 
       {canModerate && !schedulingOpen && (
@@ -214,15 +251,17 @@ export function MeetingsPanel({
   );
 }
 
-function MeetingRow({
+function MeetingDetailCard({
   meeting,
   canModerate,
   onRsvp,
+  instructions,
   topic,
 }: {
   meeting: Meeting;
   canModerate: boolean;
   onRsvp: (meeting: Meeting) => void;
+  instructions?: string | null;
   /** The catalog entry behind meeting.topic's plain-text name, if any. */
   topic?: TopicCatalogEntry;
 }) {
@@ -230,34 +269,41 @@ function MeetingRow({
   const topicName = meeting.materialized ? meeting.topic : null;
 
   return (
-    <li className="stack-row">
-      {/* A div, not a button - it wraps the RSVP/Manage buttons below, and
-          buttons can't nest. Their own onClick calls stopPropagation so
-          clicking them doesn't also toggle this row. */}
-      <div
-        onClick={() => setExpanded((v) => !v)}
-        style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, cursor: "pointer" }}
-      >
-        <span style={{ minWidth: 0, flex: "1 1 200px", overflowWrap: "break-word" }}>
-          {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}
-          <span className="distance"> ({meeting.source})</span>
-          {topicName && <span className="distance"> &mdash; topic: {topicName}</span>}
-        </span>
-        <span style={{ display: "flex", gap: 12, flexShrink: 0 }}>
-          <button
-            className="mute-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRsvp(meeting);
-            }}
-          >
-            {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
-          </button>
-          <span className="distance" aria-hidden="true">
-            {expanded ? "▾ Hide" : "▸ Details"}
-          </span>
-        </span>
+    <div className="meeting-detail-card">
+      <div className="meeting-detail-header">
+        <div>
+          <strong>{formatFullDate(meeting.date)}</strong>
+          <span className="distance"> &middot; {formatTime12h(meeting.time)}</span>
+          {meeting.source === "recurring" && <span className="distance"> &middot; recurring</span>}
+        </div>
+        <button className="mute-btn" onClick={() => onRsvp(meeting)}>
+          {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
+        </button>
       </div>
+
+      <div className="location-card">
+        <div className="location-map">
+          <iframe
+            title={`Map for ${meeting.address}`}
+            src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <div className="location-info">
+          <strong>{meeting.address}</strong>
+          {instructions && (
+            <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
+              {instructions}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <button className="mute-btn" onClick={() => setExpanded((v) => !v)} style={{ marginTop: 10 }}>
+        {expanded ? "▾ Hide details" : "▸ Show topic & details"}
+      </button>
+
       {expanded && (
         <div
           style={{
@@ -266,6 +312,7 @@ function MeetingRow({
             border: "1px solid var(--line)",
             borderRadius: "var(--radius-sm)",
             padding: 14,
+            marginTop: 10,
             display: "flex",
             flexDirection: "column",
             gap: 8,
@@ -295,7 +342,7 @@ function MeetingRow({
           {canModerate && <MeetingModerationDetail meeting={meeting} />}
         </div>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -349,7 +396,7 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
     <div
       style={{
         fontSize: 13,
-        background: "var(--paper)",
+        background: "var(--surface)",
         border: "1px solid var(--line)",
         borderRadius: "var(--radius-sm)",
         padding: 14,
