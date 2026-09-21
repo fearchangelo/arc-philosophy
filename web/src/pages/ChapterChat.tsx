@@ -129,7 +129,7 @@ export function ChapterChat() {
     setError(null);
     try {
       await api.leaveChapter(chapterId);
-      navigate("/chapters");
+      navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not leave chapter");
       setConfirmingLeave(false);
