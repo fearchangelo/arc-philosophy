@@ -8,7 +8,13 @@ import type { EffectiveTopic } from "../lib/types";
 // override if a Leader has set one for this week. The override form here
 // is scoped to this chapter only - publishing the global topic is a
 // separate Admin-only page (see AdminWeeklyTopic.tsx).
-export function TopicBanner({ chapterId, canModerate }: { chapterId: string; canModerate: boolean }) {
+export function TopicBanner({
+  chapterId,
+  canModerate,
+}: {
+  chapterId: string;
+  canModerate: boolean;
+}) {
   const catalog = useTopicCatalog();
   const [selectedSlug, setSelectedSlug] = useState("");
   const [topic, setTopic] = useState<EffectiveTopic | null>(null);
@@ -74,7 +80,11 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
         <>
           <h3>This Week&rsquo;s Topic {topic.source === "override" && "(chapter override)"}</h3>
           {topic.imageUrl && (
-            <img src={topic.imageUrl} alt="" style={{ maxWidth: 240, display: "block", marginBottom: 8 }} />
+            <img
+              src={topic.imageUrl}
+              alt=""
+              style={{ maxWidth: 240, display: "block", marginBottom: 8 }}
+            />
           )}
           <button className="topic-title-btn" onClick={() => setShowDetail(true)}>
             {topic.text}
@@ -84,7 +94,9 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
         <p className="muted">No topic published yet this week.</p>
       )}
 
-      {topic && showDetail && <TopicDetailModal topic={topic} onClose={() => setShowDetail(false)} />}
+      {topic && showDetail && (
+        <TopicDetailModal topic={topic} onClose={() => setShowDetail(false)} />
+      )}
 
       {canModerate && !editing && (
         <button className="mute-btn" onClick={() => setEditing(true)}>
@@ -110,7 +122,7 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
               </option>
             ))}
           </select>
-          <div className="inline-form" style={{ flexWrap: "wrap" }}>
+          <div className="inline-form">
             <input
               placeholder="This week's topic"
               value={text}
@@ -120,7 +132,12 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
               }}
               required
             />
-            <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={handlePhotoChange}
+              disabled={uploading}
+            />
             <button className="btn outline" type="submit" disabled={uploading}>
               Save
             </button>

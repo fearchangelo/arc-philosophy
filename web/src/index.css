@@ -837,16 +837,30 @@ select:focus {
 
 .inline-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 18px;
 }
 
 .inline-form input {
   flex: 1;
+  /* Without this, a flex item's default min-width:auto keeps it from
+     shrinking below its content's natural size - harmless for a text/
+     number input, but a file input's native "Choose File" chrome plus
+     filename text refuses to shrink at all, forcing the whole row past
+     the card's width instead of wrapping (see flex-wrap above). */
+  min-width: 0;
   padding: 10px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
+}
+
+.inline-form input[type="file"] {
+  /* A file input can't be usefully squeezed to a sliver alongside other
+     fields - give it its own full-width line once the row wraps, rather
+     than sharing a cramped partial line with whatever's next to it. */
+  flex-basis: 100%;
 }
 
 .inline-form input:focus {
