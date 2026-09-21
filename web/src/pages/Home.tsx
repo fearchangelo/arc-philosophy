@@ -2,31 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { flagForCountryName } from "../lib/countryCodes";
+import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { Chapter, Meeting } from "../lib/types";
 
 const MEETINGS_PREVIEW_COUNT = 3;
 
 function firstName(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] || displayName;
-}
-
-function formatMeetingDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-// Meeting.time is a plain "HH:MM" (24h) string, in the chapter's own
-// timezone - this is a display-only conversion to 12h, not a timezone
-// conversion (same as MeetingsPanel.tsx's formatTime12h).
-function formatTime12h(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
 }
 
 type UpcomingMeeting = Meeting & { chapterName: string };
@@ -118,13 +100,14 @@ export function Home() {
         {meetings && meetings.length > 0 && (
           <ul className="chapter-list">
             {visibleMeetings!.map((m) => (
-              <li key={`${m.chapterId}:${m.date}`} className="link-row">
-                <Link to={`/chapters/${m.chapterId}/meetings/${m.date}`}>{m.chapterName}</Link>
-                <span className="distance">
-                  {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)} &middot; {m.rsvpCount} RSVP
-                  {m.rsvpCount === 1 ? "" : "s"}
-                </span>
-              </li>
+              <MeetingLinkRow
+                key={`${m.chapterId}:${m.date}`}
+                chapterId={m.chapterId}
+                chapterName={m.chapterName}
+                date={m.date}
+                time={m.time}
+                rsvpCount={m.rsvpCount}
+              />
             ))}
             {meetings.length > MEETINGS_PREVIEW_COUNT && (
               <li className="stack-row">

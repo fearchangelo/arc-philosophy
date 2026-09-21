@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
+import { formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
 
 function formatFullDate(date: string): string {
@@ -13,16 +14,6 @@ function formatFullDate(date: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-// Meeting.time is a plain "HH:MM" (24h) string, in the chapter's own
-// timezone - this is a display-only conversion to 12h, not a timezone
-// conversion (same as MeetingsPanel.tsx's formatTime12h).
-function formatTime12h(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
 }
 
 // A single meeting's own page - date/time/location/topic in full (the

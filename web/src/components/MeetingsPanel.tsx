@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
+import { formatTime12h } from "../lib/formatMeeting";
 import type { Meeting } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -19,16 +20,6 @@ function formatFullDate(date: string): string {
     day: "numeric",
     timeZone: "UTC",
   });
-}
-
-// Meeting.time is a plain "HH:MM" (24h) string, in the chapter's own
-// timezone - this is a display-only conversion to 12h, not a timezone
-// conversion.
-function formatTime12h(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
 }
 
 export function MeetingsPanel({

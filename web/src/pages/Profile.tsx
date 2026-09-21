@@ -5,16 +5,16 @@ import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { flagForCountryName } from "../lib/countryCodes";
 import { FilterSummary } from "../components/FilterSummary";
+import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import { StarRating } from "../components/StarRating";
-import type { ChapterSummary, PastMeeting, TopicCatalogEntry } from "../lib/types";
+import type { ChapterSummary, PastMeeting } from "../lib/types";
 
 interface UpcomingRsvp {
   chapterId: string;
   chapterName: string;
   date: string;
   time: string;
-  address: string;
-  topic: string | null;
+  rsvpCount: number;
 }
 
 export function Profile() {
@@ -43,7 +43,6 @@ export function Profile() {
   const [pastExpanded, setPastExpanded] = useState(false);
   const [pastFrom, setPastFrom] = useState("");
   const [pastTo, setPastTo] = useState("");
-  const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,13 +56,11 @@ export function Profile() {
   useEffect(() => {
     async function load() {
       try {
-        const [chapterIds, allChapters, catalog, leaderIds] = await Promise.all([
+        const [chapterIds, allChapters, leaderIds] = await Promise.all([
           api.getMyMemberships(),
           api.listChapters(),
-          api.listTopicCatalog(),
           api.getMyLeaderships(),
         ]);
-        setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t])));
         setLeaderChapterIds(new Set(leaderIds));
 
         const byId = new Map(allChapters.map((c) => [c.id, c]));
@@ -84,8 +81,7 @@ export function Profile() {
                 chapterName: c.name,
                 date: m.date,
                 time: m.time,
-                address: m.address,
-                topic: m.materialized ? m.topic : null,
+                rsvpCount: m.rsvpCount,
               });
             }
           }
@@ -315,10 +311,13 @@ export function Profile() {
         {upcoming && (
           <ul className="chapter-list" style={{ marginBottom: 32 }}>
             {upcoming.map((m) => (
-              <UpcomingMeetingRow
+              <MeetingLinkRow
                 key={`${m.chapterId}-${m.date}`}
-                meeting={m}
-                topic={m.topic ? topicsByName.get(m.topic.trim().toLowerCase()) : undefined}
+                chapterId={m.chapterId}
+                chapterName={m.chapterName}
+                date={m.date}
+                time={m.time}
+                rsvpCount={m.rsvpCount}
               />
             ))}
             {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
@@ -448,77 +447,3 @@ function PastMeetingRow({
   );
 }
 
-function UpcomingMeetingRow({
-  meeting,
-  topic,
-}: {
-  meeting: UpcomingRsvp;
-  topic?: TopicCatalogEntry;
-}) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <li className="stack-row">
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 8,
-          width: "100%",
-          background: "none",
-          border: "none",
-          padding: 0,
-          font: "inherit",
-          color: "inherit",
-          cursor: "pointer",
-          textAlign: "left",
-        }}
-      >
-        <span>
-          {meeting.date} at {meeting.time} &mdash; {meeting.chapterName}
-        </span>
-        <span className="distance">{meeting.topic ?? "TBD"}</span>
-      </button>
-      {expanded && (
-        <div
-          style={{
-            fontSize: 13,
-            background: "var(--paper)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-sm)",
-            padding: 14,
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-          }}
-        >
-          <div>
-            <strong>Topic:</strong> {meeting.topic ?? "TBD"}
-          </div>
-          {topic?.imageUrl && (
-            <img
-              src={topic.imageUrl}
-              alt=""
-              style={{ maxWidth: 200, borderRadius: "var(--radius-sm)", display: "block" }}
-            />
-          )}
-          {topic?.description && (
-            <div>
-              <strong>Description:</strong> {topic.description}
-            </div>
-          )}
-          {topic?.jumpOffQuestions && (
-            <div>
-              <strong>Jump-Off Questions:</strong>
-              <p style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>{topic.jumpOffQuestions}</p>
-            </div>
-          )}
-          <div>
-            <strong>Address:</strong> {meeting.address}
-          </div>
-        </div>
-      )}
-    </li>
-  );
-}
