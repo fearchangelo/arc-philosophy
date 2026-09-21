@@ -4,6 +4,7 @@ import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { flagForCountryName } from "../lib/countryCodes";
+import { FilterSummary } from "../components/FilterSummary";
 import { StarRating } from "../components/StarRating";
 import type { ChapterSummary, PastMeeting, TopicCatalogEntry } from "../lib/types";
 
@@ -28,6 +29,7 @@ export function Profile() {
   const showWelcome = searchParams.get("welcome") === "1";
 
   const [displayName, setDisplayName] = useState("");
+  const [savedDisplayName, setSavedDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -47,6 +49,7 @@ export function Profile() {
   useEffect(() => {
     api.getMyProfile().then((p) => {
       setDisplayName(p.displayName);
+      setSavedDisplayName(p.displayName);
       setProfilePictureUrl(p.profilePictureUrl);
     });
   }, []);
@@ -110,6 +113,7 @@ export function Profile() {
     setProfileSaved(false);
     try {
       await api.updateMyProfile({ displayName });
+      setSavedDisplayName(displayName);
       setProfileSaved(true);
     } catch (err) {
       setProfileError(err instanceof Error ? err.message : "Could not save your name");
@@ -208,9 +212,23 @@ export function Profile() {
               }}
             />
           </label>
-          <button className="btn outline" type="submit" disabled={savingProfile} style={{ marginTop: 10, width: "100%" }}>
-            {savingProfile ? "Saving…" : "Save"}
-          </button>
+          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+            <button className="btn outline" type="submit" disabled={savingProfile} style={{ flex: 1 }}>
+              {savingProfile ? "Saving…" : "Save"}
+            </button>
+            {displayName !== savedDisplayName && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setDisplayName(savedDisplayName);
+                  setProfileError(null);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           {profileSaved && <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>Saved.</p>}
           {profileError && <p className="error">{profileError}</p>}
         </form>
@@ -313,6 +331,18 @@ export function Profile() {
           <span style={{ alignSelf: "center" }}>to</span>
           <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
         </div>
+        {past && (
+          <FilterSummary
+            shown={filteredPast.length}
+            total={past.length}
+            active={Boolean(pastFrom || pastTo)}
+            onClear={() => {
+              setPastFrom("");
+              setPastTo("");
+            }}
+            noun="meetings"
+          />
+        )}
         {!past && <p className="loading">Loading&hellip;</p>}
         {past && (
           <>

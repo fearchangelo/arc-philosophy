@@ -511,6 +511,7 @@ h3 {
 }
 
 .chapter-list li a {
+  flex: 1;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1271,6 +1272,8 @@ thead th {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   min-width: 220px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
   max-height: 280px;
   overflow-y: auto;
   padding: 8px;
@@ -1285,6 +1288,7 @@ thead th {
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .multiselect-option:hover {

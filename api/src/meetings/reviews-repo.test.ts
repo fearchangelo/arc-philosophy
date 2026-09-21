@@ -48,6 +48,14 @@ describe("submitReview", () => {
     expect(result.rating).toBe(5);
     expect(result.comment).toBe("Actually great!");
     expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(1);
+    // Regression check: "rating" and "comment" are DynamoDB reserved
+    // keywords - aws-sdk-client-mock doesn't validate that, so this only
+    // catches a regression by asserting the expression aliases them via
+    // ExpressionAttributeNames rather than using the bare words.
+    const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
+    expect(update.ExpressionAttributeNames).toEqual({ "#rating": "rating", "#comment": "comment" });
+    expect(update.UpdateExpression).toContain("#rating");
+    expect(update.UpdateExpression).toContain("#comment");
   });
 
   it("throws a clear error when the transaction fails and there's no existing review (not a member)", async () => {

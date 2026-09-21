@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
+import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary } from "../lib/types";
 
 function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDistance: boolean }) {
@@ -124,6 +125,13 @@ export function ChapterDirectory() {
     return sorted.filter((c) => leaderChapterIds.has(c.id));
   }, [sorted, leaderChapterIds]);
 
+  const filtersActive = Boolean(nameFilter.trim() || countryFilter || cityFilter);
+
+  function clearFilters() {
+    setNameFilter("");
+    handleCountryChange("");
+  }
+
   return (
     <div className="page">
       <div className="page-header">
@@ -176,6 +184,15 @@ export function ChapterDirectory() {
       )}
       {error && <p className="error">{error}</p>}
       {!visible && !error && <p className="loading">Loading&hellip;</p>}
+      {visible && admin && (
+        <FilterSummary
+          shown={visible.length}
+          total={chapters?.length ?? 0}
+          active={filtersActive}
+          onClear={clearFilters}
+          noun="chapters"
+        />
+      )}
       {visible && (
         <ul className="chapter-list" data-testid="all-chapters">
           {visible.map((chapter) => (

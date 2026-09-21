@@ -93,7 +93,13 @@ export async function submitReview(
       new UpdateCommand({
         TableName: TABLE_NAME,
         Key: reviewKey(chapterId, date, userId),
-        UpdateExpression: "SET rating = :r, comment = :c, updatedAt = :u",
+        // "comment" is a DynamoDB reserved keyword (and "rating" one of the
+        // words the docs warn is reserved in some SDK/API versions) - both
+        // need ExpressionAttributeNames or this throws
+        // ValidationException: Invalid UpdateExpression at request time,
+        // not at compile time, so nothing catches it without a real test.
+        UpdateExpression: "SET #rating = :r, #comment = :c, updatedAt = :u",
+        ExpressionAttributeNames: { "#rating": "rating", "#comment": "comment" },
         ExpressionAttributeValues: { ":r": rating, ":c": comment, ":u": now },
       }),
     );

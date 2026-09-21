@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
-import type { Meeting, Rsvp } from "../lib/types";
+import type { Meeting, Rsvp, TopicCatalogEntry } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -29,6 +29,7 @@ export function MeetingsPanel({
 }) {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [recurrenceForm, setRecurrenceForm] = useState({ dayOfWeek: "4", time: "19:00", address: "" });
   const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "", topic: "" });
   // Collapsed by default - these two forms used to sit permanently open
@@ -57,6 +58,17 @@ export function MeetingsPanel({
   useEffect(() => {
     refresh();
   }, [chapterId]);
+
+  // Looked up by name (meetings only store the topic's plain text name, not
+  // a slug/id reference) to enrich the expanded row with the catalog's
+  // description/jump-off questions/image - best-effort, so a topic that
+  // isn't in the catalog (or was renamed since) just shows its name.
+  useEffect(() => {
+    api
+      .listTopicCatalog()
+      .then((catalog) => setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t]))))
+      .catch(() => {});
+  }, []);
 
   async function handleRsvp(meeting: Meeting) {
     try {
@@ -107,7 +119,15 @@ export function MeetingsPanel({
       {meetings && (
         <ul className="chapter-list">
           {meetings.map((m) => (
-            <MeetingRow key={m.date} meeting={m} canModerate={canModerate} onRsvp={handleRsvp} />
+            <MeetingRow
+              key={m.date}
+              meeting={m}
+              canModerate={canModerate}
+              onRsvp={handleRsvp}
+              topic={
+                m.materialized && m.topic ? topicsByName.get(m.topic.trim().toLowerCase()) : undefined
+              }
+            />
           ))}
           {meetings.length === 0 && <li>No upcoming meetings scheduled.</li>}
         </ul>
@@ -198,35 +218,83 @@ function MeetingRow({
   meeting,
   canModerate,
   onRsvp,
+  topic,
 }: {
   meeting: Meeting;
   canModerate: boolean;
   onRsvp: (meeting: Meeting) => void;
+  /** The catalog entry behind meeting.topic's plain-text name, if any. */
+  topic?: TopicCatalogEntry;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const topicName = meeting.materialized ? meeting.topic : null;
 
   return (
     <li className="stack-row">
-      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+      {/* A div, not a button - it wraps the RSVP/Manage buttons below, and
+          buttons can't nest. Their own onClick calls stopPropagation so
+          clicking them doesn't also toggle this row. */}
+      <div
+        onClick={() => setExpanded((v) => !v)}
+        style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, cursor: "pointer" }}
+      >
         <span style={{ minWidth: 0, flex: "1 1 200px", overflowWrap: "break-word" }}>
           {formatDate(meeting.date)} at {meeting.time} &mdash; {meeting.address}
           <span className="distance"> ({meeting.source})</span>
-          {meeting.materialized && meeting.topic && (
-            <span className="distance"> &mdash; topic: {meeting.topic}</span>
-          )}
+          {topicName && <span className="distance"> &mdash; topic: {topicName}</span>}
         </span>
         <span style={{ display: "flex", gap: 12, flexShrink: 0 }}>
-          <button className="mute-btn" onClick={() => onRsvp(meeting)}>
+          <button
+            className="mute-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRsvp(meeting);
+            }}
+          >
             {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
           </button>
-          {canModerate && (
-            <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? "Hide" : "Manage"}
-            </button>
-          )}
+          <span className="distance" aria-hidden="true">
+            {expanded ? "▾ Hide" : "▸ Details"}
+          </span>
         </span>
       </div>
-      {expanded && canModerate && <MeetingModerationDetail meeting={meeting} />}
+      {expanded && (
+        <div
+          style={{
+            fontSize: 13,
+            background: "var(--paper)",
+            border: "1px solid var(--line)",
+            borderRadius: "var(--radius-sm)",
+            padding: 14,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div>
+            <strong>Topic:</strong> {topicName ?? "TBD"}
+          </div>
+          {topic?.imageUrl && (
+            <img
+              src={topic.imageUrl}
+              alt=""
+              style={{ maxWidth: 200, borderRadius: "var(--radius-sm)", display: "block" }}
+            />
+          )}
+          {topic?.description && (
+            <div>
+              <strong>Description:</strong> {topic.description}
+            </div>
+          )}
+          {topic?.jumpOffQuestions && (
+            <div>
+              <strong>Jump-Off Questions:</strong>
+              <p style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>{topic.jumpOffQuestions}</p>
+            </div>
+          )}
+          {canModerate && <MeetingModerationDetail meeting={meeting} />}
+        </div>
+      )}
     </li>
   );
 }

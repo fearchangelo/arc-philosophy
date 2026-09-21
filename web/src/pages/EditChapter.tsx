@@ -221,9 +221,14 @@ export function EditChapter() {
             style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }}
           />
         )}
-        <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
-          {submitting ? "Saving…" : "Save Changes"}
-        </button>
+        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
+            {submitting ? "Saving…" : "Save Changes"}
+          </button>
+          <button type="button" className="link-btn" onClick={() => navigate(`/chapters/${chapterId}`)}>
+            Cancel
+          </button>
+        </div>
       </form>
       {error && <p className="error">{error}</p>}
     </div>

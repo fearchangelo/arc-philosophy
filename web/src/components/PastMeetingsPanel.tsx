@@ -9,15 +9,19 @@ import type { PastMeeting } from "../lib/types";
 // meetingsAttended), so this is deliberately self-reported/trust-based
 // rather than gated on RSVP (known unreliable - SPEC.md's Meetings
 // section) or a Leader's separate attendance check-in.
+const PREVIEW_COUNT = 3;
+
 export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
   const [meetings, setMeetings] = useState<PastMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Collapsed by default - this list is unbounded (every past meeting ever
-  // held) and was the single biggest contributor to ChapterChat.tsx
-  // reading as a long admin dump rather than a page centered on its chat.
+  // Only the 3 most recent are shown up front - this list is unbounded
+  // (every past meeting ever held) and was the single biggest contributor
+  // to ChapterChat.tsx reading as a long admin dump rather than a page
+  // centered on its chat.
   const [expanded, setExpanded] = useState(false);
   const token = getIdToken();
   const userId = token ? decodeClaims(token).sub : "";
+  const visible = expanded ? meetings : meetings?.slice(0, PREVIEW_COUNT);
 
   useEffect(() => {
     api
@@ -40,21 +44,21 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="admin-panel">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h3>Past Meetings ({meetings.length})</h3>
-        {meetings.length > 0 && (
-          <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
-            {expanded ? "Hide" : "Show"}
-          </button>
-        )}
-      </div>
+      <h3>Past Meetings ({meetings.length})</h3>
       {error && <p className="error">{error}</p>}
       {meetings.length === 0 && <p className="muted">No past meetings yet.</p>}
-      {expanded && meetings.length > 0 && (
+      {meetings.length > 0 && (
         <ul className="chapter-list">
-          {meetings.map((m) => (
+          {visible!.map((m) => (
             <PastMeetingRow key={m.date} meeting={m} userId={userId} onRate={handleRate} />
           ))}
+          {meetings.length > PREVIEW_COUNT && (
+            <li className="stack-row">
+              <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
+                {expanded ? "Show fewer" : `+${meetings.length - PREVIEW_COUNT} more…`}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

@@ -38,4 +38,17 @@ test("an admin can promote a member to Leader from the chapter roster", async ({
     .filter({ has: page.getByRole("heading", { name: /^Leaders/ }) });
   await expect(leadersPanel.getByText(memberName, { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/admin only/i)).toHaveCount(0);
+
+  // Demote back to Member - this test runs against the live seeded
+  // chapter, not a fixture, so without this cleanup step every run
+  // permanently promotes one more real member to Leader. Left unchecked
+  // (as it was for a while), repeated runs during a single session
+  // eventually promote the entire roster, leaving zero Members left for a
+  // later run to find - exactly the failure this cleanup prevents.
+  await leadersPanel.getByText(memberName, { exact: true }).click();
+  await page.getByRole("button", { name: "Remove as Leader" }).click();
+  const membersPanelAfter = page
+    .locator(".admin-panel")
+    .filter({ has: page.getByRole("heading", { name: /^Members/ }) });
+  await expect(membersPanelAfter.getByText(memberName, { exact: true })).toBeVisible({ timeout: 10_000 });
 });

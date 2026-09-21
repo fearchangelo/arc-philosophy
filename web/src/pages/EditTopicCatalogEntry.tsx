@@ -127,9 +127,14 @@ export function EditTopicCatalogEntry() {
             style={{ maxWidth: 200, borderRadius: "var(--radius-sm)", display: "block" }}
           />
         )}
-        <button className="btn" type="submit" disabled={submitting || uploading}>
-          {submitting ? "Saving…" : "Save Changes"}
-        </button>
+        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <button className="btn" type="submit" disabled={submitting || uploading}>
+            {submitting ? "Saving…" : "Save Changes"}
+          </button>
+          <button type="button" className="link-btn" onClick={() => navigate("/topic-catalog")}>
+            Cancel
+          </button>
+        </div>
       </form>
       {error && <p className="error">{error}</p>}
     </div>

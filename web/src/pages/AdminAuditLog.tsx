@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { FilterSummary } from "../components/FilterSummary";
 import type { AuditLogEntry } from "../lib/types";
 
 export function AdminAuditLog() {
@@ -59,6 +60,13 @@ export function AdminAuditLog() {
         }}
       />
       {error && <p className="error">{error}</p>}
+      <FilterSummary
+        shown={visible.length}
+        total={entries.length}
+        active={filter.trim() !== ""}
+        onClear={() => setFilter("")}
+        noun={done ? "entries" : "entries loaded so far"}
+      />
       <ul className="chapter-list">
         {visible.map((entry) => (
           <li key={entry.id}>

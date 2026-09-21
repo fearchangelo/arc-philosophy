@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 
 function rowKey(m: HistoricalMeeting): string {
@@ -108,6 +109,15 @@ export function AdminMeetings() {
     };
   }, [visible]);
 
+  const filtersActive = Boolean(chapterFilter || countryFilter || cityFilter || topicFilter.trim());
+
+  function clearFilters() {
+    setChapterFilter("");
+    setCountryFilter("");
+    setCityFilter("");
+    setTopicFilter("");
+  }
+
   const allVisibleSelected = visible !== null && visible.length > 0 && visible.every((m) => selected.has(rowKey(m)));
 
   function toggleAll() {
@@ -201,6 +211,16 @@ export function AdminMeetings() {
         </select>
         <input placeholder="Filter by topic" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} />
       </div>
+
+      {meetings && (
+        <FilterSummary
+          shown={visible?.length ?? 0}
+          total={meetings.length}
+          active={filtersActive}
+          onClear={clearFilters}
+          noun="meetings"
+        />
+      )}
 
       <div className="stats">
         <div className="stat">

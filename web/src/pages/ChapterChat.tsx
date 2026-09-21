@@ -215,7 +215,12 @@ export function ChapterChat() {
             </div>
           )}
           {membership && (
-            <button className="link-btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
+            <button
+              className="btn"
+              onClick={() => setConfirmingLeave(true)}
+              disabled={leaving}
+              style={{ marginTop: 8 }}
+            >
               {leaving ? "Leaving…" : "Leave Chapter"}
             </button>
           )}

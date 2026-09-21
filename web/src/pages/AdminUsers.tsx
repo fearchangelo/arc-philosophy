@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { AdminUserProfileModal } from "../components/AdminUserProfileModal";
+import { FilterSummary } from "../components/FilterSummary";
 import { MultiSelectFilter } from "../components/MultiSelectFilter";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
@@ -88,6 +89,16 @@ export function AdminUsers() {
     return true;
   });
 
+  const filtersActive =
+    filter.trim() !== "" || countryFilter.size > 0 || chapterFilter.size > 0 || roleFilter.size > 0;
+
+  function clearFilters() {
+    setFilter("");
+    setCountryFilter(new Set());
+    setChapterFilter(new Set());
+    setRoleFilter(new Set());
+  }
+
   return (
     <div className="page">
       <div className="page-header">
@@ -103,6 +114,15 @@ export function AdminUsers() {
 
       {error && <p className="error">{error}</p>}
       {!visible && !error && <p className="loading">Loading&hellip;</p>}
+      {visible && users && (
+        <FilterSummary
+          shown={visible.length}
+          total={users.length}
+          active={filtersActive}
+          onClear={clearFilters}
+          noun="users"
+        />
+      )}
       {visible && (
         <div className="table-scroll">
           <table>

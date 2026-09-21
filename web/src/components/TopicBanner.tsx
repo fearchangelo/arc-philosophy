@@ -124,6 +124,19 @@ export function TopicBanner({ chapterId, canModerate }: { chapterId: string; can
             <button className="btn outline" type="submit" disabled={uploading}>
               Save
             </button>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setEditing(false);
+                setSelectedSlug("");
+                setText("");
+                setPhotoUrl(undefined);
+                setError(null);
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </form>
       )}
