@@ -1,6 +1,7 @@
 {
   "app": "npx ts-node --prefer-ts-exts bin/infra.ts",
   "context": {
-    "webCallbackUrl": "https://d111111abcdef8.cloudfront.net/callback"
+    "webCallbackUrl": "https://d111111abcdef8.cloudfront.net/callback",
+    "googleClientId": "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
   }
 }
