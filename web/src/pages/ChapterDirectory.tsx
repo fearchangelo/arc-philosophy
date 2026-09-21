@@ -6,17 +6,28 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary } from "../lib/types";
 
-function ChapterRow({ chapter, showDistance }: { chapter: ChapterSummary; showDistance: boolean }) {
+function ChapterRow({
+  chapter,
+  showDistance,
+  isMember,
+}: {
+  chapter: ChapterSummary;
+  showDistance: boolean;
+  isMember: boolean;
+}) {
   const flag = flagForCountryName(chapter.country);
   return (
     <li className="link-row">
       <Link to={`/chapters/${chapter.id}`}>
         {flag ? `${flag} ` : ""}
         {chapter.name}
+        {isMember && <span className="member-badge">Member</span>}
       </Link>
       <span className="distance">
         {chapter.status === "inactive" && "Inactive · "}
-        {showDistance && chapter.distanceKm !== undefined && `${Math.round(chapter.distanceKm)} km away · `}
+        {showDistance &&
+          chapter.distanceKm !== undefined &&
+          `${Math.round(chapter.distanceKm)} km away · `}
         {chapter.memberCount ?? 0} member{chapter.memberCount === 1 ? "" : "s"}
       </span>
     </li>
@@ -29,6 +40,7 @@ export function ChapterDirectory() {
 
   const [chapters, setChapters] = useState<ChapterSummary[] | null>(null);
   const [leaderChapterIds, setLeaderChapterIds] = useState<Set<string> | null>(null);
+  const [memberChapterIds, setMemberChapterIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [nameFilter, setNameFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
@@ -43,6 +55,10 @@ export function ChapterDirectory() {
       .getMyLeaderships()
       .then((ids) => setLeaderChapterIds(new Set(ids)))
       .catch(() => setLeaderChapterIds(new Set()));
+    api
+      .getMyMemberships()
+      .then((ids) => setMemberChapterIds(new Set(ids)))
+      .catch(() => setMemberChapterIds(new Set()));
   }, []);
 
   useEffect(() => {
@@ -68,7 +84,11 @@ export function ChapterDirectory() {
           .listChapters({ lat: pos.coords.latitude, lng: pos.coords.longitude })
           .then(setChapters)
           .catch((err: unknown) => setError(String(err))),
-      () => api.listChapters().then(setChapters).catch((err: unknown) => setError(String(err))),
+      () =>
+        api
+          .listChapters()
+          .then(setChapters)
+          .catch((err: unknown) => setError(String(err))),
       { timeout: 5000 },
     );
   }, [admin]);
@@ -86,7 +106,9 @@ export function ChapterDirectory() {
         // without it, one stray undefined crashes the whole page.
         return list.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")); // newest first
       case "status":
-        return list.sort((a, b) => (a.status ?? "").localeCompare(b.status ?? "") || a.name.localeCompare(b.name));
+        return list.sort(
+          (a, b) => (a.status ?? "").localeCompare(b.status ?? "") || a.name.localeCompare(b.name),
+        );
       case "name":
       default:
         return list.sort((a, b) => a.name.localeCompare(b.name));
@@ -100,7 +122,9 @@ export function ChapterDirectory() {
     [chapters],
   );
   const cities = useMemo(() => {
-    const pool = countryFilter ? (chapters ?? []).filter((c) => c.country === countryFilter) : chapters ?? [];
+    const pool = countryFilter
+      ? (chapters ?? []).filter((c) => c.country === countryFilter)
+      : (chapters ?? []);
     return [...new Set(pool.map((c) => c.city))].sort();
   }, [chapters, countryFilter]);
 
@@ -115,7 +139,8 @@ export function ChapterDirectory() {
     return sorted.filter((c) => {
       if (countryFilter && c.country !== countryFilter) return false;
       if (cityFilter && c.city !== cityFilter) return false;
-      if (nameFilter.trim() && !c.name.toLowerCase().includes(nameFilter.trim().toLowerCase())) return false;
+      if (nameFilter.trim() && !c.name.toLowerCase().includes(nameFilter.trim().toLowerCase()))
+        return false;
       return true;
     });
   }, [sorted, admin, countryFilter, cityFilter, nameFilter]);
@@ -151,7 +176,12 @@ export function ChapterDirectory() {
           <h3>Your Chapters</h3>
           <ul className="chapter-list" data-testid="leader-chapters" style={{ marginBottom: 32 }}>
             {leaderChapters.map((chapter) => (
-              <ChapterRow key={chapter.id} chapter={chapter} showDistance={!admin} />
+              <ChapterRow
+                key={chapter.id}
+                chapter={chapter}
+                showDistance={!admin}
+                isMember={memberChapterIds.has(chapter.id)}
+              />
             ))}
           </ul>
           <h3>All Chapters</h3>
@@ -160,7 +190,11 @@ export function ChapterDirectory() {
 
       {admin && (
         <div className="filter-bar">
-          <input placeholder="Filter by name" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} />
+          <input
+            placeholder="Filter by name"
+            value={nameFilter}
+            onChange={(e) => setNameFilter(e.target.value)}
+          />
           <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
             <option value="">All Countries</option>
             {countries.map((country) => (
@@ -199,10 +233,19 @@ export function ChapterDirectory() {
       {visible && (
         <ul className="chapter-list" data-testid="all-chapters">
           {visible.map((chapter) => (
-            <ChapterRow key={chapter.id} chapter={chapter} showDistance={!admin} />
+            <ChapterRow
+              key={chapter.id}
+              chapter={chapter}
+              showDistance={!admin}
+              isMember={memberChapterIds.has(chapter.id)}
+            />
           ))}
           {visible.length === 0 && (
-            <li>{admin && (nameFilter || countryFilter || cityFilter) ? "No chapters match." : "No chapters yet."}</li>
+            <li>
+              {admin && (nameFilter || countryFilter || cityFilter)
+                ? "No chapters match."
+                : "No chapters yet."}
+            </li>
           )}
         </ul>
       )}
