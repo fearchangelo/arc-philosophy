@@ -135,7 +135,10 @@ export function ChapterDirectory() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Chapters</h2>
+        {/* Admins manage the whole network alphabetically/filterably (see
+            the distance-sorting comment below) - "Find a chapter near
+            you" is a Member-facing framing that doesn't fit that job. */}
+        <h2>{admin ? "Chapters" : "Find a chapter near you"}</h2>
         {admin && (
           <Link className="btn" to="/chapters/new">
             + New Chapter
