@@ -8,7 +8,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   useLockViewport();
 
-  if (getIdToken()) return <Navigate to="/chapters" replace />;
+  if (getIdToken()) return <Navigate to="/" replace />;
 
   async function handleSignIn() {
     try {

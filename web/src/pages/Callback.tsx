@@ -31,7 +31,7 @@ export function Callback() {
   }, []);
 
   if (status === "no-code") return <Navigate to="/login" replace />;
-  if (status === "done" || getIdToken()) return <Navigate to="/chapters" replace />;
+  if (status === "done" || getIdToken()) return <Navigate to="/" replace />;
 
   return (
     <div className="auth-shell">

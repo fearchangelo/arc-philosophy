@@ -14,8 +14,7 @@ test.use({
 
 test("chapters directory with geolocation granted and a real position", async ({ page }) => {
   await loginAsAdmin(page);
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/chapters$/);
+  await page.goto("/chapters");
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
   const list = page.locator("ul.chapter-list li");
   await expect(list.first()).toBeVisible({ timeout: 10_000 });

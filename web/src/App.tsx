@@ -1,10 +1,11 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
 import { Callback } from "./pages/Callback";
+import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
 import { AdminAuditLog } from "./pages/AdminAuditLog";
@@ -31,7 +32,14 @@ export function App() {
             fresh boundary instead of staying stuck on the error screen. */}
         <ErrorBoundary key={location.pathname}>
           <Routes>
-            <Route path="/" element={<Navigate to="/chapters" replace />} />
+            <Route
+              path="/"
+              element={
+                <RequireAuth>
+                  <Home />
+                </RequireAuth>
+              }
+            />
             <Route path="/login" element={<Login />} />
             <Route path="/login/phone" element={<PhoneLogin />} />
             <Route path="/callback" element={<Callback />} />

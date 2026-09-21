@@ -45,7 +45,7 @@ export function TopNav() {
 
   return (
     <header className="topnav">
-      <Link to="/chapters" style={{ textDecoration: "none" }}>
+      <Link to="/" style={{ textDecoration: "none" }}>
         <Wordmark />
       </Link>
 

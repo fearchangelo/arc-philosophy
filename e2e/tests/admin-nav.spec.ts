@@ -15,7 +15,8 @@ test.describe("Admin navigation", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page).toHaveURL(/\/chapters$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
 
     const nav = page.locator("header.topnav");
     await expect(nav).toBeVisible();

@@ -21,7 +21,7 @@ export function PhoneLogin() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (getIdToken()) return <Navigate to="/chapters" replace />;
+  if (getIdToken()) return <Navigate to="/" replace />;
 
   const country = COUNTRY_CODES.find((c) => c.iso2 === countryIso2) ?? COUNTRY_CODES[0];
   const e164 = `${country.dialCode}${localNumber.replace(/\D/g, "")}`;
@@ -56,7 +56,7 @@ export function PhoneLogin() {
         // hasCustomDisplayName is false only for an account that's never
         // set one, so returning phone users skip straight past this.
         const profile = await api.getMyProfile().catch(() => null);
-        navigate(profile && !profile.hasCustomDisplayName ? "/profile?welcome=1" : "/chapters");
+        navigate(profile && !profile.hasCustomDisplayName ? "/profile?welcome=1" : "/");
       } else {
         setStep({ ...step, session: result.session });
         setCode("");
