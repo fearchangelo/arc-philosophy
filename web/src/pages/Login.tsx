@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
+import { useLockViewport } from "../lib/useLockViewport";
 
 export function Login() {
   const [error, setError] = useState<string | null>(null);
+  useLockViewport();
 
   if (getIdToken()) return <Navigate to="/chapters" replace />;
 

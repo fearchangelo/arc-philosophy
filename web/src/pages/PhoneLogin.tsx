@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { getIdToken } from "../lib/auth";
 import { initiateCustomAuth, requestOtp, verifyOtp } from "../lib/phone-auth";
 import { COUNTRY_CODES, DEFAULT_COUNTRY_ISO2, flagEmoji } from "../lib/countryCodes";
+import { useLockViewport } from "../lib/useLockViewport";
 
 type Step =
   | { name: "phone" }
@@ -12,6 +13,7 @@ type Step =
 
 export function PhoneLogin() {
   const navigate = useNavigate();
+  useLockViewport();
   const [step, setStep] = useState<Step>({ name: "phone" });
   const [countryIso2, setCountryIso2] = useState(DEFAULT_COUNTRY_ISO2);
   const [localNumber, setLocalNumber] = useState("");
