@@ -1013,6 +1013,62 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
   });
 });
 
+describe("GET /chapters/{chapterId}/meetings/{date}", () => {
+  const route = "GET /chapters/{chapterId}/meetings/{date}";
+  const pathParameters = { chapterId: "c1", date: "2026-02-05" };
+
+  it("returns 404 when nothing is scheduled for that date, with no membership check", async () => {
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(undefined);
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(404);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+  });
+
+  it("returns the meeting enriched with rsvped, rsvpCount, and reviews", async () => {
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "123 Main St",
+      source: "manual",
+      materialized: true,
+      attendanceCount: null,
+      photoUrl: null,
+      topic: "Free Will",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      userId: "member1",
+      rsvpAt: "x",
+    });
+    vi.mocked(meetings.countRsvps).mockResolvedValue(2);
+    vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "123 Main St",
+      source: "manual",
+      materialized: true,
+      attendanceCount: null,
+      photoUrl: null,
+      topic: "Free Will",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      rsvped: true,
+      rsvpCount: 2,
+      reviews: [],
+    });
+  });
+});
+
 describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
   it("rejects a non-member with 403", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);

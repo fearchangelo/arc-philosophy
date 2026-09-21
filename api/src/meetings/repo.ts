@@ -63,6 +63,33 @@ export async function getMeeting(chapterId: string, date: string): Promise<Meeti
   return result.Item as Meeting | undefined;
 }
 
+// A single date's meeting for MeetingDetail.tsx (the deep-linkable meeting
+// page) - materialized if it has one, otherwise a virtual recurring
+// occurrence if `date` matches the chapter's recurrence rule, otherwise
+// undefined (nothing scheduled for that date). Read-only, unlike
+// ensureMeeting below: a GET must never materialize a row as a side effect.
+export async function getMeetingOrVirtual(
+  chapterId: string,
+  date: string,
+): Promise<MeetingOrVirtual | undefined> {
+  const existing = await getMeeting(chapterId, date);
+  if (existing) return { ...existing, materialized: true };
+
+  const recurrence = await getRecurrence(chapterId);
+  if (recurrence && matchesRecurrence(recurrence, date)) {
+    return {
+      chapterId,
+      date,
+      time: recurrence.time,
+      address: recurrence.address,
+      source: "recurring",
+      materialized: false,
+    };
+  }
+
+  return undefined;
+}
+
 // GSI1 attributes for cross-chapter date-range queries (analytics/repo.ts,
 // collation/repo.ts) - see table.ts's comment on GSI1.
 function meetingGsiKeys(chapterId: string, date: string) {

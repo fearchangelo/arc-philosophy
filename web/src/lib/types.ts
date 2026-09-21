@@ -166,6 +166,11 @@ export interface MeetingReview {
 
 export type PastMeeting = HistoricalMeeting & { reviews: MeetingReview[] };
 
+// GET /chapters/{chapterId}/meetings/{date} - a single meeting's own page
+// (MeetingDetail.tsx), a superset of Meeting with reviews included so the
+// page can show ratings/comments once the meeting is in the past.
+export type MeetingWithReviews = Meeting & { reviews: MeetingReview[] };
+
 export interface EffectiveTopic {
   weekId: string;
   imageUrl: string;

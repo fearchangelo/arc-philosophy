@@ -8,6 +8,7 @@ import { Callback } from "./pages/Callback";
 import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
+import { MeetingDetail } from "./pages/MeetingDetail";
 import { AdminAuditLog } from "./pages/AdminAuditLog";
 import { NewChapter } from "./pages/NewChapter";
 import { EditChapter } from "./pages/EditChapter";
@@ -72,6 +73,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <EditChapter />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/chapters/:chapterId/meetings/:date"
+              element={
+                <RequireAuth>
+                  <MeetingDetail />
                 </RequireAuth>
               }
             />

@@ -14,6 +14,7 @@ import type {
   HistoricalMeeting,
   Meeting,
   MeetingReview,
+  MeetingWithReviews,
   Membership,
   MessagePage,
   PastMeeting,
@@ -191,6 +192,8 @@ export const api = {
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
   listPastMeetings: (chapterId: string) => request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
+  getMeeting: (chapterId: string, date: string) =>
+    request<MeetingWithReviews>(`/chapters/${chapterId}/meetings/${date}`),
   submitReview: (chapterId: string, date: string, rating: number, comment: string) =>
     request<MeetingReview>(`/chapters/${chapterId}/meetings/${date}/review`, {
       method: "POST",

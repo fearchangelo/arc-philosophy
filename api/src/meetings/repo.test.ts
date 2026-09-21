@@ -6,6 +6,7 @@ import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import {
   createManualMeeting,
   deleteMeetings,
+  getMeetingOrVirtual,
   listMeetingsInRange,
   listPastMeetings,
   listUpcomingMeetings,
@@ -120,6 +121,47 @@ describe("rsvp", () => {
     const puts = ddbMock.commandCalls(PutCommand);
     expect(puts).toHaveLength(2);
     expect(puts[1].args[0].input.Item).toMatchObject({ userId: "u1" });
+  });
+});
+
+describe("getMeetingOrVirtual", () => {
+  it("returns the materialized meeting, marked materialized: true, without touching the recurrence rule", async () => {
+    ddbMock.on(GetCommand).resolves({
+      Item: { chapterId: "c1", date: "2026-02-05", time: "19:00", address: "123 Main St", source: "manual" },
+    });
+
+    const meeting = await getMeetingOrVirtual("c1", "2026-02-05");
+
+    expect(meeting).toMatchObject({ source: "manual", materialized: true });
+    expect(ddbMock.commandCalls(GetCommand)).toHaveLength(1); // getMeeting only
+  });
+
+  it("returns a virtual occurrence when no meeting exists but the date matches the recurrence rule", async () => {
+    // 2026-02-05 is a Thursday (day 4).
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMeeting -> none
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }); // getRecurrence
+
+    const meeting = await getMeetingOrVirtual("c1", "2026-02-05");
+
+    expect(meeting).toEqual({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "123 Main St",
+      source: "recurring",
+      materialized: false,
+    });
+  });
+
+  it("returns undefined when there's no meeting and no matching recurrence, and never writes anything", async () => {
+    ddbMock.on(GetCommand).resolves({});
+
+    const meeting = await getMeetingOrVirtual("c1", "2026-02-05");
+
+    expect(meeting).toBeUndefined();
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
   });
 });
 

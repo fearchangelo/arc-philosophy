@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
-import { StarRating } from "./StarRating";
+import { MeetingReviewSection } from "./MeetingReviewSection";
 import type { PastMeeting } from "../lib/types";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
@@ -89,30 +89,11 @@ function PastMeetingRow({
 }) {
   const myReview = meeting.reviews.find((r) => r.userId === userId);
   const [expanded, setExpanded] = useState(false);
-  const [rating, setRating] = useState(myReview?.rating ?? 0);
-  const [comment, setComment] = useState(myReview?.comment ?? "");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const otherReviews = meeting.reviews.filter((r) => r.userId !== userId);
   const avgRating =
     meeting.reviews.length > 0
       ? meeting.reviews.reduce((sum, r) => sum + r.rating, 0) / meeting.reviews.length
       : null;
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (rating === 0) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      await onRate(meeting.date, rating, comment);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your review");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <li className="stack-row">
@@ -137,58 +118,11 @@ function PastMeetingRow({
       </div>
 
       {expanded && (
-        <div
-          style={{
-            fontSize: 13,
-            background: "var(--paper)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-sm)",
-            padding: 14,
-            display: "flex",
-            flexDirection: "column",
-            gap: 14,
-          }}
-        >
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <StarRating value={rating} onChange={setRating} />
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share your thoughts (visible to the whole chapter)"
-              rows={2}
-              style={{
-                padding: "8px 10px",
-                border: "1px solid var(--line-strong)",
-                borderRadius: "var(--radius-sm)",
-                fontFamily: "inherit",
-                fontSize: "inherit",
-              }}
-            />
-            <button
-              className="btn outline"
-              type="submit"
-              disabled={submitting || rating === 0}
-              style={{ alignSelf: "flex-start" }}
-            >
-              {submitting ? "Saving…" : myReview ? "Update your review" : "Submit review"}
-            </button>
-            {error && <p className="error">{error}</p>}
-          </form>
-
-          {otherReviews.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {otherReviews.map((r) => (
-                <div key={r.userId}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <strong>{r.userName}</strong>
-                    <StarRating value={r.rating} readOnly />
-                  </div>
-                  {r.comment && <p style={{ margin: "2px 0 0" }}>{r.comment}</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <MeetingReviewSection
+          reviews={meeting.reviews}
+          userId={userId}
+          onRate={(rating, comment) => onRate(meeting.date, rating, comment)}
+        />
       )}
     </li>
   );

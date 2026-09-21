@@ -424,6 +424,21 @@ export async function handler(
         return json(200, withReviews);
       }
 
+      case "GET /chapters/{chapterId}/meetings/{date}": {
+        // No requireMember - same visibility as the upcoming-meetings list
+        // and the recurrence rule (a signed-in non-member previewing the
+        // chapter can follow a meeting link before joining). Serves
+        // MeetingDetail.tsx, the single meeting's own deep-linkable page.
+        const meeting = await meetings.getMeetingOrVirtual(p.chapterId!, p.date!);
+        if (!meeting) throw new HttpError(404, "Meeting not found");
+        return json(200, {
+          ...meeting,
+          rsvped: Boolean(await meetings.getRsvp(p.chapterId!, p.date!, userId)),
+          rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
+          reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
+        });
+      }
+
       case "POST /chapters/{chapterId}/meetings/{date}/review": {
         await requireMember(claims, p.chapterId!, userId);
         const b = body(event);

@@ -119,7 +119,7 @@ export function Home() {
           <ul className="chapter-list">
             {visibleMeetings!.map((m) => (
               <li key={`${m.chapterId}:${m.date}`}>
-                <Link to={`/chapters/${m.chapterId}`}>{m.chapterName}</Link>
+                <Link to={`/chapters/${m.chapterId}/meetings/${m.date}`}>{m.chapterName}</Link>
                 <span className="distance">
                   {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)} &middot; {m.rsvpCount} RSVP
                   {m.rsvpCount === 1 ? "" : "s"}
