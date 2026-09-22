@@ -2,7 +2,7 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { displayNameOf, isAdmin, pictureOf, userIdOf } from "../lib/authz.js";
+import { displayNameOf, isAdmin, phoneOf, pictureOf, userIdOf } from "../lib/authz.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
@@ -251,9 +251,24 @@ export async function handler(
 
       case "GET /me/profile": {
         const saved = await profile.getProfile(userId);
+        // A phone/OTP account's Cognito "email" attribute is a synthetic,
+        // non-deliverable placeholder (start-phone-signin.ts), never a
+        // real fallback - same isPlaceholderEmail guard as admin/
+        // users-repo.ts's realEmail, just against the JWT claim instead of
+        // a ListUsers attribute.
+        const claimEmail = claims.email as string | undefined;
+        const emailFallback =
+          claimEmail && !claimEmail.endsWith("@phone.invalid") ? claimEmail : undefined;
         return json(200, {
           userId,
+          firstName: saved?.firstName || (claims.given_name as string | undefined) || "",
+          lastName: saved?.lastName || (claims.family_name as string | undefined) || "",
           displayName: saved?.displayName || displayNameOf(claims),
+          email: saved?.email || emailFallback || "",
+          // Read-only - a phone/OTP account's sign-in identity, never
+          // collected/edited as part of the profile form. null for a
+          // Google account, which never has this claim.
+          phone: phoneOf(claims),
           profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
           // Distinguishes "this person chose this name" from "nothing's
           // been set, so this is just the JWT-derived fallback" - phone/
@@ -268,14 +283,24 @@ export async function handler(
 
       case "PUT /me/profile": {
         const b = body(event);
-        const displayName = b.displayName as string | undefined;
+        const firstName = b.firstName as string | undefined;
+        const lastName = b.lastName as string | undefined;
+        const email = b.email as string | undefined;
         const profilePictureUrl = b.profilePictureUrl as string | undefined;
-        const result = await profile.setProfile(userId, { displayName, profilePictureUrl });
+        const result = await profile.setProfile(userId, {
+          firstName,
+          lastName,
+          email,
+          profilePictureUrl,
+        });
         // Keeps the member list (ChapterMembersPanel.tsx) showing this
         // person's current name/photo everywhere they're already a
         // member, not just on messages/reviews sent after this edit.
+        // Only displayName/profilePictureUrl are denormalized onto
+        // Membership - email is intentionally never passed through here,
+        // so it can't leak into anything a Leader/fellow Member can see.
         await membership.syncProfileToMemberships(userId, {
-          userName: displayName,
+          userName: result.displayName,
           profilePictureUrl,
         });
         return json(200, result);

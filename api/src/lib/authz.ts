@@ -56,3 +56,9 @@ export function displayNameOf(claims: Record<string, unknown>): string {
 export function pictureOf(claims: Record<string, unknown>): string | null {
   return (claims.picture as string | undefined) || null;
 }
+
+// A phone/OTP account's Cognito Username (start-phone-signin.ts) - null
+// for a Google-federated account, which never has this claim.
+export function phoneOf(claims: Record<string, unknown>): string | null {
+  return (claims.phone_number as string | undefined) || null;
+}

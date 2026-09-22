@@ -103,8 +103,12 @@ export const api = {
   getMyMemberships: () => request<string[]>("/me/memberships"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   getMyProfile: () => request<UserProfile>("/me/profile"),
-  updateMyProfile: (edits: { displayName?: string; profilePictureUrl?: string }) =>
-    request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }),
+  updateMyProfile: (edits: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    profilePictureUrl?: string;
+  }) => request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }),
   getMyProfilePhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/me/profile/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,

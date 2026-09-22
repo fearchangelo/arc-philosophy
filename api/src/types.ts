@@ -7,14 +7,30 @@ export type ChapterMode = "open" | "announcement-only";
 // Chapters directory (ChapterDirectory.tsx).
 export type ChapterStatus = "active" | "inactive";
 
-// A user's own display preferences, independent of any chapter membership
-// - a member belongs to one or more chapters, but has exactly one profile.
-// Both fields are optional: unset means "derive from the JWT claims
-// instead" (see handler.ts's resolveDisplayName) rather than a broken
-// lookup.
+// A user's own registration/display info, independent of any chapter
+// membership - a member belongs to one or more chapters, but has exactly
+// one profile. All fields optional: unset means "derive from the JWT
+// claims instead" (see handler.ts's GET /me/profile) rather than a broken
+// lookup - true for a brand-new account that hasn't completed
+// registration yet.
 export interface UserProfile {
   userId: string;
+  firstName?: string;
+  lastName?: string;
+  /** Computed from firstName/lastName at write time (PUT /me/profile) -
+   *  kept as its own stored field (rather than joined on every read)
+   *  since it's what chat/roster/reviews actually consume (ChatMessage.
+   *  senderName, Membership.userName, MeetingReview.userName), and those
+   *  call sites shouldn't need to change just because the profile form
+   *  now collects first/last name separately. */
   displayName?: string;
+  /** Self-reported - the only source of a real email for a phone/OTP
+   *  account (see start-phone-signin.ts; Cognito's own "email" attribute
+   *  for those is a synthetic, non-deliverable placeholder). For a Google
+   *  account this defaults to the claims' email until edited. Admin-only
+   *  visibility (GET /admin/users) - never included in anything a Member/
+   *  Leader can see (chat, roster, reviews all use displayName only). */
+  email?: string;
   profilePictureUrl?: string;
 }
 

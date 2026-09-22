@@ -89,6 +89,7 @@ export function AdminUserProfileModal({
           style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}
         >
           {user.email && <span>{user.email}</span>}
+          {user.phone && <span>{user.phone}</span>}
           <span>Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}</span>
           <span>{user.meetingsAttended} meeting(s) attended</span>
         </div>

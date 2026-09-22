@@ -157,6 +157,7 @@ describe("GET /admin/users", () => {
       {
         sub: "u1",
         email: "a@x.com",
+        phone: "",
         displayName: "Alice",
         isAdmin: false,
         isLeader: false,
@@ -808,20 +809,40 @@ describe("GET /me/memberships", () => {
 });
 
 describe("GET /me/profile", () => {
-  it("falls back to the JWT-derived name when no profile has been saved", async () => {
+  it("falls back to the JWT-derived name/email when no profile has been saved", async () => {
     vi.mocked(profile.getProfile).mockResolvedValue(undefined);
 
     const res = await handler(
-      makeEvent({ routeKey: "GET /me/profile", claims: { sub: "u1", given_name: "Alex" } }),
+      makeEvent({
+        routeKey: "GET /me/profile",
+        claims: { sub: "u1", given_name: "Alex", email: "alex@x.com" },
+      }),
     );
 
     expect(res.statusCode).toBe(200);
     expect(JSON.parse(res.body ?? "{}")).toEqual({
       userId: "u1",
+      firstName: "Alex",
+      lastName: "",
       displayName: "Alex",
+      email: "alex@x.com",
+      phone: null,
       profilePictureUrl: null,
       hasCustomDisplayName: false,
     });
+  });
+
+  it("never falls back to a phone/OTP account's synthetic placeholder email", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /me/profile",
+        claims: { sub: "u1", phone_number: "+15551234567", email: "abc-123@phone.invalid" },
+      }),
+    );
+
+    expect(JSON.parse(res.body ?? "{}")).toMatchObject({ email: "", phone: "+15551234567" });
   });
 
   it("falls back to the JWT-derived picture (Google federation) when no profile has been saved", async () => {
@@ -843,20 +864,30 @@ describe("GET /me/profile", () => {
     });
   });
 
-  it("prefers a saved display name and picture over the JWT-derived one", async () => {
+  it("prefers a saved name/email and picture over the JWT-derived ones", async () => {
     vi.mocked(profile.getProfile).mockResolvedValue({
       userId: "u1",
+      firstName: "Phil",
+      lastName: "O'Sopher",
       displayName: "Phil O'Sopher",
+      email: "phil@x.com",
       profilePictureUrl: "https://x/a.jpg",
     });
 
     const res = await handler(
-      makeEvent({ routeKey: "GET /me/profile", claims: { sub: "u1", given_name: "Alex" } }),
+      makeEvent({
+        routeKey: "GET /me/profile",
+        claims: { sub: "u1", given_name: "Alex", email: "alex@x.com" },
+      }),
     );
 
     expect(JSON.parse(res.body ?? "{}")).toEqual({
       userId: "u1",
+      firstName: "Phil",
+      lastName: "O'Sopher",
       displayName: "Phil O'Sopher",
+      email: "phil@x.com",
+      phone: null,
       profilePictureUrl: "https://x/a.jpg",
       hasCustomDisplayName: true,
     });
@@ -865,36 +896,47 @@ describe("GET /me/profile", () => {
 
 describe("PUT /me/profile", () => {
   it("saves the given fields for this user", async () => {
-    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil" });
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil Sopher" });
 
     const res = await handler(
       makeEvent({
         routeKey: "PUT /me/profile",
         claims: { sub: "u1" },
-        body: { displayName: "Phil" },
+        body: { firstName: "Phil", lastName: "Sopher", email: "phil@x.com" },
       }),
     );
 
     expect(res.statusCode).toBe(200);
     expect(profile.setProfile).toHaveBeenCalledWith("u1", {
-      displayName: "Phil",
+      firstName: "Phil",
+      lastName: "Sopher",
+      email: "phil@x.com",
       profilePictureUrl: undefined,
     });
   });
 
-  it("syncs the edit onto every one of this user's existing memberships", async () => {
-    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil" });
+  it("syncs displayName/profilePictureUrl (never email) onto every one of this user's existing memberships", async () => {
+    vi.mocked(profile.setProfile).mockResolvedValue({
+      userId: "u1",
+      displayName: "Phil Sopher",
+      email: "phil@x.com",
+    });
 
     await handler(
       makeEvent({
         routeKey: "PUT /me/profile",
         claims: { sub: "u1" },
-        body: { displayName: "Phil", profilePictureUrl: "https://x/a.jpg" },
+        body: {
+          firstName: "Phil",
+          lastName: "Sopher",
+          email: "phil@x.com",
+          profilePictureUrl: "https://x/a.jpg",
+        },
       }),
     );
 
     expect(membership.syncProfileToMemberships).toHaveBeenCalledWith("u1", {
-      userName: "Phil",
+      userName: "Phil Sopher",
       profilePictureUrl: "https://x/a.jpg",
     });
   });

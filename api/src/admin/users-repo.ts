@@ -7,6 +7,7 @@ import {
   type AttributeType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { listMemberships } from "../chapters/membership-repo.js";
+import { getProfile } from "../profile/repo.js";
 
 const cognito = new CognitoIdentityProviderClient({});
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
@@ -19,7 +20,13 @@ export interface FoundUser {
 
 export interface AdminUserSummary {
   sub: string;
+  /** Prefers the self-reported UserProfile.email (the only place a
+   *  phone/OTP account's real email lives - see realEmail below) over
+   *  Cognito's own "email" attribute. */
   email: string;
+  /** From Cognito's "phone_number" attribute - "" for a Google-federated
+   *  account, which never has one. Never self-reported/editable. */
+  phone: string;
   displayName: string;
   isAdmin: boolean;
   isLeader: boolean;
@@ -55,6 +62,10 @@ function isPlaceholderEmail(email: string | undefined): boolean {
 function realEmail(attributes: AttributeType[] | undefined): string {
   const email = attr(attributes, "email");
   return email && !isPlaceholderEmail(email) ? email : "";
+}
+
+function phoneNumber(attributes: AttributeType[] | undefined): string {
+  return attr(attributes, "phone_number") ?? "";
 }
 
 function displayNameFromAttributes(attributes: AttributeType[] | undefined): string {
@@ -122,19 +133,26 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
     nextToken = page.NextToken;
   } while (nextToken);
 
-  // One GSI2 query per user for their chapter memberships - fine at this
-  // screen's current scale (a handful to low dozens of real accounts,
-  // admin-only and not on any hot path), same reasoning as
+  // One GSI2 query (memberships) + one GetItem (profile) per user - fine
+  // at this screen's current scale (a handful to low dozens of real
+  // accounts, admin-only and not on any hot path), same reasoning as
   // findUserByEmail's per-appointment lookup. Revisit if the user base
-  // grows enough to make this slow.
+  // grows enough to make this slow. The profile lookup matters
+  // specifically for a phone/OTP account: its real name/email (collected
+  // at registration - see handler.ts's PUT /me/profile) live only in our
+  // own UserProfile record, never in Cognito attributes.
   const summaries = await Promise.all(
     users.map(async (u) => {
       const sub = attr(u.Attributes, "sub") ?? "";
-      const memberships = sub ? await listMemberships(sub) : [];
+      const [memberships, savedProfile] = await Promise.all([
+        sub ? listMemberships(sub) : Promise.resolve([]),
+        sub ? getProfile(sub) : Promise.resolve(undefined),
+      ]);
       return {
         sub,
-        email: realEmail(u.Attributes),
-        displayName: displayNameFromAttributes(u.Attributes),
+        email: savedProfile?.email || realEmail(u.Attributes),
+        phone: phoneNumber(u.Attributes),
+        displayName: savedProfile?.displayName || displayNameFromAttributes(u.Attributes),
         isAdmin: adminSubs.has(sub),
         isLeader: memberships.some((m) => m.role === "leader"),
         createdAt: u.UserCreateDate?.toISOString() ?? "",

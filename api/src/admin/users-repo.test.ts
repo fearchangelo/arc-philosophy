@@ -7,7 +7,7 @@ import {
   ListUsersCommand,
   ListUsersInGroupCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
 import { findUserByEmail, listAllUsers, setAdminStatus } from "./users-repo.js";
 
@@ -16,11 +16,13 @@ const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
   cognitoMock.reset();
-  // listAllUsers looks up each user's chapter memberships via GSI2 -
-  // defaulted to "none" so tests that aren't specifically about that
-  // don't each need to stub it.
+  // listAllUsers looks up each user's chapter memberships via GSI2, and
+  // their saved profile (firstName/lastName/email - see its own comment)
+  // via a GetItem - both defaulted to "none" so tests that aren't
+  // specifically about either don't each need to stub them.
   ddbMock.reset();
   ddbMock.on(QueryCommand).resolves({ Items: [] });
+  ddbMock.on(GetCommand).resolves({});
 });
 
 describe("findUserByEmail", () => {
@@ -154,6 +156,72 @@ describe("listAllUsers", () => {
 
     expect(result[0].displayName).toBe("+15551234567");
     expect(result[0].email).toBe("");
+  });
+
+  it("reads phone_number as its own field, separate from the placeholder email", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "phone_number", Value: "+15551234567" },
+          ],
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result[0].phone).toBe("+15551234567");
+  });
+
+  it("gives a Google-federated account (no phone_number attribute) an empty phone", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "email", Value: "a@x.com" },
+          ],
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+
+    const result = await listAllUsers();
+
+    expect(result[0].phone).toBe("");
+  });
+
+  it("prefers a saved UserProfile's displayName/email over Cognito's own attributes - the only place a phone account's real name/email live", async () => {
+    cognitoMock.on(ListUsersCommand).resolves({
+      Users: [
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "phone_number", Value: "+15551234567" },
+            { Name: "email", Value: "abc-123@phone.invalid" },
+          ],
+        },
+      ],
+    });
+    cognitoMock.on(ListUsersInGroupCommand).resolves({ Users: [] });
+    ddbMock.on(GetCommand).resolves({
+      Item: {
+        userId: "u1",
+        firstName: "Alice",
+        lastName: "Doe",
+        displayName: "Alice Doe",
+        email: "alice@x.com",
+      },
+    });
+
+    const result = await listAllUsers();
+
+    expect(result[0].displayName).toBe("Alice Doe");
+    expect(result[0].email).toBe("alice@x.com");
+    expect(result[0].phone).toBe("+15551234567");
   });
 
   it("pages through ListUsersCommand and ListUsersInGroupCommand until their tokens run out", async () => {

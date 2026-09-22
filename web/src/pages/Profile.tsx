@@ -28,13 +28,21 @@ export function Profile() {
   // just a prompt, not a gate.
   const showWelcome = searchParams.get("welcome") === "1";
 
-  const [displayName, setDisplayName] = useState("");
-  const [savedDisplayName, setSavedDisplayName] = useState("");
+  const emptyProfileForm = { firstName: "", lastName: "", email: "" };
+  const [profileForm, setProfileForm] = useState(emptyProfileForm);
+  const [savedProfileForm, setSavedProfileForm] = useState(emptyProfileForm);
+  const [phone, setPhone] = useState<string | null>(null);
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
+
+  const displayName = [profileForm.firstName, profileForm.lastName].filter(Boolean).join(" ");
+  const profileDirty =
+    profileForm.firstName !== savedProfileForm.firstName ||
+    profileForm.lastName !== savedProfileForm.lastName ||
+    profileForm.email !== savedProfileForm.email;
 
   const [myChapters, setMyChapters] = useState<ChapterSummary[] | null>(null);
   const [leaderChapterIds, setLeaderChapterIds] = useState<Set<string>>(new Set());
@@ -47,8 +55,10 @@ export function Profile() {
 
   useEffect(() => {
     api.getMyProfile().then((p) => {
-      setDisplayName(p.displayName);
-      setSavedDisplayName(p.displayName);
+      const form = { firstName: p.firstName, lastName: p.lastName, email: p.email };
+      setProfileForm(form);
+      setSavedProfileForm(form);
+      setPhone(p.phone);
       setProfilePictureUrl(p.profilePictureUrl);
     });
   }, []);
@@ -64,7 +74,9 @@ export function Profile() {
         setLeaderChapterIds(new Set(leaderIds));
 
         const byId = new Map(allChapters.map((c) => [c.id, c]));
-        const mine = chapterIds.map((id) => byId.get(id)).filter((c): c is ChapterSummary => Boolean(c));
+        const mine = chapterIds
+          .map((id) => byId.get(id))
+          .filter((c): c is ChapterSummary => Boolean(c));
         setMyChapters(mine);
 
         const [meetingsByChapter, pastByChapter] = await Promise.all([
@@ -102,17 +114,17 @@ export function Profile() {
     load();
   }, []);
 
-  async function handleSaveName(e: React.FormEvent) {
+  async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setSavingProfile(true);
     setProfileError(null);
     setProfileSaved(false);
     try {
-      await api.updateMyProfile({ displayName });
-      setSavedDisplayName(displayName);
+      await api.updateMyProfile(profileForm);
+      setSavedProfileForm(profileForm);
       setProfileSaved(true);
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : "Could not save your name");
+      setProfileError(err instanceof Error ? err.message : "Could not save your profile");
     } finally {
       setSavingProfile(false);
     }
@@ -180,44 +192,62 @@ export function Profile() {
           />
         </label>
 
-        <form onSubmit={handleSaveName} style={{ marginTop: 18 }}>
-          <label
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-              fontSize: 11,
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-              color: "var(--muted)",
-            }}
-          >
-            Display Name
+        <form
+          onSubmit={handleSaveProfile}
+          style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 12 }}
+        >
+          <label className="profile-field-label">
+            First Name
             <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              value={profileForm.firstName}
+              onChange={(e) => setProfileForm((f) => ({ ...f, firstName: e.target.value }))}
               required
-              style={{
-                fontWeight: 400,
-                textTransform: "none",
-                letterSpacing: "normal",
-                padding: "9px 12px",
-                border: "1px solid var(--line-strong)",
-                borderRadius: "var(--radius-sm)",
-              }}
+              className="profile-field-input"
             />
           </label>
-          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-            <button className="btn outline" type="submit" disabled={savingProfile} style={{ flex: 1 }}>
+          <label className="profile-field-label">
+            Last Name
+            <input
+              value={profileForm.lastName}
+              onChange={(e) => setProfileForm((f) => ({ ...f, lastName: e.target.value }))}
+              required
+              className="profile-field-input"
+            />
+          </label>
+          <label className="profile-field-label">
+            Email
+            <input
+              type="email"
+              value={profileForm.email}
+              onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
+              required
+              className="profile-field-input"
+            />
+          </label>
+          {phone && (
+            <label className="profile-field-label">
+              Phone
+              <input value={phone} disabled className="profile-field-input" />
+            </label>
+          )}
+          <p className="hint" style={{ margin: 0 }}>
+            Your e-mail and phone number won&rsquo;t be shown to other users.
+          </p>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button
+              className="btn outline"
+              type="submit"
+              disabled={savingProfile}
+              style={{ flex: 1 }}
+            >
               {savingProfile ? "Saving…" : "Save"}
             </button>
-            {displayName !== savedDisplayName && (
+            {profileDirty && (
               <button
                 type="button"
                 className="link-btn"
                 onClick={() => {
-                  setDisplayName(savedDisplayName);
+                  setProfileForm(savedProfileForm);
                   setProfileError(null);
                 }}
               >
@@ -225,7 +255,7 @@ export function Profile() {
               </button>
             )}
           </div>
-          {profileSaved && <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>Saved.</p>}
+          {profileSaved && <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>Saved.</p>}
           {profileError && <p className="error">{profileError}</p>}
         </form>
 
@@ -240,7 +270,9 @@ export function Profile() {
                 per (meeting, user), ever, so this count already equals
                 Membership.meetingsAttended summed across every chapter,
                 with no extra API call needed. */}
-            <div className="num">{past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}</div>
+            <div className="num">
+              {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
+            </div>
             <div className="label">Meetings Attended</div>
           </div>
         </div>
@@ -251,8 +283,8 @@ export function Profile() {
           <div className="admin-panel">
             <h3 style={{ marginTop: 0 }}>Welcome!</h3>
             <p style={{ margin: 0 }}>
-              Set a display name (and, if you&rsquo;d like, a photo) so other members can recognize you in
-              chat and the roster.
+              Please enter your first name, last name, and email (and, if you&rsquo;d like, a photo)
+              so other members can recognize you in chat and the roster.
             </p>
           </div>
         )}
@@ -347,12 +379,21 @@ export function Profile() {
           <>
             <ul className="chapter-list">
               {visiblePast.map((m) => (
-                <PastMeetingRow key={`${m.chapterId}-${m.date}`} meeting={m} userId={userId} onRate={handleRate} />
+                <PastMeetingRow
+                  key={`${m.chapterId}-${m.date}`}
+                  meeting={m}
+                  userId={userId}
+                  onRate={handleRate}
+                />
               ))}
               {filteredPast.length === 0 && <li>No past meetings match.</li>}
             </ul>
             {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
-              <button className="mute-btn" onClick={() => setPastExpanded(true)} style={{ marginTop: 12 }}>
+              <button
+                className="mute-btn"
+                onClick={() => setPastExpanded(true)}
+                style={{ marginTop: 12 }}
+              >
                 +{filteredPast.length - PAST_PREVIEW_COUNT} more
               </button>
             )}
@@ -446,4 +487,3 @@ function PastMeetingRow({
     </li>
   );
 }
-

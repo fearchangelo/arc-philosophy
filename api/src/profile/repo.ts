@@ -14,19 +14,39 @@ export async function getProfile(userId: string): Promise<UserProfile | undefine
 }
 
 export interface ProfileEdits {
-  displayName?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
   profilePictureUrl?: string;
 }
 
 // Plain UpdateCommand with no ConditionExpression - creates the profile
 // item on its first edit rather than requiring a separate "create"
 // step, since every user is expected to eventually have at most one.
+// displayName is derived from firstName/lastName here (not accepted as
+// its own edit) so it can never drift from the two fields the
+// registration form actually collects - see UserProfile.displayName's
+// comment for why it's still stored rather than joined on every read.
 export async function setProfile(userId: string, edits: ProfileEdits): Promise<UserProfile> {
   const sets: string[] = [];
   const values: Record<string, unknown> = {};
-  if (edits.displayName !== undefined) {
-    sets.push("displayName = :displayName");
-    values[":displayName"] = edits.displayName;
+
+  if (edits.firstName !== undefined || edits.lastName !== undefined) {
+    let firstName = edits.firstName;
+    let lastName = edits.lastName;
+    if (firstName === undefined || lastName === undefined) {
+      const current = await getProfile(userId);
+      firstName ??= current?.firstName ?? "";
+      lastName ??= current?.lastName ?? "";
+    }
+    sets.push("firstName = :firstName", "lastName = :lastName", "displayName = :displayName");
+    values[":firstName"] = firstName;
+    values[":lastName"] = lastName;
+    values[":displayName"] = [firstName, lastName].filter(Boolean).join(" ");
+  }
+  if (edits.email !== undefined) {
+    sets.push("email = :email");
+    values[":email"] = edits.email;
   }
   if (edits.profilePictureUrl !== undefined) {
     sets.push("profilePictureUrl = :profilePictureUrl");

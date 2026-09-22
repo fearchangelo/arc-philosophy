@@ -38,7 +38,10 @@ export function AdminUsers() {
 
   useEffect(load, []);
   useEffect(() => {
-    api.listChapters().then(setChapters).catch(() => {});
+    api
+      .listChapters()
+      .then(setChapters)
+      .catch(() => {});
   }, []);
 
   const chaptersById = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
@@ -74,7 +77,8 @@ export function AdminUsers() {
 
   const visible = users?.filter((u) => {
     const q = filter.trim().toLowerCase();
-    if (q && !u.displayName.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return false;
+    if (q && !u.displayName.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q))
+      return false;
 
     if (countryFilter.size > 0) {
       const userCountries = u.chapterIds.map((id) => chaptersById.get(id)?.country).filter(Boolean);
@@ -106,10 +110,29 @@ export function AdminUsers() {
       </div>
 
       <div className="filter-bar">
-        <input placeholder="Filter by name or email" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <MultiSelectFilter label="Country" options={countryOptions} selected={countryFilter} onChange={setCountryFilter} />
-        <MultiSelectFilter label="Chapter" options={chapterOptions} selected={chapterFilter} onChange={setChapterFilter} />
-        <MultiSelectFilter label="Role" options={roleOptions} selected={roleFilter} onChange={setRoleFilter} />
+        <input
+          placeholder="Filter by name or email"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        <MultiSelectFilter
+          label="Country"
+          options={countryOptions}
+          selected={countryFilter}
+          onChange={setCountryFilter}
+        />
+        <MultiSelectFilter
+          label="Chapter"
+          options={chapterOptions}
+          selected={chapterFilter}
+          onChange={setChapterFilter}
+        />
+        <MultiSelectFilter
+          label="Role"
+          options={roleOptions}
+          selected={roleFilter}
+          onChange={setRoleFilter}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -130,6 +153,7 @@ export function AdminUsers() {
               <tr>
                 <th>Name</th>
                 <th>Email</th>
+                <th>Phone</th>
                 <th>Joined</th>
                 <th>Meetings Attended</th>
               </tr>
@@ -146,13 +170,14 @@ export function AdminUsers() {
                     )}
                   </td>
                   <td>{u.email || "—"}</td>
+                  <td>{u.phone || "—"}</td>
                   <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
                   <td>{u.meetingsAttended}</td>
                 </tr>
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={4}>No users match.</td>
+                  <td colSpan={5}>No users match.</td>
                 </tr>
               )}
             </tbody>

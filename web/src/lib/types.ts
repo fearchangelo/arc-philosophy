@@ -7,7 +7,16 @@ export type ChapterStatus = "active" | "inactive";
 
 export interface UserProfile {
   userId: string;
+  firstName: string;
+  lastName: string;
   displayName: string;
+  /** Self-reported - see api/src/types.ts's UserProfile.email. Own-profile
+   *  only (GET /me/profile) - never appears on anything a Member/Leader
+   *  can see about someone else. */
+  email: string;
+  /** Read-only - a phone/OTP account's sign-in identity, null for a
+   *  Google account. */
+  phone: string | null;
   profilePictureUrl: string | null;
   hasCustomDisplayName: boolean;
 }
@@ -19,6 +28,7 @@ export interface UserProfile {
 export interface AdminUserSummary {
   sub: string;
   email: string;
+  phone: string;
   displayName: string;
   isAdmin: boolean;
   isLeader: boolean;
