@@ -18,6 +18,7 @@ describe("getAnalyticsSummary", () => {
         attendanceCount: 10,
         photoUrl: null,
         topic: null,
+        instructions: null,
         createdAt: "",
       },
       {
@@ -29,6 +30,7 @@ describe("getAnalyticsSummary", () => {
         attendanceCount: null, // not yet reported
         photoUrl: null,
         topic: null,
+        instructions: null,
         createdAt: "",
       },
       {
@@ -40,6 +42,7 @@ describe("getAnalyticsSummary", () => {
         attendanceCount: 8,
         photoUrl: null,
         topic: null,
+        instructions: null,
         createdAt: "",
       },
     ]);

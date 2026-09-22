@@ -167,6 +167,20 @@ export function TopNav() {
                   >
                     Audit Log
                   </NavLink>
+                  <NavLink
+                    to="/admin/topic-suggestions"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    Topic Suggestions
+                  </NavLink>
+                  <NavLink
+                    to="/admin/feature-flags"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    Feature Flags
+                  </NavLink>
                 </>
               )}
 

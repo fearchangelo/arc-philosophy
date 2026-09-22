@@ -3,12 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter } from "../lib/types";
 
 // Admin-only (see NewChapter.tsx's comment - same reasoning applies here).
 export function EditChapter() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const navigate = useNavigate();
+  const flags = useFeatureFlags();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [locating, setLocating] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -84,6 +86,7 @@ export function EditChapter() {
           meetingInstructions: chapter.meetingInstructions || null,
           description: chapter.description || null,
           stateProvince: chapter.stateProvince || null,
+          donationUrl: chapter.donationUrl || null,
         }),
         // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
         // called alongside updateChapter here since this form edits both
@@ -252,6 +255,16 @@ export function EditChapter() {
             }}
           />
         </label>
+        {flags.donations && (
+          <label>
+            Zeffy Donation URL (optional)
+            <input
+              value={chapter.donationUrl ?? ""}
+              onChange={(e) => set("donationUrl", e.target.value || null)}
+              placeholder="https://www.zeffy.com/en-US/donation-form/..."
+            />
+          </label>
+        )}
         <label>
           Logo
           <input

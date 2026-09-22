@@ -21,6 +21,8 @@ import { EditTopicCatalogEntry } from "./pages/EditTopicCatalogEntry";
 import { AdminMeetings } from "./pages/AdminMeetings";
 import { AdminPastMeetings } from "./pages/AdminPastMeetings";
 import { AdminUsers } from "./pages/AdminUsers";
+import { AdminFeatureFlags } from "./pages/AdminFeatureFlags";
+import { AdminTopicSuggestions } from "./pages/AdminTopicSuggestions";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -170,6 +172,22 @@ export function App() {
               element={
                 <RequireAuth>
                   <EditTopicCatalogEntry />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/feature-flags"
+              element={
+                <RequireAuth>
+                  <AdminFeatureFlags />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/topic-suggestions"
+              element={
+                <RequireAuth>
+                  <AdminTopicSuggestions />
                 </RequireAuth>
               }
             />

@@ -82,6 +82,7 @@ export async function getMeetingOrVirtual(
       date,
       time: recurrence.time,
       address: recurrence.address,
+      instructions: recurrence.instructions ?? null,
       source: "recurring",
       materialized: false,
     };
@@ -106,7 +107,7 @@ function meetingGsiKeys(chapterId: string, date: string) {
 async function putMeeting(
   chapterId: string,
   date: string,
-  fields: Pick<Meeting, "time" | "address" | "source"> & { topic?: string | null },
+  fields: Pick<Meeting, "time" | "address" | "source"> & { topic?: string | null; instructions?: string | null },
 ): Promise<Meeting> {
   const meeting: Meeting = {
     chapterId,
@@ -115,6 +116,7 @@ async function putMeeting(
     address: fields.address,
     source: fields.source,
     topic: fields.topic ?? null,
+    instructions: fields.instructions ?? null,
     attendanceCount: null,
     photoUrl: null,
     createdAt: new Date().toISOString(),
@@ -188,10 +190,11 @@ export async function createManualMeeting(
   time: string,
   address: string,
   topic?: string,
+  instructions?: string | null,
 ): Promise<Meeting> {
   const existing = await getMeeting(chapterId, date);
   if (existing) throw new Error(`A meeting already exists for ${chapterId} on ${date}`);
-  return putMeeting(chapterId, date, { time, address, source: "manual", topic });
+  return putMeeting(chapterId, date, { time, address, source: "manual", topic, instructions });
 }
 
 // Materializes a virtual recurring occurrence into a real item the first
@@ -209,6 +212,7 @@ async function ensureMeeting(chapterId: string, date: string): Promise<Meeting> 
       time: recurrence.time,
       address: recurrence.address,
       source: "recurring",
+      instructions: recurrence.instructions,
     });
   }
 
@@ -250,6 +254,7 @@ export async function listUpcomingMeetings(
               date,
               time: recurrence.time,
               address: recurrence.address,
+              instructions: recurrence.instructions ?? null,
               source: "recurring" as const,
               materialized: false as const,
             }) satisfies MeetingOrVirtual,

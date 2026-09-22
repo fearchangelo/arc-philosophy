@@ -4,6 +4,7 @@ import type {
   AdminUserSummary,
   AnalyticsSummary,
   AuditPage,
+  BannedMember,
   Chapter,
   ChapterMode,
   ChapterStatus,
@@ -11,6 +12,8 @@ import type {
   ChatMessage,
   Collation,
   EffectiveTopic,
+  FeatureFlagKey,
+  FeatureFlags,
   HistoricalMeeting,
   Meeting,
   MeetingReview,
@@ -19,8 +22,10 @@ import type {
   MessagePage,
   PastMeeting,
   RecurrenceRule,
+  Report,
   Rsvp,
   TopicCatalogEntry,
+  TopicSuggestion,
   UserProfile,
 } from "./types";
 
@@ -78,6 +83,7 @@ export const api = {
       | "meetingInstructions"
       | "description"
       | "stateProvince"
+      | "donationUrl"
     >,
   ) => request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
   updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
@@ -212,10 +218,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ rating, comment }),
     }),
-  createMeeting: (chapterId: string, date: string, time: string, address: string, topic?: string) =>
+  createMeeting: (
+    chapterId: string,
+    date: string,
+    time: string,
+    address: string,
+    topic?: string,
+    instructions?: string | null,
+  ) =>
     request<Meeting>(`/chapters/${chapterId}/meetings`, {
       method: "POST",
-      body: JSON.stringify({ date, time, address, topic }),
+      body: JSON.stringify({ date, time, address, topic, instructions }),
     }),
   getRecurrence: (chapterId: string) =>
     request<RecurrenceRule | null>(`/chapters/${chapterId}/recurrence`),
@@ -269,6 +282,41 @@ export const api = {
     request<{ uploadUrl: string; photoUrl: string }>(
       `/admin/weekly-topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
     ),
+
+  // Backlog features (docs/BACKLOG.md), each off by default - see
+  // useFeatureFlags.ts and AdminFeatureFlags.tsx.
+  getFeatureFlags: () => request<FeatureFlags>("/feature-flags"),
+  setFeatureFlag: (key: FeatureFlagKey, enabled: boolean) =>
+    request<FeatureFlags>("/admin/feature-flags", { method: "PUT", body: JSON.stringify({ key, enabled }) }),
+
+  suggestTopic: (name: string, description: string, jumpOffQuestions?: string | null) =>
+    request<TopicSuggestion>("/topic-suggestions", {
+      method: "POST",
+      body: JSON.stringify({ name, description, jumpOffQuestions }),
+    }),
+  listTopicSuggestions: () => request<TopicSuggestion[]>("/admin/topic-suggestions"),
+  approveTopicSuggestion: (id: string) =>
+    request<TopicSuggestion>(`/admin/topic-suggestions/${id}/approve`, { method: "PUT" }),
+  rejectTopicSuggestion: (id: string) =>
+    request<TopicSuggestion>(`/admin/topic-suggestions/${id}/reject`, { method: "PUT" }),
+
+  banMember: (chapterId: string, userId: string, reason?: string) =>
+    request(`/chapters/${chapterId}/members/${userId}/ban`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  unbanMember: (chapterId: string, userId: string) =>
+    request(`/chapters/${chapterId}/members/${userId}/ban`, { method: "DELETE" }),
+  listBanned: (chapterId: string) => request<BannedMember[]>(`/chapters/${chapterId}/banned`),
+
+  reportMember: (chapterId: string, reportedUserId: string, reason: string) =>
+    request<Report>(`/chapters/${chapterId}/reports`, {
+      method: "POST",
+      body: JSON.stringify({ reportedUserId, reason }),
+    }),
+  listReports: (chapterId: string) => request<Report[]>(`/chapters/${chapterId}/reports`),
+  resolveReport: (chapterId: string, id: string) =>
+    request<Report>(`/chapters/${chapterId}/reports/${id}/resolve`, { method: "PUT" }),
 };
 
 // Direct-to-S3 upload using the presigned URL above - not routed through

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { formatTime12h } from "../lib/formatMeeting";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Meeting } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -37,6 +38,7 @@ export function MeetingsPanel({
   defaultAddress?: string | null;
   instructions?: string | null;
 }) {
+  const flags = useFeatureFlags();
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +48,15 @@ export function MeetingsPanel({
     address: "",
     intervalWeeks: "1",
     startDate: new Date().toISOString().slice(0, 10),
+    instructions: "",
   });
-  const [manualForm, setManualForm] = useState({ date: "", time: "19:00", address: "", topic: "" });
+  const [manualForm, setManualForm] = useState({
+    date: "",
+    time: "19:00",
+    address: "",
+    topic: "",
+    instructions: "",
+  });
   // Collapsed by default - these two forms used to sit permanently open
   // under the upcoming-meetings list, which most visits to this panel
   // never touch (they're just checking what's scheduled).
@@ -79,6 +88,7 @@ export function MeetingsPanel({
           address: rule.address,
           intervalWeeks: String(rule.intervalWeeks ?? 1),
           startDate: rule.startDate ?? new Date().toISOString().slice(0, 10),
+          instructions: rule.instructions ?? "",
         });
       })
       .catch(() => {});
@@ -126,6 +136,7 @@ export function MeetingsPanel({
         address: recurrenceForm.address,
         intervalWeeks: Number(recurrenceForm.intervalWeeks),
         startDate: recurrenceForm.startDate,
+        instructions: recurrenceForm.instructions || null,
       });
       await refresh();
     } catch (err) {
@@ -142,8 +153,9 @@ export function MeetingsPanel({
         manualForm.time,
         manualForm.address,
         manualForm.topic || undefined,
+        manualForm.instructions || null,
       );
-      setManualForm({ date: "", time: "19:00", address: "", topic: "" });
+      setManualForm({ date: "", time: "19:00", address: "", topic: "", instructions: "" });
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create meeting");
@@ -241,6 +253,13 @@ export function MeetingsPanel({
               onChange={(e) => setRecurrenceForm((f) => ({ ...f, address: e.target.value }))}
               required
             />
+            {flags.meetingInstructions && (
+              <input
+                placeholder="Meeting instructions (optional)"
+                value={recurrenceForm.instructions}
+                onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
+              />
+            )}
             <button className="btn outline" type="submit">
               Save
             </button>
@@ -270,6 +289,13 @@ export function MeetingsPanel({
               value={manualForm.topic}
               onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
             />
+            {flags.meetingInstructions && (
+              <input
+                placeholder="Meeting instructions (optional)"
+                value={manualForm.instructions}
+                onChange={(e) => setManualForm((f) => ({ ...f, instructions: e.target.value }))}
+              />
+            )}
             <button className="btn outline" type="submit">
               Add
             </button>
@@ -343,6 +369,11 @@ function MeetingDetailCard({
           {instructions && (
             <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
               {instructions}
+            </p>
+          )}
+          {meeting.instructions && (
+            <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
+              {meeting.instructions}
             </p>
           )}
         </div>

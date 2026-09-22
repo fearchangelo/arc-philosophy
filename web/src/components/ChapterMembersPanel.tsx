@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { MemberCard } from "./MemberCard";
 import { MemberProfileModal } from "./MemberProfileModal";
 import { RosterModal } from "./RosterModal";
-import type { Membership } from "../lib/types";
+import type { BannedMember, Membership, Report } from "../lib/types";
 
 // 9, not 10 - the 10th grid slot is the "+N more" tile itself, so a full
 // preview page (5 columns wide at this panel's usual width) reads as a
@@ -57,10 +58,14 @@ function RosterSection({
 // RosterModal) since a 100-member chapter can't reasonably show its whole
 // roster inline.
 export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; admin: boolean }) {
+  const flags = useFeatureFlags();
   const [members, setMembers] = useState<Membership[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rosterModal, setRosterModal] = useState<"leaders" | "members" | null>(null);
   const [selected, setSelected] = useState<Membership | null>(null);
+  const [banned, setBanned] = useState<BannedMember[] | null>(null);
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [reportBusyId, setReportBusyId] = useState<string | null>(null);
 
   function load() {
     api
@@ -69,7 +74,27 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }
 
+  function loadBanned() {
+    api
+      .listBanned(chapterId)
+      .then(setBanned)
+      .catch(() => {});
+  }
+
+  function loadReports() {
+    api
+      .listReports(chapterId)
+      .then(setReports)
+      .catch(() => {});
+  }
+
   useEffect(load, [chapterId]);
+  useEffect(() => {
+    if (flags.banishment) loadBanned();
+  }, [chapterId, flags.banishment]);
+  useEffect(() => {
+    if (flags.reporting) loadReports();
+  }, [chapterId, flags.reporting]);
 
   async function handlePromote(userId: string) {
     await api.appointLeader(chapterId, userId);
@@ -79,6 +104,27 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   async function handleDemote(userId: string) {
     await api.removeLeader(chapterId, userId);
     load();
+  }
+
+  async function handleBan(userId: string, reason: string) {
+    await api.banMember(chapterId, userId, reason || undefined);
+    load();
+    loadBanned();
+  }
+
+  async function handleUnban(userId: string) {
+    await api.unbanMember(chapterId, userId);
+    loadBanned();
+  }
+
+  async function handleResolveReport(id: string) {
+    setReportBusyId(id);
+    try {
+      await api.resolveReport(chapterId, id);
+      loadReports();
+    } finally {
+      setReportBusyId(null);
+    }
   }
 
   if (error) {
@@ -115,6 +161,73 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
         onShowAll={() => setRosterModal("members")}
       />
 
+      {flags.banishment && banned && banned.length > 0 && (
+        <div className="admin-panel">
+          <h3>Banned ({banned.length})</h3>
+          <ul className="chapter-list">
+            {banned.map((b) => (
+              <li
+                key={b.userId}
+                style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    gap: 12,
+                  }}
+                >
+                  <strong>{b.userName}</strong>
+                  {admin && (
+                    <button className="mute-btn" onClick={() => handleUnban(b.userId)}>
+                      Unban
+                    </button>
+                  )}
+                </div>
+                {b.reason && <span className="hint">{b.reason}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {flags.reporting && reports && reports.filter((r) => r.status === "open").length > 0 && (
+        <div className="admin-panel">
+          <h3>Reports ({reports.filter((r) => r.status === "open").length} open)</h3>
+          <ul className="chapter-list">
+            {reports
+              .filter((r) => r.status === "open")
+              .map((r) => (
+                <li
+                  key={r.id}
+                  style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      width: "100%",
+                      gap: 12,
+                    }}
+                  >
+                    <strong>{r.reportedUserName}</strong>
+                    <span className="distance">Reported by {r.reportedByName}</span>
+                  </div>
+                  <span className="hint">{r.reason}</span>
+                  <button
+                    className="mute-btn"
+                    disabled={reportBusyId === r.id}
+                    onClick={() => handleResolveReport(r.id)}
+                  >
+                    Mark resolved
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
       {rosterModal && (
         <RosterModal
           title={rosterModal === "leaders" ? "Leaders" : "Members"}
@@ -131,9 +244,11 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
         <MemberProfileModal
           member={selected}
           admin={admin}
+          canBan={flags.banishment}
           onClose={() => setSelected(null)}
           onPromote={() => handlePromote(selected.userId)}
           onDemote={() => handleDemote(selected.userId)}
+          onBan={(reason) => handleBan(selected.userId, reason)}
         />
       )}
     </>

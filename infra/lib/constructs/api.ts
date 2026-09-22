@@ -143,6 +143,19 @@ export class PhilosophyApi extends Construct {
         path: "/chapters/{chapterId}/members/{userId}/mute",
         methods: [apigwv2.HttpMethod.PUT],
       },
+      {
+        path: "/chapters/{chapterId}/members/{userId}/ban",
+        methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
+      },
+      { path: "/chapters/{chapterId}/banned", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/reports",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
+      },
+      {
+        path: "/chapters/{chapterId}/reports/{id}/resolve",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
       { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
       {
         path: "/chapters/{chapterId}/recurrence",
@@ -193,6 +206,18 @@ export class PhilosophyApi extends Construct {
       { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/topic-catalog/{slug}", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/topic-catalog/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/feature-flags", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/feature-flags", methods: [apigwv2.HttpMethod.PUT] },
+      { path: "/topic-suggestions", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/admin/topic-suggestions", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/admin/topic-suggestions/{id}/approve",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
+      {
+        path: "/admin/topic-suggestions/{id}/reject",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings/delete", methods: [apigwv2.HttpMethod.POST] },

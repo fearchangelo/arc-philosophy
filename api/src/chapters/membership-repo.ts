@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { adjustMemberCount } from "./repo.js";
-import type { Membership, Role } from "../types.js";
+import type { BannedMember, Membership, Role } from "../types.js";
 
 // PK=CHAPTER#<chapterId>, SK=MEMBER#<userId> - exported so
 // meetings/reviews-repo.ts can build the membership half of its
@@ -25,6 +25,13 @@ const key = membershipKey;
 // can't answer on its own. See infra/lib/constructs/table.ts.
 function gsi2Key(chapterId: string, userId: string) {
   return { GSI2PK: `MEMBER#${userId}`, GSI2SK: `CHAPTER#${chapterId}` };
+}
+
+// PK=CHAPTER#<chapterId>, SK=BANNED#<userId> - feature-flagged
+// ("banishment"), a sibling prefix to MEMBER# under the same chapter
+// partition, not its own top-level entity.
+function banKey(chapterId: string, userId: string) {
+  return { PK: `CHAPTER#${chapterId}`, SK: `BANNED#${userId}` };
 }
 
 export async function getMembership(
@@ -45,6 +52,10 @@ export async function joinChapter(
 ): Promise<Membership> {
   const existing = await getMembership(chapterId, userId);
   if (existing) return existing;
+
+  if (await isBanned(chapterId, userId)) {
+    throw new Error("You've been removed from this chapter and can't rejoin");
+  }
 
   const membership: Membership = {
     chapterId,
@@ -275,4 +286,50 @@ export async function setSelfMuted(
     }
     throw err;
   }
+}
+
+// Feature-flagged ("banishment") - a Leader/Admin's stronger alternative
+// to mute: removes the membership (like leaveChapter, including the
+// memberCount adjustment) and additionally leaves a BANNED# record behind
+// so joinChapter refuses a rejoin. Banning someone who isn't currently a
+// member (already left, or never joined) still writes the ban record -
+// the point is blocking future joins, not just ending a current one.
+export async function banMember(
+  chapterId: string,
+  userId: string,
+  userName: string,
+  bannedBy: string,
+  reason: string | null,
+): Promise<void> {
+  const existing = await ddb.send(
+    new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId), ReturnValues: "ALL_OLD" }),
+  );
+  if (existing.Attributes) {
+    await adjustMemberCount(chapterId, -1);
+  }
+
+  const ban: BannedMember = { chapterId, userId, userName, reason, bannedBy, bannedAt: new Date().toISOString() };
+  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...ban, ...banKey(chapterId, userId) } }));
+}
+
+export async function unbanMember(chapterId: string, userId: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: banKey(chapterId, userId) }));
+}
+
+export async function isBanned(chapterId: string, userId: string): Promise<boolean> {
+  const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: banKey(chapterId, userId) }));
+  return Boolean(result.Item);
+}
+
+// The chapter's banned-members list, for a Leader/Admin oversight screen -
+// same "small enough to fetch in full" reasoning as listMembers.
+export async function listBanned(chapterId: string): Promise<BannedMember[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+      ExpressionAttributeValues: { ":pk": `CHAPTER#${chapterId}`, ":prefix": "BANNED#" },
+    }),
+  );
+  return (result.Items ?? []) as BannedMember[];
 }

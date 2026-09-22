@@ -35,6 +35,7 @@ export type NewChapter = Omit<
   | "meetingInstructions"
   | "description"
   | "stateProvince"
+  | "donationUrl"
 >;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
@@ -49,6 +50,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     meetingInstructions: null,
     description: null,
     stateProvince: null,
+    donationUrl: null,
   };
 
   const summary: ChapterSummary = {
@@ -216,6 +218,7 @@ export type ChapterEdits = Partial<
     | "meetingInstructions"
     | "description"
     | "stateProvince"
+    | "donationUrl"
   >
 >;
 

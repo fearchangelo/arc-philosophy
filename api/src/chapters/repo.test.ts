@@ -61,6 +61,7 @@ describe("updateChapter", () => {
       defaultMeetingAddress: null,
       meetingInstructions: null,
       stateProvince: null,
+      donationUrl: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
@@ -85,6 +86,7 @@ describe("updateChapter", () => {
       defaultMeetingAddress: null,
       meetingInstructions: null,
       stateProvince: null,
+      donationUrl: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
@@ -109,6 +111,7 @@ describe("updateChapter", () => {
       defaultMeetingAddress: null,
       meetingInstructions: null,
       stateProvince: null,
+      donationUrl: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });

@@ -10,18 +10,24 @@ import type { Membership } from "../lib/types";
 export function MemberProfileModal({
   member,
   admin,
+  canBan,
   onClose,
   onPromote,
   onDemote,
+  onBan,
 }: {
   member: Membership;
   admin: boolean;
+  canBan?: boolean;
   onClose: () => void;
   onPromote: () => Promise<void>;
   onDemote: () => Promise<void>;
+  onBan?: (reason: string) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [banning, setBanning] = useState(false);
+  const [banReason, setBanReason] = useState("");
 
   async function handlePromote() {
     setBusy(true);
@@ -47,10 +53,36 @@ export function MemberProfileModal({
     }
   }
 
+  async function handleBan() {
+    if (!onBan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onBan(banReason);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not ban this member");
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, marginBottom: 18 }}>
+      <div
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 18,
+          }}
+        >
           {member.profilePictureUrl ? (
             <img
               src={member.profilePictureUrl}
@@ -70,7 +102,10 @@ export function MemberProfileModal({
           {member.role === "leader" && <span className="member-role">Leader</span>}
         </div>
 
-        <div className="hint" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18 }}>
+        <div
+          className="hint"
+          style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18 }}
+        >
           <span>Joined {new Date(member.joinedAt).toLocaleDateString()}</span>
           <span>{member.meetingsAttended ?? 0} meeting(s) attended</span>
         </div>
@@ -88,6 +123,39 @@ export function MemberProfileModal({
                 {busy ? "Promoting…" : "Promote to Leader"}
               </button>
             ))}
+          {canBan && onBan && !banning && (
+            <button
+              className="mute-btn"
+              style={{ color: "var(--danger)" }}
+              onClick={() => setBanning(true)}
+              disabled={busy}
+            >
+              Ban from chapter
+            </button>
+          )}
+          {canBan && onBan && banning && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <textarea
+                placeholder="Reason (optional)"
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                rows={2}
+              />
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  className="btn danger"
+                  onClick={handleBan}
+                  disabled={busy}
+                  style={{ flex: 1 }}
+                >
+                  {busy ? "Banning…" : "Confirm Ban"}
+                </button>
+                <button className="btn outline" onClick={() => setBanning(false)} disabled={busy}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           <button className="btn outline" onClick={onClose} disabled={busy}>
             Close
           </button>

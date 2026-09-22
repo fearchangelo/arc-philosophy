@@ -1,3 +1,18 @@
+// Backlog features (docs/BACKLOG.md) built but off by default - an Admin
+// flips each on independently via GET/PUT /admin/feature-flags
+// (AdminFeatureFlags.tsx). A key missing from the stored record (e.g. a
+// flag added after some chapters' rows were last written) defaults to
+// false, never to "on" - see flags/repo.ts's getFlags.
+export const FEATURE_FLAG_KEYS = [
+  "donations",
+  "topicSuggestions",
+  "meetingInstructions",
+  "banishment",
+  "reporting",
+] as const;
+export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
+export type FeatureFlags = Record<FeatureFlagKey, boolean>;
+
 export type Role = "member" | "leader";
 export type SenderRole = Role | "admin";
 export type ChapterMode = "open" | "announcement-only";
@@ -79,6 +94,13 @@ export interface Chapter {
    *  previewing it before joining) - optional, null until an Admin sets
    *  it via EditChapter.tsx. */
   description: string | null;
+  /** A Zeffy campaign/form URL (https://www.zeffy.com/...) - Zeffy takes
+   *  no platform cut and is a no-code embed/link product, so this is the
+   *  entire "integration": no API keys, webhooks, or stored transaction
+   *  data on our side. Shown as a "Donate" link on the chapter page only
+   *  when the "donations" feature flag is on AND this is set - see
+   *  ChapterChat.tsx. Null until an Admin sets it via EditChapter.tsx. */
+  donationUrl: string | null;
 }
 
 /** Directory listing shape - a denormalized subset of Chapter, see chapters/repo.ts.
@@ -155,6 +177,9 @@ export interface RecurrenceRule {
   /** YYYY-MM-DD anchor date `intervalWeeks` counts from - only meaningful
    *  when intervalWeeks > 1 (see occurrences.ts's matchesRecurrence). */
   startDate?: string;
+  /** Inherited by each occurrence's Meeting.instructions once it
+   *  materializes - see that field's comment. */
+  instructions?: string | null;
 }
 
 export type MeetingSource = "manual" | "recurring";
@@ -176,12 +201,18 @@ export interface Meeting {
    *  week only. Set at creation (e.g. bulk-imported history) or left null
    *  for a meeting nobody's recorded a topic for. */
   topic: string | null;
+  /** Feature-flagged ("meetingInstructions") richer per-meeting guidance
+   *  beyond Chapter.meetingInstructions' address-only hint (e.g. "bring a
+   *  copy of the reading", "we're in the back room this week"). Set at
+   *  creation for a one-off meeting, or inherited from RecurrenceRule.
+   *  instructions when a recurring occurrence materializes. */
+  instructions: string | null;
   createdAt: string;
 }
 
 /** A meeting occurrence that hasn't been RSVP'd/reported on yet, so it has
  *  no DynamoDB item of its own - computed by occurrences.ts. */
-export type VirtualMeeting = Pick<Meeting, "chapterId" | "date" | "time" | "address"> & {
+export type VirtualMeeting = Pick<Meeting, "chapterId" | "date" | "time" | "address" | "instructions"> & {
   source: "recurring";
   materialized: false;
 };
@@ -270,4 +301,62 @@ export interface EffectiveTopic {
   description: string | null;
   jumpOffQuestions: string | null;
   source: "override" | "global";
+}
+
+// Feature-flagged ("topicSuggestions"): a Member proposes a topic for the
+// shared TopicCatalogEntry library rather than only Admins typing one in
+// directly. Global, not per-chapter - it feeds the same network-wide
+// catalog every Leader already picks from.
+export type TopicSuggestionStatus = "pending" | "approved" | "rejected";
+
+export interface TopicSuggestion {
+  id: string;
+  name: string;
+  description: string;
+  jumpOffQuestions: string | null;
+  suggestedBy: string;
+  suggestedByName: string;
+  status: TopicSuggestionStatus;
+  /** Set only once approved - the TopicCatalogEntry.slug this suggestion
+   *  became (topic-catalog/repo.ts's createTopic), so the review screen
+   *  can link straight to it. */
+  approvedSlug: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+}
+
+// Feature-flagged ("banishment"): a Leader/Admin's stronger alternative to
+// mute (SPEC.md's Chat) - removes the membership outright and blocks
+// rejoining, rather than just silencing chat. Per chapter, not
+// network-wide - being banished from one chapter says nothing about
+// another.
+export interface BannedMember {
+  chapterId: string;
+  userId: string;
+  userName: string;
+  reason: string | null;
+  bannedBy: string;
+  bannedAt: string;
+}
+
+// Feature-flagged ("reporting"): any Member can flag another Member for
+// Leader/Admin attention - the counterpart to mute/ban, which only a
+// Leader/Admin can act on directly. Per chapter (like the member roster
+// and RSVP list), reviewed by that chapter's own Leaders/Admins - not a
+// network-wide queue.
+export type ReportStatus = "open" | "resolved";
+
+export interface Report {
+  id: string;
+  chapterId: string;
+  reportedUserId: string;
+  reportedUserName: string;
+  reportedBy: string;
+  reportedByName: string;
+  reason: string;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
 }

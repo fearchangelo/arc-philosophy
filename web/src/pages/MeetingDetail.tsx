@@ -135,6 +135,11 @@ export function MeetingDetail() {
               {chapter.meetingInstructions}
             </p>
           )}
+          {meeting.instructions && (
+            <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
+              {meeting.instructions}
+            </p>
+          )}
         </div>
       </div>
 

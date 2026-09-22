@@ -150,6 +150,7 @@ describe("getMeetingOrVirtual", () => {
       date: "2026-02-05",
       time: "19:00",
       address: "123 Main St",
+      instructions: null,
       source: "recurring",
       materialized: false,
     });

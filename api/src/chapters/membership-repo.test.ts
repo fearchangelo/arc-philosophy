@@ -11,14 +11,18 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
 import {
+  banMember,
   getMembership,
+  isBanned,
   joinChapter,
   leaveChapter,
+  listBanned,
   listLeaderships,
   listMembers,
   seedFakeMembers,
   setRole,
   syncProfileToMemberships,
+  unbanMember,
 } from "./membership-repo.js";
 
 const ddbMock = mockClient(ddb);
@@ -115,6 +119,16 @@ describe("joinChapter", () => {
     await joinChapter("c1", "u1", "Ignored Name");
 
     expect(ddbMock.commandCalls(TransactWriteCommand)).toHaveLength(0);
+  });
+
+  it("refuses to rejoin someone who was banned from this chapter", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMembership -> not currently a member
+      .resolvesOnce({ Item: { chapterId: "c1", userId: "u2", userName: "Bob" } }); // isBanned -> banned
+
+    await expect(joinChapter("c1", "u2", "Bob")).rejects.toThrow(/removed from this chapter/);
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
   });
 });
 
@@ -295,5 +309,72 @@ describe("syncProfileToMemberships", () => {
 
     expect(ddbMock.commandCalls(QueryCommand)).toHaveLength(0);
     expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+});
+
+describe("banMember", () => {
+  it("deletes the membership, decrements memberCount, and writes a ban record", async () => {
+    ddbMock.on(DeleteCommand).resolves({ Attributes: { chapterId: "c1", userId: "u2" } });
+    ddbMock.on(PutCommand).resolves({});
+
+    await banMember("c1", "u2", "Bob", "leader1", "Repeated harassment");
+
+    const del = ddbMock.commandCalls(DeleteCommand)[0]?.args[0].input;
+    expect(del?.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEMBER#u2" });
+    const transact = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
+    expect(transact?.TransactItems?.[0]?.Update?.ExpressionAttributeValues).toEqual({ ":delta": -1 });
+    const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
+    expect(put?.Item).toMatchObject({
+      PK: "CHAPTER#c1",
+      SK: "BANNED#u2",
+      userName: "Bob",
+      bannedBy: "leader1",
+      reason: "Repeated harassment",
+    });
+  });
+
+  it("still writes a ban record when the person wasn't currently a member", async () => {
+    ddbMock.on(DeleteCommand).resolves({}); // no Attributes - nothing existed to delete
+    ddbMock.on(PutCommand).resolves({});
+
+    await banMember("c1", "u2", "Bob", "leader1", null);
+
+    expect(ddbMock.commandCalls(TransactWriteCommand)).toHaveLength(0); // memberCount untouched
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1); // ban record still written
+  });
+});
+
+describe("unbanMember", () => {
+  it("deletes the ban record", async () => {
+    ddbMock.on(DeleteCommand).resolves({});
+
+    await unbanMember("c1", "u2");
+
+    const del = ddbMock.commandCalls(DeleteCommand)[0]?.args[0].input;
+    expect(del?.Key).toEqual({ PK: "CHAPTER#c1", SK: "BANNED#u2" });
+  });
+});
+
+describe("isBanned", () => {
+  it("is true when a ban record exists", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: { chapterId: "c1", userId: "u2" } });
+    expect(await isBanned("c1", "u2")).toBe(true);
+  });
+
+  it("is false when no ban record exists", async () => {
+    ddbMock.on(GetCommand).resolves({});
+    expect(await isBanned("c1", "u2")).toBe(false);
+  });
+});
+
+describe("listBanned", () => {
+  it("queries the BANNED# prefix under the chapter", async () => {
+    ddbMock.on(QueryCommand).resolves({ Items: [{ chapterId: "c1", userId: "u2", userName: "Bob" }] });
+
+    const result = await listBanned("c1");
+
+    expect(result).toHaveLength(1);
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toEqual({ ":pk": "CHAPTER#c1", ":prefix": "BANNED#" });
   });
 });

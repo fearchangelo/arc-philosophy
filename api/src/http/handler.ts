@@ -18,8 +18,11 @@ import { getAnalyticsSummary } from "../admin/analytics-repo.js";
 import { generateCollation, getCollation } from "../collation/repo.js";
 import { createUploadUrl } from "../media/presign.js";
 import { geocodeCity } from "../geocode/geocode.js";
+import * as flags from "../flags/repo.js";
+import * as topicSuggestions from "../topic-suggestions/repo.js";
+import * as reports from "../reports/repo.js";
 import { HttpError, json } from "./respond.js";
-import type { SenderRole } from "../types.js";
+import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
 
 // Routed by `event.routeKey` (each route below is registered against this
 // same Lambda in infra/lib/constructs/api.ts - see that file for the exact
@@ -58,6 +61,16 @@ function parsePositiveInt(value: string | undefined): number | undefined {
 
 function requireAdmin(claims: Record<string, unknown>): void {
   if (!isAdmin(claims)) throw new HttpError(403, "Admin only");
+}
+
+// Defense in depth for every backlog feature (docs/BACKLOG.md) built
+// behind a flag - AdminFeatureFlags.tsx hides the UI for a disabled
+// feature, but a direct API call must be refused too, not just unlisted.
+// 404, not 403: a disabled feature's endpoints don't exist right now, as
+// far as a caller is concerned - not "exists, but you're not allowed".
+async function requireFeature(key: FeatureFlagKey): Promise<void> {
+  const enabled = await flags.getFlags();
+  if (!enabled[key]) throw new HttpError(404, "Not found");
 }
 
 async function requireLeaderOrAdmin(
@@ -194,6 +207,9 @@ export async function handler(
         }
         if (b.stateProvince !== undefined) {
           edits.stateProvince = b.stateProvince as string | null;
+        }
+        if (b.donationUrl !== undefined) {
+          edits.donationUrl = b.donationUrl as string | null;
         }
         if (b.lat !== undefined) edits.lat = Number(b.lat);
         if (b.lng !== undefined) edits.lng = Number(b.lng);
@@ -397,6 +413,70 @@ export async function handler(
         return json(204, {});
       }
 
+      case "POST /chapters/{chapterId}/members/{userId}/ban": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await requireFeature("banishment");
+        const target = await membership.getMembership(p.chapterId!, p.userId!);
+        const b = body(event);
+        await membership.banMember(
+          p.chapterId!,
+          p.userId!,
+          target?.userName ?? "Member",
+          userId,
+          (b.reason as string | undefined) || null,
+        );
+        await audit.record(userId, "member.ban", `${p.chapterId}:${p.userId}`);
+        return json(204, {});
+      }
+
+      case "DELETE /chapters/{chapterId}/members/{userId}/ban": {
+        // Unban stays Admin-only, not Leader/Admin - a Leader who banned
+        // someone in the heat of the moment shouldn't be able to quietly
+        // undo it with no oversight; only banning itself is Leader-level.
+        requireAdmin(claims);
+        await requireFeature("banishment");
+        await membership.unbanMember(p.chapterId!, p.userId!);
+        await audit.record(userId, "member.unban", `${p.chapterId}:${p.userId}`);
+        return json(204, {});
+      }
+
+      case "GET /chapters/{chapterId}/banned": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await requireFeature("banishment");
+        return json(200, await membership.listBanned(p.chapterId!));
+      }
+
+      case "POST /chapters/{chapterId}/reports": {
+        await requireMember(claims, p.chapterId!, userId);
+        await requireFeature("reporting");
+        const b = body(event);
+        const reportedUserId = b.reportedUserId as string;
+        const target = await membership.getMembership(p.chapterId!, reportedUserId);
+        const report = await reports.createReport({
+          chapterId: p.chapterId!,
+          reportedUserId,
+          reportedUserName: target?.userName ?? "Member",
+          reportedBy: userId,
+          reportedByName: userName,
+          reason: b.reason as string,
+        });
+        return json(201, report);
+      }
+
+      case "GET /chapters/{chapterId}/reports": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await requireFeature("reporting");
+        return json(200, await reports.listReports(p.chapterId!));
+      }
+
+      case "PUT /chapters/{chapterId}/reports/{id}/resolve": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await requireFeature("reporting");
+        const report = await toHttpError(() => reports.resolveReport(p.chapterId!, p.id!, userId), 404);
+        await audit.record(userId, "report.resolve", `${p.chapterId}:${p.id}`);
+        return json(200, report);
+      }
+
       case "PUT /chapters/{chapterId}/self-mute": {
         const m = await membership.getMembership(p.chapterId!, userId);
         if (!m) throw new HttpError(404, "Join the chapter first");
@@ -413,6 +493,10 @@ export async function handler(
       case "PUT /chapters/{chapterId}/recurrence": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
+        // instructions is only ever honored when the meetingInstructions
+        // flag is on - silently dropped rather than rejecting the whole
+        // request, since setting a recurrence at all isn't itself gated.
+        const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
         await meetings.setRecurrence({
           chapterId: p.chapterId!,
           dayOfWeek: Number(b.dayOfWeek),
@@ -420,6 +504,7 @@ export async function handler(
           address: b.address as string,
           intervalWeeks: b.intervalWeeks !== undefined ? Number(b.intervalWeeks) : 1,
           startDate: (b.startDate as string | undefined) ?? new Date().toISOString().slice(0, 10),
+          instructions: instructionsAllowed ? (b.instructions as string | undefined) || null : null,
         });
         await audit.record(userId, "meeting.recurrence.set", p.chapterId!);
         return json(204, {});
@@ -520,6 +605,7 @@ export async function handler(
       case "POST /chapters/{chapterId}/meetings": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
+        const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
         const meeting = await toHttpError(
           () =>
             meetings.createManualMeeting(
@@ -528,6 +614,7 @@ export async function handler(
               b.time as string,
               b.address as string,
               b.topic as string | undefined,
+              instructionsAllowed ? (b.instructions as string | undefined) || null : null,
             ),
           400,
         );
@@ -693,6 +780,52 @@ export async function handler(
         return json(200, entry);
       }
 
+      case "POST /topic-suggestions": {
+        await requireFeature("topicSuggestions");
+        const b = body(event);
+        const suggestion = await topicSuggestions.createSuggestion({
+          name: b.name as string,
+          description: b.description as string,
+          jumpOffQuestions: (b.jumpOffQuestions as string | undefined) ?? null,
+          suggestedBy: userId,
+          suggestedByName: userName,
+        });
+        return json(201, suggestion);
+      }
+
+      case "GET /admin/topic-suggestions": {
+        requireAdmin(claims);
+        await requireFeature("topicSuggestions");
+        return json(200, await topicSuggestions.listSuggestions());
+      }
+
+      case "PUT /admin/topic-suggestions/{id}/approve": {
+        requireAdmin(claims);
+        await requireFeature("topicSuggestions");
+        const suggestion = await toHttpError(async () => {
+          const found = await topicSuggestions.getSuggestion(p.id!);
+          if (!found) throw new HttpError(404, "Suggestion not found");
+          if (found.status !== "pending") throw new HttpError(400, "Already decided");
+          const entry = await topicCatalog.createTopic(
+            found.name,
+            found.description,
+            null,
+            found.jumpOffQuestions,
+          );
+          return topicSuggestions.decideSuggestion(p.id!, "approved", userId, entry.slug);
+        }, 400);
+        await audit.record(userId, "topic-suggestion.approve", p.id!);
+        return json(200, suggestion);
+      }
+
+      case "PUT /admin/topic-suggestions/{id}/reject": {
+        requireAdmin(claims);
+        await requireFeature("topicSuggestions");
+        const suggestion = await toHttpError(() => topicSuggestions.decideSuggestion(p.id!, "rejected", userId), 404);
+        await audit.record(userId, "topic-suggestion.reject", p.id!);
+        return json(200, suggestion);
+      }
+
       case "GET /topic-catalog/photo-upload-url": {
         requireAdmin(claims);
         const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
@@ -749,6 +882,26 @@ export async function handler(
       case "GET /admin/audit-log": {
         requireAdmin(claims);
         return json(200, await audit.list(parsePositiveInt(q.limit), q.before));
+      }
+
+      // Any signed-in user, not Admin-only - the web app needs this to
+      // decide what to render before it knows whether the caller is an
+      // Admin viewing AdminFeatureFlags.tsx or a Member who should just
+      // never see a disabled feature's UI at all.
+      case "GET /feature-flags": {
+        return json(200, await flags.getFlags());
+      }
+
+      case "PUT /admin/feature-flags": {
+        requireAdmin(claims);
+        const b = body(event);
+        const key = b.key as string;
+        if (!FEATURE_FLAG_KEYS.includes(key as FeatureFlagKey)) {
+          throw new HttpError(400, `Unknown feature flag: ${key}`);
+        }
+        const result = await flags.setFlag(key as FeatureFlagKey, Boolean(b.enabled));
+        await audit.record(userId, `feature-flag.${b.enabled ? "enable" : "disable"}`, key);
+        return json(200, result);
       }
 
       case "GET /geocode": {

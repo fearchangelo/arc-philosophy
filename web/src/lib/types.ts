@@ -5,6 +5,16 @@
 export type ChapterMode = "open" | "announcement-only";
 export type ChapterStatus = "active" | "inactive";
 
+export const FEATURE_FLAG_KEYS = [
+  "donations",
+  "topicSuggestions",
+  "meetingInstructions",
+  "banishment",
+  "reporting",
+] as const;
+export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
+export type FeatureFlags = Record<FeatureFlagKey, boolean>;
+
 export interface UserProfile {
   userId: string;
   firstName: string;
@@ -57,6 +67,7 @@ export interface Chapter {
   defaultMeetingAddress: string | null;
   meetingInstructions: string | null;
   description: string | null;
+  donationUrl: string | null;
 }
 
 export interface ChapterSummary {
@@ -119,6 +130,7 @@ export interface RecurrenceRule {
   address: string;
   intervalWeeks?: number;
   startDate?: string;
+  instructions?: string | null;
 }
 
 export type MeetingSource = "manual" | "recurring";
@@ -135,6 +147,7 @@ export interface HistoricalMeeting {
   attendanceCount: number | null;
   photoUrl: string | null;
   topic: string | null;
+  instructions: string | null;
   createdAt: string;
 }
 
@@ -143,6 +156,7 @@ export interface MeetingBase {
   date: string;
   time: string;
   address: string;
+  instructions: string | null;
   source: MeetingSource;
   rsvped: boolean;
   rsvpCount: number;
@@ -228,4 +242,45 @@ export interface TopicCatalogEntry {
   imageUrl: string | null;
   jumpOffQuestions: string | null;
   createdAt: string;
+}
+
+export type TopicSuggestionStatus = "pending" | "approved" | "rejected";
+
+export interface TopicSuggestion {
+  id: string;
+  name: string;
+  description: string;
+  jumpOffQuestions: string | null;
+  suggestedBy: string;
+  suggestedByName: string;
+  status: TopicSuggestionStatus;
+  approvedSlug: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+}
+
+export interface BannedMember {
+  chapterId: string;
+  userId: string;
+  userName: string;
+  reason: string | null;
+  bannedBy: string;
+  bannedAt: string;
+}
+
+export type ReportStatus = "open" | "resolved";
+
+export interface Report {
+  id: string;
+  chapterId: string;
+  reportedUserId: string;
+  reportedUserName: string;
+  reportedBy: string;
+  reportedByName: string;
+  reason: string;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
 }

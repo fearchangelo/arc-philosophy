@@ -24,6 +24,7 @@ describe("generateCollation", () => {
         attendanceCount: 10,
         photoUrl: "https://x/c1.jpg",
         topic: null,
+        instructions: null,
         createdAt: "",
       },
       {
@@ -35,6 +36,7 @@ describe("generateCollation", () => {
         attendanceCount: 5,
         photoUrl: null, // no photo posted
         topic: null,
+        instructions: null,
         createdAt: "",
       },
     ]);

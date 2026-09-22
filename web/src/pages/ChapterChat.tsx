@@ -10,6 +10,7 @@ import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
 import { renderMarkdown } from "../lib/renderMarkdown";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Membership } from "../lib/types";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
@@ -31,6 +32,7 @@ function avatarColor(name: string): string {
 export function ChapterChat() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const navigate = useNavigate();
+  const flags = useFeatureFlags();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [membershipChecked, setMembershipChecked] = useState(false);
@@ -42,11 +44,18 @@ export function ChapterChat() {
   const [selfMuted, setSelfMuted] = useState(false);
   const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportDone, setReportDone] = useState(false);
   const cursor = useRef<string | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
 
   const token = getIdToken();
-  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
+  const claims = token ? decodeClaims(token) : null;
+  const admin = claims ? isAdminClaim(claims) : false;
+  const userId = claims?.sub ?? "";
   const canModerate = admin || membership?.role === "leader";
   // Admins can already view/moderate any chapter without being a member
   // (the backend's requireMember/senderRoleFor both bypass for admins) -
@@ -193,6 +202,23 @@ export function ChapterChat() {
     }
   }
 
+  async function handleSubmitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!chapterId || !reportTarget || !reportReason.trim()) return;
+    setReportBusy(true);
+    setReportError(null);
+    try {
+      await api.reportMember(chapterId, reportTarget.userId, reportReason);
+      setReportTarget(null);
+      setReportReason("");
+      setReportDone(true);
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : "Could not submit this report");
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   if (chapterId && membershipChecked && !canView) {
     return (
       <div className="page">
@@ -231,6 +257,16 @@ export function ChapterChat() {
             <button className="btn" onClick={handleJoin} disabled={joining}>
               {joining ? "Joining…" : "Join Chapter"}
             </button>
+            {flags.donations && chapter?.donationUrl && (
+              <a
+                className="btn outline"
+                href={chapter.donationUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Donate
+              </a>
+            )}
           </div>
         </div>
         {error && <p className="error">{error}</p>}
@@ -285,6 +321,11 @@ export function ChapterChat() {
             <Link className="btn" to={`/chapters/${chapterId}/edit`}>
               Edit Chapter
             </Link>
+          )}
+          {flags.donations && chapter?.donationUrl && (
+            <a className="btn outline" href={chapter.donationUrl} target="_blank" rel="noreferrer">
+              Donate
+            </a>
           )}
         </div>
       </div>
@@ -354,6 +395,17 @@ export function ChapterChat() {
                         {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
                       </button>
                     )}
+                    {flags.reporting && m.senderId !== userId && (
+                      <button
+                        className="mute-btn"
+                        onClick={() => {
+                          setReportTarget({ userId: m.senderId, name: senderName });
+                          setReportError(null);
+                        }}
+                      >
+                        Report
+                      </button>
+                    )}
                   </div>
                   <div className="text">{m.text}</div>
                 </div>
@@ -376,6 +428,9 @@ export function ChapterChat() {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
+      {reportDone && (
+        <p className="hint">Thanks - your report was sent to the chapter's Leaders.</p>
+      )}
 
       <ConfirmDialog
         open={confirmingLeave}
@@ -386,6 +441,45 @@ export function ChapterChat() {
         onConfirm={confirmLeave}
         onCancel={() => setConfirmingLeave(false)}
       />
+
+      {reportTarget && (
+        <div className="modal-backdrop" onClick={() => setReportTarget(null)}>
+          <div
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ marginTop: 0 }}>Report {reportTarget.name}</h3>
+            <form
+              onSubmit={handleSubmitReport}
+              style={{ display: "flex", flexDirection: "column", gap: 10 }}
+            >
+              <textarea
+                placeholder="What happened?"
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                rows={4}
+                required
+              />
+              {reportError && <p className="error">{reportError}</p>}
+              <div style={{ display: "flex", gap: 10 }}>
+                <button className="btn danger" type="submit" disabled={reportBusy}>
+                  {reportBusy ? "Sending…" : "Send Report"}
+                </button>
+                <button
+                  className="btn outline"
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  disabled={reportBusy}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
