@@ -858,6 +858,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         photoUrl: null,
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "2026-01-01T00:00:00.000Z",
       },
     ]);
@@ -890,6 +891,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         photoUrl: null,
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "2026-01-01T00:00:00.000Z",
         rsvped: true,
         rsvpCount: 3,
@@ -1253,6 +1255,7 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       photoUrl: null,
       topic: "Free Will",
       instructions: null,
+      status: "scheduled",
       createdAt: "2026-01-01T00:00:00.000Z",
     });
     vi.mocked(meetings.getRsvp).mockResolvedValue({
@@ -1278,6 +1281,7 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       photoUrl: null,
       topic: "Free Will",
       instructions: null,
+      status: "scheduled",
       createdAt: "2026-01-01T00:00:00.000Z",
       rsvped: true,
       rsvpCount: 2,
@@ -1301,7 +1305,7 @@ describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
     );
 
     expect(res.statusCode).toBe(403);
-    expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+    expect(meetings.cancelMeeting).not.toHaveBeenCalled();
   });
 
   it("rejects canceling a past meeting with 400, even for a Leader", async () => {
@@ -1319,14 +1323,34 @@ describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
       );
 
       expect(res.statusCode).toBe(400);
-      expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+      expect(meetings.cancelMeeting).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("cancels an upcoming meeting for a Leader and records an audit entry", async () => {
+  it("cancels an upcoming meeting, records an audit entry, and notifies every RSVP'd member except the actor", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.cancelMeeting).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "x",
+      source: "manual",
+      attendanceCount: null,
+      photoUrl: null,
+      topic: null,
+      instructions: null,
+      status: "canceled",
+      createdAt: "x",
+    });
+    vi.mocked(meetings.listRsvps).mockResolvedValue([
+      { chapterId: "c1", date: "2026-02-05", userId: "member1", rsvpAt: "x" }, // the actor
+      { chapterId: "c1", date: "2026-02-05", userId: "member2", rsvpAt: "x" },
+    ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue({
+      name: "Vancouver",
+    } as Awaited<ReturnType<typeof chapters.getChapter>>);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
 
@@ -1340,10 +1364,124 @@ describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
       );
 
       expect(res.statusCode).toBe(204);
-      expect(meetings.deleteMeetings).toHaveBeenCalledWith([
-        { chapterId: "c1", date: "2026-02-05" },
-      ]);
+      expect(meetings.cancelMeeting).toHaveBeenCalledWith("c1", "2026-02-05");
       expect(audit.record).toHaveBeenCalledWith("member1", "meeting.cancel", "c1:2026-02-05");
+      expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "member2",
+          type: "meeting_canceled",
+          title: "Vancouver's meeting on 2026-02-05 was canceled",
+          link: "/chapters/c1/meetings/2026-02-05",
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
+  const route = "PUT /chapters/{chapterId}/meetings/{date}";
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-02-05" },
+        body: { time: "20:00" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
+  });
+
+  it("updates the meeting and notifies every RSVP'd member except the actor", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "20:00",
+      address: "456 New St",
+      source: "manual",
+      attendanceCount: null,
+      photoUrl: null,
+      topic: null,
+      instructions: null,
+      status: "scheduled",
+      createdAt: "x",
+    });
+    vi.mocked(meetings.listRsvps).mockResolvedValue([
+      { chapterId: "c1", date: "2026-02-05", userId: "member2", rsvpAt: "x" },
+    ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue({
+      name: "Vancouver",
+    } as Awaited<ReturnType<typeof chapters.getChapter>>);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+          body: { time: "20:00", address: "456 New St" },
+        }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(meetings.updateMeetingDetails).toHaveBeenCalledWith("c1", "2026-02-05", {
+        time: "20:00",
+        address: "456 New St",
+      });
+      expect(audit.record).toHaveBeenCalledWith("member1", "meeting.update", "c1:2026-02-05");
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "member2",
+          type: "meeting_changed",
+          title: "Vancouver's meeting on 2026-02-05 was updated",
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops instructions from the edit when the meetingInstructions flag is off", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "x",
+      source: "manual",
+      attendanceCount: null,
+      photoUrl: null,
+      topic: null,
+      instructions: null,
+      status: "scheduled",
+      createdAt: "x",
+    });
+    vi.mocked(meetings.listRsvps).mockResolvedValue([]);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+          body: { instructions: "Ring the bell" },
+        }),
+      );
+
+      expect(meetings.updateMeetingDetails).toHaveBeenCalledWith("c1", "2026-02-05", {});
     } finally {
       vi.useRealTimers();
     }

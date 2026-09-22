@@ -214,6 +214,15 @@ export const api = {
     request<MeetingWithReviews>(`/chapters/${chapterId}/meetings/${date}`),
   cancelMeeting: (chapterId: string, date: string) =>
     request(`/chapters/${chapterId}/meetings/${date}`, { method: "DELETE" }),
+  updateMeeting: (
+    chapterId: string,
+    date: string,
+    edits: { time?: string; address?: string; instructions?: string | null },
+  ) =>
+    request<Meeting>(`/chapters/${chapterId}/meetings/${date}`, {
+      method: "PUT",
+      body: JSON.stringify(edits),
+    }),
   submitReview: (chapterId: string, date: string, rating: number, comment: string) =>
     request<MeetingReview>(`/chapters/${chapterId}/meetings/${date}/review`, {
       method: "POST",

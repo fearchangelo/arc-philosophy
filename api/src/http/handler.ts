@@ -129,6 +129,41 @@ async function resolveIdentity(
   };
 }
 
+// Fans out a notification to everyone RSVP'd to a meeting except the
+// Leader/Admin who just triggered it (they already know) - shared by the
+// cancel and edit-details routes below, the two actions that change what
+// an already-RSVP'd meeting means for the people who said they're coming.
+async function notifyRsvpdMembers(
+  chapterId: string,
+  date: string,
+  actorId: string,
+  build: (chapterName: string) => {
+    type: "meeting_canceled" | "meeting_changed";
+    title: string;
+    body?: string | null;
+  },
+): Promise<void> {
+  const [chapter, rsvps] = await Promise.all([
+    chapters.getChapter(chapterId),
+    meetings.listRsvps(chapterId, date),
+  ]);
+  const { type, title, body } = build(chapter?.name ?? "Your group");
+  const link = `/chapters/${chapterId}/meetings/${date}`;
+  await Promise.all(
+    rsvps
+      .filter((r) => r.userId !== actorId)
+      .map((r) =>
+        notifications.createNotification({
+          userId: r.userId,
+          type,
+          title,
+          body: body ?? null,
+          link,
+        }),
+      ),
+  );
+}
+
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
@@ -594,15 +629,54 @@ export async function handler(
         // narrower than /admin/meetings/delete (that one's Admin-only,
         // network-wide, and fine with removing past history; this one is
         // scoped to a single chapter's own Leaders/Admins and only ever
-        // cancels something that hasn't happened yet).
+        // cancels something that hasn't happened yet). A soft cancel (see
+        // Meeting.status), not a delete - meetings.cancelMeeting keeps the
+        // item so a direct link (e.g. the notification this fires) still
+        // resolves.
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const today = new Date().toISOString().slice(0, 10);
         if (p.date! < today) {
           throw new HttpError(400, "Only an Admin can remove a past meeting, from /admin/meetings");
         }
-        await meetings.deleteMeetings([{ chapterId: p.chapterId!, date: p.date! }]);
+        await toHttpError(() => meetings.cancelMeeting(p.chapterId!, p.date!), 400);
         await audit.record(userId, "meeting.cancel", `${p.chapterId}:${p.date}`);
+        await notifyRsvpdMembers(p.chapterId!, p.date!, userId, (chapterName) => ({
+          type: "meeting_canceled",
+          title: `${chapterName}'s meeting on ${p.date} was canceled`,
+        }));
         return json(204, {});
+      }
+
+      case "PUT /chapters/{chapterId}/meetings/{date}": {
+        // Leader/Admin "this meeting's time/location changed" - same
+        // chapter-scoped, future-only tier as cancel above. Materializes a
+        // still-virtual recurring occurrence if needed (meetings.
+        // updateMeetingDetails -> ensureMeeting), so this also covers
+        // "moving this week's meeting" before anyone's RSVP'd yet.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const today = new Date().toISOString().slice(0, 10);
+        if (p.date! < today) throw new HttpError(400, "Can't edit a past meeting");
+
+        const b = body(event);
+        const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
+        const edits: { time?: string; address?: string; instructions?: string | null } = {};
+        if (b.time !== undefined) edits.time = b.time as string;
+        if (b.address !== undefined) edits.address = b.address as string;
+        if (instructionsAllowed && b.instructions !== undefined) {
+          edits.instructions = (b.instructions as string | undefined) || null;
+        }
+
+        const meeting = await toHttpError(
+          () => meetings.updateMeetingDetails(p.chapterId!, p.date!, edits),
+          400,
+        );
+        await audit.record(userId, "meeting.update", `${p.chapterId}:${p.date}`);
+        await notifyRsvpdMembers(p.chapterId!, p.date!, userId, (chapterName) => ({
+          type: "meeting_changed",
+          title: `${chapterName}'s meeting on ${p.date} was updated`,
+          body: `New time: ${meeting.time} — ${meeting.address}`,
+        }));
+        return json(200, meeting);
       }
 
       case "POST /chapters/{chapterId}/meetings/{date}/review": {

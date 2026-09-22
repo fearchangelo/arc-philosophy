@@ -396,7 +396,7 @@ function MeetingDetailCard({
 
       <ConfirmDialog
         open={confirmingCancel}
-        message="Cancel this meeting? Members who RSVP'd will no longer see it."
+        message="Cancel this meeting? Everyone who RSVP'd will be notified."
         confirmLabel={canceling ? "Canceling…" : "Cancel Meeting"}
         danger
         busy={canceling}

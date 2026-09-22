@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { BatchWriteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  BatchWriteCommand,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import {
+  cancelMeeting,
   createManualMeeting,
   deleteMeetings,
   getMeetingOrVirtual,
@@ -12,6 +19,7 @@ import {
   listUpcomingMeetings,
   reportAttendance,
   rsvp,
+  updateMeetingDetails,
 } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
@@ -68,7 +76,9 @@ describe("rsvp", () => {
     ddbMock
       .on(GetCommand)
       .resolvesOnce({}) // getMeeting -> none yet
-      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }); // getRecurrence
+      .resolvesOnce({
+        Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+      }); // getRecurrence
     ddbMock.on(PutCommand).resolves({});
 
     await rsvp("c1", "2026-02-05", "u1");
@@ -96,7 +106,9 @@ describe("rsvp", () => {
     ddbMock
       .on(GetCommand)
       .resolvesOnce({}) // getMeeting -> none yet (this caller's check)
-      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }) // getRecurrence
+      .resolvesOnce({
+        Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+      }) // getRecurrence
       .resolvesOnce({
         Item: {
           chapterId: "c1",
@@ -127,7 +139,13 @@ describe("rsvp", () => {
 describe("getMeetingOrVirtual", () => {
   it("returns the materialized meeting, marked materialized: true, without touching the recurrence rule", async () => {
     ddbMock.on(GetCommand).resolves({
-      Item: { chapterId: "c1", date: "2026-02-05", time: "19:00", address: "123 Main St", source: "manual" },
+      Item: {
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "123 Main St",
+        source: "manual",
+      },
     });
 
     const meeting = await getMeetingOrVirtual("c1", "2026-02-05");
@@ -141,7 +159,9 @@ describe("getMeetingOrVirtual", () => {
     ddbMock
       .on(GetCommand)
       .resolvesOnce({}) // getMeeting -> none
-      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }); // getRecurrence
+      .resolvesOnce({
+        Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+      }); // getRecurrence
 
     const meeting = await getMeetingOrVirtual("c1", "2026-02-05");
 
@@ -153,6 +173,7 @@ describe("getMeetingOrVirtual", () => {
       instructions: null,
       source: "recurring",
       materialized: false,
+      status: "scheduled",
     });
   });
 
@@ -170,7 +191,12 @@ describe("reportAttendance", () => {
   it("sets attendanceCount and photoUrl on the meeting", async () => {
     ddbMock.on(GetCommand).resolves({ Item: { chapterId: "c1", date: "2026-02-05" } });
     ddbMock.on(UpdateCommand).resolves({
-      Attributes: { chapterId: "c1", date: "2026-02-05", attendanceCount: 12, photoUrl: "https://x" },
+      Attributes: {
+        chapterId: "c1",
+        date: "2026-02-05",
+        attendanceCount: 12,
+        photoUrl: "https://x",
+      },
     });
 
     const result = await reportAttendance("c1", "2026-02-05", {
@@ -180,7 +206,10 @@ describe("reportAttendance", () => {
 
     expect(result.attendanceCount).toBe(12);
     const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
-    expect(call?.ExpressionAttributeValues).toMatchObject({ ":count": 12, ":photoUrl": "https://x" });
+    expect(call?.ExpressionAttributeValues).toMatchObject({
+      ":count": 12,
+      ":photoUrl": "https://x",
+    });
   });
 });
 
@@ -288,5 +317,96 @@ describe("listPastMeetings", () => {
     const result = await listPastMeetings("c1", 2, now);
 
     expect(result).toHaveLength(2);
+  });
+
+  it("excludes a canceled meeting", async () => {
+    const now = new Date("2026-03-15T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { chapterId: "c1", date: "2026-03-01", source: "manual", status: "canceled" },
+        { chapterId: "c1", date: "2026-02-01", source: "manual" },
+      ],
+    });
+
+    const result = await listPastMeetings("c1", 20, now);
+
+    expect(result.map((m) => m.date)).toEqual(["2026-02-01"]);
+  });
+});
+
+describe("cancelMeeting", () => {
+  it("throws when no meeting exists for that date", async () => {
+    ddbMock.on(GetCommand).resolves({});
+    await expect(cancelMeeting("c1", "2026-02-05")).rejects.toThrow(/no meeting/i);
+  });
+
+  it("throws when the meeting is already canceled", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", status: "canceled" } });
+    await expect(cancelMeeting("c1", "2026-02-05")).rejects.toThrow(/already canceled/i);
+  });
+
+  it("flips status to canceled for an existing scheduled meeting", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", status: "scheduled" } });
+    ddbMock
+      .on(UpdateCommand)
+      .resolves({ Attributes: { chapterId: "c1", date: "2026-02-05", status: "canceled" } });
+
+    const result = await cancelMeeting("c1", "2026-02-05");
+
+    expect(result.status).toBe("canceled");
+    const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toEqual({ ":canceled": "canceled" });
+    expect(call?.ConditionExpression).toBe("attribute_exists(PK)");
+  });
+});
+
+describe("updateMeetingDetails", () => {
+  it("materializes a still-virtual occurrence before applying edits", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMeeting inside ensureMeeting -> none yet
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "old" } }); // getRecurrence
+    ddbMock.on(PutCommand).resolves({}); // ensureMeeting's materialization
+    ddbMock.on(UpdateCommand).resolves({
+      Attributes: {
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "20:00",
+        address: "old",
+        status: "scheduled",
+      },
+    });
+
+    const result = await updateMeetingDetails("c1", "2026-02-05", { time: "20:00" });
+
+    expect(result.time).toBe("20:00");
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
+  });
+
+  it("refuses to edit a canceled meeting", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", status: "canceled" } });
+
+    await expect(updateMeetingDetails("c1", "2026-02-05", { time: "20:00" })).rejects.toThrow(
+      /canceled/i,
+    );
+  });
+
+  it("only sets the fields actually given", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", status: "scheduled" } });
+    ddbMock.on(UpdateCommand).resolves({ Attributes: { chapterId: "c1", date: "2026-02-05" } });
+
+    await updateMeetingDetails("c1", "2026-02-05", { address: "456 New St" });
+
+    const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(call?.UpdateExpression).toBe("SET #address = :address");
+    expect(call?.ExpressionAttributeValues).toEqual({ ":address": "456 New St" });
   });
 });

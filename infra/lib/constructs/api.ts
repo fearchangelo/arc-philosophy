@@ -179,7 +179,7 @@ export class PhilosophyApi extends Construct {
       { path: "/chapters/{chapterId}/meetings/past", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/meetings/{date}",
-        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.DELETE],
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
       },
       {
         path: "/chapters/{chapterId}/meetings/{date}/review",

@@ -207,17 +207,28 @@ export interface Meeting {
    *  creation for a one-off meeting, or inherited from RecurrenceRule.
    *  instructions when a recurring occurrence materializes. */
   instructions: string | null;
+  /** "canceled" is a Leader/Admin action (handler.ts's DELETE .../meetings/
+   *  {date}) - the item is kept, not removed, so a direct link (e.g. from
+   *  the meeting_canceled notification it triggers) still resolves to a
+   *  page saying so, instead of a bare 404. Excluded from
+   *  listUpcomingMeetings/listPastMeetings, so it stops appearing in any
+   *  list a Member would browse. Items written before this field existed
+   *  have none - treated as "scheduled" everywhere it's read. */
+  status: "scheduled" | "canceled";
   createdAt: string;
 }
 
 /** A meeting occurrence that hasn't been RSVP'd/reported on yet, so it has
- *  no DynamoDB item of its own - computed by occurrences.ts. */
+ *  no DynamoDB item of its own - computed by occurrences.ts. Always
+ *  "scheduled": a virtual occurrence with no item can't have been
+ *  canceled (cancelMeeting requires an existing materialized item). */
 export type VirtualMeeting = Pick<
   Meeting,
   "chapterId" | "date" | "time" | "address" | "instructions"
 > & {
   source: "recurring";
   materialized: false;
+  status: "scheduled";
 };
 
 export type MeetingOrVirtual = (Meeting & { materialized: true }) | VirtualMeeting;
@@ -366,13 +377,18 @@ export interface Report {
 
 // A per-user inbox (notifications/repo.ts) - not feature-flagged, unlike
 // the backlog items above, since this is base functionality rather than
-// an experimental opt-in. Two producers today: an Admin appointing a
-// Leader/Admin (handler.ts's PUT routes), and the daily meeting-reminder
-// job (jobs/send-meeting-reminders.ts) - `id` doubles as the DynamoDB SK
+// an experimental opt-in. Producers: an Admin appointing a Leader/Admin
+// (handler.ts's PUT routes), the daily meeting-reminder job (jobs/send-
+// meeting-reminders.ts), and a Leader/Admin canceling or editing a
+// meeting's time/address (handler.ts's DELETE/PUT .../meetings/{date},
+// fanned out to every RSVP'd member) - `id` doubles as the DynamoDB SK
 // suffix, and for "meeting_reminder" is deterministic
 // (meeting-reminder-<chapterId>-<date>) so the same person is never
-// reminded about the same meeting twice, even across job reruns.
-export type NotificationType = "role_elevated" | "meeting_reminder";
+// reminded about the same meeting twice, even across job reruns. The
+// cancel/change notifications aren't deduplicated the same way - each is
+// a direct, one-off Leader/Admin action, not a rerunnable job.
+export type NotificationType =
+  "role_elevated" | "meeting_reminder" | "meeting_canceled" | "meeting_changed";
 
 export interface Notification {
   id: string;

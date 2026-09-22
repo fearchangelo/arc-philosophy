@@ -56,11 +56,19 @@ export async function removeRecurrence(chapterId: string): Promise<void> {
   await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: recurrenceKey(chapterId) }));
 }
 
+// Items written before Meeting.status existed have none - default them to
+// "scheduled" at every read boundary rather than backfilling the whole
+// table.
+function withDefaultStatus(m: Meeting): Meeting {
+  return { ...m, status: m.status ?? "scheduled" };
+}
+
 export async function getMeeting(chapterId: string, date: string): Promise<Meeting | undefined> {
   const result = await ddb.send(
     new GetCommand({ TableName: TABLE_NAME, Key: meetingKey(chapterId, date) }),
   );
-  return result.Item as Meeting | undefined;
+  const item = result.Item as Meeting | undefined;
+  return item && withDefaultStatus(item);
 }
 
 // A single date's meeting for MeetingDetail.tsx (the deep-linkable meeting
@@ -85,6 +93,7 @@ export async function getMeetingOrVirtual(
       instructions: recurrence.instructions ?? null,
       source: "recurring",
       materialized: false,
+      status: "scheduled",
     };
   }
 
@@ -107,7 +116,10 @@ function meetingGsiKeys(chapterId: string, date: string) {
 async function putMeeting(
   chapterId: string,
   date: string,
-  fields: Pick<Meeting, "time" | "address" | "source"> & { topic?: string | null; instructions?: string | null },
+  fields: Pick<Meeting, "time" | "address" | "source"> & {
+    topic?: string | null;
+    instructions?: string | null;
+  },
 ): Promise<Meeting> {
   const meeting: Meeting = {
     chapterId,
@@ -119,6 +131,7 @@ async function putMeeting(
     instructions: fields.instructions ?? null,
     attendanceCount: null,
     photoUrl: null,
+    status: "scheduled",
     createdAt: new Date().toISOString(),
   };
   try {
@@ -166,7 +179,9 @@ export async function listMeetingsInRange(fromDate: string, toDate: string): Pro
 // - a small amount of orphaned RSVP data for a deleted meeting is harmless
 // and never independently queried outside that meeting's own detail view.
 // BatchWriteCommand caps at 25 items per call, hence the chunking.
-export async function deleteMeetings(items: Array<{ chapterId: string; date: string }>): Promise<number> {
+export async function deleteMeetings(
+  items: Array<{ chapterId: string; date: string }>,
+): Promise<number> {
   const chunks: (typeof items)[] = [];
   for (let i = 0; i < items.length; i += 25) chunks.push(items.slice(i, i + 25));
 
@@ -184,6 +199,70 @@ export async function deleteMeetings(items: Array<{ chapterId: string; date: str
   return items.length;
 }
 
+// The Leader/Admin "cancel an upcoming meeting" action (handler.ts's
+// DELETE .../meetings/{date}) - a soft cancel (status flip), not a delete:
+// see Meeting.status's comment for why the item is kept. Requires an
+// existing materialized item (a virtual occurrence has nothing to flip -
+// the UI only ever offers this for one already RSVP'd/reported on), and
+// refuses a second cancel of the same meeting so a repeat call can't fan
+// out duplicate meeting_canceled notifications.
+export async function cancelMeeting(chapterId: string, date: string): Promise<Meeting> {
+  const existing = await getMeeting(chapterId, date);
+  if (!existing) throw new Error("No meeting scheduled for that date");
+  if (existing.status === "canceled") throw new Error("This meeting is already canceled");
+
+  const result = await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: meetingKey(chapterId, date),
+      UpdateExpression: "SET #status = :canceled",
+      ExpressionAttributeNames: { "#status": "status" },
+      ExpressionAttributeValues: { ":canceled": "canceled" },
+      ConditionExpression: "attribute_exists(PK)",
+      ReturnValues: "ALL_NEW",
+    }),
+  );
+  return withDefaultStatus(result.Attributes as Meeting);
+}
+
+// The Leader/Admin "change this meeting's time/address" action (handler.
+// ts's PUT .../meetings/{date}) - materializes a still-virtual occurrence
+// first (ensureMeeting), so this also works for "we're moving this
+// week's recurring meeting" before anyone's RSVP'd. Refuses to edit a
+// canceled meeting - there's nothing to reschedule once it's off.
+export async function updateMeetingDetails(
+  chapterId: string,
+  date: string,
+  edits: { time?: string; address?: string; instructions?: string | null },
+): Promise<Meeting> {
+  const current = await ensureMeeting(chapterId, date);
+  if (current.status === "canceled") throw new Error("This meeting has been canceled");
+
+  const sets: string[] = [];
+  const names: Record<string, string> = {};
+  const values: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(edits)) {
+    if (value === undefined) continue;
+    sets.push(`#${field} = :${field}`);
+    names[`#${field}`] = field;
+    values[`:${field}`] = value;
+  }
+  if (sets.length === 0) return current;
+
+  const result = await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: meetingKey(chapterId, date),
+      UpdateExpression: `SET ${sets.join(", ")}`,
+      ExpressionAttributeNames: names,
+      ExpressionAttributeValues: values,
+      ConditionExpression: "attribute_exists(PK)",
+      ReturnValues: "ALL_NEW",
+    }),
+  );
+  return withDefaultStatus(result.Attributes as Meeting);
+}
+
 export async function createManualMeeting(
   chapterId: string,
   date: string,
@@ -198,11 +277,12 @@ export async function createManualMeeting(
 }
 
 // Materializes a virtual recurring occurrence into a real item the first
-// time anyone RSVPs or a Leader reports on it - see occurrences.ts's
-// header comment. Not exported: callers go through rsvp()/reportAttendance()
-// so this stays the single place that decides whether a date is a valid
-// meeting (manual item already there, or matches the active recurrence).
-async function ensureMeeting(chapterId: string, date: string): Promise<Meeting> {
+// time anyone RSVPs, a Leader reports on it, or a Leader edits its time/
+// address (updateMeetingDetails below) - see occurrences.ts's header
+// comment. This stays the single place that decides whether a date is a
+// valid meeting (manual item already there, or matches the active
+// recurrence).
+export async function ensureMeeting(chapterId: string, date: string): Promise<Meeting> {
   const existing = await getMeeting(chapterId, date);
   if (existing) return existing;
 
@@ -240,8 +320,21 @@ export async function listUpcomingMeetings(
       ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": "MEETING#" },
     }),
   );
-  const materialized = ((result.Items ?? []) as Meeting[]).filter((m) => m.date >= today);
-  const materializedDates = new Set(materialized.map((m) => m.date));
+  // Canceled meetings are excluded here (not just filtered client-side) -
+  // this is what "no longer appears for members" actually means: nobody
+  // browsing a chapter's upcoming meetings sees it, though it's still
+  // directly reachable at its own URL (getMeetingOrVirtual/getMeeting
+  // don't filter it - see Meeting.status's comment).
+  const materialized = ((result.Items ?? []) as Meeting[])
+    .filter((m) => m.date >= today)
+    .map(withDefaultStatus)
+    .filter((m) => m.status !== "canceled");
+  // A canceled date still counts as "materialized" for this purpose - the
+  // recurrence's virtual occurrence for that date must stay suppressed,
+  // not reappear once its real item is excluded above.
+  const materializedDates = new Set(
+    ((result.Items ?? []) as Meeting[]).filter((m) => m.date >= today).map((m) => m.date),
+  );
 
   const recurrence = await getRecurrence(chapterId);
   const virtual = recurrence
@@ -257,6 +350,7 @@ export async function listUpcomingMeetings(
               instructions: recurrence.instructions ?? null,
               source: "recurring" as const,
               materialized: false as const,
+              status: "scheduled" as const,
             }) satisfies MeetingOrVirtual,
         )
     : [];
@@ -285,10 +379,18 @@ export async function listPastMeetings(
       KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
       FilterExpression: "attribute_exists(#src) AND #date < :today",
       ExpressionAttributeNames: { "#src": "source", "#date": "date" },
-      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": "MEETING#", ":today": today },
+      ExpressionAttributeValues: {
+        ":pk": chapterPk(chapterId),
+        ":prefix": "MEETING#",
+        ":today": today,
+      },
     }),
   );
-  return ((result.Items ?? []) as Meeting[]).sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+  return ((result.Items ?? []) as Meeting[])
+    .map(withDefaultStatus)
+    .filter((m) => m.status !== "canceled")
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit);
 }
 
 export async function rsvp(chapterId: string, date: string, userId: string): Promise<void> {
@@ -314,7 +416,9 @@ export async function getRsvp(
 }
 
 export async function cancelRsvp(chapterId: string, date: string, userId: string): Promise<void> {
-  await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }));
+  await ddb.send(
+    new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }),
+  );
 }
 
 export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
@@ -322,7 +426,10 @@ export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]
     new QueryCommand({
       TableName: TABLE_NAME,
       KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": `MEETING#${date}#RSVP#` },
+      ExpressionAttributeValues: {
+        ":pk": chapterPk(chapterId),
+        ":prefix": `MEETING#${date}#RSVP#`,
+      },
     }),
   );
   return (result.Items ?? []) as Rsvp[];
@@ -338,7 +445,10 @@ export async function countRsvps(chapterId: string, date: string): Promise<numbe
     new QueryCommand({
       TableName: TABLE_NAME,
       KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": `MEETING#${date}#RSVP#` },
+      ExpressionAttributeValues: {
+        ":pk": chapterPk(chapterId),
+        ":prefix": `MEETING#${date}#RSVP#`,
+      },
       Select: "COUNT",
     }),
   );

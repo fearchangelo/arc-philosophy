@@ -25,6 +25,7 @@ describe("generateCollation", () => {
         photoUrl: "https://x/c1.jpg",
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "",
       },
       {
@@ -37,6 +38,7 @@ describe("generateCollation", () => {
         photoUrl: null, // no photo posted
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "",
       },
     ]);
@@ -47,7 +49,9 @@ describe("generateCollation", () => {
 
     expect(spy).toHaveBeenCalledWith("2026-02-02", "2026-02-08");
     expect(collation.weekId).toBe("2026-W06");
-    expect(collation.photos).toEqual([{ chapterId: "c1", date: "2026-02-05", photoUrl: "https://x/c1.jpg" }]);
+    expect(collation.photos).toEqual([
+      { chapterId: "c1", date: "2026-02-05", photoUrl: "https://x/c1.jpg" },
+    ]);
   });
 });
 

@@ -19,6 +19,7 @@ describe("getAnalyticsSummary", () => {
         photoUrl: null,
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "",
       },
       {
@@ -31,6 +32,7 @@ describe("getAnalyticsSummary", () => {
         photoUrl: null,
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "",
       },
       {
@@ -43,6 +45,7 @@ describe("getAnalyticsSummary", () => {
         photoUrl: null,
         topic: null,
         instructions: null,
+        status: "scheduled",
         createdAt: "",
       },
     ]);

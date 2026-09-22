@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { decodeClaims, getIdToken } from "../lib/auth";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { formatTime12h } from "../lib/formatMeeting";
-import type { Chapter, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
+import type { Chapter, Membership, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
 
 function formatFullDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
@@ -26,14 +28,24 @@ function formatFullDate(date: string): string {
 // route param, matching how meetings/repo.ts keys them.
 export function MeetingDetail() {
   const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
+  const flags = useFeatureFlags();
   const [chapter, setChapter] = useState<Chapter | null>(null);
+  const [membership, setMembership] = useState<Membership | null>(null);
   const [meeting, setMeeting] = useState<MeetingWithReviews | null>(null);
   const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [rsvpBusy, setRsvpBusy] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ time: "", address: "", instructions: "" });
+  const [editBusy, setEditBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const token = getIdToken();
-  const userId = token ? decodeClaims(token).sub : "";
+  const claims = token ? decodeClaims(token) : null;
+  const userId = claims?.sub ?? "";
+  const admin = claims ? isAdminClaim(claims) : false;
+  const canModerate = admin || membership?.role === "leader";
 
   async function refresh() {
     if (!chapterId || !date) return;
@@ -50,6 +62,10 @@ export function MeetingDetail() {
       .getChapter(chapterId)
       .then(setChapter)
       .catch(() => {});
+    api
+      .getMyMembership(chapterId)
+      .then(setMembership)
+      .catch(() => setMembership(null));
   }, [chapterId]);
 
   useEffect(() => {
@@ -77,6 +93,51 @@ export function MeetingDetail() {
       setError(err instanceof Error ? err.message : "Could not update your RSVP");
     } finally {
       setRsvpBusy(false);
+    }
+  }
+
+  async function handleCancel() {
+    if (!chapterId || !date) return;
+    setCanceling(true);
+    setError(null);
+    try {
+      await api.cancelMeeting(chapterId, date);
+      setConfirmingCancel(false);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel this meeting");
+    } finally {
+      setCanceling(false);
+    }
+  }
+
+  function handleStartEdit() {
+    if (!meeting) return;
+    setEditForm({
+      time: meeting.time,
+      address: meeting.address,
+      instructions: meeting.instructions ?? "",
+    });
+    setEditing(true);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!chapterId || !date) return;
+    setEditBusy(true);
+    setError(null);
+    try {
+      await api.updateMeeting(chapterId, date, {
+        time: editForm.time,
+        address: editForm.address,
+        instructions: flags.meetingInstructions ? editForm.instructions || null : undefined,
+      });
+      setEditing(false);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update this meeting");
+    } finally {
+      setEditBusy(false);
     }
   }
 
@@ -119,6 +180,14 @@ export function MeetingDetail() {
         {formatTime12h(meeting.time)} &middot; {meeting.rsvpCount} RSVP
         {meeting.rsvpCount === 1 ? "" : "s"}
       </p>
+
+      {meeting.status === "canceled" && (
+        <div className="admin-panel" style={{ borderColor: "var(--danger)" }}>
+          <p style={{ margin: 0, color: "var(--danger)", fontWeight: 700 }}>
+            This meeting has been canceled.
+          </p>
+        </div>
+      )}
 
       <div className="location-card">
         <div className="location-map">
@@ -169,13 +238,64 @@ export function MeetingDetail() {
         )}
       </div>
 
-      {!isPast && (
-        <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
-          {meeting.rsvped ? "Leave" : "Join"}
-        </button>
+      {!isPast && meeting.status !== "canceled" && (
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
+            {meeting.rsvped ? "Leave" : "Join"}
+          </button>
+          {canModerate && !editing && (
+            <button className="btn outline" onClick={handleStartEdit}>
+              Edit meeting
+            </button>
+          )}
+          {canModerate && (
+            <button
+              className="mute-btn"
+              style={{ color: "var(--danger)" }}
+              onClick={() => setConfirmingCancel(true)}
+            >
+              Cancel this meeting
+            </button>
+          )}
+        </div>
       )}
 
-      {isPast && (
+      {editing && (
+        <form onSubmit={handleSaveEdit} className="inline-form" style={{ marginTop: 12 }}>
+          <input
+            type="time"
+            value={editForm.time}
+            onChange={(e) => setEditForm((f) => ({ ...f, time: e.target.value }))}
+            required
+          />
+          <input
+            placeholder="Address"
+            value={editForm.address}
+            onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))}
+            required
+          />
+          {flags.meetingInstructions && (
+            <input
+              placeholder="Meeting instructions (optional)"
+              value={editForm.instructions}
+              onChange={(e) => setEditForm((f) => ({ ...f, instructions: e.target.value }))}
+            />
+          )}
+          <button className="btn" type="submit" disabled={editBusy}>
+            {editBusy ? "Saving…" : "Save"}
+          </button>
+          <button
+            className="mute-btn"
+            type="button"
+            onClick={() => setEditing(false)}
+            disabled={editBusy}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+
+      {isPast && meeting.status !== "canceled" && (
         <div className="admin-panel">
           <h3>Rate &amp; Review</h3>
           <p className="muted" style={{ marginTop: 0 }}>
@@ -200,6 +320,16 @@ export function MeetingDetail() {
       )}
 
       {error && <p className="error">{error}</p>}
+
+      <ConfirmDialog
+        open={confirmingCancel}
+        message="Cancel this meeting? Everyone who RSVP'd will be notified."
+        confirmLabel={canceling ? "Canceling…" : "Cancel Meeting"}
+        danger
+        busy={canceling}
+        onConfirm={handleCancel}
+        onCancel={() => setConfirmingCancel(false)}
+      />
     </div>
   );
 }

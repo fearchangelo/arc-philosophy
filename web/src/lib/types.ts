@@ -135,6 +135,8 @@ export interface RecurrenceRule {
 
 export type MeetingSource = "manual" | "recurring";
 
+export type MeetingStatus = "scheduled" | "canceled";
+
 // GET /admin/meetings returns raw materialized Meeting records - no
 // `rsvped` (that's only meaningful from a single calling member's point
 // of view) and no virtual/not-yet-materialized entries.
@@ -148,6 +150,7 @@ export interface HistoricalMeeting {
   photoUrl: string | null;
   topic: string | null;
   instructions: string | null;
+  status: MeetingStatus;
   createdAt: string;
 }
 
@@ -158,6 +161,7 @@ export interface MeetingBase {
   address: string;
   instructions: string | null;
   source: MeetingSource;
+  status: MeetingStatus;
   rsvped: boolean;
   rsvpCount: number;
 }
@@ -285,7 +289,8 @@ export interface Report {
   resolvedBy: string | null;
 }
 
-export type NotificationType = "role_elevated" | "meeting_reminder";
+export type NotificationType =
+  "role_elevated" | "meeting_reminder" | "meeting_canceled" | "meeting_changed";
 
 export interface Notification {
   id: string;
