@@ -45,7 +45,10 @@ export function MeetingDetail() {
 
   useEffect(() => {
     if (!chapterId) return;
-    api.getChapter(chapterId).then(setChapter).catch(() => {});
+    api
+      .getChapter(chapterId)
+      .then(setChapter)
+      .catch(() => {});
   }, [chapterId]);
 
   useEffect(() => {
@@ -55,7 +58,9 @@ export function MeetingDetail() {
   useEffect(() => {
     api
       .listTopicCatalog()
-      .then((catalog) => setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t]))))
+      .then((catalog) =>
+        setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t]))),
+      )
       .catch(() => {});
   }, []);
 
@@ -78,7 +83,9 @@ export function MeetingDetail() {
     if (!chapterId || !date) return;
     const review = await api.submitReview(chapterId, date, rating, comment);
     setMeeting((prev) =>
-      prev ? { ...prev, reviews: [...prev.reviews.filter((r) => r.userId !== userId), review] } : prev,
+      prev
+        ? { ...prev, reviews: [...prev.reviews.filter((r) => r.userId !== userId), review] }
+        : prev,
     );
   }
 
@@ -97,14 +104,19 @@ export function MeetingDetail() {
   return (
     <div className="page">
       {chapterId && (
-        <Link className="link-btn" to={`/chapters/${chapterId}`} style={{ display: "inline-block", marginBottom: 16 }}>
+        <Link
+          className="link-btn"
+          to={`/chapters/${chapterId}`}
+          style={{ display: "inline-block", marginBottom: 16 }}
+        >
           &larr; {chapter?.name ?? "Back to chapter"}
         </Link>
       )}
 
       <h2>{formatFullDate(meeting.date)}</h2>
       <p className="muted">
-        {formatTime12h(meeting.time)} &middot; {meeting.rsvpCount} RSVP{meeting.rsvpCount === 1 ? "" : "s"}
+        {formatTime12h(meeting.time)} &middot; {meeting.rsvpCount} RSVP
+        {meeting.rsvpCount === 1 ? "" : "s"}
       </p>
 
       <div className="location-card">
@@ -133,7 +145,12 @@ export function MeetingDetail() {
           <img
             src={topic.imageUrl}
             alt=""
-            style={{ maxWidth: 280, borderRadius: "var(--radius-sm)", display: "block", marginBottom: 10 }}
+            style={{
+              maxWidth: 280,
+              borderRadius: "var(--radius-sm)",
+              display: "block",
+              marginBottom: 10,
+            }}
           />
         )}
         {topic?.description && <p>{topic.description}</p>}
@@ -159,6 +176,18 @@ export function MeetingDetail() {
               ? `${meeting.attendanceCount} attended`
               : "Attendance not reported"}
           </p>
+          {meeting.materialized && meeting.photoUrl && (
+            <img
+              src={meeting.photoUrl}
+              alt="Meeting group photo"
+              style={{
+                maxWidth: "100%",
+                display: "block",
+                marginBottom: 14,
+                borderRadius: "var(--radius-md)",
+              }}
+            />
+          )}
           <MeetingReviewSection reviews={meeting.reviews} userId={userId} onRate={handleRate} />
         </div>
       )}

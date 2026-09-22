@@ -50,33 +50,77 @@ export function AdminUserProfileModal({
     }
   }
 
-  const chapters = user.chapterIds.map((id) => chaptersById.get(id)).filter((c): c is ChapterSummary => Boolean(c));
+  const leaderChapterIds = new Set(user.leaderChapterIds);
+  const toChapters = (ids: string[]) =>
+    ids.map((id) => chaptersById.get(id)).filter((c): c is ChapterSummary => Boolean(c));
+  const leaderChapters = toChapters(user.leaderChapterIds);
+  const memberChapters = toChapters(user.chapterIds.filter((id) => !leaderChapterIds.has(id)));
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, marginBottom: 18 }}>
-          <div className="member-avatar-placeholder" aria-hidden="true" style={{ width: 72, height: 72, fontSize: 24 }}>
+      <div
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 18,
+          }}
+        >
+          <div
+            className="member-avatar-placeholder"
+            aria-hidden="true"
+            style={{ width: 72, height: 72, fontSize: 24 }}
+          >
             {initials(user.displayName)}
           </div>
           <h3 style={{ margin: 0 }}>{user.displayName}</h3>
-          <div style={{ display: "flex", gap: 6 }}>
-            {user.isAdmin && <span className="admin-badge">Admin</span>}
-            {user.isLeader && <span className="member-role">Leader</span>}
-          </div>
+          {user.isAdmin && <span className="admin-badge">Admin</span>}
         </div>
 
-        <div className="hint" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}>
+        <div
+          className="hint"
+          style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 14 }}
+        >
           {user.email && <span>{user.email}</span>}
           <span>Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}</span>
           <span>{user.meetingsAttended} meeting(s) attended</span>
         </div>
 
-        <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>Chapters ({chapters.length})</p>
-        {chapters.length === 0 && <p className="muted" style={{ marginBottom: 18 }}>Hasn&rsquo;t joined any yet.</p>}
-        {chapters.length > 0 && (
+        {leaderChapters.length > 0 && (
+          <>
+            <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>
+              Leader ({leaderChapters.length})
+            </p>
+            <ul className="chapter-list" style={{ marginBottom: 18 }}>
+              {leaderChapters.map((c) => (
+                <li key={c.id} className="link-row">
+                  <Link to={`/chapters/${c.id}`} onClick={onClose}>
+                    {flagForCountryName(c.country)} {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>
+          Member ({memberChapters.length})
+        </p>
+        {memberChapters.length === 0 && (
+          <p className="muted" style={{ marginBottom: 18 }}>
+            Not a plain member of any other chapter.
+          </p>
+        )}
+        {memberChapters.length > 0 && (
           <ul className="chapter-list" style={{ marginBottom: 18 }}>
-            {chapters.map((c) => (
+            {memberChapters.map((c) => (
               <li key={c.id} className="link-row">
                 <Link to={`/chapters/${c.id}`} onClick={onClose}>
                   {flagForCountryName(c.country)} {c.name}

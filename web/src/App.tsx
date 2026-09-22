@@ -19,6 +19,7 @@ import { AdminTopicCatalog } from "./pages/AdminTopicCatalog";
 import { NewTopicCatalogEntry } from "./pages/NewTopicCatalogEntry";
 import { EditTopicCatalogEntry } from "./pages/EditTopicCatalogEntry";
 import { AdminMeetings } from "./pages/AdminMeetings";
+import { AdminPastMeetings } from "./pages/AdminPastMeetings";
 import { AdminUsers } from "./pages/AdminUsers";
 import { Profile } from "./pages/Profile";
 
@@ -105,6 +106,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <AdminMeetings />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/meetings/past"
+              element={
+                <RequireAuth>
+                  <AdminPastMeetings />
                 </RequireAuth>
               }
             />

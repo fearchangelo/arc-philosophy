@@ -73,7 +73,11 @@ export function TopNav() {
       <div className="topnav-right">
         {admin && <span className="admin-badge">Admin</span>}
         <div className="topnav-menu" ref={menuRef}>
-          <button className="topnav-avatar-btn" onClick={() => setOpen((v) => !v)} aria-label="Account menu">
+          <button
+            className="topnav-avatar-btn"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Account menu"
+          >
             {profilePictureUrl ? (
               <img className="topnav-avatar" src={profilePictureUrl} alt="" />
             ) : (
@@ -93,15 +97,27 @@ export function TopNav() {
                   Chapters
                 </NavLink>
                 {admin && (
-                  <NavLink to="/admin/meetings" className={navLinkClass} onClick={() => setOpen(false)}>
+                  <NavLink
+                    to="/admin/meetings"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
                     Meetings
                   </NavLink>
                 )}
-                <NavLink to="/topic-catalog" className={navLinkClass} onClick={() => setOpen(false)}>
+                <NavLink
+                  to="/topic-catalog"
+                  className={navLinkClass}
+                  onClick={() => setOpen(false)}
+                >
                   Topics
                 </NavLink>
                 {admin && (
-                  <NavLink to="/admin/users" className={navLinkClass} onClick={() => setOpen(false)}>
+                  <NavLink
+                    to="/admin/users"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
                     Users
                   </NavLink>
                 )}
@@ -115,13 +131,32 @@ export function TopNav() {
               {admin && (
                 <>
                   <span className="nav-section">Admin</span>
-                  <NavLink to="/admin/analytics" className={navLinkClass} onClick={() => setOpen(false)}>
+                  <NavLink
+                    to="/admin/meetings/past"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    Past Meetings
+                  </NavLink>
+                  <NavLink
+                    to="/admin/analytics"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
                     Analytics
                   </NavLink>
-                  <NavLink to="/admin/collation" className={navLinkClass} onClick={() => setOpen(false)}>
+                  <NavLink
+                    to="/admin/collation"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
                     Collation
                   </NavLink>
-                  <NavLink to="/admin/audit-log" className={navLinkClass} onClick={() => setOpen(false)}>
+                  <NavLink
+                    to="/admin/audit-log"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
                     Audit Log
                   </NavLink>
                 </>

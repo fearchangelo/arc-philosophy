@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  GetCommand,
+  QueryCommand,
+  TransactWriteCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { distanceKm } from "./distance.js";
 import type { Chapter, ChapterMode, ChapterStatus, ChapterSummary } from "../types.js";
@@ -29,6 +34,7 @@ export type NewChapter = Omit<
   | "defaultMeetingAddress"
   | "meetingInstructions"
   | "description"
+  | "stateProvince"
 >;
 
 export async function createChapter(input: NewChapter): Promise<Chapter> {
@@ -42,6 +48,7 @@ export async function createChapter(input: NewChapter): Promise<Chapter> {
     defaultMeetingAddress: null,
     meetingInstructions: null,
     description: null,
+    stateProvince: null,
   };
 
   const summary: ChapterSummary = {
@@ -208,6 +215,7 @@ export type ChapterEdits = Partial<
     | "defaultMeetingAddress"
     | "meetingInstructions"
     | "description"
+    | "stateProvince"
   >
 >;
 

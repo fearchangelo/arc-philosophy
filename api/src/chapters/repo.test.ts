@@ -60,6 +60,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
@@ -83,6 +84,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
@@ -106,6 +108,7 @@ describe("updateChapter", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     };
     ddbMock.on(GetCommand).resolves({ Item: existing });
@@ -142,9 +145,9 @@ describe("getChapter / listChapters", () => {
   });
 
   it("reads memberCount straight off the directory item, with no extra query", async () => {
-    ddbMock
-      .on(QueryCommand, { ExpressionAttributeValues: { ":pk": "CHAPTERS" } })
-      .resolves({ Items: [{ id: "c1", name: "A", city: "X", country: "Y", lat: 0, lng: 0, memberCount: 7 }] });
+    ddbMock.on(QueryCommand, { ExpressionAttributeValues: { ":pk": "CHAPTERS" } }).resolves({
+      Items: [{ id: "c1", name: "A", city: "X", country: "Y", lat: 0, lng: 0, memberCount: 7 }],
+    });
 
     const result = await listChapters();
 

@@ -80,7 +80,11 @@ export class PhilosophyApi extends Construct {
     });
     startPhoneSignInFn.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ["cognito-idp:ListUsers", "cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword"],
+        actions: [
+          "cognito-idp:ListUsers",
+          "cognito-idp:AdminCreateUser",
+          "cognito-idp:AdminSetUserPassword",
+        ],
         resources: [props.userPool.userPoolArn],
       }),
     );
@@ -149,7 +153,10 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
       },
       { path: "/chapters/{chapterId}/meetings/past", methods: [apigwv2.HttpMethod.GET] },
-      { path: "/chapters/{chapterId}/meetings/{date}", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.DELETE],
+      },
       {
         path: "/chapters/{chapterId}/meetings/{date}/review",
         methods: [apigwv2.HttpMethod.POST],
@@ -170,7 +177,10 @@ export class PhilosophyApi extends Construct {
         path: "/chapters/{chapterId}/meetings/{date}/photo-upload-url",
         methods: [apigwv2.HttpMethod.GET],
       },
-      { path: "/chapters/{chapterId}/topic", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
+      {
+        path: "/chapters/{chapterId}/topic",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT],
+      },
       {
         path: "/chapters/{chapterId}/topic/photo-upload-url",
         methods: [apigwv2.HttpMethod.GET],
@@ -190,7 +200,10 @@ export class PhilosophyApi extends Construct {
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
-      { path: "/admin/users/{sub}/admin", methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE] },
+      {
+        path: "/admin/users/{sub}/admin",
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+      },
       { path: "/geocode", methods: [apigwv2.HttpMethod.GET] },
     ];
 
@@ -201,7 +214,10 @@ export class PhilosophyApi extends Construct {
     this.api.addRoutes({
       path: "/auth/phone/start",
       methods: [apigwv2.HttpMethod.POST],
-      integration: new integrations.HttpLambdaIntegration("StartPhoneSignInIntegration", startPhoneSignInFn),
+      integration: new integrations.HttpLambdaIntegration(
+        "StartPhoneSignInIntegration",
+        startPhoneSignInFn,
+      ),
       // No authorizer - see startPhoneSignInFn's comment above.
     });
   }

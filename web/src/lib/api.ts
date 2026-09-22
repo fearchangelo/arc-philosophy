@@ -77,9 +77,9 @@ export const api = {
       | "defaultMeetingAddress"
       | "meetingInstructions"
       | "description"
+      | "stateProvince"
     >,
-  ) =>
-    request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
+  ) => request<Chapter>("/chapters", { method: "POST", body: JSON.stringify(input) }),
   updateChapter: (chapterId: string, edits: Partial<Omit<Chapter, "id" | "mode" | "createdAt">>) =>
     request<Chapter>(`/chapters/${chapterId}`, { method: "PUT", body: JSON.stringify(edits) }),
   getNewChapterPhotoUploadUrl: (contentType: string) =>
@@ -94,8 +94,7 @@ export const api = {
     request(`/chapters/${chapterId}/mode`, { method: "PUT", body: JSON.stringify({ mode }) }),
   setChapterStatus: (chapterId: string, status: ChapterStatus) =>
     request(`/chapters/${chapterId}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
-  getMyMembership: (chapterId: string) =>
-    request<Membership>(`/chapters/${chapterId}/membership`),
+  getMyMembership: (chapterId: string) => request<Membership>(`/chapters/${chapterId}/membership`),
   joinChapter: (chapterId: string) =>
     request<Membership>(`/chapters/${chapterId}/membership`, { method: "POST" }),
   leaveChapter: (chapterId: string) =>
@@ -113,8 +112,10 @@ export const api = {
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
   listAllUsers: () => request<AdminUserSummary[]>("/admin/users"),
-  grantAdmin: (sub: string) => request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "PUT" }),
-  revokeAdmin: (sub: string) => request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "DELETE" }),
+  grantAdmin: (sub: string) =>
+    request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "PUT" }),
+  revokeAdmin: (sub: string) =>
+    request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "DELETE" }),
   geocode: (city: string, country: string) =>
     request<{ lat: number; lng: number }>(
       `/geocode?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`,
@@ -179,7 +180,12 @@ export const api = {
     }),
   updateTopicCatalogEntry: (
     slug: string,
-    edits: { name?: string; description?: string; imageUrl?: string | null; jumpOffQuestions?: string | null },
+    edits: {
+      name?: string;
+      description?: string;
+      imageUrl?: string | null;
+      jumpOffQuestions?: string | null;
+    },
   ) =>
     request<TopicCatalogEntry>(`/topic-catalog/${encodeURIComponent(slug)}`, {
       method: "PUT",
@@ -191,9 +197,12 @@ export const api = {
     ),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
-  listPastMeetings: (chapterId: string) => request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
+  listPastMeetings: (chapterId: string) =>
+    request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
   getMeeting: (chapterId: string, date: string) =>
     request<MeetingWithReviews>(`/chapters/${chapterId}/meetings/${date}`),
+  cancelMeeting: (chapterId: string, date: string) =>
+    request(`/chapters/${chapterId}/meetings/${date}`, { method: "DELETE" }),
   submitReview: (chapterId: string, date: string, rating: number, comment: string) =>
     request<MeetingReview>(`/chapters/${chapterId}/meetings/${date}/review`, {
       method: "POST",
@@ -226,8 +235,7 @@ export const api = {
       `/chapters/${chapterId}/meetings/${date}/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
     ),
 
-  getChapterTopic: (chapterId: string) =>
-    request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
+  getChapterTopic: (chapterId: string) => request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
   setChapterTopic: (
     chapterId: string,
     imageUrl: string,

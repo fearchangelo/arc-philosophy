@@ -83,6 +83,7 @@ export function EditChapter() {
           defaultMeetingAddress: chapter.defaultMeetingAddress || null,
           meetingInstructions: chapter.meetingInstructions || null,
           description: chapter.description || null,
+          stateProvince: chapter.stateProvince || null,
         }),
         // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
         // called alongside updateChapter here since this form edits both
@@ -116,6 +117,13 @@ export function EditChapter() {
         <label>
           City
           <input value={chapter.city} onChange={(e) => set("city", e.target.value)} required />
+        </label>
+        <label>
+          State/Province (optional)
+          <input
+            value={chapter.stateProvince ?? ""}
+            onChange={(e) => set("stateProvince", e.target.value || null)}
+          />
         </label>
         <label>
           Country

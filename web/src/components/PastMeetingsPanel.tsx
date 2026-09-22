@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { decodeClaims, getIdToken } from "../lib/auth";
-import { MeetingReviewSection } from "./MeetingReviewSection";
 import type { PastMeeting } from "../lib/types";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
@@ -17,23 +16,19 @@ function formatPastDate(date: string): string {
   });
 }
 
-// Any chapter member can rate/comment on a past meeting - a review is
-// this app's only attendance signal (see api/src/types.ts's Membership.
-// meetingsAttended), so this is deliberately self-reported/trust-based
-// rather than gated on RSVP (known unreliable - SPEC.md's Meetings
-// section) or a Leader's separate attendance check-in.
+// Only the 3 most recent are shown up front - this list is unbounded
+// (every past meeting ever held) and was the single biggest contributor
+// to ChapterChat.tsx reading as a long admin dump rather than a page
+// centered on its chat.
 const PREVIEW_COUNT = 3;
 
+// Each row links out to MeetingDetail.tsx (attendance, group photo, and
+// the full rate/review flow all live there now) rather than duplicating
+// that inline - same pattern as MeetingLinkRow.tsx for upcoming meetings.
 export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
   const [meetings, setMeetings] = useState<PastMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Only the 3 most recent are shown up front - this list is unbounded
-  // (every past meeting ever held) and was the single biggest contributor
-  // to ChapterChat.tsx reading as a long admin dump rather than a page
-  // centered on its chat.
   const [expanded, setExpanded] = useState(false);
-  const token = getIdToken();
-  const userId = token ? decodeClaims(token).sub : "";
   const visible = expanded ? meetings : meetings?.slice(0, PREVIEW_COUNT);
 
   useEffect(() => {
@@ -42,16 +37,6 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
       .then(setMeetings)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, [chapterId]);
-
-  async function handleRate(date: string, rating: number, comment: string) {
-    const review = await api.submitReview(chapterId, date, rating, comment);
-    setMeetings(
-      (prev) =>
-        prev?.map((m) =>
-          m.date === date ? { ...m, reviews: [...m.reviews.filter((r) => r.userId !== userId), review] } : m,
-        ) ?? null,
-    );
-  }
 
   if (!meetings) return null;
 
@@ -63,7 +48,7 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
       {meetings.length > 0 && (
         <ul className="chapter-list">
           {visible!.map((m) => (
-            <PastMeetingRow key={m.date} meeting={m} userId={userId} onRate={handleRate} />
+            <PastMeetingRow key={m.date} chapterId={chapterId} meeting={m} />
           ))}
           {meetings.length > PREVIEW_COUNT && (
             <li className="stack-row">
@@ -78,52 +63,24 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
   );
 }
 
-function PastMeetingRow({
-  meeting,
-  userId,
-  onRate,
-}: {
-  meeting: PastMeeting;
-  userId: string;
-  onRate: (date: string, rating: number, comment: string) => Promise<void>;
-}) {
-  const myReview = meeting.reviews.find((r) => r.userId === userId);
-  const [expanded, setExpanded] = useState(false);
-
+function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: PastMeeting }) {
   const avgRating =
     meeting.reviews.length > 0
       ? meeting.reviews.reduce((sum, r) => sum + r.rating, 0) / meeting.reviews.length
       : null;
 
   return (
-    <li className="stack-row">
-      <div className="meeting-row-header">
-        <span>
-          {formatPastDate(meeting.date)}
-          {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
-        </span>
-        <span className="meeting-row-meta">
-          <span className="distance">
-            {meeting.attendanceCount !== null ? `${meeting.attendanceCount} attended` : "Attendance not reported"}
-          </span>
-          {avgRating !== null && (
-            <span className="distance">
-              {avgRating.toFixed(1)}★ ({meeting.reviews.length})
-            </span>
-          )}
-          <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
-            {expanded ? "Hide" : myReview ? "Your review" : "Rate this meeting"}
-          </button>
-        </span>
-      </div>
-
-      {expanded && (
-        <MeetingReviewSection
-          reviews={meeting.reviews}
-          userId={userId}
-          onRate={(rating, comment) => onRate(meeting.date, rating, comment)}
-        />
-      )}
+    <li className="link-row">
+      <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
+        {formatPastDate(meeting.date)}
+        {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
+      </Link>
+      <span className="distance">
+        {meeting.attendanceCount !== null
+          ? `${meeting.attendanceCount} attended`
+          : "Attendance not reported"}
+        {avgRating !== null && ` · ${avgRating.toFixed(1)}★ (${meeting.reviews.length})`}
+      </span>
     </li>
   );
 }

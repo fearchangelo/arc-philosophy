@@ -59,7 +59,9 @@ describe("GET /chapters/photo-upload-url", () => {
   // url route in this file (media/presign.ts needs real AWS credentials
   // to compute a SigV4 signature, which this test environment doesn't have).
   it("rejects a non-Admin with 403", async () => {
-    const res = await handler(makeEvent({ routeKey: "GET /chapters/photo-upload-url", claims: asMember }));
+    const res = await handler(
+      makeEvent({ routeKey: "GET /chapters/photo-upload-url", claims: asMember }),
+    );
     expect(res.statusCode).toBe(403);
   });
 });
@@ -104,6 +106,7 @@ describe("POST /chapters", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     });
 
@@ -159,6 +162,7 @@ describe("GET /admin/users", () => {
         isLeader: false,
         createdAt: "2026-01-01",
         chapterIds: [],
+        leaderChapterIds: [],
         meetingsAttended: 0,
       },
     ]);
@@ -174,7 +178,11 @@ describe("GET /admin/users", () => {
     vi.mocked(users.findUserByEmail).mockResolvedValue({ sub: "u1", email: "a@x.com" });
 
     const res = await handler(
-      makeEvent({ routeKey: "GET /admin/users", claims: asAdmin, queryStringParameters: { email: "a@x.com" } }),
+      makeEvent({
+        routeKey: "GET /admin/users",
+        claims: asAdmin,
+        queryStringParameters: { email: "a@x.com" },
+      }),
     );
 
     expect(res.statusCode).toBe(200);
@@ -185,7 +193,11 @@ describe("GET /admin/users", () => {
 describe("PUT /admin/users/{sub}/admin", () => {
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(
-      makeEvent({ routeKey: "PUT /admin/users/{sub}/admin", claims: asMember, pathParameters: { sub: "u1" } }),
+      makeEvent({
+        routeKey: "PUT /admin/users/{sub}/admin",
+        claims: asMember,
+        pathParameters: { sub: "u1" },
+      }),
     );
     expect(res.statusCode).toBe(403);
     expect(users.setAdminStatus).not.toHaveBeenCalled();
@@ -193,7 +205,11 @@ describe("PUT /admin/users/{sub}/admin", () => {
 
   it("grants Admin and records an audit entry", async () => {
     const res = await handler(
-      makeEvent({ routeKey: "PUT /admin/users/{sub}/admin", claims: asAdmin, pathParameters: { sub: "u1" } }),
+      makeEvent({
+        routeKey: "PUT /admin/users/{sub}/admin",
+        claims: asAdmin,
+        pathParameters: { sub: "u1" },
+      }),
     );
 
     expect(res.statusCode).toBe(200);
@@ -279,6 +295,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     });
 
@@ -316,6 +333,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       status: "active",
       defaultMeetingAddress: null,
       meetingInstructions: null,
+      stateProvince: null,
       description: null,
     });
     vi.mocked(chat.postMessage).mockResolvedValue({
@@ -432,7 +450,12 @@ describe("PUT /chapters/{chapterId}/mode", () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
 
     const res = await handler(
-      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { mode: "announcement-only" } }),
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { mode: "announcement-only" },
+      }),
     );
 
     expect(res.statusCode).toBe(403);
@@ -458,7 +481,12 @@ describe("PUT /chapters/{chapterId}/status", () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
 
     const res = await handler(
-      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { status: "inactive" } }),
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { status: "inactive" },
+      }),
     );
 
     expect(res.statusCode).toBe(403);
@@ -491,7 +519,9 @@ describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
 
   it("maps a repo validation error to 400, not 500", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
-    vi.mocked(meetings.rsvp).mockRejectedValue(new Error("No meeting scheduled for chapter c1 on 2026-02-05"));
+    vi.mocked(meetings.rsvp).mockRejectedValue(
+      new Error("No meeting scheduled for chapter c1 on 2026-02-05"),
+    );
 
     const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
 
@@ -604,7 +634,7 @@ describe("GET /chapters/{chapterId}/recurrence", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body ?? "\"missing\"")).toBeNull();
+    expect(JSON.parse(res.body ?? '"missing"')).toBeNull();
   });
 });
 
@@ -759,7 +789,14 @@ describe("GET /chapters/{chapterId}/meetings", () => {
 describe("GET /me/memberships", () => {
   it("returns the chapter ids this user has joined, any role", async () => {
     vi.mocked(membership.listMemberships).mockResolvedValue([
-      { chapterId: "c1", userId: "member1", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "member",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /me/memberships", claims: asMember }));
@@ -793,7 +830,11 @@ describe("GET /me/profile", () => {
     const res = await handler(
       makeEvent({
         routeKey: "GET /me/profile",
-        claims: { sub: "u1", given_name: "Alex", picture: "https://lh3.googleusercontent.com/a/abc" },
+        claims: {
+          sub: "u1",
+          given_name: "Alex",
+          picture: "https://lh3.googleusercontent.com/a/abc",
+        },
       }),
     );
 
@@ -827,11 +868,18 @@ describe("PUT /me/profile", () => {
     vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil" });
 
     const res = await handler(
-      makeEvent({ routeKey: "PUT /me/profile", claims: { sub: "u1" }, body: { displayName: "Phil" } }),
+      makeEvent({
+        routeKey: "PUT /me/profile",
+        claims: { sub: "u1" },
+        body: { displayName: "Phil" },
+      }),
     );
 
     expect(res.statusCode).toBe(200);
-    expect(profile.setProfile).toHaveBeenCalledWith("u1", { displayName: "Phil", profilePictureUrl: undefined });
+    expect(profile.setProfile).toHaveBeenCalledWith("u1", {
+      displayName: "Phil",
+      profilePictureUrl: undefined,
+    });
   });
 
   it("syncs the edit onto every one of this user's existing memberships", async () => {
@@ -854,7 +902,10 @@ describe("PUT /me/profile", () => {
 
 describe("a saved profile name is used everywhere a display name is shown", () => {
   it("uses the saved display name for a posted chat message, not the JWT-derived one", async () => {
-    vi.mocked(profile.getProfile).mockResolvedValue({ userId: "member1", displayName: "Phil O'Sopher" });
+    vi.mocked(profile.getProfile).mockResolvedValue({
+      userId: "member1",
+      displayName: "Phil O'Sopher",
+    });
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
 
     await handler(
@@ -909,7 +960,11 @@ describe("POST /chapters/{chapterId}/membership", () => {
     await handler(
       makeEvent({
         routeKey: "POST /chapters/{chapterId}/membership",
-        claims: { sub: "member1", given_name: "Alice", picture: "https://lh3.googleusercontent.com/a/abc" },
+        claims: {
+          sub: "member1",
+          given_name: "Alice",
+          picture: "https://lh3.googleusercontent.com/a/abc",
+        },
         pathParameters: { chapterId: "c1" },
       }),
     );
@@ -995,7 +1050,14 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
       { chapterId: "c1", date: "2026-01-01" } as never,
     ]);
     vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([
-      { chapterId: "c1", date: "2026-01-01", userId: "u1", userName: "Alice", rating: 5, comment: "Great" } as never,
+      {
+        chapterId: "c1",
+        date: "2026-01-01",
+        userId: "u1",
+        userName: "Alice",
+        rating: 5,
+        comment: "Great",
+      } as never,
     ]);
 
     const res = await handler(
@@ -1069,6 +1131,70 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
   });
 });
 
+describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
+  const route = "DELETE /chapters/{chapterId}/meetings/{date}";
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-02-05" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+  });
+
+  it("rejects canceling a past meeting with 400, even for a Leader", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+        }),
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancels an upcoming meeting for a Leader and records an audit entry", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+        }),
+      );
+
+      expect(res.statusCode).toBe(204);
+      expect(meetings.deleteMeetings).toHaveBeenCalledWith([
+        { chapterId: "c1", date: "2026-02-05" },
+      ]);
+      expect(audit.record).toHaveBeenCalledWith("member1", "meeting.cancel", "c1:2026-02-05");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
   it("rejects a non-member with 403", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);
@@ -1086,21 +1212,24 @@ describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
     expect(reviews.submitReview).not.toHaveBeenCalled();
   });
 
-  it.each([0, 6, 2.5, "x"])("rejects an out-of-range or non-integer rating (%s) with 400", async (rating) => {
-    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+  it.each([0, 6, 2.5, "x"])(
+    "rejects an out-of-range or non-integer rating (%s) with 400",
+    async (rating) => {
+      vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
 
-    const res = await handler(
-      makeEvent({
-        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
-        claims: asMember,
-        pathParameters: { chapterId: "c1", date: "2026-01-01" },
-        body: { rating, comment: "x" },
-      }),
-    );
+      const res = await handler(
+        makeEvent({
+          routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-01-01" },
+          body: { rating, comment: "x" },
+        }),
+      );
 
-    expect(res.statusCode).toBe(400);
-    expect(reviews.submitReview).not.toHaveBeenCalled();
-  });
+      expect(res.statusCode).toBe(400);
+      expect(reviews.submitReview).not.toHaveBeenCalled();
+    },
+  );
 
   it("submits the review as this user with their display name", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
@@ -1125,7 +1254,14 @@ describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(reviews.submitReview).toHaveBeenCalledWith("c1", "2026-01-01", "member1", "Member", 4, "Good session");
+    expect(reviews.submitReview).toHaveBeenCalledWith(
+      "c1",
+      "2026-01-01",
+      "member1",
+      "Member",
+      4,
+      "Good session",
+    );
   });
 });
 
@@ -1141,8 +1277,28 @@ describe("POST /admin/weekly-topic", () => {
       publishedAt: "2026-02-05T00:00:00.000Z",
     });
     vi.mocked(chapters.listChapters).mockResolvedValue([
-      { id: "c1", name: "A", city: "A", country: "A", lat: 0, lng: 0, memberCount: 0, createdAt: "x", status: "active" },
-      { id: "c2", name: "B", city: "B", country: "B", lat: 0, lng: 0, memberCount: 0, createdAt: "x", status: "active" },
+      {
+        id: "c1",
+        name: "A",
+        city: "A",
+        country: "A",
+        lat: 0,
+        lng: 0,
+        memberCount: 0,
+        createdAt: "x",
+        status: "active",
+      },
+      {
+        id: "c2",
+        name: "B",
+        city: "B",
+        country: "B",
+        lat: 0,
+        lng: 0,
+        memberCount: 0,
+        createdAt: "x",
+        status: "active",
+      },
     ]);
     vi.mocked(topics.getChapterOverride).mockImplementation(async (chapterId) =>
       chapterId === "c2"
@@ -1180,7 +1336,11 @@ describe("POST /admin/weekly-topic", () => {
 
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(
-      makeEvent({ routeKey: "POST /admin/weekly-topic", claims: asMember, body: { text: "x", imageUrl: "y" } }),
+      makeEvent({
+        routeKey: "POST /admin/weekly-topic",
+        claims: asMember,
+        body: { text: "x", imageUrl: "y" },
+      }),
     );
     expect(res.statusCode).toBe(403);
     expect(topics.publishGlobalTopic).not.toHaveBeenCalled();
@@ -1294,10 +1454,16 @@ describe("POST /topic-catalog", () => {
   });
 
   it("maps a repo validation error to 400, not 500", async () => {
-    vi.mocked(topicCatalog.createTopic).mockRejectedValue(new Error("must contain at least one letter"));
+    vi.mocked(topicCatalog.createTopic).mockRejectedValue(
+      new Error("must contain at least one letter"),
+    );
 
     const res = await handler(
-      makeEvent({ routeKey: "POST /topic-catalog", claims: asAdmin, body: { name: "&&&", description: "x" } }),
+      makeEvent({
+        routeKey: "POST /topic-catalog",
+        claims: asAdmin,
+        body: { name: "&&&", description: "x" },
+      }),
     );
 
     expect(res.statusCode).toBe(400);
@@ -1339,7 +1505,9 @@ describe("PUT /topic-catalog/{slug}", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", { description: "New description" });
+    expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", {
+      description: "New description",
+    });
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.update", "free-will");
   });
 
@@ -1365,7 +1533,9 @@ describe("GET /topic-catalog/photo-upload-url", () => {
   // real AWS credentials to compute a SigV4 signature, which this test
   // environment doesn't have.
   it("rejects a non-Admin with 403", async () => {
-    const res = await handler(makeEvent({ routeKey: "GET /topic-catalog/photo-upload-url", claims: asMember }));
+    const res = await handler(
+      makeEvent({ routeKey: "GET /topic-catalog/photo-upload-url", claims: asMember }),
+    );
     expect(res.statusCode).toBe(403);
   });
 });
@@ -1449,8 +1619,22 @@ describe("POST /admin/meetings/delete", () => {
 describe("GET /me/leaderships", () => {
   it("returns the chapter ids this user leads", async () => {
     vi.mocked(membership.listLeaderships).mockResolvedValue([
-      { chapterId: "c1", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
-      { chapterId: "c2", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
+      {
+        chapterId: "c2",
+        userId: "member1",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /me/leaderships", claims: asMember }));
@@ -1464,7 +1648,11 @@ describe("GET /me/leaderships", () => {
 describe("GET /geocode", () => {
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(
-      makeEvent({ routeKey: "GET /geocode", claims: asMember, queryStringParameters: { city: "x", country: "y" } }),
+      makeEvent({
+        routeKey: "GET /geocode",
+        claims: asMember,
+        queryStringParameters: { city: "x", country: "y" },
+      }),
     );
 
     expect(res.statusCode).toBe(403);
@@ -1473,7 +1661,11 @@ describe("GET /geocode", () => {
 
   it("requires both city and country", async () => {
     const res = await handler(
-      makeEvent({ routeKey: "GET /geocode", claims: asAdmin, queryStringParameters: { city: "x" } }),
+      makeEvent({
+        routeKey: "GET /geocode",
+        claims: asAdmin,
+        queryStringParameters: { city: "x" },
+      }),
     );
 
     expect(res.statusCode).toBe(400);

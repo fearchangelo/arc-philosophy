@@ -46,8 +46,8 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await expect(page.locator(".stat .num").first()).toHaveText("1");
 
   await row.locator('input[type="checkbox"]').check();
-  await page.getByRole("button", { name: /delete selected/i }).click();
-  await page.locator(".modal-card").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: /cancel selected/i }).click();
+  await page.locator(".modal-card").getByRole("button", { name: "Cancel Meetings" }).click();
 
   await expect(page.getByText(topic)).toHaveCount(0, { timeout: 10_000 });
 });

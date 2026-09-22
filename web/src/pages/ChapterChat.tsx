@@ -200,7 +200,8 @@ export function ChapterChat() {
           <h2>{chapter ? chapter.name : "Chapter"}</h2>
           {chapter && (
             <div className="chapter-hosted-by">
-              {chapter.city}, {chapter.country}
+              {chapter.city}
+              {chapter.stateProvince && `, ${chapter.stateProvince}`}, {chapter.country}
             </div>
           )}
           {chapter && (
@@ -243,7 +244,8 @@ export function ChapterChat() {
         <h2>{chapter ? chapter.name : "Chapter"}</h2>
         {chapter && (
           <div className="chapter-hosted-by">
-            {chapter.city}, {chapter.country}
+            {chapter.city}
+            {chapter.stateProvince && `, ${chapter.stateProvince}`}, {chapter.country}
           </div>
         )}
         {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}

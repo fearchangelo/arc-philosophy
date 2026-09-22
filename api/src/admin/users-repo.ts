@@ -29,6 +29,10 @@ export interface AdminUserSummary {
    *  screen's Chapter/Country filters (country is derived client-side by
    *  cross-referencing GET /chapters, not duplicated here). */
   chapterIds: string[];
+  /** The subset of chapterIds this account leads - lets the User
+   *  Management screen's profile modal split "Chapters" into Leader vs.
+   *  Member sections instead of one flat list. */
+  leaderChapterIds: string[];
   /** Summed across every chapter's Membership.meetingsAttended - a
    *  network-wide total, not per-chapter. */
   meetingsAttended: number;
@@ -105,7 +109,11 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
   let nextToken: string | undefined;
   do {
     const page = await cognito.send(
-      new ListUsersInGroupCommand({ UserPoolId: USER_POOL_ID, GroupName: ADMINS_GROUP, NextToken: nextToken }),
+      new ListUsersInGroupCommand({
+        UserPoolId: USER_POOL_ID,
+        GroupName: ADMINS_GROUP,
+        NextToken: nextToken,
+      }),
     );
     for (const u of page.Users ?? []) {
       const sub = attr(u.Attributes, "sub");
@@ -131,6 +139,7 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
         isLeader: memberships.some((m) => m.role === "leader"),
         createdAt: u.UserCreateDate?.toISOString() ?? "",
         chapterIds: memberships.map((m) => m.chapterId),
+        leaderChapterIds: memberships.filter((m) => m.role === "leader").map((m) => m.chapterId),
         meetingsAttended: memberships.reduce((sum, m) => sum + (m.meetingsAttended ?? 0), 0),
       };
     }),
@@ -154,7 +163,11 @@ export async function setAdminStatus(sub: string, isAdmin: boolean): Promise<voi
 
   if (isAdmin) {
     await cognito.send(
-      new AdminAddUserToGroupCommand({ UserPoolId: USER_POOL_ID, Username: username, GroupName: ADMINS_GROUP }),
+      new AdminAddUserToGroupCommand({
+        UserPoolId: USER_POOL_ID,
+        Username: username,
+        GroupName: ADMINS_GROUP,
+      }),
     );
   } else {
     await cognito.send(

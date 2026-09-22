@@ -19,7 +19,13 @@ test.describe("Admin-only pages load without an Admin-only error", () => {
 
   test("Meetings", async ({ page }) => {
     await page.goto("/admin/meetings");
-    await expect(page.getByRole("heading", { name: "Meetings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Upcoming Meetings" })).toBeVisible();
+    await expect(page.getByText(/admin only/i)).toHaveCount(0);
+  });
+
+  test("Past Meetings", async ({ page }) => {
+    await page.goto("/admin/meetings/past");
+    await expect(page.getByRole("heading", { name: "Past Meetings" })).toBeVisible();
     await expect(page.getByText(/admin only/i)).toHaveCount(0);
   });
 

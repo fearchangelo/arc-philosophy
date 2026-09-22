@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { formatTime12h } from "../lib/formatMeeting";
 import type { Meeting } from "../lib/types";
 
@@ -153,7 +154,7 @@ export function MeetingsPanel({
 
   return (
     <div className="admin-panel">
-      <h3>Meetings</h3>
+      <h3>Upcoming Meetings</h3>
       {error && <p className="error">{error}</p>}
       {!meetings && <p className="loading">Loading&hellip;</p>}
       {meetings && meetings.length === 0 && (
@@ -178,9 +179,11 @@ export function MeetingsPanel({
 
       {selectedMeeting && (
         <MeetingDetailCard
+          chapterId={chapterId}
           meeting={selectedMeeting}
           canModerate={canModerate}
           onRsvp={handleRsvp}
+          onCancelled={refresh}
           instructions={instructions}
         />
       )}
@@ -278,16 +281,38 @@ export function MeetingsPanel({
 }
 
 function MeetingDetailCard({
+  chapterId,
   meeting,
   canModerate,
   onRsvp,
+  onCancelled,
   instructions,
 }: {
+  chapterId: string;
   meeting: Meeting;
   canModerate: boolean;
   onRsvp: (meeting: Meeting) => void;
+  onCancelled: () => void;
   instructions?: string | null;
 }) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  async function handleCancel() {
+    setCanceling(true);
+    setCancelError(null);
+    try {
+      await api.cancelMeeting(chapterId, meeting.date);
+      setConfirmingCancel(false);
+      onCancelled();
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : "Could not cancel this meeting");
+    } finally {
+      setCanceling(false);
+    }
+  }
+
   return (
     <div className="meeting-detail-card">
       <div className="meeting-detail-header">
@@ -324,6 +349,27 @@ function MeetingDetailCard({
       </div>
 
       {canModerate && <MeetingModerationDetail meeting={meeting} />}
+
+      {canModerate && meeting.materialized && (
+        <button
+          className="mute-btn"
+          style={{ color: "var(--danger)", marginTop: 10 }}
+          onClick={() => setConfirmingCancel(true)}
+        >
+          Cancel this meeting
+        </button>
+      )}
+      {cancelError && <p className="error">{cancelError}</p>}
+
+      <ConfirmDialog
+        open={confirmingCancel}
+        message="Cancel this meeting? Members who RSVP'd will no longer see it."
+        confirmLabel={canceling ? "Canceling…" : "Cancel Meeting"}
+        danger
+        busy={canceling}
+        onConfirm={handleCancel}
+        onCancel={() => setConfirmingCancel(false)}
+      />
     </div>
   );
 }

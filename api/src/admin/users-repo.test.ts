@@ -116,10 +116,15 @@ describe("listAllUsers", () => {
     expect(result[0].displayName).toBe("Alice Smith");
   });
 
-  it("falls back to phone_number, then \"Member\", for phone/OTP accounts with no name or email", async () => {
+  it('falls back to phone_number, then "Member", for phone/OTP accounts with no name or email', async () => {
     cognitoMock.on(ListUsersCommand).resolves({
       Users: [
-        { Attributes: [{ Name: "sub", Value: "u1" }, { Name: "phone_number", Value: "+15551234567" }] },
+        {
+          Attributes: [
+            { Name: "sub", Value: "u1" },
+            { Name: "phone_number", Value: "+15551234567" },
+          ],
+        },
         { Attributes: [{ Name: "sub", Value: "u2" }] },
       ],
     });
@@ -187,6 +192,7 @@ describe("listAllUsers", () => {
 
     expect(result[0].chapterIds).toEqual(["c1", "c2"]);
     expect(result[0].isLeader).toBe(true);
+    expect(result[0].leaderChapterIds).toEqual(["c2"]);
     expect(result[0].meetingsAttended).toBe(8);
   });
 

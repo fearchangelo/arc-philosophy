@@ -120,15 +120,17 @@ export async function handler(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const claims = event.requestContext.authorizer?.jwt.claims ?? {};
   const userId = userIdOf(claims);
-  const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(claims, userId);
+  const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(
+    claims,
+    userId,
+  );
   const p = event.pathParameters ?? {};
   const q = event.queryStringParameters ?? {};
 
   try {
     switch (event.routeKey) {
       case "GET /chapters": {
-        const near =
-          q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : undefined;
+        const near = q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : undefined;
         return json(200, await chapters.listChapters(near));
       }
 
@@ -190,6 +192,9 @@ export async function handler(
         if (b.description !== undefined) {
           edits.description = b.description as string | null;
         }
+        if (b.stateProvince !== undefined) {
+          edits.stateProvince = b.stateProvince as string | null;
+        }
         if (b.lat !== undefined) edits.lat = Number(b.lat);
         if (b.lng !== undefined) edits.lng = Number(b.lng);
 
@@ -230,12 +235,18 @@ export async function handler(
 
       case "GET /me/leaderships": {
         const list = await membership.listLeaderships(userId);
-        return json(200, list.map((m) => m.chapterId));
+        return json(
+          200,
+          list.map((m) => m.chapterId),
+        );
       }
 
       case "GET /me/memberships": {
         const list = await membership.listMemberships(userId);
-        return json(200, list.map((m) => m.chapterId));
+        return json(
+          200,
+          list.map((m) => m.chapterId),
+        );
       }
 
       case "GET /me/profile": {
@@ -263,7 +274,10 @@ export async function handler(
         // Keeps the member list (ChapterMembersPanel.tsx) showing this
         // person's current name/photo everywhere they're already a
         // member, not just on messages/reviews sent after this edit.
-        await membership.syncProfileToMemberships(userId, { userName: displayName, profilePictureUrl });
+        await membership.syncProfileToMemberships(userId, {
+          userName: displayName,
+          profilePictureUrl,
+        });
         return json(200, result);
       }
 
@@ -301,10 +315,7 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/messages": {
-        const { messages, nextCursor } = await chat.listMessagesSince(
-          p.chapterId!,
-          q.since,
-        );
+        const { messages, nextCursor } = await chat.listMessagesSince(p.chapterId!, q.since);
         const { role, m } = await senderRoleFor(claims, p.chapterId!, userId);
         const visible =
           role === "member" && m?.selfMuted
@@ -353,7 +364,11 @@ export async function handler(
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const muted = Boolean(body(event).muted);
         await toHttpError(() => membership.setMutedByLeader(p.chapterId!, p.userId!, muted), 404);
-        await audit.record(userId, muted ? "member.mute" : "member.unmute", `${p.chapterId}:${p.userId}`);
+        await audit.record(
+          userId,
+          muted ? "member.mute" : "member.unmute",
+          `${p.chapterId}:${p.userId}`,
+        );
         return json(204, {});
       }
 
@@ -437,6 +452,22 @@ export async function handler(
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
           reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
         });
+      }
+
+      case "DELETE /chapters/{chapterId}/meetings/{date}": {
+        // Leader/Admin "cancel an upcoming meeting" - deliberately
+        // narrower than /admin/meetings/delete (that one's Admin-only,
+        // network-wide, and fine with removing past history; this one is
+        // scoped to a single chapter's own Leaders/Admins and only ever
+        // cancels something that hasn't happened yet).
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const today = new Date().toISOString().slice(0, 10);
+        if (p.date! < today) {
+          throw new HttpError(400, "Only an Admin can remove a past meeting, from /admin/meetings");
+        }
+        await meetings.deleteMeetings([{ chapterId: p.chapterId!, date: p.date! }]);
+        await audit.record(userId, "meeting.cancel", `${p.chapterId}:${p.date}`);
+        return json(204, {});
       }
 
       case "POST /chapters/{chapterId}/meetings/{date}/review": {
@@ -597,10 +628,7 @@ export async function handler(
       case "GET /chapters/{chapterId}/topic/photo-upload-url": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
-        return json(
-          200,
-          await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType),
-        );
+        return json(200, await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType));
       }
 
       case "GET /topic-catalog": {
@@ -655,11 +683,16 @@ export async function handler(
       case "GET /admin/meetings": {
         requireAdmin(claims);
         const today = new Date().toISOString().slice(0, 10);
-        const defaultFrom = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const defaultFrom = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10);
         const from = q.from ?? defaultFrom;
         const to = q.to ?? today;
         const list = await meetings.listMeetingsInRange(from, to);
-        return json(200, list.sort((a, b) => b.date.localeCompare(a.date)));
+        return json(
+          200,
+          list.sort((a, b) => b.date.localeCompare(a.date)),
+        );
       }
 
       case "POST /admin/meetings/delete": {

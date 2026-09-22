@@ -24,6 +24,7 @@ export interface AdminUserSummary {
   isLeader: boolean;
   createdAt: string;
   chapterIds: string[];
+  leaderChapterIds: string[];
   meetingsAttended: number;
 }
 
@@ -31,6 +32,7 @@ export interface Chapter {
   id: string;
   name: string;
   city: string;
+  stateProvince: string | null;
   country: string;
   language: string;
   timezone: string;

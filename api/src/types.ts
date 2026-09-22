@@ -22,6 +22,10 @@ export interface Chapter {
   id: string;
   name: string;
   city: string;
+  /** Optional - not every country subdivides this way. Null until an
+   *  Admin sets it via EditChapter.tsx, same as defaultMeetingAddress/
+   *  meetingInstructions/description below. */
+  stateProvince: string | null;
   country: string;
   language: string;
   timezone: string;
