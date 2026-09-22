@@ -8,16 +8,27 @@ import {
   ListUsersCommand,
   UsernameExistsException,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb } from "../lib/dynamo.js";
 import { handler } from "./start-phone-signin.js";
 
 const cognitoMock = mockClient(CognitoIdentityProviderClient);
+const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
   cognitoMock.reset();
+  ddbMock.reset();
+  // Under the rate limit by default - individual tests override this to
+  // exercise the 429 paths.
+  ddbMock.on(QueryCommand).resolves({ Count: 0 });
+  ddbMock.on(PutCommand).resolves({});
 });
 
 function makeEvent(body: unknown): APIGatewayProxyEventV2 {
-  return { body: JSON.stringify(body) } as unknown as APIGatewayProxyEventV2;
+  return {
+    body: JSON.stringify(body),
+    requestContext: { http: { sourceIp: "203.0.113.1" } },
+  } as unknown as APIGatewayProxyEventV2;
 }
 
 describe("start-phone-signin handler", () => {
@@ -99,7 +110,9 @@ describe("start-phone-signin handler", () => {
     cognitoMock
       .on(ListUsersCommand)
       .resolvesOnce({ Users: [] }) // first check: not found yet
-      .resolvesOnce({ Users: [{ Attributes: [{ Name: "email", Value: "winner@phone.invalid" }] }] }); // re-check after the race
+      .resolvesOnce({
+        Users: [{ Attributes: [{ Name: "email", Value: "winner@phone.invalid" }] }],
+      }); // re-check after the race
     cognitoMock
       .on(AdminCreateUserCommand)
       .rejects(new UsernameExistsException({ message: "exists", $metadata: {} }));
@@ -118,5 +131,25 @@ describe("start-phone-signin handler", () => {
 
     expect(res.statusCode).toBe(500);
     expect(JSON.parse(res.body ?? "{}").error).not.toContain("network blip");
+  });
+
+  it("returns 429 and calls no Cognito APIs once the same phone number is over its limit", async () => {
+    ddbMock.on(QueryCommand).resolves({ Count: 3 });
+
+    const res = await handler(makeEvent({ phoneNumber: "+14155552671" }));
+
+    expect(res.statusCode).toBe(429);
+    expect(cognitoMock.calls()).toHaveLength(0);
+  });
+
+  it("returns 429 once the source IP is over its (looser) limit, even for a fresh phone number", async () => {
+    ddbMock.on(QueryCommand).callsFake((input) => ({
+      Count: String(input.ExpressionAttributeValues?.[":pk"]).startsWith("RATE_LIMIT#ip#") ? 10 : 0,
+    }));
+
+    const res = await handler(makeEvent({ phoneNumber: "+14155552671" }));
+
+    expect(res.statusCode).toBe(429);
+    expect(cognitoMock.calls()).toHaveLength(0);
   });
 });

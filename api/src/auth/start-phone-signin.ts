@@ -8,10 +8,25 @@ import {
   UsernameExistsException,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { isValidE164 } from "./phone.js";
+import { checkRateLimit } from "./rate-limit.js";
 import { json } from "../http/respond.js";
 
 const cognito = new CognitoIdentityProviderClient({});
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
+
+// This endpoint runs immediately before the browser calls Cognito's
+// InitiateAuth directly (which is what actually triggers an SMS send via
+// CreateAuthChallenge - see that file) - in the app's own flow, there is
+// no way to reach InitiateAuth for a given phone number without hitting
+// this endpoint first to learn its Cognito username. Bounding requests
+// here is therefore the effective place to cap SMS cost from abuse (see
+// docs/PLAN.md's Open Questions, which flagged this as unresolved).
+// Per-phone-number: nobody's real number should need more than a
+// handful of codes in 15 minutes. Per-source-IP: looser, since NAT/
+// shared IPs are common, but still bounds one attacker spraying codes at
+// many different numbers.
+const MAX_REQUESTS_PER_PHONE = 3;
+const MAX_REQUESTS_PER_IP = 10;
 
 // Cognito's CUSTOM_AUTH flow requires the user to already exist - unlike
 // the Google sign-in path (self-service via Hosted UI), there's no
@@ -61,6 +76,17 @@ export async function handler(
 
   if (typeof phoneNumber !== "string" || !isValidE164(phoneNumber)) {
     return json(400, { error: "phoneNumber must be in E.164 format, e.g. +14155552671" });
+  }
+
+  const sourceIp = event.requestContext.http.sourceIp || "unknown";
+  const [phoneOk, ipOk] = await Promise.all([
+    checkRateLimit(`phone#${phoneNumber}`, MAX_REQUESTS_PER_PHONE),
+    checkRateLimit(`ip#${sourceIp}`, MAX_REQUESTS_PER_IP),
+  ]);
+  if (!phoneOk || !ipOk) {
+    return json(429, {
+      error: "Too many sign-in attempts. Please wait a few minutes and try again.",
+    });
   }
 
   try {

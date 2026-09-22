@@ -76,8 +76,16 @@ export class PhilosophyApi extends Construct {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(10),
-      environment: { USER_POOL_ID: props.userPool.userPoolId },
+      environment: {
+        USER_POOL_ID: props.userPool.userPoolId,
+        TABLE_NAME: props.table.tableName,
+      },
     });
+    // Per-phone/per-IP rate limiting (auth/rate-limit.ts) - this is an
+    // unauthenticated, public endpoint that gates the one AWS-billed side
+    // effect (an SMS) a signed-out caller can trigger, so it needs its own
+    // write access rather than piggybacking on the main handler's grant.
+    props.table.grantReadWriteData(startPhoneSignInFn);
     startPhoneSignInFn.addToRolePolicy(
       new iam.PolicyStatement({
         actions: [

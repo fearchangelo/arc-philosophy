@@ -15,6 +15,10 @@ export class PhilosophyTable extends Construct {
       sortKey: { name: "SK", type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      // Only rate-limit records (auth/rate-limit.ts) set this today - every
+      // other item type has no `ttl` attribute and is therefore never
+      // auto-expired.
+      timeToLiveAttribute: "ttl",
       // A stray table costs nothing to keep; losing chapters/chat/audit
       // history to a fat-fingered stack teardown would sting.
       removalPolicy: cdk.RemovalPolicy.RETAIN,
