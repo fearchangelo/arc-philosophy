@@ -430,6 +430,52 @@ a {
   overflow-y: auto;
 }
 
+/* TopicDetailModal.tsx - header/footer stay outside the scrolling body
+   (not just sticky within it), so Close and Print/Share are always
+   reachable no matter how long the topic's jump-off questions run. */
+.topic-detail-modal {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  max-height: 82vh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.topic-detail-header {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.topic-detail-header h3 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.topic-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.topic-detail-footer {
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.topic-print-title {
+  display: none;
+}
+
 .modal-message {
   margin: 0 0 20px;
   font-size: 15px;
@@ -1663,5 +1709,8 @@ thead th {
     top: 0;
     left: 0;
     width: 100%;
+  }
+  .topic-print-title {
+    display: block;
   }
 }
