@@ -101,7 +101,9 @@ export function MeetingsPanel({
   // deleted it).
   useEffect(() => {
     if (!meetings) return;
-    setSelectedDate((prev) => (prev && meetings.some((m) => m.date === prev) ? prev : (meetings[0]?.date ?? null)));
+    setSelectedDate((prev) =>
+      prev && meetings.some((m) => m.date === prev) ? prev : (meetings[0]?.date ?? null),
+    );
   }, [meetings]);
 
   async function handleRsvp(meeting: Meeting) {
@@ -154,7 +156,9 @@ export function MeetingsPanel({
       <h3>Meetings</h3>
       {error && <p className="error">{error}</p>}
       {!meetings && <p className="loading">Loading&hellip;</p>}
-      {meetings && meetings.length === 0 && <p className="muted">No upcoming meetings scheduled.</p>}
+      {meetings && meetings.length === 0 && (
+        <p className="muted">No upcoming meetings scheduled.</p>
+      )}
 
       {meetings && meetings.length > 0 && (
         <div className="meeting-pills">
@@ -356,7 +360,12 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
 
   async function handleSaveAttendance() {
     try {
-      await api.reportAttendance(meeting.chapterId, meeting.date, Number(attendanceCount), photoUrl);
+      await api.reportAttendance(
+        meeting.chapterId,
+        meeting.date,
+        Number(attendanceCount),
+        photoUrl,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save attendance");
     }
@@ -374,7 +383,7 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
       }}
     >
       <p className="hint" style={{ margin: "0 0 8px" }}>
-        RSVPs are known to be unreliable - report actual attendance below.
+        Leader only: Report actual attendance and upload the group picture below.
       </p>
       <div className="inline-form">
         <input
@@ -384,7 +393,12 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
           value={attendanceCount}
           onChange={(e) => setAttendanceCount(e.target.value)}
         />
-        <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          onChange={handlePhotoChange}
+          disabled={uploading}
+        />
         <button className="btn outline" onClick={handleSaveAttendance} disabled={uploading}>
           Save
         </button>
@@ -393,7 +407,12 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
         <img
           src={photoUrl}
           alt="Meeting group photo"
-          style={{ maxWidth: 200, marginTop: 10, borderRadius: "var(--radius-sm)", display: "block" }}
+          style={{
+            maxWidth: 200,
+            marginTop: 10,
+            borderRadius: "var(--radius-sm)",
+            display: "block",
+          }}
         />
       )}
       {error && <p className="error">{error}</p>}

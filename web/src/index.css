@@ -900,9 +900,14 @@ select:focus {
 }
 
 .meeting-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  /* auto-fit + minmax, not a fixed column count - keeps every pill the
+     same size and evenly spaced (a clean 4-per-row grid at desktop
+     widths, matching a chapter with the usual ~8 upcoming occurrences),
+     while still reflowing to fewer, wider columns on a narrow screen
+     instead of cramming 4 uneven-width pills into it. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
   margin-bottom: 16px;
 }
 
@@ -914,6 +919,7 @@ select:focus {
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1189,10 +1195,11 @@ thead th {
    text - these are the compiled HTML's own tags, not a class name we
    control, so they're styled directly rather than via a child class. */
 .chapter-description {
+  /* Same box as .admin-panel (ChapterMembersPanel/MeetingsPanel/etc. below
+     it) - full page width, not its own narrower centered column. */
   text-align: left;
-  max-width: 560px;
-  margin: 0 auto 20px;
-  padding: 18px 20px;
+  margin: 0 0 20px;
+  padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
