@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
 import { useLockViewport } from "../lib/useLockViewport";
 
 export function Login() {
   const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
   useLockViewport();
 
   if (getIdToken()) return <Navigate to="/" replace />;
@@ -22,7 +23,14 @@ export function Login() {
     <div className="auth-shell">
       <div className="auth-card">
         <Wordmark />
-        <p style={{ color: "var(--muted)", marginBottom: 28 }}>In-person meetups around the globe.</p>
+        <p style={{ color: "var(--muted)", marginBottom: 28 }}>
+          In-person meetups around the globe.
+        </p>
+        {searchParams.get("expired") === "1" && (
+          <p className="error" style={{ marginBottom: 16 }}>
+            Your session expired. Please sign in again.
+          </p>
+        )}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <button className="btn" onClick={handleSignIn}>
             Sign in with Google

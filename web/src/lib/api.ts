@@ -1,5 +1,5 @@
 import { config } from "./config";
-import { getIdToken } from "./auth";
+import { getIdToken, handleSessionExpired } from "./auth";
 import type {
   AdminUserSummary,
   AnalyticsSummary,
@@ -55,6 +55,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init?.headers,
     },
   });
+  if (response.status === 401) {
+    // Never (a missing token can't reach the API - see RequireAuth) except
+    // an expired one mid-session. Redirect now and never resolve, rather
+    // than throw: every call site's own .catch would otherwise render its
+    // own generic error for the instant before the redirect lands - the
+    // "weird 401 errors" this replaces with one clear message on /login.
+    handleSessionExpired();
+    return new Promise<T>(() => {});
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
     throw new ApiError(

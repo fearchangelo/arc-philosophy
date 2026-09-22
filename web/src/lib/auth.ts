@@ -93,6 +93,20 @@ export function clearTokens(): void {
   sessionStorage.removeItem(VERIFIER_KEY);
 }
 
+// There is no refresh token here at all (neither sign-in path - Hosted UI
+// above, or phone-auth.ts's CUSTOM_AUTH - requests/stores one), so an
+// expired id/access token is unrecoverable: the only correct move is to
+// drop it and send the user back through sign-in, rather than let every
+// page independently render its own confused 401. api.ts's request()
+// calls this the moment any API call comes back 401 - which, since every
+// route that needs one is already gated by RequireAuth (so a *missing*
+// token never reaches the API), only happens for a token that expired
+// mid-session.
+export function handleSessionExpired(): void {
+  clearTokens();
+  window.location.href = "/login?expired=1";
+}
+
 export interface Claims {
   sub: string;
   email?: string;
