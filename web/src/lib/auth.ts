@@ -116,10 +116,21 @@ export interface Claims {
 // Decoded for display/role-gating in the UI only - never trusted as
 // authorization on its own. The API re-validates the token's signature via
 // the API Gateway JWT authorizer on every request (see
-// infra/lib/constructs/api.ts).
+// infra/lib/constructs/api.ts). A well-formed-but-expired/invalid token
+// decodes fine here (only its signature is bad, which this never checks)
+// and gets caught downstream by api.ts's 401 handling instead - this
+// try/catch is only for a token too corrupted to even parse as JSON
+// (guards TopNav, which calls this synchronously on every render: an
+// uncaught throw there took the whole app down via ErrorBoundary instead
+// of the same clean session-expired redirect a bad-signature token gets).
 export function decodeClaims(idToken: string): Claims {
-  const payload = idToken.split(".")[1];
-  return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as Claims;
+  try {
+    const payload = idToken.split(".")[1];
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as Claims;
+  } catch {
+    handleSessionExpired();
+    throw new Error("Invalid session");
+  }
 }
 
 export function isAdmin(claims: Claims): boolean {
