@@ -20,6 +20,7 @@ export function TopNav() {
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,6 +31,16 @@ export function TopNav() {
         setDisplayName(p.displayName);
         setProfilePictureUrl(p.profilePictureUrl);
       })
+      .catch(() => {});
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    // Fetched once on mount, not polled - see Notifications.tsx's header
+    // comment for why near-real-time delivery isn't the point here.
+    api
+      .listNotifications()
+      .then((list) => setUnreadCount(list.filter((n) => !n.read).length))
       .catch(() => {});
   }, [token]);
 
@@ -77,6 +88,12 @@ export function TopNav() {
 
       <div className="topnav-right">
         {admin && <span className="admin-badge">Admin</span>}
+        <Link to="/notifications" className="topnav-bell" aria-label="Notifications">
+          🔔
+          {unreadCount > 0 && (
+            <span className="topnav-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+          )}
+        </Link>
         <div className="topnav-menu" ref={menuRef}>
           <button
             className="topnav-avatar-btn"
@@ -141,6 +158,9 @@ export function TopNav() {
 
               <NavLink to="/profile" className={navLinkClass} onClick={() => setOpen(false)}>
                 Your Profile
+              </NavLink>
+              <NavLink to="/notifications" className={navLinkClass} onClick={() => setOpen(false)}>
+                Notifications
               </NavLink>
 
               {admin && (

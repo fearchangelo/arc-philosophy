@@ -23,6 +23,7 @@ import { AdminPastMeetings } from "./pages/AdminPastMeetings";
 import { AdminUsers } from "./pages/AdminUsers";
 import { AdminFeatureFlags } from "./pages/AdminFeatureFlags";
 import { AdminTopicSuggestions } from "./pages/AdminTopicSuggestions";
+import { Notifications } from "./pages/Notifications";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -92,6 +93,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <Profile />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <RequireAuth>
+                  <Notifications />
                 </RequireAuth>
               }
             />

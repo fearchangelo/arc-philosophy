@@ -15,6 +15,7 @@ vi.mock("../geocode/geocode.js");
 vi.mock("../flags/repo.js");
 vi.mock("../topic-suggestions/repo.js");
 vi.mock("../reports/repo.js");
+vi.mock("../notifications/repo.js");
 
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -30,6 +31,7 @@ import * as geocode from "../geocode/geocode.js";
 import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
+import * as notifications from "../notifications/repo.js";
 import { handler } from "./handler.js";
 import type { FeatureFlags, Membership } from "../types.js";
 
@@ -71,6 +73,7 @@ beforeEach(() => {
   // mockResolvedValue, everything else just needs a real object back so
   // requireFeature/flag reads don't blow up on `undefined`.
   vi.mocked(flags.getFlags).mockResolvedValue(ALL_FLAGS_OFF);
+  vi.mocked(notifications.createNotification).mockResolvedValue(null);
 });
 
 describe("GET /chapters/photo-upload-url", () => {
@@ -156,6 +159,35 @@ describe("PUT /chapters/{chapterId}/leaders/{userId}", () => {
     expect(res.statusCode).toBe(403);
     expect(membership.setRole).not.toHaveBeenCalled();
   });
+
+  it("appoints the Leader and notifies them, naming the chapter", async () => {
+    vi.mocked(membership.setRole).mockResolvedValue({
+      chapterId: "c1",
+      userId: "u2",
+      role: "leader",
+    } as Membership);
+    vi.mocked(chapters.getChapter).mockResolvedValue({
+      name: "Vancouver",
+    } as Awaited<ReturnType<typeof chapters.getChapter>>);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /chapters/{chapterId}/leaders/{userId}",
+        claims: asAdmin,
+        pathParameters: { chapterId: "c1", userId: "u2" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "u2",
+        type: "role_elevated",
+        title: "You're now a Leader of Vancouver",
+        link: "/chapters/c1",
+      }),
+    );
+  });
 });
 
 describe("GET /admin/audit-log", () => {
@@ -236,6 +268,13 @@ describe("PUT /admin/users/{sub}/admin", () => {
     expect(res.statusCode).toBe(200);
     expect(users.setAdminStatus).toHaveBeenCalledWith("u1", true);
     expect(audit.record).toHaveBeenCalledWith("admin1", "admin.grant", "u1");
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "u1",
+        type: "role_elevated",
+        title: "You're now an Admin",
+      }),
+    );
   });
 });
 
@@ -750,7 +789,12 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
         routeKey: route,
         claims: asMember,
         pathParameters,
-        body: { dayOfWeek: 4, time: "19:00", address: "123 Main St", instructions: "Bring a chair" },
+        body: {
+          dayOfWeek: 4,
+          time: "19:00",
+          address: "123 Main St",
+          instructions: "Bring a chair",
+        },
       }),
     );
 
@@ -767,12 +811,19 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
         routeKey: route,
         claims: asMember,
         pathParameters,
-        body: { dayOfWeek: 4, time: "19:00", address: "123 Main St", instructions: "Bring a chair" },
+        body: {
+          dayOfWeek: 4,
+          time: "19:00",
+          address: "123 Main St",
+          instructions: "Bring a chair",
+        },
       }),
     );
 
     expect(res.statusCode).toBe(204);
-    expect(meetings.setRecurrence).toHaveBeenCalledWith(expect.objectContaining({ instructions: null }));
+    expect(meetings.setRecurrence).toHaveBeenCalledWith(
+      expect.objectContaining({ instructions: null }),
+    );
   });
 });
 
@@ -1749,6 +1800,75 @@ describe("GET /me/leaderships", () => {
   });
 });
 
+describe("GET /me/notifications", () => {
+  it("returns the caller's own inbox", async () => {
+    vi.mocked(notifications.listNotifications).mockResolvedValue([
+      {
+        id: "n1",
+        userId: "member1",
+        type: "role_elevated",
+        title: "You're now a Leader of Vancouver",
+        body: null,
+        link: "/chapters/c1",
+        read: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /me/notifications", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    expect(notifications.listNotifications).toHaveBeenCalledWith("member1");
+    expect(JSON.parse(res.body ?? "[]")).toHaveLength(1);
+  });
+});
+
+describe("PUT /me/notifications/{id}/read", () => {
+  it("marks the caller's own notification read", async () => {
+    vi.mocked(notifications.markRead).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /me/notifications/{id}/read",
+        claims: asMember,
+        pathParameters: { id: "n1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(notifications.markRead).toHaveBeenCalledWith("member1", "n1");
+  });
+
+  it("returns 404 when the notification doesn't exist", async () => {
+    vi.mocked(notifications.markRead).mockRejectedValue(new Error("not found"));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /me/notifications/{id}/read",
+        claims: asMember,
+        pathParameters: { id: "missing" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("DELETE /me/notifications/{id}", () => {
+  it("deletes the caller's own notification", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "DELETE /me/notifications/{id}",
+        claims: asMember,
+        pathParameters: { id: "n1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(notifications.deleteNotification).toHaveBeenCalledWith("member1", "n1");
+  });
+});
+
 describe("GET /geocode", () => {
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(
@@ -1909,13 +2029,17 @@ describe("GET /admin/topic-suggestions", () => {
   it("rejects a non-Admin with 403", async () => {
     vi.mocked(flags.getFlags).mockResolvedValue({ ...ALL_FLAGS_OFF, topicSuggestions: true });
 
-    const res = await handler(makeEvent({ routeKey: "GET /admin/topic-suggestions", claims: asMember }));
+    const res = await handler(
+      makeEvent({ routeKey: "GET /admin/topic-suggestions", claims: asMember }),
+    );
 
     expect(res.statusCode).toBe(403);
   });
 
   it("returns 404 when the flag is off, even for an Admin", async () => {
-    const res = await handler(makeEvent({ routeKey: "GET /admin/topic-suggestions", claims: asAdmin }));
+    const res = await handler(
+      makeEvent({ routeKey: "GET /admin/topic-suggestions", claims: asAdmin }),
+    );
 
     expect(res.statusCode).toBe(404);
   });
@@ -1968,8 +2092,18 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", "Do we have it?", null, null);
-    expect(topicSuggestions.decideSuggestion).toHaveBeenCalledWith("s1", "approved", "admin1", "free-will");
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith(
+      "Free Will",
+      "Do we have it?",
+      null,
+      null,
+    );
+    expect(topicSuggestions.decideSuggestion).toHaveBeenCalledWith(
+      "s1",
+      "approved",
+      "admin1",
+      "free-will",
+    );
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-suggestion.approve", "s1");
   });
 
@@ -2049,7 +2183,12 @@ describe("POST /chapters/{chapterId}/members/{userId}/ban", () => {
       .mockResolvedValueOnce({ ...membershipFixture({ role: "member" }), userName: "Bob" }); // target lookup
 
     const res = await handler(
-      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { reason: "Harassment" } }),
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { reason: "Harassment" },
+      }),
     );
 
     expect(res.statusCode).toBe(204);
@@ -2098,7 +2237,12 @@ describe("POST /chapters/{chapterId}/reports", () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
 
     const res = await handler(
-      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { reportedUserId: "u2", reason: "x" } }),
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { reportedUserId: "u2", reason: "x" },
+      }),
     );
 
     expect(res.statusCode).toBe(404);
@@ -2109,7 +2253,12 @@ describe("POST /chapters/{chapterId}/reports", () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);
 
     const res = await handler(
-      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { reportedUserId: "u2", reason: "x" } }),
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: { reportedUserId: "u2", reason: "x" },
+      }),
     );
 
     expect(res.statusCode).toBe(403);

@@ -1,0 +1,64 @@
+import * as path from "node:path";
+import * as cdk from "aws-cdk-lib";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as scheduler from "aws-cdk-lib/aws-scheduler";
+import * as iam from "aws-cdk-lib/aws-iam";
+import { Construct } from "constructs";
+
+export interface MeetingReminderJobProps {
+  table: dynamodb.Table;
+}
+
+// A second EventBridge-scheduled job alongside collation-job.ts's -
+// scans every active chapter's meetings in the next 7 days and notifies
+// any member who hasn't RSVP'd yet (api/src/jobs/send-meeting-
+// reminders.ts). Runs daily, not weekly like collation: idempotency
+// (notifications/repo.ts's createNotification, keyed by chapter+date) is
+// what actually prevents duplicate reminders, not the schedule, so a
+// tighter cadence just means less latency between a meeting getting
+// close and someone hearing about it, not more notifications.
+export class MeetingReminderJob extends Construct {
+  constructor(scope: Construct, id: string, props: MeetingReminderJobProps) {
+    super(scope, id);
+
+    const fn = new lambdaNode.NodejsFunction(this, "Handler", {
+      entry: path.join(__dirname, "../../../api/src/jobs/send-meeting-reminders.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      memorySize: 256,
+      // Every member of every active chapter, times however many meetings
+      // land in the 7-day window - collation-job's 30s default is too
+      // tight once there are enough chapters/members for this to matter.
+      timeout: cdk.Duration.minutes(5),
+      environment: { TABLE_NAME: props.table.tableName },
+    });
+    props.table.grantReadWriteData(fn);
+
+    const schedulerRole = new iam.Role(this, "SchedulerRole", {
+      assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com"),
+    });
+    fn.grantInvoke(schedulerRole);
+
+    // Its own group, not collation-job.ts's "arc-philosophy" one - a
+    // second CfnScheduleGroup with that same name would collide with the
+    // one that construct already creates.
+    const scheduleGroupName = "arc-philosophy-notifications";
+    const scheduleGroup = new scheduler.CfnScheduleGroup(this, "ScheduleGroup", {
+      name: scheduleGroupName,
+    });
+
+    const schedule = new scheduler.CfnSchedule(this, "DailySchedule", {
+      scheduleExpression: "cron(0 13 * * ? *)",
+      scheduleExpressionTimezone: "UTC",
+      flexibleTimeWindow: { mode: "OFF" },
+      groupName: scheduleGroupName,
+      target: {
+        arn: fn.functionArn,
+        roleArn: schedulerRole.roleArn,
+      },
+    });
+    schedule.addResourceDependency(scheduleGroup);
+  }
+}

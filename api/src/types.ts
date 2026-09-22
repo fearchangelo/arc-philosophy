@@ -212,7 +212,10 @@ export interface Meeting {
 
 /** A meeting occurrence that hasn't been RSVP'd/reported on yet, so it has
  *  no DynamoDB item of its own - computed by occurrences.ts. */
-export type VirtualMeeting = Pick<Meeting, "chapterId" | "date" | "time" | "address" | "instructions"> & {
+export type VirtualMeeting = Pick<
+  Meeting,
+  "chapterId" | "date" | "time" | "address" | "instructions"
+> & {
   source: "recurring";
   materialized: false;
 };
@@ -359,4 +362,25 @@ export interface Report {
   createdAt: string;
   resolvedAt: string | null;
   resolvedBy: string | null;
+}
+
+// A per-user inbox (notifications/repo.ts) - not feature-flagged, unlike
+// the backlog items above, since this is base functionality rather than
+// an experimental opt-in. Two producers today: an Admin appointing a
+// Leader/Admin (handler.ts's PUT routes), and the daily meeting-reminder
+// job (jobs/send-meeting-reminders.ts) - `id` doubles as the DynamoDB SK
+// suffix, and for "meeting_reminder" is deterministic
+// (meeting-reminder-<chapterId>-<date>) so the same person is never
+// reminded about the same meeting twice, even across job reruns.
+export type NotificationType = "role_elevated" | "meeting_reminder";
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
 }

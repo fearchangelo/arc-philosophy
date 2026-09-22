@@ -20,6 +20,7 @@ import type {
   MeetingWithReviews,
   Membership,
   MessagePage,
+  Notification,
   PastMeeting,
   RecurrenceRule,
   Report,
@@ -287,7 +288,10 @@ export const api = {
   // useFeatureFlags.ts and AdminFeatureFlags.tsx.
   getFeatureFlags: () => request<FeatureFlags>("/feature-flags"),
   setFeatureFlag: (key: FeatureFlagKey, enabled: boolean) =>
-    request<FeatureFlags>("/admin/feature-flags", { method: "PUT", body: JSON.stringify({ key, enabled }) }),
+    request<FeatureFlags>("/admin/feature-flags", {
+      method: "PUT",
+      body: JSON.stringify({ key, enabled }),
+    }),
 
   suggestTopic: (name: string, description: string, jumpOffQuestions?: string | null) =>
     request<TopicSuggestion>("/topic-suggestions", {
@@ -317,6 +321,12 @@ export const api = {
   listReports: (chapterId: string) => request<Report[]>(`/chapters/${chapterId}/reports`),
   resolveReport: (chapterId: string, id: string) =>
     request<Report>(`/chapters/${chapterId}/reports/${id}/resolve`, { method: "PUT" }),
+
+  listNotifications: () => request<Notification[]>("/me/notifications"),
+  markNotificationRead: (id: string) =>
+    request<void>(`/me/notifications/${id}/read`, { method: "PUT" }),
+  deleteNotification: (id: string) =>
+    request<void>(`/me/notifications/${id}`, { method: "DELETE" }),
 };
 
 // Direct-to-S3 upload using the presigned URL above - not routed through

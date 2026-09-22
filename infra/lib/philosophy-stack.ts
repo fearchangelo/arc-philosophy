@@ -7,6 +7,7 @@ import { PhilosophyAuth } from "./constructs/auth";
 import { PhilosophyApi } from "./constructs/api";
 import { MediaBucket } from "./constructs/media-bucket";
 import { CollationJob } from "./constructs/collation-job";
+import { MeetingReminderJob } from "./constructs/meeting-reminder-job";
 import { WebFrontend } from "./constructs/web-frontend";
 
 const NOTIFICATION_EMAIL = "you@example.com";
@@ -57,6 +58,7 @@ export class PhilosophyStack extends cdk.Stack {
     });
 
     new CollationJob(this, "CollationJob", { table });
+    new MeetingReminderJob(this, "MeetingReminderJob", { table });
 
     const web = new WebFrontend(this, "WebFrontend", {
       apiUrl: api.api.apiEndpoint,

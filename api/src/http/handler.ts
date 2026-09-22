@@ -21,6 +21,7 @@ import { geocodeCity } from "../geocode/geocode.js";
 import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
+import * as notifications from "../notifications/repo.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
 
@@ -257,6 +258,20 @@ export async function handler(
         );
       }
 
+      case "GET /me/notifications": {
+        return json(200, await notifications.listNotifications(userId));
+      }
+
+      case "PUT /me/notifications/{id}/read": {
+        await toHttpError(() => notifications.markRead(userId, p.id!), 404);
+        return json(204, {});
+      }
+
+      case "DELETE /me/notifications/{id}": {
+        await notifications.deleteNotification(userId, p.id!);
+        return json(204, {});
+      }
+
       case "GET /me/memberships": {
         const list = await membership.listMemberships(userId);
         return json(
@@ -342,6 +357,13 @@ export async function handler(
           404,
         );
         await audit.record(userId, "leader.appoint", `${p.chapterId}:${p.userId}`);
+        const promotedChapter = await chapters.getChapter(p.chapterId!);
+        await notifications.createNotification({
+          userId: p.userId!,
+          type: "role_elevated",
+          title: `You're now a Leader of ${promotedChapter?.name ?? "a group"}`,
+          link: `/chapters/${p.chapterId}`,
+        });
         return json(200, result);
       }
 
@@ -472,7 +494,10 @@ export async function handler(
       case "PUT /chapters/{chapterId}/reports/{id}/resolve": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         await requireFeature("reporting");
-        const report = await toHttpError(() => reports.resolveReport(p.chapterId!, p.id!, userId), 404);
+        const report = await toHttpError(
+          () => reports.resolveReport(p.chapterId!, p.id!, userId),
+          404,
+        );
         await audit.record(userId, "report.resolve", `${p.chapterId}:${p.id}`);
         return json(200, report);
       }
@@ -821,7 +846,10 @@ export async function handler(
       case "PUT /admin/topic-suggestions/{id}/reject": {
         requireAdmin(claims);
         await requireFeature("topicSuggestions");
-        const suggestion = await toHttpError(() => topicSuggestions.decideSuggestion(p.id!, "rejected", userId), 404);
+        const suggestion = await toHttpError(
+          () => topicSuggestions.decideSuggestion(p.id!, "rejected", userId),
+          404,
+        );
         await audit.record(userId, "topic-suggestion.reject", p.id!);
         return json(200, suggestion);
       }
@@ -928,6 +956,11 @@ export async function handler(
         requireAdmin(claims);
         await users.setAdminStatus(p.sub!, true);
         await audit.record(userId, "admin.grant", p.sub!);
+        await notifications.createNotification({
+          userId: p.sub!,
+          type: "role_elevated",
+          title: "You're now an Admin",
+        });
         return json(200, {});
       }
 

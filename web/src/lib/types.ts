@@ -284,3 +284,16 @@ export interface Report {
   resolvedAt: string | null;
   resolvedBy: string | null;
 }
+
+export type NotificationType = "role_elevated" | "meeting_reminder";
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
+}
