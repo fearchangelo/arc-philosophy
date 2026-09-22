@@ -56,12 +56,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (response.status === 401) {
-    // Never (a missing token can't reach the API - see RequireAuth) except
-    // an expired one mid-session. Redirect now and never resolve, rather
-    // than throw: every call site's own .catch would otherwise render its
-    // own generic error for the instant before the redirect lands - the
-    // "weird 401 errors" this replaces with one clear message on /login.
-    handleSessionExpired();
+    // Checked fresh here, not the `token` captured above: a real
+    // mid-session expiry still has a (stale) token present right up until
+    // this response arrives, so this fires correctly for that case. But a
+    // request already in flight *when the user clicks Sign Out* also 401s
+    // (logoutUrl() clears the token before its own navigation lands) - by
+    // the time that response comes back getIdToken() is already null, so
+    // this skips redirecting a second time and lets the real sign-out
+    // navigation (already underway) finish undisturbed instead of
+    // clobbering it with /login?expired=1.
+    if (getIdToken()) {
+      // Redirect now and never resolve, rather than throw: every call
+      // site's own .catch would otherwise render its own generic error
+      // for the instant before the redirect lands - the "weird 401
+      // errors" this replaces with one clear message on /login.
+      handleSessionExpired();
+    }
     return new Promise<T>(() => {});
   }
   if (!response.ok) {
