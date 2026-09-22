@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
+import { renderMarkdown } from "../lib/renderMarkdown";
 import type { Chapter } from "../lib/types";
 
 // Admin-only (see NewChapter.tsx's comment - same reasoning applies here).
@@ -17,7 +18,10 @@ export function EditChapter() {
 
   useEffect(() => {
     if (!chapterId) return;
-    api.getChapter(chapterId).then(setChapter).catch((err: unknown) => setError(String(err)));
+    api
+      .getChapter(chapterId)
+      .then(setChapter)
+      .catch((err: unknown) => setError(String(err)));
   }, [chapterId]);
 
   function set<K extends keyof Chapter>(key: K, value: Chapter[K]) {
@@ -115,18 +119,29 @@ export function EditChapter() {
         </label>
         <label>
           Country
-          <input value={chapter.country} onChange={(e) => set("country", e.target.value)} required />
+          <input
+            value={chapter.country}
+            onChange={(e) => set("country", e.target.value)}
+            required
+          />
         </label>
         <label>
           Status
-          <select value={chapter.status} onChange={(e) => set("status", e.target.value as Chapter["status"])}>
+          <select
+            value={chapter.status}
+            onChange={(e) => set("status", e.target.value as Chapter["status"])}
+          >
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </label>
         <label>
           Language
-          <select value={chapter.language} onChange={(e) => set("language", e.target.value)} required>
+          <select
+            value={chapter.language}
+            onChange={(e) => set("language", e.target.value)}
+            required
+          >
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.label}
@@ -136,7 +151,11 @@ export function EditChapter() {
         </label>
         <label>
           Timezone
-          <select value={chapter.timezone} onChange={(e) => set("timezone", e.target.value)} required>
+          <select
+            value={chapter.timezone}
+            onChange={(e) => set("timezone", e.target.value)}
+            required
+          >
             {TIMEZONES.map((tz) => (
               <option key={tz.value} value={tz.value}>
                 {tz.label}
@@ -153,12 +172,12 @@ export function EditChapter() {
           </button>
         </div>
         <label>
-          Description (optional)
+          Description (optional, Markdown supported)
           <textarea
             value={chapter.description ?? ""}
             onChange={(e) => set("description", e.target.value || null)}
             placeholder="What this chapter is about, shown to prospective members before they join"
-            rows={3}
+            rows={5}
             style={{
               padding: "11px 14px",
               border: "1px solid var(--line-strong)",
@@ -173,6 +192,18 @@ export function EditChapter() {
             }}
           />
         </label>
+        {chapter.description && (
+          <div>
+            <p className="hint" style={{ margin: "-8px 0 6px" }}>
+              Preview
+            </p>
+            <div
+              className="chapter-description"
+              style={{ margin: 0, maxWidth: "none" }}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+            />
+          </div>
+        )}
         <label>
           Default Meeting Address (optional)
           <input
@@ -224,7 +255,11 @@ export function EditChapter() {
         </label>
         {uploadingLogo && <p className="hint">Uploading…</p>}
         {chapter.logoUrl && (
-          <img src={chapter.logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />
+          <img
+            src={chapter.logoUrl}
+            alt=""
+            style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }}
+          />
         )}
         <label>
           Group photo
@@ -244,10 +279,18 @@ export function EditChapter() {
           />
         )}
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-          <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
+          <button
+            className="btn"
+            type="submit"
+            disabled={submitting || uploadingLogo || uploadingGroupPhoto}
+          >
             {submitting ? "Saving…" : "Save Changes"}
           </button>
-          <button type="button" className="link-btn" onClick={() => navigate(`/chapters/${chapterId}`)}>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => navigate(`/chapters/${chapterId}`)}
+          >
             Cancel
           </button>
         </div>

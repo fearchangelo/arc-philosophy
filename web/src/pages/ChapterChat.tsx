@@ -9,6 +9,7 @@ import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
+import { renderMarkdown } from "../lib/renderMarkdown";
 import type { Chapter, ChatMessage, Membership } from "../lib/types";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
@@ -202,14 +203,6 @@ export function ChapterChat() {
               {chapter.city}, {chapter.country}
             </div>
           )}
-          {chapter?.groupPhotoUrl && (
-            <img
-              className="group-photo"
-              src={chapter.groupPhotoUrl}
-              alt={`${chapter.name} group photo`}
-            />
-          )}
-          {chapter?.description && <div className="chapter-description">{chapter.description}</div>}
           {chapter && (
             <p className="muted">
               {chapter.memberCount} member{chapter.memberCount === 1 ? "" : "s"}
@@ -217,6 +210,19 @@ export function ChapterChat() {
             </p>
           )}
           <MeetingScheduleSummary chapterId={chapterId} />
+          {chapter?.groupPhotoUrl && (
+            <img
+              className="group-photo"
+              src={chapter.groupPhotoUrl}
+              alt={`${chapter.name} group photo`}
+            />
+          )}
+          {chapter?.description && (
+            <div
+              className="chapter-description"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+            />
+          )}
           <p className="muted" style={{ marginTop: 12 }}>
             Join this chapter to see its chat, meetings, and topic.
           </p>
@@ -240,6 +246,7 @@ export function ChapterChat() {
             {chapter.city}, {chapter.country}
           </div>
         )}
+        {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
         {chapter?.groupPhotoUrl && (
           <img
             className="group-photo"
@@ -247,8 +254,12 @@ export function ChapterChat() {
             alt={`${chapter.name} group photo`}
           />
         )}
-        {chapter?.description && <div className="chapter-description">{chapter.description}</div>}
-        {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
+        {chapter?.description && (
+          <div
+            className="chapter-description"
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+          />
+        )}
         <div className="chapter-hero-actions">
           {membership && (
             <button className="btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
