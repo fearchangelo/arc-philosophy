@@ -270,12 +270,17 @@ a {
   height: 36px;
   border-radius: 50%;
   text-decoration: none;
-  font-size: 18px;
-  color: var(--ink);
+  background: var(--accent);
+}
+
+.topnav-bell svg {
+  width: 18px;
+  height: 18px;
+  fill: #fff;
 }
 
 .topnav-bell:hover {
-  background: var(--paper);
+  background: var(--accent-hover);
 }
 
 .topnav-bell-badge {
@@ -289,6 +294,7 @@ a {
   min-width: 16px;
   height: 16px;
   border-radius: var(--radius-pill);
+  border: 2px solid var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;

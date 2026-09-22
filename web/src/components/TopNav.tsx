@@ -89,7 +89,9 @@ export function TopNav() {
       <div className="topnav-right">
         {admin && <span className="admin-badge">Admin</span>}
         <Link to="/notifications" className="topnav-bell" aria-label="Notifications">
-          🔔
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4.28l1.7 2.55a1 1 0 0 1-.83 1.55H4.13a1 1 0 0 1-.83-1.55L5 15.28V11a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm0 20a2.5 2.5 0 0 1-2.45-2h4.9A2.5 2.5 0 0 1 12 22Z" />
+          </svg>
           {unreadCount > 0 && (
             <span className="topnav-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
           )}
