@@ -19,7 +19,11 @@ admin oversight) across ~100 chapters in 30 countries.
 
 - **Chapter** — usually one per city; has a name, logo, group photo,
   preferred language, timezone, and a chat-enabled/announcement-only
-  toggle.
+  toggle. Shown to users in the app and in `docs/SPEC.md` as **"Group"**
+  (renamed 2026-09) — the codebase, API routes, and data model
+  (`Chapter`, `ChapterMembership`, `/chapters/...`) intentionally still
+  say "Chapter" throughout. Don't rename code identifiers to match the
+  UI copy unless asked.
 - **Member** — signs in via Google SSO or phone+SMS-OTP, joins a chapter,
   can chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's

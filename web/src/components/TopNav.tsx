@@ -51,7 +51,7 @@ export function TopNav() {
 
       <div className="topnav-links">
         <NavLink to="/chapters" end className={navLinkClass}>
-          Chapters
+          Groups
         </NavLink>
         {admin && (
           <NavLink to="/admin/meetings" end className={navLinkClass}>
@@ -99,7 +99,7 @@ export function TopNav() {
                   on desktop, this is mobile's only way to reach it. */}
               <div className="mobile-nav-links">
                 <NavLink to="/chapters" end className={navLinkClass} onClick={() => setOpen(false)}>
-                  Chapters
+                  Groups
                 </NavLink>
                 {admin && (
                   <NavLink

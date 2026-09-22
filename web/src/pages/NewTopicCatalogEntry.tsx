@@ -49,7 +49,7 @@ export function NewTopicCatalogEntry() {
       <h2>New Topic</h2>
       <p className="hint">
         Add a discussion topic to the shared catalog - pick from these (or add your own) when
-        setting the weekly topic or a chapter override.
+        setting the weekly topic or a group override.
       </p>
 
       <form onSubmit={handleSubmit} className="form-grid">
@@ -84,7 +84,12 @@ export function NewTopicCatalogEntry() {
         </label>
         <label>
           Image (optional)
-          <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoChange} disabled={uploading} />
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={handlePhotoChange}
+            disabled={uploading}
+          />
         </label>
         {imageUrl && (
           <img

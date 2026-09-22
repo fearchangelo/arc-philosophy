@@ -33,10 +33,12 @@ test.describe("Chapter directory (admin)", () => {
     }
   });
 
-  test("a leader sees a Your Chapters section above All Chapters", async ({ page }) => {
+  test("a leader sees a Your Groups section above All Groups", async ({ page }) => {
     // e2e-admin was appointed leader of the Vancouver chapter in an
     // earlier test (admin-actions.spec.ts) - real data, not a fixture.
-    await expect(page.getByRole("heading", { name: "Your Chapters" })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: "All Chapters" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Groups" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole("heading", { name: "All Groups" })).toBeVisible();
   });
 });

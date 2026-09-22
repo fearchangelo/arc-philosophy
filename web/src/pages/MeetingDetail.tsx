@@ -110,7 +110,7 @@ export function MeetingDetail() {
           to={`/chapters/${chapterId}`}
           style={{ display: "inline-block", marginBottom: 16 }}
         >
-          &larr; {chapter?.name ?? "Back to chapter"}
+          &larr; {chapter?.name ?? "Back to group"}
         </Link>
       )}
 

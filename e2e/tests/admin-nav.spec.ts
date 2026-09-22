@@ -21,7 +21,7 @@ test.describe("Admin navigation", () => {
     const nav = page.locator("header.topnav");
     await expect(nav).toBeVisible();
     await expect(nav.locator(".admin-badge")).toHaveText("Admin");
-    await expect(nav.getByRole("link", { name: "Chapters" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Groups" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Upcoming Meetings" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Past Meetings" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Topics" })).toBeVisible();
@@ -33,9 +33,9 @@ test.describe("Admin navigation", () => {
     await expect(dropdown.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
-  test("clicking Chapters shows the chapter list", async ({ page }) => {
+  test("clicking Groups shows the group list", async ({ page }) => {
     await page.goto("/chapters");
-    await expect(page.getByRole("heading", { name: "Chapters" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Groups" })).toBeVisible();
 
     const list = page.locator("ul.chapter-list li");
     // Either real seeded chapters, or the app's own explicit empty state -

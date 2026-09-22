@@ -71,7 +71,7 @@ export function NewChapter() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!coords) {
-      setError('Click "Locate" to find this chapter\'s coordinates first');
+      setError('Click "Locate" to find this group\'s coordinates first');
       return;
     }
     setSubmitting(true);
@@ -90,14 +90,14 @@ export function NewChapter() {
       });
       navigate(`/chapters/${chapter.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create chapter");
+      setError(err instanceof Error ? err.message : "Could not create group");
       setSubmitting(false);
     }
   }
 
   return (
     <div className="page">
-      <h2>New Chapter</h2>
+      <h2>New Group</h2>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
           Name
@@ -154,7 +154,9 @@ export function NewChapter() {
           />
         </label>
         {uploadingLogo && <p className="hint">Uploading…</p>}
-        {logoUrl && <img src={logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />}
+        {logoUrl && (
+          <img src={logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />
+        )}
         <label>
           Group photo (optional)
           <input
@@ -166,10 +168,18 @@ export function NewChapter() {
         </label>
         {uploadingGroupPhoto && <p className="hint">Uploading…</p>}
         {groupPhotoUrl && (
-          <img src={groupPhotoUrl} alt="" style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }} />
+          <img
+            src={groupPhotoUrl}
+            alt=""
+            style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }}
+          />
         )}
-        <button className="btn" type="submit" disabled={submitting || uploadingLogo || uploadingGroupPhoto}>
-          {submitting ? "Creating…" : "Create Chapter"}
+        <button
+          className="btn"
+          type="submit"
+          disabled={submitting || uploadingLogo || uploadingGroupPhoto}
+        >
+          {submitting ? "Creating…" : "Create Group"}
         </button>
       </form>
       {error && <p className="error">{error}</p>}

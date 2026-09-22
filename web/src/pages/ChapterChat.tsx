@@ -125,7 +125,7 @@ export function ChapterChat() {
     try {
       setMembership(await api.joinChapter(chapterId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join chapter");
+      setError(err instanceof Error ? err.message : "Could not join group");
     } finally {
       setJoining(false);
     }
@@ -133,8 +133,8 @@ export function ChapterChat() {
 
   const leaveWarning =
     membership?.role === "leader"
-      ? "Leave this chapter? You're a leader here, so this also gives up your leadership."
-      : "Leave this chapter?";
+      ? "Leave this group? You're a leader here, so this also gives up your leadership."
+      : "Leave this group?";
 
   async function confirmLeave() {
     if (!chapterId) return;
@@ -144,7 +144,7 @@ export function ChapterChat() {
       await api.leaveChapter(chapterId);
       navigate("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not leave chapter");
+      setError(err instanceof Error ? err.message : "Could not leave group");
       setConfirmingLeave(false);
     } finally {
       setLeaving(false);
@@ -182,7 +182,7 @@ export function ChapterChat() {
       await api.setChapterMode(chapterId, next);
       setChapter({ ...chapter, mode: next });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change chapter mode");
+      setError(err instanceof Error ? err.message : "Could not change group mode");
     }
   }
 
@@ -223,7 +223,7 @@ export function ChapterChat() {
     return (
       <div className="page">
         <div className="chapter-hero">
-          <h2>{chapter ? chapter.name : "Chapter"}</h2>
+          <h2>{chapter ? chapter.name : "Group"}</h2>
           {chapter && (
             <div className="chapter-hosted-by">
               {chapter.city}
@@ -251,11 +251,11 @@ export function ChapterChat() {
             />
           )}
           <p className="muted" style={{ marginTop: 12 }}>
-            Join this chapter to see its chat, meetings, and topic.
+            Join this group to see its chat, meetings, and topic.
           </p>
           <div className="chapter-hero-actions">
             <button className="btn" onClick={handleJoin} disabled={joining}>
-              {joining ? "Joining…" : "Join Chapter"}
+              {joining ? "Joining…" : "Join Group"}
             </button>
             {flags.donations && chapter?.donationUrl && (
               <a
@@ -277,7 +277,7 @@ export function ChapterChat() {
   return (
     <div className="page">
       <div className="chapter-hero">
-        <h2>{chapter ? chapter.name : "Chapter"}</h2>
+        <h2>{chapter ? chapter.name : "Group"}</h2>
         {chapter && (
           <div className="chapter-hosted-by">
             {chapter.city}
@@ -301,25 +301,25 @@ export function ChapterChat() {
         <div className="chapter-hero-actions">
           {membership && (
             <button className="btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
-              {leaving ? "Leaving…" : "Leave Chapter"}
+              {leaving ? "Leaving…" : "Leave Group"}
             </button>
           )}
           {/* membershipChecked && !membership, not just !membership - before
-              the check resolves this would otherwise flash "Join Chapter"
+              the check resolves this would otherwise flash "Join Group"
               for every member for a moment. Shown regardless of canView
               (i.e. even to Admins, who can already view/moderate without
               being a member - see canView below): an Admin who leaves a
-              chapter is otherwise stuck with no way back in, since canView
+              group is otherwise stuck with no way back in, since canView
               never gates them into the "not a member yet" early return
               further down that everyone else sees this same button in. */}
           {membershipChecked && !membership && (
             <button className="btn" onClick={handleJoin} disabled={joining}>
-              {joining ? "Joining…" : "Join Chapter"}
+              {joining ? "Joining…" : "Join Group"}
             </button>
           )}
           {admin && chapterId && (
             <Link className="btn" to={`/chapters/${chapterId}/edit`}>
-              Edit Chapter
+              Edit Group
             </Link>
           )}
           {flags.donations && chapter?.donationUrl && (
@@ -428,14 +428,12 @@ export function ChapterChat() {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      {reportDone && (
-        <p className="hint">Thanks - your report was sent to the chapter's Leaders.</p>
-      )}
+      {reportDone && <p className="hint">Thanks - your report was sent to the group's Leaders.</p>}
 
       <ConfirmDialog
         open={confirmingLeave}
         message={leaveWarning}
-        confirmLabel={leaving ? "Leaving…" : "Leave Chapter"}
+        confirmLabel={leaving ? "Leaving…" : "Leave Group"}
         danger
         busy={leaving}
         onConfirm={confirmLeave}

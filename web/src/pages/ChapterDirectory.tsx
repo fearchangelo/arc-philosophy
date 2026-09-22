@@ -161,19 +161,19 @@ export function ChapterDirectory() {
     <div className="page">
       <div className="page-header">
         {/* Admins manage the whole network alphabetically/filterably (see
-            the distance-sorting comment below) - "Find a chapter near
+            the distance-sorting comment below) - "Find a group near
             you" is a Member-facing framing that doesn't fit that job. */}
-        <h2>{admin ? "Chapters" : "Find a chapter near you"}</h2>
+        <h2>{admin ? "Groups" : "Find a group near you"}</h2>
         {admin && (
           <Link className="btn" to="/chapters/new">
-            + New Chapter
+            + New Group
           </Link>
         )}
       </div>
 
       {leaderChapters.length > 0 && (
         <>
-          <h3>Your Chapters</h3>
+          <h3>Your Groups</h3>
           <ul className="chapter-list" data-testid="leader-chapters" style={{ marginBottom: 32 }}>
             {leaderChapters.map((chapter) => (
               <ChapterRow
@@ -184,7 +184,7 @@ export function ChapterDirectory() {
               />
             ))}
           </ul>
-          <h3>All Chapters</h3>
+          <h3>All Groups</h3>
         </>
       )}
 
@@ -227,7 +227,7 @@ export function ChapterDirectory() {
           total={chapters?.length ?? 0}
           active={filtersActive}
           onClear={clearFilters}
-          noun="chapters"
+          noun="groups"
         />
       )}
       {visible && (
@@ -243,8 +243,8 @@ export function ChapterDirectory() {
           {visible.length === 0 && (
             <li>
               {admin && (nameFilter || countryFilter || cityFilter)
-                ? "No chapters match."
-                : "No chapters yet."}
+                ? "No groups match."
+                : "No groups yet."}
             </li>
           )}
         </ul>

@@ -226,7 +226,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           ))}
         </select>
         <select value={chapterFilter} onChange={(e) => setChapterFilter(e.target.value)}>
-          <option value="">All Chapters</option>
+          <option value="">All Groups</option>
           {chapterOptions.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -294,7 +294,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                   />
                 </th>
                 <th>Date</th>
-                <th>Chapter</th>
+                <th>Group</th>
                 <th>Topic</th>
                 <th>Attendance</th>
                 <th>Photo</th>

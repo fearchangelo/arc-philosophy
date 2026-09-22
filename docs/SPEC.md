@@ -1,15 +1,20 @@
 # Practical Philosophy Network — Product Spec
 
+*Naming note: the app calls this a **Group**. The codebase, API routes,
+and data model still use `Chapter` internally (see `CLAUDE.md`) — this
+doc uses the product-facing name throughout except in Data Model below,
+which documents the actual entity names.*
+
 ## Overview
 
 A WhatsApp-and-Meetup hybrid purpose-built for Practical Philosophy
-meetup chapters: members join a local chapter, chat with the group, RSVP
-to weekly meetings, and see what their chapter has been up to. Admins get
-network-wide visibility across all chapters.
+meetup groups: members join a local group, chat with the group, RSVP
+to weekly meetings, and see what their group has been up to. Admins get
+network-wide visibility across all groups.
 
 ## Users & Access Control
 
-- Three tiers: **Admin** (global), **Leader** (per chapter), **Member**.
+- Three tiers: **Admin** (global), **Leader** (per group), **Member**.
 - Members sign in one of two ways — both self-service, no password ever
   collected from or known to the user:
   - **Google SSO** (Cognito Hosted UI).
@@ -24,47 +29,47 @@ network-wide visibility across all chapters.
   first Admin account is seeded manually during setup, not created
   through the app.**
 
-## Chapters
+## Groups
 
-- Usually one per city. ~100 chapters today, across 30 countries.
+- Usually one per city. ~100 groups today, across 30 countries.
 - Fields: name, city, logo, group photo, preferred language, timezone,
   and a chat-enabled/announcement-only toggle (set by Leader or Admin).
-- When browsing chapters to join, a Member is suggested the chapter
+- When browsing groups to join, a Member is suggested the group
   nearest to them, using browser geolocation matched against each
-  chapter's city.
+  group's city.
 
 ## Roles & Permissions
 
 ### Members
 
-- Sign in, browse chapters (with nearest-chapter suggestion), join one.
-- Send chat messages (text + emoji) if the chapter's chat is open.
+- Sign in, browse groups (with nearest-group suggestion), join one.
+- Send chat messages (text + emoji) if the group's chat is open.
 - Self-mute: hide messages from all other Members, keeping only
   Leader/Admin messages visible.
 - RSVP to meetings.
 
 ### Leaders
 
-Everything a Member can do in their own chapter, plus:
+Everything a Member can do in their own group, plus:
 
 - Send and moderate chat: mute an individual Member from posting, or
-  toggle the whole chapter to announcement-only.
+  toggle the whole group to announcement-only.
 - Create and edit meetings, including recurring ones (e.g. "every
   Thursday").
 - Override the weekly global topic with their own topic for their
-  chapter.
+  group.
 - After a meeting: post the group photo and report the actual attendance
   count (RSVP is known to be unreliable, so this is a separate figure).
 
 ### Admins
 
-- Create and edit chapters.
-- Appoint and remove Leaders (per chapter).
+- Create and edit groups.
+- Appoint and remove Leaders (per group).
 - Appoint and remove other Admins.
 - Publish the global weekly topic.
 - View the audit log (admin/leader actions) — visible to Admins only.
 - View network-wide analytics.
-- Generate the weekly cross-chapter photo collation.
+- Generate the weekly cross-group photo collation.
 
 ## Meetings
 
@@ -82,15 +87,15 @@ Everything a Member can do in their own chapter, plus:
   meeting photo separately, not as a chat attachment).
 - A Member can self-mute all non-Leader/Admin messages.
 - A Leader/Admin can mute a specific Member, stopping them from posting.
-- A Leader/Admin can set the whole chapter to announcement-only, where
-  only Leaders/Admins can post — intended for very large chapters (up to
+- A Leader/Admin can set the whole group to announcement-only, where
+  only Leaders/Admins can post — intended for very large groups (up to
   5,000 members) where open chat doesn't scale well.
 
 ## Weekly Topic
 
 - An image + text description, published globally every Sunday and
-  auto-posted to every chapter's chat.
-- A Leader can override it with their own topic for their chapter,
+  auto-posted to every group's chat.
+- A Leader can override it with their own topic for their group,
   instead of the global default.
 
 ## Topic Catalog
@@ -106,7 +111,7 @@ Everything a Member can do in their own chapter, plus:
 
 ## Audit Log
 
-- Every Admin and Leader action is logged (e.g. chapter edits, Leader/Admin
+- Every Admin and Leader action is logged (e.g. group edits, Leader/Admin
   appointments, mutes, chat-mode toggles, topic overrides).
 - Visible only to Admins.
 
@@ -136,8 +141,8 @@ Everything a Member can do in their own chapter, plus:
 
 ## Non-Functional Requirements
 
-- ~100 chapters across 30 countries today.
-- Up to 5,000 members in a single chapter's chat; 5–300 in-person
+- ~100 groups across 30 countries today.
+- Up to 5,000 members in a single group's chat; 5–300 in-person
   attendees per meeting.
 - 24/7 target, but scheduled daily/weekly maintenance windows and
   occasional outages are explicitly acceptable.
@@ -146,7 +151,7 @@ Everything a Member can do in their own chapter, plus:
 
 ## Implementation Phases
 
-1. **Foundation** — auth, chapters, membership, chat.
+1. **Foundation** — auth, groups, membership, chat.
 2. **Meetings** — scheduling, RSVP, weekly topic, attendance reporting.
 3. **Insight** — admin analytics, photo collation, expanded audit log.
 
@@ -161,15 +166,15 @@ Full detail for each phase lives in `PLAN.md` → Implementation Phases.
 3. ✅ The first Admin account is seeded manually outside the app, not
    created through any UI flow.
 4. ✅ Chat delivery is short polling, not WebSockets — chosen for
-   cost/ops simplicity, since even the largest chapters are
+   cost/ops simplicity, since even the largest groups are
    announcement-heavy rather than high-frequency chat.
 5. ✅ There is a single global Admin tier — no regional or scoped admin
    roles.
 6. ✅ Members can send text and emoji in chat, but not images; the
    meeting photo is posted by the Leader as a distinct object, not a
    chat attachment.
-7. ✅ Nearest-chapter suggestion uses browser geolocation matched against
-   chapter city, not a manual-only picker.
+7. ✅ Nearest-group suggestion uses browser geolocation matched against
+   group city, not a manual-only picker.
 8. ✅ The web app is a permanent option for all three roles, not just an
    interim MVP step — native apps are additional clients, not a
    replacement for it.

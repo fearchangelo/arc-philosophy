@@ -130,7 +130,7 @@ export function MemberProfileModal({
               onClick={() => setBanning(true)}
               disabled={busy}
             >
-              Ban from chapter
+              Ban from group
             </button>
           )}
           {canBan && onBan && banning && (

@@ -75,7 +75,7 @@ export function AdminTopicCatalog() {
       </div>
       <p className="hint">
         A shared library of discussion topics - pick from these (or add your own) when setting the
-        weekly topic or a chapter override.
+        weekly topic or a group override.
       </p>
 
       {flags.topicSuggestions && suggestOpen && (

@@ -262,7 +262,7 @@ export function Profile() {
         <div className="profile-stats">
           <div>
             <div className="num">{myChapters?.length ?? "—"}</div>
-            <div className="label">Chapters</div>
+            <div className="label">Groups</div>
           </div>
           <div>
             {/* A review is this app's only per-user attendance signal (see
@@ -293,11 +293,11 @@ export function Profile() {
         {!myChapters && <p className="loading">Loading&hellip;</p>}
         {myChapters && myChapters.length === 0 && (
           <>
-            <h3>Your Chapters</h3>
+            <h3>Your Groups</h3>
             <ul className="chapter-list" style={{ marginBottom: 32 }}>
               <li className="link-row" style={{ borderStyle: "dashed" }}>
                 <Link to="/chapters" style={{ textDecoration: "none" }}>
-                  Browse all chapters to join one
+                  Browse all groups to join one
                 </Link>
               </li>
             </ul>
@@ -463,7 +463,7 @@ function PastMeetingRow({
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Share your thoughts (visible to the whole chapter)"
+            placeholder="Share your thoughts (visible to the whole group)"
             rows={2}
             style={{
               padding: "8px 10px",

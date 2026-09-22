@@ -71,7 +71,7 @@ export function AdminCollation() {
           <div className="photo-grid">
             {collation.photos.map((p, i) => (
               <figure key={`${p.chapterId}-${i}`}>
-                <img src={p.photoUrl} alt={`Meeting photo, chapter ${p.chapterId}`} />
+                <img src={p.photoUrl} alt={`Meeting photo, group ${p.chapterId}`} />
                 <figcaption>
                   {p.chapterId} &middot; {p.date}
                 </figcaption>

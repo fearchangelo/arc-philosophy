@@ -78,7 +78,7 @@ export function TopicBanner({
     <div className="admin-panel">
       {topic ? (
         <>
-          <h3>This Week&rsquo;s Topic {topic.source === "override" && "(chapter override)"}</h3>
+          <h3>This Week&rsquo;s Topic {topic.source === "override" && "(group override)"}</h3>
           {topic.imageUrl && (
             <img
               src={topic.imageUrl}
@@ -100,7 +100,7 @@ export function TopicBanner({
 
       {canModerate && !editing && (
         <button className="mute-btn" onClick={() => setEditing(true)}>
-          Override for this chapter
+          Override for this group
         </button>
       )}
       {canModerate && editing && (

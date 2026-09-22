@@ -58,7 +58,7 @@ export function MeetingReviewSection({
         <textarea
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Share your thoughts (visible to the whole chapter)"
+          placeholder="Share your thoughts (visible to the whole group)"
           rows={2}
           style={{
             padding: "8px 10px",

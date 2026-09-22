@@ -97,7 +97,7 @@ export function EditChapter() {
       ]);
       navigate(`/chapters/${chapterId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update chapter");
+      setError(err instanceof Error ? err.message : "Could not update group");
       setSubmitting(false);
     }
   }
@@ -188,7 +188,7 @@ export function EditChapter() {
           <textarea
             value={chapter.description ?? ""}
             onChange={(e) => set("description", e.target.value || null)}
-            placeholder="What this chapter is about, shown to prospective members before they join"
+            placeholder="What this group is about, shown to prospective members before they join"
             rows={5}
             style={{
               padding: "11px 14px",

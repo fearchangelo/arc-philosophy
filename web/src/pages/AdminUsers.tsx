@@ -122,7 +122,7 @@ export function AdminUsers() {
           onChange={setCountryFilter}
         />
         <MultiSelectFilter
-          label="Chapter"
+          label="Group"
           options={chapterOptions}
           selected={chapterFilter}
           onChange={setChapterFilter}

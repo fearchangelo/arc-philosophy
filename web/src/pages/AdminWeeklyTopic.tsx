@@ -49,7 +49,7 @@ export function AdminWeeklyTopic() {
         selectedEntry?.description ?? null,
         selectedEntry?.jumpOffQuestions ?? null,
       );
-      setStatus("Published - posted to every chapter without its own override this week.");
+      setStatus("Published - posted to every group without its own override this week.");
       setText("");
       setSelectedSlug("");
       setPhotoUrl(undefined);
@@ -64,8 +64,8 @@ export function AdminWeeklyTopic() {
     <div className="page">
       <h2>Publish Weekly Topic</h2>
       <p className="hint">
-        Posted to every chapter&rsquo;s chat, unless a Leader has already set their own
-        override for this week (see docs/SPEC.md&rsquo;s Weekly Topic section).
+        Posted to every group&rsquo;s chat, unless a Leader has already set their own override for
+        this week (see docs/SPEC.md&rsquo;s Weekly Topic section).
       </p>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>

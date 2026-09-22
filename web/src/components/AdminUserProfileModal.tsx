@@ -116,7 +116,7 @@ export function AdminUserProfileModal({
         </p>
         {memberChapters.length === 0 && (
           <p className="muted" style={{ marginBottom: 18 }}>
-            Not a plain member of any other chapter.
+            Not a plain member of any other group.
           </p>
         )}
         {memberChapters.length > 0 && (

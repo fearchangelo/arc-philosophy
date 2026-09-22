@@ -7,7 +7,10 @@ export function AdminAnalytics() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getAnalytics().then(setSummary).catch((err: unknown) => setError(String(err)));
+    api
+      .getAnalytics()
+      .then(setSummary)
+      .catch((err: unknown) => setError(String(err)));
   }, []);
 
   return (
@@ -27,7 +30,7 @@ export function AdminAnalytics() {
             </div>
             <div className="stat">
               <div className="num">{summary.chaptersActive}</div>
-              <div className="label">chapters active</div>
+              <div className="label">groups active</div>
             </div>
             <div className="stat">
               <div className="num">{summary.totalAttendance}</div>

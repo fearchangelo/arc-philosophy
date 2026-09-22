@@ -60,13 +60,13 @@ export function Home() {
       {error && <p className="error">{error}</p>}
 
       <div className="admin-panel">
-        <h3>Your chapters</h3>
+        <h3>Your groups</h3>
         {!chapters && !error && <p className="loading">Loading&hellip;</p>}
         {chapters && chapters.length === 0 && (
           <>
-            <p className="muted">You haven&rsquo;t joined a chapter yet.</p>
+            <p className="muted">You haven&rsquo;t joined a group yet.</p>
             <Link className="btn" to="/chapters">
-              Find a chapter near you
+              Find a group near you
             </Link>
           </>
         )}
@@ -86,8 +86,12 @@ export function Home() {
                 );
               })}
             </ul>
-            <Link className="link-btn" to="/chapters" style={{ display: "inline-block", marginTop: 12 }}>
-              View more chapters
+            <Link
+              className="link-btn"
+              to="/chapters"
+              style={{ display: "inline-block", marginTop: 12 }}
+            >
+              View more groups
             </Link>
           </>
         )}
@@ -112,7 +116,9 @@ export function Home() {
             {meetings.length > MEETINGS_PREVIEW_COUNT && (
               <li className="stack-row">
                 <button className="mute-btn" onClick={() => setMeetingsExpanded((v) => !v)}>
-                  {meetingsExpanded ? "Show fewer" : `+${meetings.length - MEETINGS_PREVIEW_COUNT} more…`}
+                  {meetingsExpanded
+                    ? "Show fewer"
+                    : `+${meetings.length - MEETINGS_PREVIEW_COUNT} more…`}
                 </button>
               </li>
             )}
