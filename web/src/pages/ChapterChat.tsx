@@ -73,7 +73,10 @@ export function ChapterChat() {
           setError(err instanceof Error ? err.message : String(err));
         }
       });
-    api.getChapter(chapterId).then(setChapter).catch((err: unknown) => setError(String(err)));
+    api
+      .getChapter(chapterId)
+      .then(setChapter)
+      .catch((err: unknown) => setError(String(err)));
   }, [chapterId]);
 
   useEffect(() => {
@@ -192,24 +195,37 @@ export function ChapterChat() {
   if (chapterId && membershipChecked && !canView) {
     return (
       <div className="page">
-        <h2>{chapter ? `${chapter.name} — ${chapter.city}` : "Chapter"}</h2>
-        {chapter?.groupPhotoUrl && (
-          <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
-        )}
-        {chapter?.description && <p>{chapter.description}</p>}
-        {chapter && (
-          <p className="muted">
-            {chapter.memberCount} member{chapter.memberCount === 1 ? "" : "s"}
-            {chapter.defaultMeetingAddress && <> &middot; {chapter.defaultMeetingAddress}</>}
+        <div className="chapter-hero">
+          <h2>{chapter ? chapter.name : "Chapter"}</h2>
+          {chapter && (
+            <div className="chapter-hosted-by">
+              {chapter.city}, {chapter.country}
+            </div>
+          )}
+          {chapter?.groupPhotoUrl && (
+            <img
+              className="group-photo"
+              src={chapter.groupPhotoUrl}
+              alt={`${chapter.name} group photo`}
+            />
+          )}
+          {chapter?.description && <div className="chapter-description">{chapter.description}</div>}
+          {chapter && (
+            <p className="muted">
+              {chapter.memberCount} member{chapter.memberCount === 1 ? "" : "s"}
+              {chapter.defaultMeetingAddress && <> &middot; {chapter.defaultMeetingAddress}</>}
+            </p>
+          )}
+          <MeetingScheduleSummary chapterId={chapterId} />
+          <p className="muted" style={{ marginTop: 12 }}>
+            Join this chapter to see its chat, meetings, and topic.
           </p>
-        )}
-        <MeetingScheduleSummary chapterId={chapterId} />
-        <p className="muted" style={{ marginTop: 12 }}>
-          Join this chapter to see its chat, meetings, and topic.
-        </p>
-        <button className="btn" onClick={handleJoin} disabled={joining}>
-          {joining ? "Joining…" : "Join Chapter"}
-        </button>
+          <div className="chapter-hero-actions">
+            <button className="btn" onClick={handleJoin} disabled={joining}>
+              {joining ? "Joining…" : "Join Chapter"}
+            </button>
+          </div>
+        </div>
         {error && <p className="error">{error}</p>}
       </div>
     );
@@ -218,22 +234,24 @@ export function ChapterChat() {
   return (
     <div className="page">
       <div className="chapter-hero">
-        <div className="chapter-hero-info">
-          <h2>{chapter ? chapter.name : "Chapter"}</h2>
-          {chapter && (
-            <div className="chapter-hosted-by">
-              {chapter.city}, {chapter.country}
-            </div>
-          )}
-          {chapter?.description && <p>{chapter.description}</p>}
-          {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
+        <h2>{chapter ? chapter.name : "Chapter"}</h2>
+        {chapter && (
+          <div className="chapter-hosted-by">
+            {chapter.city}, {chapter.country}
+          </div>
+        )}
+        {chapter?.groupPhotoUrl && (
+          <img
+            className="group-photo"
+            src={chapter.groupPhotoUrl}
+            alt={`${chapter.name} group photo`}
+          />
+        )}
+        {chapter?.description && <div className="chapter-description">{chapter.description}</div>}
+        {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
+        <div className="chapter-hero-actions">
           {membership && (
-            <button
-              className="btn"
-              onClick={() => setConfirmingLeave(true)}
-              disabled={leaving}
-              style={{ marginTop: 8 }}
-            >
+            <button className="btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
               {leaving ? "Leaving…" : "Leave Chapter"}
             </button>
           )}
@@ -246,23 +264,17 @@ export function ChapterChat() {
               never gates them into the "not a member yet" early return
               further down that everyone else sees this same button in. */}
           {membershipChecked && !membership && (
-            <button className="btn" onClick={handleJoin} disabled={joining} style={{ marginTop: 8 }}>
+            <button className="btn" onClick={handleJoin} disabled={joining}>
               {joining ? "Joining…" : "Join Chapter"}
             </button>
           )}
+          {admin && chapterId && (
+            <Link className="btn" to={`/chapters/${chapterId}/edit`}>
+              Edit Chapter
+            </Link>
+          )}
         </div>
-        {chapter?.groupPhotoUrl && (
-          <div className="group-photo-wrap">
-            <img className="group-photo" src={chapter.groupPhotoUrl} alt={`${chapter.name} group photo`} />
-          </div>
-        )}
       </div>
-
-      {admin && chapterId && (
-        <Link className="btn large" to={`/chapters/${chapterId}/edit`} style={{ marginBottom: 20 }}>
-          Edit Chapter
-        </Link>
-      )}
 
       {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
@@ -281,7 +293,9 @@ export function ChapterChat() {
 
         {canModerate && chapter && (
           <p className="muted-toggle">
-            {chapter.mode === "open" ? "Chat is enabled for all members." : "Chat is limited to Leaders and Admins."}{" "}
+            {chapter.mode === "open"
+              ? "Chat is enabled for all members."
+              : "Chat is limited to Leaders and Admins."}{" "}
             <button className="mute-btn" onClick={toggleChapterMode}>
               Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
             </button>
@@ -306,10 +320,15 @@ export function ChapterChat() {
             // "undefined is not an object", taking down everything since
             // there was no per-message error isolation) - falling back to
             // the sender's role keeps old messages displayable.
-            const senderName = m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
+            const senderName =
+              m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
             return (
               <div className="chat-message" key={m.id}>
-                <div className="avatar" style={{ background: avatarColor(senderName) }} aria-hidden="true">
+                <div
+                  className="avatar"
+                  style={{ background: avatarColor(senderName) }}
+                  aria-hidden="true"
+                >
                   {initials(senderName)}
                 </div>
                 <div className="bubble">
