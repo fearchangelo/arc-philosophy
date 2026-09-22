@@ -22,7 +22,8 @@ test.describe("Admin navigation", () => {
     await expect(nav).toBeVisible();
     await expect(nav.locator(".admin-badge")).toHaveText("Admin");
     await expect(nav.getByRole("link", { name: "Chapters" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Meetings" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Upcoming Meetings" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Past Meetings" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Topics" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Users" })).toBeVisible();
 
