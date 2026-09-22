@@ -3,6 +3,7 @@ import { api, uploadPhoto } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { formatTime12h } from "../lib/formatMeeting";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
+import { GoogleMapsLink } from "./GoogleMapsLink";
 import type { Meeting } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -366,6 +367,7 @@ function MeetingDetailCard({
         </div>
         <div className="location-info">
           <strong>{meeting.address}</strong>
+          <GoogleMapsLink address={meeting.address} />
           {instructions && (
             <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
               {instructions}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
+import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
@@ -130,6 +131,7 @@ export function MeetingDetail() {
         </div>
         <div className="location-info">
           <strong>{meeting.address}</strong>
+          <GoogleMapsLink address={meeting.address} />
           {chapter?.meetingInstructions && (
             <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
               {chapter.meetingInstructions}

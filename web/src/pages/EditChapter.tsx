@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
+import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
@@ -224,15 +225,9 @@ export function EditChapter() {
           />
         </label>
         {chapter.defaultMeetingAddress && (
-          <p style={{ fontSize: 13, margin: "-8px 0 0" }}>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(chapter.defaultMeetingAddress)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View on Google Maps
-            </a>
-          </p>
+          <div style={{ margin: "-8px 0 0" }}>
+            <GoogleMapsLink address={chapter.defaultMeetingAddress} />
+          </div>
         )}
         <label>
           Instructions (optional)
