@@ -71,4 +71,17 @@ test.describe("Admin navigation", () => {
     await page.locator(".topnav-dropdown").getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 10_000 });
   });
+
+  test("clicking Guide shows the meetup guide", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.locator("header.topnav");
+    await nav.getByRole("link", { name: "Guide" }).click();
+    await expect(page).toHaveURL(/\/guide$/);
+    await expect(page.getByRole("heading", { name: "Meetup Guide" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How Today Works" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Discussion Guidelines" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "practicalphilosophy.club/contribute" })
+    ).toBeVisible();
+  });
 });
