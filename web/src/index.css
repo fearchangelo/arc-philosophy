@@ -472,10 +472,6 @@ a {
   border-top: 1px solid var(--line);
 }
 
-.topic-print-title {
-  display: none;
-}
-
 .modal-message {
   margin: 0 0 20px;
   font-size: 15px;
@@ -1162,6 +1158,15 @@ thead th {
   background: var(--paper);
 }
 
+/* AdminMeetingsView.tsx - a long group name/city or topic otherwise wraps
+   within its cell, making rows an inconsistent height; .table-scroll
+   already handles any resulting overflow width with a horizontal scroll,
+   so nowrap has somewhere to go rather than just clipping. */
+.nowrap-rows th,
+.nowrap-rows td {
+  white-space: nowrap;
+}
+
 /* Photo grid */
 
 .photo-grid {
@@ -1693,24 +1698,29 @@ thead th {
   text-decoration-color: var(--accent);
 }
 
-/* TopicDetailModal.tsx's Print button - isolates .topic-print-area from
-   the rest of the page (the modal backdrop, nav, everything else) so a
-   print/PDF only contains the topic's own content. */
+/* TopicDetailModal.tsx's Print button targets #topic-print-portal (a
+   createPortal sibling of #root, not a nested descendant of it) - hiding
+   #root outright and showing only this sibling means the printed page's
+   height is exactly this content's height. The old approach (hide
+   everything *except* one nested element via visibility:hidden) left
+   every hidden ancestor/sibling's own layout height intact, which on a
+   tall page (e.g. ChapterChat.tsx's full chat log) produced extra blank
+   pages after the first - visibility never removes an element from flow,
+   only display:none does, and display:none can't be selectively
+   overridden back on for one descendant the way visibility can. */
+#topic-print-portal {
+  display: none;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
+  body > #root {
+    display: none !important;
   }
-  .topic-print-area,
-  .topic-print-area * {
-    visibility: visible;
+  #topic-print-portal {
+    display: block !important;
+    padding: 24px;
   }
-  .topic-print-area {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-  }
-  .topic-print-title {
-    display: block;
+  #topic-print-portal h1 {
+    margin-top: 0;
   }
 }

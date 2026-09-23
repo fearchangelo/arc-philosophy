@@ -1867,6 +1867,21 @@ describe("GET /admin/meetings", () => {
 
     expect(meetings.listMeetingsInRange).toHaveBeenCalledWith("2026-01-01", "2026-01-31");
   });
+
+  it("enriches each meeting with its RSVP count - the meaningful number for AdminMeetings.tsx's upcoming view, where attendanceCount is always still null", async () => {
+    vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+      { chapterId: "c1", date: "2026-01-01" } as never,
+      { chapterId: "c2", date: "2026-02-01" } as never,
+    ]);
+    vi.mocked(meetings.countRsvps).mockImplementation((chapterId) =>
+      Promise.resolve(chapterId === "c1" ? 3 : 5),
+    );
+
+    const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+    const body = JSON.parse(res.body ?? "[]");
+    expect(body.map((m: { chapterId: string; rsvpCount: number }) => m.rsvpCount)).toEqual([5, 3]);
+  });
 });
 
 describe("POST /admin/meetings/delete", () => {

@@ -152,6 +152,10 @@ export interface HistoricalMeeting {
   instructions: string | null;
   status: MeetingStatus;
   createdAt: string;
+  /** Only set by GET /admin/meetings (AdminMeetingsView.tsx) - undefined
+   *  for a PastMeeting (GET /chapters/{chapterId}/meetings/past), which
+   *  doesn't compute it. */
+  rsvpCount?: number;
 }
 
 export interface MeetingBase {

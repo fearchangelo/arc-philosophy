@@ -949,9 +949,20 @@ export async function handler(
         const from = q.from ?? defaultFrom;
         const to = q.to ?? today;
         const list = await meetings.listMeetingsInRange(from, to);
+        // Serves both AdminMeetings.tsx ("Upcoming", where this is the
+        // meaningful number - attendanceCount is always null pre-meeting)
+        // and AdminPastMeetings.tsx ("Past", where attendanceCount is the
+        // one that matters) - computed unconditionally for both since it's
+        // cheap at this scale and simpler than branching on date range.
+        const withRsvpCounts = await Promise.all(
+          list.map(async (m) => ({
+            ...m,
+            rsvpCount: await meetings.countRsvps(m.chapterId, m.date),
+          })),
+        );
         return json(
           200,
-          list.sort((a, b) => b.date.localeCompare(a.date)),
+          withRsvpCounts.sort((a, b) => b.date.localeCompare(a.date)),
         );
       }
 

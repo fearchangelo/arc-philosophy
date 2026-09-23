@@ -109,16 +109,28 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       .sort((a, b) => a.date.localeCompare(b.date));
   }, [meetings, chapterById, chapterFilter, countryFilter, cityFilter, topicFilter]);
 
+  // Upcoming meetings never have a reported attendanceCount yet (nobody
+  // can report on something that hasn't happened) - RSVPs are the number
+  // that's actually meaningful there, so both the stats and the table
+  // column below switch on `mode` rather than always showing attendance.
   const totals = useMemo(() => {
     const list = visible ?? [];
+    if (mode === "upcoming") {
+      const total = list.reduce((sum, m) => sum + (m.rsvpCount ?? 0), 0);
+      return {
+        meetings: list.length,
+        total,
+        average: list.length > 0 ? total / list.length : null,
+      };
+    }
     const withAttendance = list.filter((m) => m.attendanceCount !== null);
-    const totalAttendance = withAttendance.reduce((sum, m) => sum + (m.attendanceCount ?? 0), 0);
+    const total = withAttendance.reduce((sum, m) => sum + (m.attendanceCount ?? 0), 0);
     return {
       meetings: list.length,
-      totalAttendance,
-      averageAttendance: withAttendance.length > 0 ? totalAttendance / withAttendance.length : null,
+      total,
+      average: withAttendance.length > 0 ? total / withAttendance.length : null,
     };
-  }, [visible]);
+  }, [visible, mode]);
 
   const filtersActive = Boolean(chapterFilter || countryFilter || cityFilter || topicFilter.trim());
 
@@ -182,6 +194,9 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     mode === "upcoming"
       ? `Cancel ${selected.size} meeting(s)? Members who RSVP'd will no longer see them.`
       : `Delete ${selected.size} meeting(s)? This cannot be undone.`;
+  const countColumnLabel = mode === "upcoming" ? "RSVPs" : "Attendance";
+  const totalLabel = mode === "upcoming" ? "total RSVPs" : "total attendance";
+  const averageLabel = mode === "upcoming" ? "avg. RSVPs / meeting" : "avg. attendance / meeting";
 
   return (
     <div className="page">
@@ -256,14 +271,12 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           <div className="label">meetings</div>
         </div>
         <div className="stat">
-          <div className="num">{totals.totalAttendance}</div>
-          <div className="label">total attendance</div>
+          <div className="num">{totals.total}</div>
+          <div className="label">{totalLabel}</div>
         </div>
         <div className="stat">
-          <div className="num">
-            {totals.averageAttendance !== null ? totals.averageAttendance.toFixed(1) : "—"}
-          </div>
-          <div className="label">avg. attendance / meeting</div>
+          <div className="num">{totals.average !== null ? totals.average.toFixed(1) : "—"}</div>
+          <div className="label">{averageLabel}</div>
         </div>
       </div>
 
@@ -282,7 +295,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       {(!visible || !chapters) && !error && <p className="loading">Loading&hellip;</p>}
       {visible && chapters && (
         <div className="table-scroll">
-          <table>
+          <table className="nowrap-rows">
             <thead>
               <tr>
                 <th>
@@ -296,8 +309,8 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                 <th>Date</th>
                 <th>Group</th>
                 <th>Topic</th>
-                <th>Attendance</th>
-                <th>Photo</th>
+                <th>{countColumnLabel}</th>
+                {mode === "past" && <th>Photo</th>}
               </tr>
             </thead>
             <tbody>
@@ -322,24 +335,28 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                     <td>{m.date}</td>
                     <td>{chapter ? `${chapter.name}, ${chapter.city}` : m.chapterId}</td>
                     <td>{m.topic ?? "—"}</td>
-                    <td>{m.attendanceCount ?? "—"}</td>
                     <td>
-                      {m.photoUrl ? (
-                        <img
-                          src={m.photoUrl}
-                          alt=""
-                          style={{ width: 40, height: 40, objectFit: "cover" }}
-                        />
-                      ) : (
-                        "—"
-                      )}
+                      {mode === "upcoming" ? (m.rsvpCount ?? "—") : (m.attendanceCount ?? "—")}
                     </td>
+                    {mode === "past" && (
+                      <td>
+                        {m.photoUrl ? (
+                          <img
+                            src={m.photoUrl}
+                            alt=""
+                            style={{ width: 40, height: 40, objectFit: "cover" }}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={6}>No meetings match.</td>
+                  <td colSpan={mode === "past" ? 6 : 5}>No meetings match.</td>
                 </tr>
               )}
             </tbody>
