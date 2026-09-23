@@ -1879,19 +1879,46 @@ describe("GET /admin/meetings", () => {
     expect(meetings.listMeetingsInRange).toHaveBeenCalledWith("2026-01-01", "2026-01-31");
   });
 
-  it("enriches each meeting with its RSVP count - the meaningful number for AdminMeetings.tsx's upcoming view, where attendanceCount is always still null", async () => {
-    vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-      { chapterId: "c1", date: "2026-01-01" } as never,
-      { chapterId: "c2", date: "2026-02-01" } as never,
-    ]);
-    vi.mocked(meetings.countRsvps).mockImplementation((chapterId) =>
-      Promise.resolve(chapterId === "c1" ? 3 : 5),
-    );
+  it("enriches an upcoming meeting with its RSVP count - the meaningful number for AdminMeetings.tsx's upcoming view, where attendanceCount is always still null", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-02-15" } as never,
+        { chapterId: "c2", date: "2026-03-01" } as never,
+      ]);
+      vi.mocked(meetings.countRsvps).mockImplementation((chapterId) =>
+        Promise.resolve(chapterId === "c1" ? 3 : 5),
+      );
 
-    const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+      const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
 
-    const body = JSON.parse(res.body ?? "[]");
-    expect(body.map((m: { chapterId: string; rsvpCount: number }) => m.rsvpCount)).toEqual([5, 3]);
+      const body = JSON.parse(res.body ?? "[]");
+      expect(body.map((m: { chapterId: string; rsvpCount: number }) => m.rsvpCount)).toEqual([
+        5, 3,
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips the RSVP-count query entirely for a past meeting - a wide historical range can cover thousands of them, and their RSVPs are moot", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-01-01" } as never,
+      ]);
+      const countRsvps = vi.mocked(meetings.countRsvps);
+
+      const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+      const body = JSON.parse(res.body ?? "[]");
+      expect(body[0].rsvpCount).toBe(0);
+      expect(countRsvps).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

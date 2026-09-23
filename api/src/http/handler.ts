@@ -962,12 +962,17 @@ export async function handler(
         // Serves both AdminMeetings.tsx ("Upcoming", where this is the
         // meaningful number - attendanceCount is always null pre-meeting)
         // and AdminPastMeetings.tsx ("Past", where attendanceCount is the
-        // one that matters) - computed unconditionally for both since it's
-        // cheap at this scale and simpler than branching on date range.
+        // one that matters) - but only for a meeting that hasn't happened
+        // yet: a past meeting's RSVPs are moot, and a wide historical
+        // range (Past Meetings' own default is 90 days back, but an Admin
+        // can pick anything) can cover thousands of meetings - one
+        // countRsvps DynamoDB query per one of those, unconditionally,
+        // blew straight through this Lambda's 10s timeout on a real range
+        // that swept in the seeded dataset's 1,600+ meetings.
         const withRsvpCounts = await Promise.all(
           list.map(async (m) => ({
             ...m,
-            rsvpCount: await meetings.countRsvps(m.chapterId, m.date),
+            rsvpCount: m.date >= today ? await meetings.countRsvps(m.chapterId, m.date) : 0,
           })),
         );
         return json(
