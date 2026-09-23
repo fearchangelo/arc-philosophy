@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
+import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter } from "../lib/types";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // Admin-only (see NewChapter.tsx's comment - same reasoning applies here).
 export function EditChapter() {
@@ -19,6 +22,28 @@ export function EditChapter() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // The recurring meeting schedule (day/time/cadence) is its own resource,
+  // separate from the chapter fields above - a second, more discoverable
+  // entry point to exactly the same data as MeetingsPanel.tsx's "+
+  // Schedule a meeting" on the group's chat page (Leader/Admin there,
+  // Admin-only here since this whole page already is - see this file's
+  // header comment), not a duplicate feature. Its own form/save action,
+  // not folded into handleSubmit below: saving the chapter fields
+  // shouldn't also silently create/overwrite a schedule an Admin never
+  // touched.
+  const [recurrenceForm, setRecurrenceForm] = useState({
+    dayOfWeek: "4",
+    time: "19:00",
+    address: "",
+    intervalWeeks: "1",
+    startDate: new Date().toISOString().slice(0, 10),
+    instructions: "",
+  });
+  const [recurrenceLoaded, setRecurrenceLoaded] = useState(false);
+  const [savingRecurrence, setSavingRecurrence] = useState(false);
+  const [recurrenceStatus, setRecurrenceStatus] = useState<string | null>(null);
+  const [recurrenceError, setRecurrenceError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!chapterId) return;
     api
@@ -26,6 +51,49 @@ export function EditChapter() {
       .then(setChapter)
       .catch((err: unknown) => setError(String(err)));
   }, [chapterId]);
+
+  useEffect(() => {
+    if (!chapterId) return;
+    api
+      .getRecurrence(chapterId)
+      .then((rule) => {
+        if (rule) {
+          setRecurrenceForm({
+            dayOfWeek: String(rule.dayOfWeek),
+            time: rule.time,
+            address: rule.address,
+            intervalWeeks: String(rule.intervalWeeks ?? 1),
+            startDate: rule.startDate ?? new Date().toISOString().slice(0, 10),
+            instructions: rule.instructions ?? "",
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setRecurrenceLoaded(true));
+  }, [chapterId]);
+
+  async function handleSaveRecurrence(e: React.FormEvent) {
+    e.preventDefault();
+    if (!chapterId) return;
+    setSavingRecurrence(true);
+    setRecurrenceError(null);
+    setRecurrenceStatus(null);
+    try {
+      await api.setRecurrence(chapterId, {
+        dayOfWeek: Number(recurrenceForm.dayOfWeek),
+        time: recurrenceForm.time,
+        address: recurrenceForm.address,
+        intervalWeeks: Number(recurrenceForm.intervalWeeks),
+        startDate: recurrenceForm.startDate,
+        instructions: recurrenceForm.instructions || null,
+      });
+      setRecurrenceStatus("Schedule saved.");
+    } catch (err) {
+      setRecurrenceError(err instanceof Error ? err.message : "Could not save the schedule");
+    } finally {
+      setSavingRecurrence(false);
+    }
+  }
 
   function set<K extends keyof Chapter>(key: K, value: Chapter[K]) {
     setChapter((c) => (c ? { ...c, [key]: value } : c));
@@ -312,6 +380,71 @@ export function EditChapter() {
         </div>
       </form>
       {error && <p className="error">{error}</p>}
+
+      <div className="admin-panel" style={{ marginTop: 24 }}>
+        <h3>Meeting Schedule</h3>
+        {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
+        {!recurrenceLoaded ? (
+          <p className="loading">Loading&hellip;</p>
+        ) : (
+          <form onSubmit={handleSaveRecurrence} className="inline-form" style={{ marginTop: 12 }}>
+            <select
+              value={recurrenceForm.dayOfWeek}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, dayOfWeek: e.target.value }))}
+            >
+              {WEEKDAYS.map((day, i) => (
+                <option key={day} value={i}>
+                  {day}
+                </option>
+              ))}
+            </select>
+            <input
+              type="time"
+              value={recurrenceForm.time}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, time: e.target.value }))}
+            />
+            <select
+              value={recurrenceForm.intervalWeeks}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, intervalWeeks: e.target.value }))}
+            >
+              <option value="1">Every week</option>
+              <option value="2">Every 2 weeks</option>
+              <option value="4">Every month</option>
+            </select>
+            {recurrenceForm.intervalWeeks !== "1" && (
+              <input
+                type="date"
+                title="Starting"
+                value={recurrenceForm.startDate}
+                onChange={(e) => setRecurrenceForm((f) => ({ ...f, startDate: e.target.value }))}
+                required
+              />
+            )}
+            <input
+              placeholder="Address"
+              value={recurrenceForm.address}
+              onChange={(e) => setRecurrenceForm((f) => ({ ...f, address: e.target.value }))}
+              required
+            />
+            {flags.meetingInstructions && (
+              <input
+                placeholder="Meeting instructions (optional)"
+                value={recurrenceForm.instructions}
+                onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
+              />
+            )}
+            <button className="btn outline" type="submit" disabled={savingRecurrence}>
+              {savingRecurrence ? "Saving…" : "Save Schedule"}
+            </button>
+          </form>
+        )}
+        {recurrenceStatus && (
+          <p className="hint" style={{ marginTop: 8 }}>
+            {recurrenceStatus}
+          </p>
+        )}
+        {recurrenceError && <p className="error">{recurrenceError}</p>}
+      </div>
     </div>
   );
 }

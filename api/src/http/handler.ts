@@ -588,8 +588,8 @@ export async function handler(
       case "GET /chapters/{chapterId}/meetings": {
         // No requireMember - a signed-in non-member previewing the chapter
         // needs to see the next meeting and its RSVP count before joining.
-        const weeksAhead = parsePositiveInt(q.weeksAhead);
-        const list = await meetings.listUpcomingMeetings(p.chapterId!, weeksAhead);
+        const daysAhead = parsePositiveInt(q.daysAhead);
+        const list = await meetings.listUpcomingMeetings(p.chapterId!, daysAhead);
         // Enriched per-caller so a Member can tell whether they've already
         // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
         // *list* itself stays Leader/Admin-only (SPEC.md's Meetings
@@ -612,6 +612,10 @@ export async function handler(
           list.map(async (m) => ({
             ...m,
             reviews: await reviews.listReviewsForMeeting(p.chapterId!, m.date),
+            // Only a member who RSVP'd can rate/review this meeting (see
+            // POST .../review's matching check) - the caller's own web
+            // client needs this to know whether to show that form at all.
+            rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
           })),
         );
         return json(200, withReviews);
@@ -689,6 +693,16 @@ export async function handler(
 
       case "POST /chapters/{chapterId}/meetings/{date}/review": {
         await requireMember(claims, p.chapterId!, userId);
+        // A review is self-reported "I was there," so it needs some real
+        // signal behind it - RSVP is the only per-member one that exists
+        // (attendanceCount is a Leader-reported headcount for the whole
+        // meeting, not per-member). Imperfect (RSVP is known unreliable -
+        // SPEC.md's Meetings section - someone could RSVP and not show, or
+        // attend without RSVPing), but the alternative is no gate at all.
+        const rsvped = await meetings.getRsvp(p.chapterId!, p.date!, userId);
+        if (!rsvped) {
+          throw new HttpError(403, "Only members who RSVP'd can rate and review this meeting");
+        }
         const b = body(event);
         const rating = Number(b.rating);
         if (!Number.isInteger(rating) || rating < 1 || rating > 5) {

@@ -315,7 +315,12 @@ export function MeetingDetail() {
               }}
             />
           )}
-          <MeetingReviewSection reviews={meeting.reviews} userId={userId} onRate={handleRate} />
+          <MeetingReviewSection
+            reviews={meeting.reviews}
+            userId={userId}
+            canReview={meeting.rsvped}
+            onRate={handleRate}
+          />
         </div>
       )}
 

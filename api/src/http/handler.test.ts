@@ -1209,7 +1209,7 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
     expect(meetings.listPastMeetings).not.toHaveBeenCalled();
   });
 
-  it("embeds each meeting's reviews", async () => {
+  it("embeds each meeting's reviews and the caller's own RSVP status", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
     vi.mocked(meetings.listPastMeetings).mockResolvedValue([
       { chapterId: "c1", date: "2026-01-01" } as never,
@@ -1224,6 +1224,12 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
         comment: "Great",
       } as never,
     ]);
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-01-01",
+      userId: "member1",
+      rsvpAt: "x",
+    });
 
     const res = await handler(
       makeEvent({
@@ -1237,6 +1243,7 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
     const body = JSON.parse(res.body ?? "[]");
     expect(body[0].reviews).toHaveLength(1);
     expect(body[0].reviews[0].userName).toBe("Alice");
+    expect(body[0].rsvped).toBe(true);
   });
 });
 
@@ -1515,10 +1522,33 @@ describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
     expect(reviews.submitReview).not.toHaveBeenCalled();
   });
 
+  it("rejects a member who hasn't RSVP'd with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-01" },
+        body: { rating: 5, comment: "Great" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(reviews.submitReview).not.toHaveBeenCalled();
+  });
+
   it.each([0, 6, 2.5, "x"])(
     "rejects an out-of-range or non-integer rating (%s) with 400",
     async (rating) => {
       vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+      vi.mocked(meetings.getRsvp).mockResolvedValue({
+        chapterId: "c1",
+        date: "2026-01-01",
+        userId: "member1",
+        rsvpAt: "x",
+      });
 
       const res = await handler(
         makeEvent({
@@ -1536,6 +1566,12 @@ describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
 
   it("submits the review as this user with their display name", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-01-01",
+      userId: "member1",
+      rsvpAt: "x",
+    });
     vi.mocked(reviews.submitReview).mockResolvedValue({
       chapterId: "c1",
       date: "2026-01-01",

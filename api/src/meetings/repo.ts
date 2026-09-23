@@ -299,17 +299,20 @@ export async function ensureMeeting(chapterId: string, date: string): Promise<Me
   throw new Error(`No meeting scheduled for chapter ${chapterId} on ${date}`);
 }
 
-const DEFAULT_WEEKS_AHEAD = 8;
+const DEFAULT_DAYS_AHEAD = 60;
 
 // Merges materialized meetings with not-yet-materialized recurring
 // occurrences, sorted soonest-first. A date only ever appears once, even
 // though it may be backed by either a real item or a virtual one.
 export async function listUpcomingMeetings(
   chapterId: string,
-  weeksAhead = DEFAULT_WEEKS_AHEAD,
+  daysAhead = DEFAULT_DAYS_AHEAD,
   now = new Date(),
 ): Promise<MeetingOrVirtual[]> {
   const today = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 
   const result = await ddb.send(
     new QueryCommand({
@@ -337,9 +340,17 @@ export async function listUpcomingMeetings(
   );
 
   const recurrence = await getRecurrence(chapterId);
+  // nextRecurringDates takes a *count* of occurrences, not a day window,
+  // so "daysAhead" has to become a count here - generous enough to reach
+  // the cutoff even for the densest (weekly) cadence, then filtered back
+  // down to the actual cutoff date below. A fixed count alone (the old
+  // approach) doesn't translate to a fixed calendar window once cadence
+  // varies: 8 occurrences of a monthly (every 4 weeks) rule reaches 32+
+  // weeks out, nearly 4x "generate ahead 2 months" for a weekly one.
+  const maxOccurrences = Math.ceil(daysAhead / 7) + 1;
   const virtual = recurrence
-    ? nextRecurringDates(recurrence, weeksAhead, new Date(today))
-        .filter((date) => !materializedDates.has(date))
+    ? nextRecurringDates(recurrence, maxOccurrences, new Date(today))
+        .filter((date) => date <= cutoff && !materializedDates.has(date))
         .map(
           (date) =>
             ({

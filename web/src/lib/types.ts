@@ -202,7 +202,12 @@ export interface MeetingReview {
   updatedAt: string;
 }
 
-export type PastMeeting = HistoricalMeeting & { reviews: MeetingReview[] };
+export type PastMeeting = HistoricalMeeting & {
+  reviews: MeetingReview[];
+  /** Whether the caller RSVP'd - only a member who did can rate/review
+   *  this meeting (POST .../review enforces this server-side too). */
+  rsvped: boolean;
+};
 
 // GET /chapters/{chapterId}/meetings/{date} - a single meeting's own page
 // (MeetingDetail.tsx), a superset of Meeting with reviews included so the

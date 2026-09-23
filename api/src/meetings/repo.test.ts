@@ -232,7 +232,7 @@ describe("listUpcomingMeetings", () => {
       .on(GetCommand)
       .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } });
 
-    const meetings = await listUpcomingMeetings("c1", 2, now);
+    const meetings = await listUpcomingMeetings("c1", 10, now);
 
     // The materialized 2026-01-01 entry should win over its virtual
     // counterpart (same weekday as the recurrence), not appear twice.
@@ -246,6 +246,33 @@ describe("listUpcomingMeetings", () => {
       materialized: false,
       address: "123 Main St",
     });
+  });
+
+  it("stops generating a monthly (every-4-weeks) recurrence's occurrences past the daysAhead cutoff", async () => {
+    // 2026-01-01 is a Thursday - a weekly count-based cutoff (the old
+    // approach) would generate this rule's next several occurrences
+    // regardless of interval, reaching months past any reasonable
+    // "upcoming" window; this rule should stop at ~2 months out.
+    const now = new Date("2026-01-01T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+    ddbMock.on(GetCommand).resolves({
+      Item: {
+        chapterId: "c1",
+        dayOfWeek: 4,
+        time: "19:00",
+        address: "123 Main St",
+        intervalWeeks: 4,
+        startDate: "2026-01-01",
+      },
+    });
+
+    const meetings = await listUpcomingMeetings("c1", 60, now);
+
+    const dates = meetings.map((m) => m.date);
+    expect(dates).toEqual(["2026-01-01", "2026-01-29", "2026-02-26"]);
+    // The next occurrence after that (2026-03-26) is past the 60-day
+    // cutoff from 2026-01-01 and must not appear.
+    expect(dates).not.toContain("2026-03-26");
   });
 });
 
