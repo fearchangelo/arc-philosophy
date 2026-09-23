@@ -774,7 +774,8 @@ h3 {
 }
 
 .form-grid input,
-.form-grid select {
+.form-grid select,
+.form-grid textarea {
   font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
@@ -786,7 +787,8 @@ h3 {
 }
 
 .form-grid input:focus,
-.form-grid select:focus {
+.form-grid select:focus,
+.form-grid textarea:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
