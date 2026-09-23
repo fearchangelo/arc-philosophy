@@ -105,18 +105,18 @@ export function MeetupGuide() {
           </a>
           .
         </p>
-        <p style={{ marginBottom: 0 }}>
+        <p>
           Practical Philosophy is a Canadian charity. If you&rsquo;d like to help bring the gift of
-          deep conversation to more people around the world, visit{" "}
-          <a
-            href="https://www.practicalphilosophy.club/contribute"
-            target="_blank"
-            rel="noreferrer"
-          >
-            practicalphilosophy.club/contribute
-          </a>
-          .
+          deep conversation to more people around the world, consider making a donation.
         </p>
+        <a
+          className="btn outline"
+          href="https://www.practicalphilosophy.club/contribute"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Donate
+        </a>
       </div>
     </div>
   );

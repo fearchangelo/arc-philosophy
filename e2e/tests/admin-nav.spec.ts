@@ -80,8 +80,6 @@ test.describe("Admin navigation", () => {
     await expect(page.getByRole("heading", { name: "Meetup Guide" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "How Today Works" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Discussion Guidelines" })).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "practicalphilosophy.club/contribute" })
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Donate" })).toBeVisible();
   });
 });
