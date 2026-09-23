@@ -19,6 +19,7 @@ export async function postMessage(
   chapterId: string,
   senderId: string,
   senderName: string,
+  senderProfilePictureUrl: string | null,
   senderRole: SenderRole,
   text: string,
 ): Promise<ChatMessage> {
@@ -33,6 +34,7 @@ export async function postMessage(
     id: ulid(),
     senderId,
     senderName,
+    senderProfilePictureUrl,
     senderRole,
     text: trimmed,
     sentAt: new Date().toISOString(),

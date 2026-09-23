@@ -12,23 +12,31 @@ beforeEach(() => {
 
 describe("postMessage", () => {
   it("rejects empty text without writing to the table", async () => {
-    await expect(postMessage("c1", "u1", "Alex", "member", "   ")).rejects.toThrow(/empty/);
+    await expect(postMessage("c1", "u1", "Alex", null, "member", "   ")).rejects.toThrow(/empty/);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
   });
 
   it("rejects text over the length limit", async () => {
-    await expect(postMessage("c1", "u1", "Alex", "member", "x".repeat(2001))).rejects.toThrow(
-      /2000 characters/,
-    );
+    await expect(
+      postMessage("c1", "u1", "Alex", null, "member", "x".repeat(2001)),
+    ).rejects.toThrow(/2000 characters/);
   });
 
-  it("stores the trimmed text with the sender's name and role", async () => {
+  it("stores the trimmed text with the sender's name, picture, and role", async () => {
     ddbMock.on(PutCommand).resolves({});
 
-    const message = await postMessage("c1", "u1", "Alex Example", "leader", "  hello \u{1F44B}  ");
+    const message = await postMessage(
+      "c1",
+      "u1",
+      "Alex Example",
+      "https://example.com/photo.jpg",
+      "leader",
+      "  hello \u{1F44B}  ",
+    );
 
     expect(message.text).toBe("hello \u{1F44B}");
     expect(message.senderName).toBe("Alex Example");
+    expect(message.senderProfilePictureUrl).toBe("https://example.com/photo.jpg");
     expect(message.senderRole).toBe("leader");
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
   });

@@ -146,6 +146,11 @@ export interface ChatMessage {
    *  sub, without a separate per-message profile lookup. Falls back to a
    *  generic label for phone/OTP accounts, which have no name claim. */
   senderName: string;
+  /** Same denormalization as senderName, from the sender's own resolved
+   *  identity (handler.ts's resolveIdentity) - null for a message sent
+   *  before this field existed, or by a sender who's never set/had a
+   *  photo. */
+  senderProfilePictureUrl: string | null;
   /** Denormalized at write time so read-side self-mute filtering (SPEC.md
    *  "Chat") needs no per-message membership lookup. */
   senderRole: SenderRole;

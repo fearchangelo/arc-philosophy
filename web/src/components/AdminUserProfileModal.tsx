@@ -73,13 +73,21 @@ export function AdminUserProfileModal({
             marginBottom: 18,
           }}
         >
-          <div
-            className="member-avatar-placeholder"
-            aria-hidden="true"
-            style={{ width: 72, height: 72, fontSize: 24 }}
-          >
-            {initials(user.displayName)}
-          </div>
+          {user.profilePictureUrl ? (
+            <img
+              src={user.profilePictureUrl}
+              alt=""
+              style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+            />
+          ) : (
+            <div
+              className="member-avatar-placeholder"
+              aria-hidden="true"
+              style={{ width: 72, height: 72, fontSize: 24 }}
+            >
+              {initials(user.displayName)}
+            </div>
+          )}
           <h3 style={{ margin: 0 }}>{user.displayName}</h3>
           {user.isAdmin && <span className="admin-badge">Admin</span>}
         </div>

@@ -433,7 +433,15 @@ export async function handler(
           }
         }
         const message = await toHttpError(
-          () => chat.postMessage(chapterId, userId, userName, role, body(event).text as string),
+          () =>
+            chat.postMessage(
+              chapterId,
+              userId,
+              userName,
+              myProfilePictureUrl,
+              role,
+              body(event).text as string,
+            ),
           400,
         );
         return json(201, message);
@@ -789,6 +797,7 @@ export async function handler(
               c.id,
               userId,
               userName,
+              myProfilePictureUrl,
               "admin",
               `This week's topic: ${topic.text}`,
             );
@@ -829,6 +838,7 @@ export async function handler(
           p.chapterId!,
           userId,
           userName,
+          myProfilePictureUrl,
           role,
           `This week's topic (set by your chapter): ${override.text}`,
         );

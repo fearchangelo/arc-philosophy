@@ -211,6 +211,7 @@ describe("GET /admin/users", () => {
         email: "a@x.com",
         phone: "",
         displayName: "Alice",
+        profilePictureUrl: null,
         isAdmin: false,
         isLeader: false,
         createdAt: "2026-01-01",
@@ -403,6 +404,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       id: "m1",
       senderId: "member1",
       senderName: "Member",
+      senderProfilePictureUrl: null,
       senderRole: "leader",
       text: "hi",
       sentAt: "2026-01-01T00:00:00.000Z",
@@ -413,7 +415,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
     );
 
     expect(res.statusCode).toBe(201);
-    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Member", "leader", "hi");
+    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Member", null, "leader", "hi");
   });
 
   it("allows an Admin to post without any membership lookup", async () => {
@@ -422,6 +424,7 @@ describe("POST /chapters/{chapterId}/messages", () => {
       id: "m1",
       senderId: "admin1",
       senderName: "Member",
+      senderProfilePictureUrl: null,
       senderRole: "admin",
       text: "hi",
       sentAt: "2026-01-01T00:00:00.000Z",
@@ -1072,7 +1075,14 @@ describe("a saved profile name is used everywhere a display name is shown", () =
       }),
     );
 
-    expect(chat.postMessage).toHaveBeenCalledWith("c1", "member1", "Phil O'Sopher", "member", "hi");
+    expect(chat.postMessage).toHaveBeenCalledWith(
+      "c1",
+      "member1",
+      "Phil O'Sopher",
+      null,
+      "member",
+      "hi",
+    );
   });
 });
 
@@ -1622,6 +1632,7 @@ describe("POST /admin/weekly-topic", () => {
       "c1",
       "admin1",
       "Member",
+      null,
       "admin",
       "This week's topic: Free will",
     );

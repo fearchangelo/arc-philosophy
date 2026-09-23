@@ -28,6 +28,12 @@ export interface AdminUserSummary {
    *  account, which never has one. Never self-reported/editable. */
   phone: string;
   displayName: string;
+  /** Prefers the self-reported UserProfile.profilePictureUrl (same
+   *  precedence as displayName/email above) over Cognito's "picture"
+   *  attribute (Google federation only - see authz.ts's pictureOf, the
+   *  JWT-claims equivalent of this same fallback). null, not "", for a
+   *  phone/OTP account that's never set one. */
+  profilePictureUrl: string | null;
   isAdmin: boolean;
   isLeader: boolean;
   createdAt: string;
@@ -153,6 +159,7 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
         email: savedProfile?.email || realEmail(u.Attributes),
         phone: phoneNumber(u.Attributes),
         displayName: savedProfile?.displayName || displayNameFromAttributes(u.Attributes),
+        profilePictureUrl: savedProfile?.profilePictureUrl || attr(u.Attributes, "picture") || null,
         isAdmin: adminSubs.has(sub),
         isLeader: memberships.some((m) => m.role === "leader"),
         createdAt: u.UserCreateDate?.toISOString() ?? "",

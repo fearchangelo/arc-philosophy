@@ -77,19 +77,27 @@ export function TopicBanner({
   return (
     <div className="admin-panel">
       {topic ? (
-        <>
-          <h3>This Week&rsquo;s Topic {topic.source === "override" && "(group override)"}</h3>
-          {topic.imageUrl && (
-            <img
-              src={topic.imageUrl}
-              alt=""
-              style={{ maxWidth: 240, display: "block", marginBottom: 8 }}
-            />
+        <div className="topic-banner-layout">
+          <div className="topic-banner-main">
+            <h3>This Week&rsquo;s Topic {topic.source === "override" && "(group override)"}</h3>
+            {topic.imageUrl && (
+              <img
+                src={topic.imageUrl}
+                alt=""
+                style={{ maxWidth: 240, display: "block", marginBottom: 8 }}
+              />
+            )}
+            <button className="topic-title-btn" onClick={() => setShowDetail(true)}>
+              {topic.text}
+            </button>
+          </div>
+          {topic.jumpOffQuestions && (
+            <div className="topic-banner-questions">
+              <h4 style={{ marginTop: 0 }}>Jump-Off Questions</h4>
+              <p style={{ whiteSpace: "pre-line", margin: 0 }}>{topic.jumpOffQuestions}</p>
+            </div>
           )}
-          <button className="topic-title-btn" onClick={() => setShowDetail(true)}>
-            {topic.text}
-          </button>
-        </>
+        </div>
       ) : (
         <p className="muted">No topic published yet this week.</p>
       )}

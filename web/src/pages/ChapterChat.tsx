@@ -378,13 +378,17 @@ export function ChapterChat() {
               m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
             return (
               <div className="chat-message" key={m.id}>
-                <div
-                  className="avatar"
-                  style={{ background: avatarColor(senderName) }}
-                  aria-hidden="true"
-                >
-                  {initials(senderName)}
-                </div>
+                {m.senderProfilePictureUrl ? (
+                  <img className="avatar" src={m.senderProfilePictureUrl} alt="" />
+                ) : (
+                  <div
+                    className="avatar"
+                    style={{ background: avatarColor(senderName) }}
+                    aria-hidden="true"
+                  >
+                    {initials(senderName)}
+                  </div>
+                )}
                 <div className="bubble">
                   <div className="meta">
                     <strong>{senderName}</strong>

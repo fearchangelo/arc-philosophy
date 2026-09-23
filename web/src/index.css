@@ -678,6 +678,7 @@ h3 {
   font-size: 13px;
   color: #fff;
   margin-top: 2px;
+  object-fit: cover;
 }
 
 .chat-message .bubble {
@@ -1698,6 +1699,51 @@ thead th {
 .topic-title-btn:hover {
   color: var(--accent);
   text-decoration-color: var(--accent);
+}
+
+/* TopicBanner.tsx - the card's image column left a lot of empty white
+   space next to it on anything wider than a phone; the jump-off
+   questions (already fetched as part of the topic, previously only
+   visible after clicking through to TopicDetailModal) fill it instead,
+   in their own scrollable column so a long list doesn't stretch the
+   whole card. */
+.topic-banner-layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.topic-banner-main {
+  flex-shrink: 0;
+}
+
+.topic-banner-questions {
+  flex: 1;
+  min-width: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+
+.topic-banner-questions h4 {
+  font-size: 13px;
+}
+
+.topic-banner-questions p {
+  font-size: 14px;
+}
+
+@media (max-width: 700px) {
+  .topic-banner-layout {
+    flex-direction: column;
+  }
+  .topic-banner-questions {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    padding: 12px 0 0;
+    max-height: 220px;
+  }
 }
 
 /* TopicDetailModal.tsx's Print button targets #topic-print-portal (a

@@ -40,6 +40,7 @@ export interface AdminUserSummary {
   email: string;
   phone: string;
   displayName: string;
+  profilePictureUrl: string | null;
   isAdmin: boolean;
   isLeader: boolean;
   createdAt: string;
@@ -100,6 +101,9 @@ export interface ChatMessage {
   id: string;
   senderId: string;
   senderName: string;
+  /** null for a message sent before this field existed, or by a sender
+   *  who's never set/had a photo. */
+  senderProfilePictureUrl: string | null;
   senderRole: "member" | "leader" | "admin";
   text: string;
   sentAt: string;
