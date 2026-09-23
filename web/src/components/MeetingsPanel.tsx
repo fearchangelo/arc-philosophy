@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { formatTime12h } from "../lib/formatMeeting";
@@ -167,7 +168,12 @@ export function MeetingsPanel({
 
   return (
     <div className="admin-panel">
-      <h3>Upcoming Meetings</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <h3>Upcoming Meetings</h3>
+        <Link to="/guide" className="mute-btn">
+          New here? See the Meetup Guide
+        </Link>
+      </div>
       {error && <p className="error">{error}</p>}
       {!meetings && <p className="loading">Loading&hellip;</p>}
       {meetings && meetings.length === 0 && (
