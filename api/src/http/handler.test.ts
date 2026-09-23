@@ -1938,12 +1938,12 @@ describe("GET /admin/meetings", () => {
     }
   });
 
-  it("skips the RSVP-count query entirely for a past meeting - a wide historical range can cover thousands of them, and their RSVPs are moot", async () => {
+  it("skips the RSVP-count query entirely for a past meeting whose attendance was already reported - a wide historical range can cover thousands of them, and their RSVPs aren't shown once attendance is known", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
       vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-01-01" } as never,
+        { chapterId: "c1", date: "2026-01-01", attendanceCount: 12 } as never,
       ]);
       const countRsvps = vi.mocked(meetings.countRsvps);
 
@@ -1952,6 +1952,25 @@ describe("GET /admin/meetings", () => {
       const body = JSON.parse(res.body ?? "[]");
       expect(body[0].rsvpCount).toBe(0);
       expect(countRsvps).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("falls back to the RSVP count for a past meeting whose attendance hasn't been reported yet, so AdminPastMeetings.tsx has something to show", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-01-01", attendanceCount: null } as never,
+      ]);
+      vi.mocked(meetings.countRsvps).mockResolvedValue(7);
+
+      const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+      const body = JSON.parse(res.body ?? "[]");
+      expect(body[0].rsvpCount).toBe(7);
+      expect(meetings.countRsvps).toHaveBeenCalledWith("c1", "2026-01-01");
     } finally {
       vi.useRealTimers();
     }

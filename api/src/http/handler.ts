@@ -975,18 +975,23 @@ export async function handler(
         const list = await meetings.listMeetingsInRange(from, to);
         // Serves both AdminMeetings.tsx ("Upcoming", where this is the
         // meaningful number - attendanceCount is always null pre-meeting)
-        // and AdminPastMeetings.tsx ("Past", where attendanceCount is the
-        // one that matters) - but only for a meeting that hasn't happened
-        // yet: a past meeting's RSVPs are moot, and a wide historical
-        // range (Past Meetings' own default is 90 days back, but an Admin
-        // can pick anything) can cover thousands of meetings - one
-        // countRsvps DynamoDB query per one of those, unconditionally,
-        // blew straight through this Lambda's 10s timeout on a real range
-        // that swept in the seeded dataset's 1,600+ meetings.
+        // and AdminPastMeetings.tsx ("Past", where the Attendance column
+        // shows attendanceCount once a Leader reports it, falling back to
+        // this RSVP count - in red - until then). Skipped entirely once a
+        // past meeting has a reported attendanceCount, since it's not
+        // displayed at that point: a wide historical range (Past
+        // Meetings' own default is 90 days back, but an Admin can pick
+        // anything) can cover thousands of meetings, and one countRsvps
+        // DynamoDB query per one of those, unconditionally, blew straight
+        // through this Lambda's 10s timeout on a real range that swept in
+        // the seeded dataset's 1,600+ meetings.
         const withRsvpCounts = await Promise.all(
           list.map(async (m) => ({
             ...m,
-            rsvpCount: m.date >= today ? await meetings.countRsvps(m.chapterId, m.date) : 0,
+            rsvpCount:
+              m.date >= today || m.attendanceCount === null
+                ? await meetings.countRsvps(m.chapterId, m.date)
+                : 0,
           })),
         );
         return json(

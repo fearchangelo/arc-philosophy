@@ -336,7 +336,15 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                     <td>{chapter ? `${chapter.name}, ${chapter.city}` : m.chapterId}</td>
                     <td>{m.topic ?? "—"}</td>
                     <td>
-                      {mode === "upcoming" ? (m.rsvpCount ?? "—") : (m.attendanceCount ?? "—")}
+                      {mode === "upcoming" ? (
+                        (m.rsvpCount ?? "—")
+                      ) : m.attendanceCount !== null ? (
+                        m.attendanceCount
+                      ) : (
+                        <span style={{ color: "var(--danger)" }} title="Not reported yet — showing RSVPs">
+                          {m.rsvpCount ?? 0} RSVP{m.rsvpCount === 1 ? "" : "s"}
+                        </span>
+                      )}
                     </td>
                     {mode === "past" && (
                       <td>
