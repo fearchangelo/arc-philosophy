@@ -628,11 +628,29 @@ export async function handler(
         // MeetingDetail.tsx, the single meeting's own deep-linkable page.
         const meeting = await meetings.getMeetingOrVirtual(p.chapterId!, p.date!);
         if (!meeting) throw new HttpError(404, "Meeting not found");
+        // Falls back to that week's effective weekly topic (global publish,
+        // or the chapter's own override - topics/repo.ts's same precedence
+        // TopicBanner already uses) when nobody's tagged this specific
+        // meeting with its own topic - otherwise a virtual/not-yet-
+        // materialized recurring occurrence, or one materialized before a
+        // topic was set on it, shows "TBD" even the week its chapter's
+        // Weekly Topic was published. Keyed off the meeting's own date, not
+        // today, so this also works for a past meeting (looks up whatever
+        // was live that week) and doesn't reach ahead for a meeting several
+        // weeks out.
+        const hasOwnTopic = meeting.materialized && Boolean(meeting.topic);
+        const effectiveTopic = hasOwnTopic
+          ? null
+          : ((await topics.getEffectiveTopic(
+              p.chapterId!,
+              isoWeekId(new Date(`${p.date!}T00:00:00Z`)),
+            )) ?? null);
         return json(200, {
           ...meeting,
           rsvped: Boolean(await meetings.getRsvp(p.chapterId!, p.date!, userId)),
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
           reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
+          effectiveTopic,
         });
       }
 

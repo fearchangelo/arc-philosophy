@@ -212,7 +212,13 @@ export type PastMeeting = HistoricalMeeting & {
 // GET /chapters/{chapterId}/meetings/{date} - a single meeting's own page
 // (MeetingDetail.tsx), a superset of Meeting with reviews included so the
 // page can show ratings/comments once the meeting is in the past.
-export type MeetingWithReviews = Meeting & { reviews: MeetingReview[] };
+// effectiveTopic is only set (non-null) when this meeting has no topic of
+// its own - the chapter's live weekly topic for that meeting's week, as a
+// fallback so "TBD" doesn't show up right after a topic's been published.
+export type MeetingWithReviews = Meeting & {
+  reviews: MeetingReview[];
+  effectiveTopic: EffectiveTopic | null;
+};
 
 export interface EffectiveTopic {
   weekId: string;

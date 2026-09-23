@@ -161,7 +161,13 @@ export function MeetingDetail() {
 
   const isPast = meeting.date < new Date().toISOString().slice(0, 10);
   const topicName = meeting.materialized ? meeting.topic : null;
-  const topic = topicName ? topicsByName.get(topicName.trim().toLowerCase()) : undefined;
+  const catalogTopic = topicName ? topicsByName.get(topicName.trim().toLowerCase()) : undefined;
+  // No topic of its own - fall back to the chapter's weekly topic for that
+  // week (meeting.effectiveTopic, set server-side) instead of "TBD".
+  const topic = topicName
+    ? { imageUrl: catalogTopic?.imageUrl ?? null, description: catalogTopic?.description ?? null, jumpOffQuestions: catalogTopic?.jumpOffQuestions ?? null }
+    : meeting.effectiveTopic;
+  const displayTopicName = topicName ?? meeting.effectiveTopic?.text ?? null;
 
   return (
     <div className="page">
@@ -216,7 +222,7 @@ export function MeetingDetail() {
 
       <div className="admin-panel">
         <h3>Topic</h3>
-        <p>{topicName ?? "TBD"}</p>
+        <p>{displayTopicName ?? "TBD"}</p>
         {topic?.imageUrl && (
           <img
             src={topic.imageUrl}

@@ -1260,7 +1260,7 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
     expect(membership.getMembership).not.toHaveBeenCalled();
   });
 
-  it("returns the meeting enriched with rsvped, rsvpCount, and reviews", async () => {
+  it("returns the meeting enriched with rsvped, rsvpCount, and reviews - skipping the effective-topic lookup since it already has its own topic", async () => {
     vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
       chapterId: "c1",
       date: "2026-02-05",
@@ -1303,7 +1303,76 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       rsvped: true,
       rsvpCount: 2,
       reviews: [],
+      effectiveTopic: null,
     });
+    expect(topics.getEffectiveTopic).not.toHaveBeenCalled();
+  });
+
+  it("falls back to that week's effective topic when the meeting has no topic of its own", async () => {
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "123 Main St",
+      source: "recurring",
+      materialized: false,
+      instructions: null,
+      status: "scheduled",
+    });
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+    vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+    vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+      weekId: "2026-W06",
+      imageUrl: "https://example.com/topic.jpg",
+      text: "Boundaries in Relationships",
+      description: null,
+      jumpOffQuestions: "1. What is a boundary?",
+      source: "global",
+    });
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.effectiveTopic).toEqual({
+      weekId: "2026-W06",
+      imageUrl: "https://example.com/topic.jpg",
+      text: "Boundaries in Relationships",
+      description: null,
+      jumpOffQuestions: "1. What is a boundary?",
+      source: "global",
+    });
+    // 2026-02-05 falls in ISO week 2026-W06 - looked up by the meeting's
+    // own date, not "today", so a past or future meeting still resolves
+    // the topic that was actually live during its own week.
+    expect(topics.getEffectiveTopic).toHaveBeenCalledWith("c1", "2026-W06");
+  });
+
+  it("has no effective topic when nothing's been published for that meeting's week either", async () => {
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      address: "123 Main St",
+      source: "manual",
+      materialized: true,
+      attendanceCount: null,
+      photoUrl: null,
+      topic: null,
+      instructions: null,
+      status: "scheduled",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+    vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+    vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue(undefined);
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.effectiveTopic).toBeNull();
   });
 });
 
