@@ -77,6 +77,9 @@ export function TopNav() {
         <NavLink to="/topic-catalog" className={navLinkClass}>
           Topics
         </NavLink>
+        <NavLink to="/guide" className={navLinkClass}>
+          Guide
+        </NavLink>
         {admin && (
           <NavLink to="/admin/users" className={navLinkClass}>
             Users
@@ -145,6 +148,9 @@ export function TopNav() {
                   onClick={() => setOpen(false)}
                 >
                   Topics
+                </NavLink>
+                <NavLink to="/guide" className={navLinkClass} onClick={() => setOpen(false)}>
+                  Guide
                 </NavLink>
                 {admin && (
                   <NavLink

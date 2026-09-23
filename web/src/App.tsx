@@ -23,6 +23,7 @@ import { AdminPastMeetings } from "./pages/AdminPastMeetings";
 import { AdminUsers } from "./pages/AdminUsers";
 import { AdminFeatureFlags } from "./pages/AdminFeatureFlags";
 import { AdminTopicSuggestions } from "./pages/AdminTopicSuggestions";
+import { MeetupGuide } from "./pages/MeetupGuide";
 import { Notifications } from "./pages/Notifications";
 import { Profile } from "./pages/Profile";
 
@@ -101,6 +102,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <Notifications />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/guide"
+              element={
+                <RequireAuth>
+                  <MeetupGuide />
                 </RequireAuth>
               }
             />
