@@ -24,6 +24,8 @@ export async function createTopic(
   description: string,
   imageUrl: string | null = null,
   jumpOffQuestions: string | null = null,
+  jumpOffQuestionsEs: string | null = null,
+  jumpOffQuestionsFr: string | null = null,
 ): Promise<TopicCatalogEntry> {
   const slug = slugify(name);
   if (!slug) throw new Error("Topic name must contain at least one letter or number");
@@ -34,6 +36,8 @@ export async function createTopic(
     description,
     imageUrl,
     jumpOffQuestions,
+    jumpOffQuestionsEs,
+    jumpOffQuestionsFr,
     createdAt: new Date().toISOString(),
   };
   await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...entry, ...key(slug) } }));
@@ -41,7 +45,15 @@ export async function createTopic(
 }
 
 export type TopicEdits = Partial<
-  Pick<TopicCatalogEntry, "name" | "description" | "imageUrl" | "jumpOffQuestions">
+  Pick<
+    TopicCatalogEntry,
+    | "name"
+    | "description"
+    | "imageUrl"
+    | "jumpOffQuestions"
+    | "jumpOffQuestionsEs"
+    | "jumpOffQuestionsFr"
+  >
 >;
 
 // The slug (this item's key) is fixed at creation and never re-derived

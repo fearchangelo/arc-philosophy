@@ -12,12 +12,21 @@ import type { TopicCatalogEntry } from "../lib/types";
 // *this* week. Anyone signed in can browse it (see api/src/http/
 // handler.ts's GET /topic-catalog); only Admins can add to it (via
 // NewTopicCatalogEntry.tsx).
+type Lang = "en" | "es" | "fr";
+
+function jumpOffFor(t: TopicCatalogEntry, lang: Lang): string | null {
+  if (lang === "es") return t.jumpOffQuestionsEs;
+  if (lang === "fr") return t.jumpOffQuestionsFr;
+  return t.jumpOffQuestions;
+}
+
 export function AdminTopicCatalog() {
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const flags = useFeatureFlags();
 
   const [topics, setTopics] = useState<TopicCatalogEntry[] | null>(null);
+  const [langBySlug, setLangBySlug] = useState<Record<string, Lang>>({});
   const [error, setError] = useState<string | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestForm, setSuggestForm] = useState({
@@ -154,9 +163,41 @@ export function AdminTopicCatalog() {
                   <div className="hint">{t.description}</div>
                 </div>
               </div>
-              {t.jumpOffQuestions && (
+              {(t.jumpOffQuestionsEs || t.jumpOffQuestionsFr) && (
+                <div className="pill-row" style={{ margin: 0, gap: 6 }}>
+                  <button
+                    type="button"
+                    className={`pill${(langBySlug[t.slug] ?? "en") === "en" ? " active" : ""}`}
+                    style={{ padding: "3px 10px", fontSize: 12 }}
+                    onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "en" }))}
+                  >
+                    EN
+                  </button>
+                  {t.jumpOffQuestionsEs && (
+                    <button
+                      type="button"
+                      className={`pill${langBySlug[t.slug] === "es" ? " active" : ""}`}
+                      style={{ padding: "3px 10px", fontSize: 12 }}
+                      onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "es" }))}
+                    >
+                      ES
+                    </button>
+                  )}
+                  {t.jumpOffQuestionsFr && (
+                    <button
+                      type="button"
+                      className={`pill${langBySlug[t.slug] === "fr" ? " active" : ""}`}
+                      style={{ padding: "3px 10px", fontSize: 12 }}
+                      onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "fr" }))}
+                    >
+                      FR
+                    </button>
+                  )}
+                </div>
+              )}
+              {jumpOffFor(t, langBySlug[t.slug] ?? "en") && (
                 <p style={{ fontSize: 13, whiteSpace: "pre-line", margin: 0 }}>
-                  {t.jumpOffQuestions}
+                  {jumpOffFor(t, langBySlug[t.slug] ?? "en")}
                 </p>
               )}
             </li>

@@ -264,6 +264,8 @@ export interface TopicCatalogEntry {
   description: string;
   imageUrl: string | null;
   jumpOffQuestions: string | null;
+  jumpOffQuestionsEs: string | null;
+  jumpOffQuestionsFr: string | null;
   createdAt: string;
 }
 

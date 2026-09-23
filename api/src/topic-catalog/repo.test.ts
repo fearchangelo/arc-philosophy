@@ -49,6 +49,24 @@ describe("createTopic", () => {
     expect(entry.imageUrl).toBe("https://x/free-will.jpg");
     expect(entry.jumpOffQuestions).toBe("Do you feel free? What would change your mind?");
   });
+
+  it("stores Spanish/French jump-off questions as translations of the same entry, not separate entries", async () => {
+    ddbMock.on(PutCommand).resolves({});
+
+    const entry = await createTopic(
+      "Free Will",
+      "Do we really choose?",
+      null,
+      "Do you feel free?",
+      "¿Te sientes libre?",
+      "Te sens-tu libre?",
+    );
+
+    expect(entry.slug).toBe("free-will");
+    expect(entry.jumpOffQuestionsEs).toBe("¿Te sientes libre?");
+    expect(entry.jumpOffQuestionsFr).toBe("Te sens-tu libre?");
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
+  });
 });
 
 describe("getTopic", () => {

@@ -9,6 +9,8 @@ export function NewTopicCatalogEntry() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [jumpOffQuestions, setJumpOffQuestions] = useState("");
+  const [jumpOffQuestionsEs, setJumpOffQuestionsEs] = useState("");
+  const [jumpOffQuestionsFr, setJumpOffQuestionsFr] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,14 @@ export function NewTopicCatalogEntry() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.createTopicCatalogEntry(name, description, imageUrl, jumpOffQuestions || null);
+      await api.createTopicCatalogEntry(
+        name,
+        description,
+        imageUrl,
+        jumpOffQuestions || null,
+        jumpOffQuestionsEs || null,
+        jumpOffQuestionsFr || null,
+      );
       navigate("/topic-catalog");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save topic");
@@ -68,18 +77,24 @@ export function NewTopicCatalogEntry() {
             onChange={(e) => setJumpOffQuestions(e.target.value)}
             placeholder="A few questions to get the discussion going, one per line"
             rows={4}
-            style={{
-              padding: "11px 14px",
-              border: "1px solid var(--line-strong)",
-              borderRadius: "var(--radius-sm)",
-              background: "var(--surface)",
-              fontFamily: "inherit",
-              fontSize: "inherit",
-              fontWeight: 400,
-              textTransform: "none",
-              letterSpacing: "normal",
-              resize: "vertical",
-            }}
+          />
+        </label>
+        <label>
+          Jump-Off Questions in Spanish (optional)
+          <textarea
+            value={jumpOffQuestionsEs}
+            onChange={(e) => setJumpOffQuestionsEs(e.target.value)}
+            placeholder="Translation of the questions above, if you have one"
+            rows={4}
+          />
+        </label>
+        <label>
+          Jump-Off Questions in French (optional)
+          <textarea
+            value={jumpOffQuestionsFr}
+            onChange={(e) => setJumpOffQuestionsFr(e.target.value)}
+            placeholder="Translation of the questions above, if you have one"
+            rows={4}
           />
         </label>
         <label>

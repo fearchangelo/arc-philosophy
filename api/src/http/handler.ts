@@ -898,6 +898,8 @@ export async function handler(
               b.description as string,
               (b.imageUrl as string | undefined) ?? null,
               (b.jumpOffQuestions as string | undefined) ?? null,
+              (b.jumpOffQuestionsEs as string | undefined) ?? null,
+              (b.jumpOffQuestionsFr as string | undefined) ?? null,
             ),
           400,
         );
@@ -914,6 +916,12 @@ export async function handler(
           ...(b.imageUrl !== undefined ? { imageUrl: b.imageUrl as string | null } : {}),
           ...(b.jumpOffQuestions !== undefined
             ? { jumpOffQuestions: b.jumpOffQuestions as string | null }
+            : {}),
+          ...(b.jumpOffQuestionsEs !== undefined
+            ? { jumpOffQuestionsEs: b.jumpOffQuestionsEs as string | null }
+            : {}),
+          ...(b.jumpOffQuestionsFr !== undefined
+            ? { jumpOffQuestionsFr: b.jumpOffQuestionsFr as string | null }
             : {}),
         };
         const entry = await toHttpError(() => topicCatalog.updateTopic(p.slug!, edits), 404);

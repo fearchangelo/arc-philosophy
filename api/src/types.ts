@@ -250,8 +250,13 @@ export interface TopicCatalogEntry {
   /** A handful of discussion-starter questions as free text (one long
    *  field, not a structured list - matches how description is already a
    *  single free-text field) - shown alongside the topic to help a
-   *  chapter's discussion get going. */
+   *  chapter's discussion get going. English/default - see
+   *  jumpOffQuestionsEs/Fr for translations of this same list, not a
+   *  separate catalog entry, so a topic with 1+ translations is still one
+   *  entity with a language toggle in the UI rather than several. */
   jumpOffQuestions: string | null;
+  jumpOffQuestionsEs: string | null;
+  jumpOffQuestionsFr: string | null;
   createdAt: string;
 }
 

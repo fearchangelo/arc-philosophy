@@ -1815,6 +1815,8 @@ describe("POST /topic-catalog", () => {
       description: "x",
       imageUrl: null,
       jumpOffQuestions: null,
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
 
@@ -1828,16 +1830,18 @@ describe("POST /topic-catalog", () => {
 
     expect(res.statusCode).toBe(201);
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.create", "free-will");
-    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", "x", null, null);
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", "x", null, null, null, null);
   });
 
-  it("passes imageUrl and jumpOffQuestions through when given", async () => {
+  it("passes imageUrl, jumpOffQuestions, and their Spanish/French translations through when given", async () => {
     vi.mocked(topicCatalog.createTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
       description: "x",
       imageUrl: "https://x/free-will.jpg",
       jumpOffQuestions: "Do you feel free?",
+      jumpOffQuestionsEs: "¿Te sientes libre?",
+      jumpOffQuestionsFr: "Te sens-tu libre?",
       createdAt: "2026-01-01T00:00:00.000Z",
     });
 
@@ -1850,6 +1854,8 @@ describe("POST /topic-catalog", () => {
           description: "x",
           imageUrl: "https://x/free-will.jpg",
           jumpOffQuestions: "Do you feel free?",
+          jumpOffQuestionsEs: "¿Te sientes libre?",
+          jumpOffQuestionsFr: "Te sens-tu libre?",
         },
       }),
     );
@@ -1859,6 +1865,8 @@ describe("POST /topic-catalog", () => {
       "x",
       "https://x/free-will.jpg",
       "Do you feel free?",
+      "¿Te sientes libre?",
+      "Te sens-tu libre?",
     );
   });
 
@@ -1901,6 +1909,8 @@ describe("PUT /topic-catalog/{slug}", () => {
       description: "New description",
       imageUrl: null,
       jumpOffQuestions: null,
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
 
@@ -1918,6 +1928,32 @@ describe("PUT /topic-catalog/{slug}", () => {
       description: "New description",
     });
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.update", "free-will");
+  });
+
+  it("passes jumpOffQuestionsEs/Fr through as their own edit fields", async () => {
+    vi.mocked(topicCatalog.updateTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      description: "x",
+      imageUrl: null,
+      jumpOffQuestions: null,
+      jumpOffQuestionsEs: "¿Te sientes libre?",
+      jumpOffQuestionsFr: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    await handler(
+      makeEvent({
+        routeKey: "PUT /topic-catalog/{slug}",
+        claims: asAdmin,
+        pathParameters: { slug: "free-will" },
+        body: { jumpOffQuestionsEs: "¿Te sientes libre?" },
+      }),
+    );
+
+    expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", {
+      jumpOffQuestionsEs: "¿Te sientes libre?",
+    });
   });
 
   it("maps a repo not-found error to 404", async () => {
@@ -2382,6 +2418,8 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
       description: "Do we have it?",
       imageUrl: null,
       jumpOffQuestions: null,
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
     vi.mocked(topicSuggestions.decideSuggestion).mockResolvedValue({

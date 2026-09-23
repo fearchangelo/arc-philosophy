@@ -203,10 +203,19 @@ export const api = {
     description: string,
     imageUrl?: string | null,
     jumpOffQuestions?: string | null,
+    jumpOffQuestionsEs?: string | null,
+    jumpOffQuestionsFr?: string | null,
   ) =>
     request<TopicCatalogEntry>("/topic-catalog", {
       method: "POST",
-      body: JSON.stringify({ name, description, imageUrl, jumpOffQuestions }),
+      body: JSON.stringify({
+        name,
+        description,
+        imageUrl,
+        jumpOffQuestions,
+        jumpOffQuestionsEs,
+        jumpOffQuestionsFr,
+      }),
     }),
   updateTopicCatalogEntry: (
     slug: string,
@@ -215,6 +224,8 @@ export const api = {
       description?: string;
       imageUrl?: string | null;
       jumpOffQuestions?: string | null;
+      jumpOffQuestionsEs?: string | null;
+      jumpOffQuestionsFr?: string | null;
     },
   ) =>
     request<TopicCatalogEntry>(`/topic-catalog/${encodeURIComponent(slug)}`, {

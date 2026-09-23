@@ -57,6 +57,8 @@ export function EditTopicCatalogEntry() {
         description: topic.description,
         imageUrl: topic.imageUrl,
         jumpOffQuestions: topic.jumpOffQuestions,
+        jumpOffQuestionsEs: topic.jumpOffQuestionsEs,
+        jumpOffQuestionsFr: topic.jumpOffQuestionsFr,
       });
       navigate("/topic-catalog");
     } catch (err) {
@@ -97,18 +99,24 @@ export function EditTopicCatalogEntry() {
             onChange={(e) => set("jumpOffQuestions", e.target.value || null)}
             placeholder="A few questions to get the discussion going, one per line"
             rows={4}
-            style={{
-              padding: "11px 14px",
-              border: "1px solid var(--line-strong)",
-              borderRadius: "var(--radius-sm)",
-              background: "var(--surface)",
-              fontFamily: "inherit",
-              fontSize: "inherit",
-              fontWeight: 400,
-              textTransform: "none",
-              letterSpacing: "normal",
-              resize: "vertical",
-            }}
+          />
+        </label>
+        <label>
+          Jump-Off Questions in Spanish (optional)
+          <textarea
+            value={topic.jumpOffQuestionsEs ?? ""}
+            onChange={(e) => set("jumpOffQuestionsEs", e.target.value || null)}
+            placeholder="Translation of the questions above, if you have one"
+            rows={4}
+          />
+        </label>
+        <label>
+          Jump-Off Questions in French (optional)
+          <textarea
+            value={topic.jumpOffQuestionsFr ?? ""}
+            onChange={(e) => set("jumpOffQuestionsFr", e.target.value || null)}
+            placeholder="Translation of the questions above, if you have one"
+            rows={4}
           />
         </label>
         <label>

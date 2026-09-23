@@ -3,8 +3,8 @@
 // with each topic's poster image (linked from the Poster column) rehosted
 // onto our own media bucket/CloudFront domain instead of hotlinking Google
 // Drive. A topic's Spanish/French jump-off questions (when the sheet has
-// them) become their own catalog entries - "<name> (Español)"/"(Français)"
-// - since TopicCatalogEntry has no language field of its own.
+// them) land on jumpOffQuestionsEs/Fr of that same entry - one topic with
+// an EN/ES/FR toggle in the UI, not a separate catalog entry per language.
 //   TABLE_NAME=... MEDIA_BUCKET=... MEDIA_DOMAIN=... AWS_REGION=ca-central-1 \
 //     npx tsx scripts/seed/seed-topic-catalog-from-sheet.ts
 import { readFile } from "node:fs/promises";
@@ -104,17 +104,19 @@ async function main() {
       const imageUrl = entry.driveImageUrl ? await downloadAndRehost(entry.driveImageUrl) : null;
       if (imageUrl) withImage++;
 
-      await createTopic(entry.name, "", imageUrl, entry.jumpOffQuestions || null);
+      // Spanish/French jump-off questions live on this same entry (its
+      // own EN/ES/FR toggle in the UI), not as separate catalog entries.
+      await createTopic(
+        entry.name,
+        "",
+        imageUrl,
+        entry.jumpOffQuestions || null,
+        entry.jumpOffQuestionsEs || null,
+        entry.jumpOffQuestionsFr || null,
+      );
       created++;
-
-      if (entry.jumpOffQuestionsEs) {
-        await createTopic(`${entry.name} (Español)`, "", imageUrl, entry.jumpOffQuestionsEs);
-        variantsCreated++;
-      }
-      if (entry.jumpOffQuestionsFr) {
-        await createTopic(`${entry.name} (Français)`, "", imageUrl, entry.jumpOffQuestionsFr);
-        variantsCreated++;
-      }
+      if (entry.jumpOffQuestionsEs) variantsCreated++;
+      if (entry.jumpOffQuestionsFr) variantsCreated++;
       console.log(`ok${imageUrl ? "" : " (no image)"}`);
     } catch (err) {
       failed++;
