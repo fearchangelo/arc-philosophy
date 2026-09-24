@@ -43,6 +43,7 @@ export interface AdminUserSummary {
   profilePictureUrl: string | null;
   isAdmin: boolean;
   isLeader: boolean;
+  testNewUser: boolean;
   createdAt: string;
   chapterIds: string[];
   leaderChapterIds: string[];

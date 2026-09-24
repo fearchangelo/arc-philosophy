@@ -25,6 +25,7 @@ import { AdminFeatureFlags } from "./pages/AdminFeatureFlags";
 import { AdminTopicSuggestions } from "./pages/AdminTopicSuggestions";
 import { MeetupGuide } from "./pages/MeetupGuide";
 import { Notifications } from "./pages/Notifications";
+import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -86,6 +87,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <MeetingDetail />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/chapters/:chapterId/welcome"
+              element={
+                <RequireAuth>
+                  <OnboardingWelcome />
                 </RequireAuth>
               }
             />

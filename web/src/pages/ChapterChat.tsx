@@ -123,7 +123,15 @@ export function ChapterChat() {
     setJoining(true);
     setError(null);
     try {
-      setMembership(await api.joinChapter(chapterId));
+      // Checked before joining, not after - once the join lands this
+      // chapter is already in the list, so "was this their first ever"
+      // couldn't be told apart from "just joined their second" afterward.
+      const hadNoGroupsYet = (await api.getMyMemberships()).length === 0;
+      const newMembership = await api.joinChapter(chapterId);
+      setMembership(newMembership);
+      if (hadNoGroupsYet) {
+        navigate(`/chapters/${chapterId}/welcome`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join group");
     } finally {

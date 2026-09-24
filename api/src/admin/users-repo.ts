@@ -36,6 +36,9 @@ export interface AdminUserSummary {
   profilePictureUrl: string | null;
   isAdmin: boolean;
   isLeader: boolean;
+  /** Set via PUT /admin/users/{sub}/test-new-user - see UserProfile.
+   *  testNewUser's comment for what turning it on actually does. */
+  testNewUser: boolean;
   createdAt: string;
   /** Every chapter this account has a Membership row in - empty for a
    *  signed-up user who's never joined one. Used by the User Management
@@ -162,6 +165,7 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
         profilePictureUrl: savedProfile?.profilePictureUrl || attr(u.Attributes, "picture") || null,
         isAdmin: adminSubs.has(sub),
         isLeader: memberships.some((m) => m.role === "leader"),
+        testNewUser: savedProfile?.testNewUser ?? false,
         createdAt: u.UserCreateDate?.toISOString() ?? "",
         chapterIds: memberships.map((m) => m.chapterId),
         leaderChapterIds: memberships.filter((m) => m.role === "leader").map((m) => m.chapterId),

@@ -65,3 +65,18 @@ export async function setProfile(userId: string, edits: ProfileEdits): Promise<U
   );
   return result.Attributes as UserProfile;
 }
+
+// Admin-only, separate from setProfile/ProfileEdits above so the
+// self-service PUT /me/profile route has no way to flip this on itself.
+// Plain UpdateCommand like setProfile - creates the profile item on its
+// first use, same reasoning.
+export async function setTestNewUser(userId: string, value: boolean): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "SET testNewUser = :value",
+      ExpressionAttributeValues: { ":value": value },
+    }),
+  );
+}

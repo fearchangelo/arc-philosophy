@@ -47,6 +47,13 @@ export interface UserProfile {
    *  Leader can see (chat, roster, reviews all use displayName only). */
   email?: string;
   profilePictureUrl?: string;
+  /** Admin-set (PUT /admin/users/{sub}/test-new-user), not self-editable.
+   *  Setting this true is a real reset - every chapter membership and
+   *  upcoming RSVP this account has is deleted right then, same as a
+   *  Member leaving each of them - not a display-only filter, so this
+   *  flag mostly just records that it happened / lets an Admin trigger it
+   *  again. See handler.ts's resetToNewUser. */
+  testNewUser?: boolean;
 }
 
 export interface Chapter {

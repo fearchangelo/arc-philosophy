@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { Chapter, Meeting } from "../lib/types";
@@ -18,6 +19,8 @@ type UpcomingMeeting = Meeting & { chapterName: string };
 // ChapterDirectory.tsx (browsing/discovering chapters across the whole
 // network).
 export function Home() {
+  const token = getIdToken();
+  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const [greetingName, setGreetingName] = useState<string | null>(null);
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [meetings, setMeetings] = useState<UpcomingMeeting[] | null>(null);
@@ -59,16 +62,47 @@ export function Home() {
       <h2>Hello{greetingName ? `, ${greetingName}` : ""}!</h2>
       {error && <p className="error">{error}</p>}
 
+      {!admin && chapters && chapters.length === 0 && (
+        <div className="admin-panel">
+          <h3 style={{ marginTop: 0 }}>Get Started</h3>
+          <ol
+            style={{
+              margin: 0,
+              paddingLeft: 20,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            <li>
+              Set up your profile &mdash; add your name and photo so others recognize you.{" "}
+              <Link to="/profile">Go to your profile</Link>
+            </li>
+            <li>
+              Find a group near you and join it. <Link to="/chapters">Find a group</Link>
+            </li>
+            <li className="muted">
+              Once you join, we&rsquo;ll walk you through your first meeting.
+            </li>
+          </ol>
+        </div>
+      )}
+
       <div className="admin-panel">
         <h3>Your groups</h3>
         {!chapters && !error && <p className="loading">Loading&hellip;</p>}
-        {chapters && chapters.length === 0 && (
+        {chapters && chapters.length === 0 && admin && (
           <>
             <p className="muted">You haven&rsquo;t joined a group yet.</p>
             <Link className="btn" to="/chapters">
               Find a group near you
             </Link>
           </>
+        )}
+        {chapters && chapters.length === 0 && !admin && (
+          <p className="muted">
+            You haven&rsquo;t joined a group yet &mdash; see &ldquo;Get Started&rdquo; above.
+          </p>
         )}
         {chapters && chapters.length > 0 && (
           <>

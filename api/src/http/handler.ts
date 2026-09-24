@@ -164,6 +164,23 @@ async function notifyRsvpdMembers(
   );
 }
 
+// PUT /admin/users/{sub}/test-new-user's actual reset - real deletes, not
+// a display-only filter (see UserProfile.testNewUser's comment for why).
+// Only ever cancels a chapter's *upcoming* RSVPs before leaving it - past
+// ones are history, same as every other "don't rewrite the past" rule
+// this app already follows for meeting/attendance records.
+async function resetToNewUser(subjectUserId: string): Promise<void> {
+  const memberships = await membership.listMemberships(subjectUserId);
+  for (const m of memberships) {
+    const upcoming = await meetings.listUpcomingMeetings(m.chapterId);
+    for (const mtg of upcoming) {
+      const existingRsvp = await meetings.getRsvp(m.chapterId, mtg.date, subjectUserId);
+      if (existingRsvp) await meetings.cancelRsvp(m.chapterId, mtg.date, subjectUserId);
+    }
+    await membership.leaveChapter(m.chapterId, subjectUserId);
+  }
+}
+
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
@@ -1118,6 +1135,21 @@ export async function handler(
         if (p.sub === userId) throw new HttpError(400, "You can't remove your own Admin access");
         await users.setAdminStatus(p.sub!, false);
         await audit.record(userId, "admin.revoke", p.sub!);
+        return json(200, {});
+      }
+
+      case "PUT /admin/users/{sub}/test-new-user": {
+        requireAdmin(claims);
+        const b = body(event);
+        const value = Boolean(b.value);
+        // Turning it on is the reset itself (see resetToNewUser) - every
+        // time, not just on a false->true transition, so an Admin can
+        // re-run the same test from scratch after the account rejoined
+        // things during a previous pass. Turning it off only clears the
+        // marker; there's nothing to undo (see UserProfile.testNewUser).
+        if (value) await resetToNewUser(p.sub!);
+        await profile.setTestNewUser(p.sub!, value);
+        await audit.record(userId, value ? "user.test-new-user.set" : "user.test-new-user.clear", p.sub!);
         return json(200, {});
       }
 

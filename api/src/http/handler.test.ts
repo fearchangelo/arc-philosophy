@@ -214,6 +214,7 @@ describe("GET /admin/users", () => {
         profilePictureUrl: null,
         isAdmin: false,
         isLeader: false,
+        testNewUser: false,
         createdAt: "2026-01-01",
         chapterIds: [],
         leaderChapterIds: [],
@@ -305,6 +306,73 @@ describe("DELETE /admin/users/{sub}/admin", () => {
     expect(res.statusCode).toBe(200);
     expect(users.setAdminStatus).toHaveBeenCalledWith("u2", false);
     expect(audit.record).toHaveBeenCalledWith("admin1", "admin.revoke", "u2");
+  });
+});
+
+describe("PUT /admin/users/{sub}/test-new-user", () => {
+  const route = "PUT /admin/users/{sub}/test-new-user";
+  const pathParameters = { sub: "u2" };
+
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters, body: { value: true } }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(membership.listMemberships).not.toHaveBeenCalled();
+  });
+
+  it("turning it on leaves every chapter, cancels upcoming RSVPs in each, and sets the flag", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "u2", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      { chapterId: "c2", userId: "u2", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
+    vi.mocked(meetings.listUpcomingMeetings).mockImplementation((chapterId) =>
+      Promise.resolve(
+        chapterId === "c1"
+          ? [{ chapterId: "c1", date: "2026-03-01", time: "19:00", address: "x", source: "manual", materialized: true, attendanceCount: null, photoUrl: null, topic: null, instructions: null, status: "scheduled", createdAt: "x" }]
+          : [],
+      ),
+    );
+    vi.mocked(meetings.getRsvp).mockResolvedValue({ chapterId: "c1", date: "2026-03-01", userId: "u2", rsvpAt: "x" });
+
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: true } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(meetings.cancelRsvp).toHaveBeenCalledWith("c1", "2026-03-01", "u2");
+    expect(membership.leaveChapter).toHaveBeenCalledWith("c1", "u2");
+    expect(membership.leaveChapter).toHaveBeenCalledWith("c2", "u2");
+    expect(profile.setTestNewUser).toHaveBeenCalledWith("u2", true);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "user.test-new-user.set", "u2");
+  });
+
+  it("turning it off only clears the flag, without touching memberships", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: false } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(membership.listMemberships).not.toHaveBeenCalled();
+    expect(membership.leaveChapter).not.toHaveBeenCalled();
+    expect(profile.setTestNewUser).toHaveBeenCalledWith("u2", false);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "user.test-new-user.clear", "u2");
+  });
+
+  it("skips cancelRsvp for an upcoming meeting the user never RSVP'd to", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "u2", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
+      { chapterId: "c1", date: "2026-03-01", time: "19:00", address: "x", source: "manual", materialized: true, attendanceCount: null, photoUrl: null, topic: null, instructions: null, status: "scheduled", createdAt: "x" },
+    ]);
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+
+    await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: true } }));
+
+    expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+    expect(membership.leaveChapter).toHaveBeenCalledWith("c1", "u2");
   });
 });
 

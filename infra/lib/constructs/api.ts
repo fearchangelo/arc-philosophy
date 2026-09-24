@@ -240,6 +240,10 @@ export class PhilosophyApi extends Construct {
         path: "/admin/users/{sub}/admin",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
       },
+      {
+        path: "/admin/users/{sub}/test-new-user",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
       { path: "/geocode", methods: [apigwv2.HttpMethod.GET] },
     ];
 

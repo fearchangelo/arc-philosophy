@@ -75,6 +75,11 @@ export function AdminUsers() {
     load();
   }
 
+  async function handleSetTestNewUser(sub: string, value: boolean) {
+    await api.setTestNewUser(sub, value);
+    load();
+  }
+
   const visible = users?.filter((u) => {
     const q = filter.trim().toLowerCase();
     if (q && !u.displayName.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q))
@@ -168,6 +173,11 @@ export function AdminUsers() {
                         Admin
                       </span>
                     )}
+                    {u.testNewUser && (
+                      <span className="admin-badge" style={{ marginLeft: 8 }}>
+                        Test New User
+                      </span>
+                    )}
                   </td>
                   <td>{u.email || "—"}</td>
                   <td>{u.phone || "—"}</td>
@@ -193,6 +203,7 @@ export function AdminUsers() {
           onClose={() => setSelected(null)}
           onGrantAdmin={() => handleGrantAdmin(selected.sub)}
           onRevokeAdmin={() => handleRevokeAdmin(selected.sub)}
+          onSetTestNewUser={(value) => handleSetTestNewUser(selected.sub, value)}
         />
       )}
     </div>

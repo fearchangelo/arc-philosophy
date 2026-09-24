@@ -146,6 +146,11 @@ export const api = {
     request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "PUT" }),
   revokeAdmin: (sub: string) =>
     request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "DELETE" }),
+  setTestNewUser: (sub: string, value: boolean) =>
+    request(`/admin/users/${encodeURIComponent(sub)}/test-new-user`, {
+      method: "PUT",
+      body: JSON.stringify({ value }),
+    }),
   geocode: (city: string, country: string) =>
     request<{ lat: number; lng: number }>(
       `/geocode?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`,
