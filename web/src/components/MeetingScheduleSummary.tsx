@@ -25,10 +25,10 @@ function formatPillDate(date: string): string {
   });
 }
 
-// Shown both to a signed-in non-member previewing the chapter (before
-// joining) and to existing members - a chapter's recurring schedule and
-// its next meeting's RSVP count are both open to any signed-in user (see
-// api/src/http/handler.ts's requireMember comment).
+// Shown to existing members, a signed-in non-member previewing the
+// chapter, and a fully signed-out visitor alike - a chapter's recurring
+// schedule and its next meeting's RSVP count are both fully public (see
+// infra/lib/constructs/api.ts's publicRoutes).
 export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null | undefined>(undefined);
   const [nextMeeting, setNextMeeting] = useState<Meeting | null | undefined>(undefined);

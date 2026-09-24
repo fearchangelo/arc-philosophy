@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
+import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import { initials } from "../lib/initials";
+import { shareLink } from "../lib/share";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
@@ -11,7 +13,7 @@ import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
-import type { Chapter, ChatMessage, Membership } from "../lib/types";
+import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
 // docs/PLAN.md's Stack section). 5s keeps the chat feeling responsive
@@ -49,6 +51,8 @@ export function ChapterChat() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportDone, setReportDone] = useState(false);
+  const [previewMeetings, setPreviewMeetings] = useState<Meeting[] | null>(null);
+  const [shareStatus, setShareStatus] = useState<"idle" | "shared" | "copied">("idle");
   const cursor = useRef<string | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -64,30 +68,50 @@ export function ChapterChat() {
 
   useEffect(() => {
     if (!chapterId) return;
-    // A read-only status check, NOT a join - visiting a chapter no longer
-    // silently enrolls you in it (a real reported bug: an Admin who'd
-    // only ever clicked into a chapter to look around turned up as a
-    // member of it, with no way to tell why). Joining is now the explicit
-    // handleJoin() action below.
-    api
-      .getMyMembership(chapterId)
-      .then((m) => {
-        setMembership(m);
-        setMembershipChecked(true);
-      })
-      .catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 404) {
-          setMembership(null);
+    // A signed-out visitor (public browsing - see infra/lib/constructs/
+    // api.ts's publicRoutes) has no membership to check at all - calling
+    // this would just 401 (GET .../membership stays authenticated-only),
+    // so skip it entirely rather than let request()'s 401 handling treat
+    // a plain anonymous page view as an expired session.
+    if (!token) {
+      setMembership(null);
+      setMembershipChecked(true);
+    } else {
+      // A read-only status check, NOT a join - visiting a chapter no
+      // longer silently enrolls you in it (a real reported bug: an Admin
+      // who'd only ever clicked into a chapter to look around turned up
+      // as a member of it, with no way to tell why). Joining is now the
+      // explicit handleJoin() action below.
+      api
+        .getMyMembership(chapterId)
+        .then((m) => {
+          setMembership(m);
           setMembershipChecked(true);
-        } else {
-          setError(err instanceof Error ? err.message : String(err));
-        }
-      });
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError && err.status === 404) {
+            setMembership(null);
+            setMembershipChecked(true);
+          } else {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        });
+    }
     api
       .getChapter(chapterId)
       .then(setChapter)
       .catch((err: unknown) => setError(String(err)));
-  }, [chapterId]);
+  }, [chapterId, token]);
+
+  useEffect(() => {
+    // Only needed for the public/non-member gate view below - a full
+    // member gets the real thing (MeetingsPanel) once canView is true.
+    if (!chapterId || canView) return;
+    api
+      .listMeetings(chapterId)
+      .then(setPreviewMeetings)
+      .catch(() => setPreviewMeetings([]));
+  }, [chapterId, canView]);
 
   useEffect(() => {
     if (!chapterId || !canView) return;
@@ -137,6 +161,20 @@ export function ChapterChat() {
     } finally {
       setJoining(false);
     }
+  }
+
+  async function handleShare() {
+    if (!chapterId || !chapter) return;
+    const result = await shareLink(chapter.name, `${window.location.origin}/chapters/${chapterId}`);
+    if (result === "copied") {
+      setShareStatus("copied");
+      setTimeout(() => setShareStatus("idle"), 2000);
+    }
+  }
+
+  function handleSignUpToJoin() {
+    if (chapterId) setPostLoginChapter(chapterId);
+    navigate("/login");
   }
 
   const leaveWarning =
@@ -258,12 +296,18 @@ export function ChapterChat() {
               dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
             />
           )}
-          <p className="muted" style={{ marginTop: 12 }}>
-            Join this group to see its chat, meetings, and topic.
-          </p>
           <div className="chapter-hero-actions">
-            <button className="btn" onClick={handleJoin} disabled={joining}>
-              {joining ? "Joining…" : "Join Group"}
+            {token ? (
+              <button className="btn" onClick={handleJoin} disabled={joining}>
+                {joining ? "Joining…" : "Join Group"}
+              </button>
+            ) : (
+              <button className="btn" onClick={handleSignUpToJoin}>
+                Sign up or log in to join
+              </button>
+            )}
+            <button className="btn outline" onClick={handleShare}>
+              {shareStatus === "copied" ? "Link copied!" : "Share"}
             </button>
             {flags.donations && chapter?.donationUrl && (
               <a
@@ -276,7 +320,37 @@ export function ChapterChat() {
               </a>
             )}
           </div>
+          {!token && (
+            <p className="muted" style={{ marginTop: 12 }}>
+              Sign up or log in to view more info and to join the meetings.
+            </p>
+          )}
         </div>
+
+        {chapterId && <TopicBanner chapterId={chapterId} canModerate={false} />}
+
+        <div className="admin-panel">
+          <h3>Upcoming Meetings</h3>
+          {!previewMeetings && <p className="loading">Loading&hellip;</p>}
+          {previewMeetings && previewMeetings.length === 0 && (
+            <p className="muted">No upcoming meetings scheduled.</p>
+          )}
+          {previewMeetings && previewMeetings.length > 0 && (
+            <ul className="chapter-list">
+              {previewMeetings.map((m) => (
+                <li key={m.date} className="link-row">
+                  <Link to={`/chapters/${chapterId}/meetings/${m.date}`}>
+                    {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)}
+                  </Link>
+                  <span className="distance">
+                    {m.address} &middot; {m.rsvpCount} RSVP{m.rsvpCount === 1 ? "" : "s"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         {error && <p className="error">{error}</p>}
       </div>
     );
@@ -330,6 +404,9 @@ export function ChapterChat() {
               Edit Group
             </Link>
           )}
+          <button className="btn outline" onClick={handleShare}>
+            {shareStatus === "copied" ? "Link copied!" : "Share"}
+          </button>
           {flags.donations && chapter?.donationUrl && (
             <a className="btn outline" href={chapter.donationUrl} target="_blank" rel="noreferrer">
               Donate

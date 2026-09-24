@@ -52,7 +52,25 @@ export function TopNav() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (!token) return null;
+  if (!token) {
+    // A signed-out visitor still gets a minimal bar (public browsing -
+    // see App.tsx's /chapters routes) - just the wordmark, a way back to
+    // the directory, and Sign In, none of the account-specific chrome
+    // below that assumes a real session.
+    return (
+      <header className="topnav">
+        <Link to="/chapters" style={{ textDecoration: "none" }}>
+          <Wordmark />
+        </Link>
+        <div style={{ flex: 1 }} />
+        <div className="topnav-right">
+          <Link className="btn outline" to="/login">
+            Sign In
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="topnav">

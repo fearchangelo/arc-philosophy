@@ -124,9 +124,9 @@ export class PhilosophyApi extends Construct {
     });
 
     const routes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
-      { path: "/chapters", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
+      { path: "/chapters", methods: [apigwv2.HttpMethod.POST] },
       { path: "/chapters/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
-      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
+      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/chapters/{chapterId}/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/membership",
@@ -170,16 +170,13 @@ export class PhilosophyApi extends Construct {
       { path: "/chapters/{chapterId}/self-mute", methods: [apigwv2.HttpMethod.PUT] },
       {
         path: "/chapters/{chapterId}/recurrence",
-        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
       },
-      {
-        path: "/chapters/{chapterId}/meetings",
-        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
-      },
+      { path: "/chapters/{chapterId}/meetings", methods: [apigwv2.HttpMethod.POST] },
       { path: "/chapters/{chapterId}/meetings/past", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/meetings/{date}",
-        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
       },
       {
         path: "/chapters/{chapterId}/meetings/{date}/review",
@@ -203,7 +200,7 @@ export class PhilosophyApi extends Construct {
       },
       {
         path: "/chapters/{chapterId}/topic",
-        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT],
+        methods: [apigwv2.HttpMethod.PUT],
       },
       {
         path: "/chapters/{chapterId}/topic/photo-upload-url",
@@ -217,7 +214,6 @@ export class PhilosophyApi extends Construct {
       { path: "/topic-catalog", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST] },
       { path: "/topic-catalog/{slug}", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/topic-catalog/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
-      { path: "/feature-flags", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/feature-flags", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/topic-suggestions", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/topic-suggestions", methods: [apigwv2.HttpMethod.GET] },
@@ -249,6 +245,26 @@ export class PhilosophyApi extends Construct {
 
     for (const route of routes) {
       this.api.addRoutes({ path: route.path, methods: route.methods, integration, authorizer });
+    }
+
+    // Deliberately unauthenticated GETs - browsing a group/meeting page
+    // and sharing its link needs to work signed-out (handler.ts redacts
+    // members-only content like jumpOffQuestions/chat/past-meetings/roster
+    // for a caller with no claims, same Lambda/integration as every other
+    // route). IP-throttled inside the handler itself (checkRateLimit),
+    // since this is the one part of the API a fully anonymous caller can
+    // hit at all.
+    const publicRoutes: Array<{ path: string; methods: apigwv2.HttpMethod[] }> = [
+      { path: "/chapters", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/recurrence", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/meetings", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/meetings/{date}", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/topic", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/feature-flags", methods: [apigwv2.HttpMethod.GET] },
+    ];
+    for (const route of publicRoutes) {
+      this.api.addRoutes({ path: route.path, methods: route.methods, integration });
     }
 
     this.api.addRoutes({

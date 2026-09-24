@@ -93,6 +93,25 @@ export function clearTokens(): void {
   sessionStorage.removeItem(VERIFIER_KEY);
 }
 
+const POST_LOGIN_CHAPTER_KEY = "philosophy.post_login_chapter";
+
+// Set right before a signed-out visitor browsing a specific group's page
+// heads off to sign in/sign up (ChapterChat.tsx's public gate,
+// MeetingDetail.tsx's) - survives the full Cognito Hosted UI round-trip
+// since sessionStorage is same-origin/same-tab, unlike a query param that
+// Cognito's own redirect chain doesn't carry through. Callback.tsx reads
+// it once, for a brand-new signup only (see its own comment), to land
+// them back on that group instead of the generic new-member flow.
+export function setPostLoginChapter(chapterId: string): void {
+  sessionStorage.setItem(POST_LOGIN_CHAPTER_KEY, chapterId);
+}
+
+export function consumePostLoginChapter(): string | null {
+  const chapterId = sessionStorage.getItem(POST_LOGIN_CHAPTER_KEY);
+  sessionStorage.removeItem(POST_LOGIN_CHAPTER_KEY);
+  return chapterId;
+}
+
 // There is no refresh token here at all (neither sign-in path - Hosted UI
 // above, or phone-auth.ts's CUSTOM_AUTH - requests/stores one), so an
 // expired id/access token is unrecoverable: the only correct move is to

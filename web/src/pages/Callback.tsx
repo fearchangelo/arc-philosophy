@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { exchangeCodeForTokens, getIdToken } from "../lib/auth";
+import { api } from "../lib/api";
+import { consumePostLoginChapter, exchangeCodeForTokens, getIdToken } from "../lib/auth";
 
 export function Callback() {
   const [params] = useSearchParams();
   const [status, setStatus] = useState<"pending" | "done" | "no-code" | "error">("pending");
   const [error, setError] = useState<string | null>(null);
+  const [redirectTo, setRedirectTo] = useState("/");
 
   useEffect(() => {
     const code = params.get("code");
@@ -22,7 +24,20 @@ export function Callback() {
       return;
     }
     exchangeCodeForTokens(code)
-      .then(() => setStatus("done"))
+      .then(async () => {
+        const chapterId = consumePostLoginChapter();
+        // Only for a genuinely brand-new signup (0 memberships) - see
+        // setPostLoginChapter's comment. A returning member who happened
+        // to sign back in from a public chapter link still lands on their
+        // normal Home dashboard, not back on that one chapter. On a
+        // failed memberships check, fails safe to the normal "/" landing
+        // rather than guessing.
+        if (chapterId) {
+          const memberships = await api.getMyMemberships().catch(() => null);
+          if (memberships?.length === 0) setRedirectTo(`/chapters/${chapterId}`);
+        }
+        setStatus("done");
+      })
       .catch((err: unknown) => {
         setStatus("error");
         setError(err instanceof Error ? err.message : "Sign-in failed");
@@ -31,7 +46,7 @@ export function Callback() {
   }, []);
 
   if (status === "no-code") return <Navigate to="/login" replace />;
-  if (status === "done" || getIdToken()) return <Navigate to="/" replace />;
+  if (status === "done" || getIdToken()) return <Navigate to={redirectTo} replace />;
 
   return (
     <div className="auth-shell">

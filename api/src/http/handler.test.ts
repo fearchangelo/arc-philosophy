@@ -16,6 +16,7 @@ vi.mock("../flags/repo.js");
 vi.mock("../topic-suggestions/repo.js");
 vi.mock("../reports/repo.js");
 vi.mock("../notifications/repo.js");
+vi.mock("../auth/rate-limit.js");
 
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -32,6 +33,7 @@ import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
+import { checkRateLimit } from "../auth/rate-limit.js";
 import { handler } from "./handler.js";
 import type { FeatureFlags, Membership } from "../types.js";
 
@@ -49,6 +51,7 @@ function makeEvent(opts: {
     body: opts.body ? JSON.stringify(opts.body) : undefined,
     requestContext: {
       authorizer: { jwt: { claims: opts.claims ?? { sub: "u1" }, scopes: null } },
+      http: { sourceIp: "203.0.113.1" },
     },
   } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
 }
@@ -74,6 +77,38 @@ beforeEach(() => {
   // requireFeature/flag reads don't blow up on `undefined`.
   vi.mocked(flags.getFlags).mockResolvedValue(ALL_FLAGS_OFF);
   vi.mocked(notifications.createNotification).mockResolvedValue(null);
+  // Only exercised by an anonymous request (empty claims) - see the
+  // public-route tests below that override this to prove the 429 path.
+  vi.mocked(checkRateLimit).mockResolvedValue(true);
+});
+
+describe("anonymous-caller rate limiting", () => {
+  it("checks the per-IP limit for a request with no claims at all, keyed by source IP", async () => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /chapters", claims: {} }));
+
+    expect(res.statusCode).toBe(200);
+    expect(checkRateLimit).toHaveBeenCalledWith("public-browse:203.0.113.1", expect.any(Number));
+  });
+
+  it("returns 429 once the per-IP limit is hit, without running the route at all", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue(false);
+
+    const res = await handler(makeEvent({ routeKey: "GET /chapters", claims: {} }));
+
+    expect(res.statusCode).toBe(429);
+    expect(chapters.listChapters).not.toHaveBeenCalled();
+  });
+
+  it("never checks the rate limit for an authenticated caller", async () => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /chapters", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    expect(checkRateLimit).not.toHaveBeenCalled();
+  });
 });
 
 describe("GET /chapters/photo-upload-url", () => {
@@ -671,8 +706,16 @@ describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
 });
 
 describe("GET /chapters/{chapterId}/topic", () => {
-  it("rejects a non-member with 403 before ever checking for a topic", async () => {
+  it("returns the topic to a non-member with no membership check", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+      weekId: "2026-W06",
+      imageUrl: "https://x",
+      text: "Free Will",
+      description: null,
+      jumpOffQuestions: "Do you feel free?",
+      source: "global",
+    });
 
     const res = await handler(
       makeEvent({
@@ -682,8 +725,34 @@ describe("GET /chapters/{chapterId}/topic", () => {
       }),
     );
 
-    expect(res.statusCode).toBe(403);
-    expect(topics.getEffectiveTopic).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(JSON.parse(res.body ?? "{}").jumpOffQuestions).toBe("Do you feel free?");
+  });
+
+  it("redacts jumpOffQuestions for a fully anonymous caller (no claims at all)", async () => {
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+      weekId: "2026-W06",
+      imageUrl: "https://x",
+      text: "Free Will",
+      description: "A short blurb",
+      jumpOffQuestions: "Do you feel free?",
+      source: "global",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/topic",
+        claims: {},
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    const parsed = JSON.parse(res.body ?? "{}");
+    expect(parsed.text).toBe("Free Will");
+    expect(parsed.description).toBe("A short blurb");
+    expect(parsed.jumpOffQuestions).toBeNull();
   });
 
   it("returns 404 for a member when no topic has been published or overridden this week", async () => {
@@ -1326,6 +1395,101 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
 
     expect(res.statusCode).toBe(404);
     expect(membership.getMembership).not.toHaveBeenCalled();
+  });
+
+  it("hides a past meeting (reviews/attendance) from a fully anonymous caller with a 404", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "123 Main St",
+        source: "manual",
+        materialized: true,
+        attendanceCount: 12,
+        photoUrl: null,
+        topic: "Free Will",
+        instructions: null,
+        status: "scheduled",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      });
+
+      const res = await handler(makeEvent({ routeKey: route, claims: {}, pathParameters }));
+
+      expect(res.statusCode).toBe(404);
+      expect(reviews.listReviewsForMeeting).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still shows an upcoming meeting to a fully anonymous caller", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+    try {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "123 Main St",
+        source: "manual",
+        materialized: true,
+        attendanceCount: null,
+        photoUrl: null,
+        topic: "Free Will",
+        instructions: null,
+        status: "scheduled",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+      vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+      vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+
+      const res = await handler(makeEvent({ routeKey: route, claims: {}, pathParameters }));
+
+      expect(res.statusCode).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("redacts jumpOffQuestions from the effective-topic fallback for a fully anonymous caller", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+    try {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "123 Main St",
+        source: "recurring",
+        materialized: false,
+        instructions: null,
+        status: "scheduled",
+      });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+      vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+      vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+      vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+        weekId: "2026-W06",
+        imageUrl: "https://x",
+        text: "Free Will",
+        description: "A short blurb",
+        jumpOffQuestions: "Do you feel free?",
+        source: "global",
+      });
+
+      const res = await handler(makeEvent({ routeKey: route, claims: {}, pathParameters }));
+
+      const body = JSON.parse(res.body ?? "{}");
+      expect(body.effectiveTopic.text).toBe("Free Will");
+      expect(body.effectiveTopic.description).toBe("A short blurb");
+      expect(body.effectiveTopic.jumpOffQuestions).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns the meeting enriched with rsvped, rsvpCount, and reviews - skipping the effective-topic lookup since it already has its own topic", async () => {

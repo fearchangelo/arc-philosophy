@@ -22,6 +22,7 @@ import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
+import { checkRateLimit } from "../auth/rate-limit.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
 
@@ -181,11 +182,36 @@ async function resetToNewUser(subjectUserId: string): Promise<void> {
   }
 }
 
+// A generous per-IP ceiling for the small set of GET routes that have no
+// Cognito authorizer at all (infra/lib/constructs/api.ts's publicRoutes) -
+// loading one group page alone fires several of these (chapter,
+// recurrence, meetings, topic, feature-flags), so this needs real
+// headroom for a genuine visitor browsing a few pages, while still
+// catching a scraper/bot sweeping the whole directory. Reuses the same
+// sliding-window limiter as phone sign-in (auth/rate-limit.ts), just
+// keyed by IP instead of phone number - the only signal available for a
+// caller with no account yet.
+const PUBLIC_BROWSE_RATE_LIMIT = 300;
+
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const claims = event.requestContext.authorizer?.jwt.claims ?? {};
   const userId = userIdOf(claims);
+
+  // The only way this Lambda ever sees an empty userId is a request that
+  // reached one of publicRoutes without a Cognito JWT at all (every other
+  // route still has the authorizer attached, which rejects an
+  // unauthenticated caller before it gets here) - so this is a complete
+  // gate for exactly the newly-public surface, not a route-by-route check.
+  if (!userId) {
+    const sourceIp = event.requestContext.http.sourceIp;
+    const allowed = await checkRateLimit(`public-browse:${sourceIp}`, PUBLIC_BROWSE_RATE_LIMIT);
+    if (!allowed) {
+      return json(429, { error: "Too many requests - please try again shortly" });
+    }
+  }
+
   const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(
     claims,
     userId,
@@ -570,8 +596,9 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/recurrence": {
-        // No requireMember - a signed-in non-member previewing the chapter
-        // needs this to show "meets every Thursday at 7pm" before joining.
+        // No requireMember - fully public (infra/lib/constructs/api.ts's
+        // publicRoutes), so even a signed-out visitor previewing/sharing
+        // this chapter's link sees "meets every Thursday at 7pm".
         return json(200, (await meetings.getRecurrence(p.chapterId!)) ?? null);
       }
 
@@ -603,8 +630,9 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/meetings": {
-        // No requireMember - a signed-in non-member previewing the chapter
-        // needs to see the next meeting and its RSVP count before joining.
+        // No requireMember - fully public (infra/lib/constructs/api.ts's
+        // publicRoutes), so a signed-out visitor previewing/sharing this
+        // chapter's link sees the next meeting and its RSVP count too.
         const daysAhead = parsePositiveInt(q.daysAhead);
         const list = await meetings.listUpcomingMeetings(p.chapterId!, daysAhead);
         // Enriched per-caller so a Member can tell whether they've already
@@ -639,12 +667,19 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/meetings/{date}": {
-        // No requireMember - same visibility as the upcoming-meetings list
-        // and the recurrence rule (a signed-in non-member previewing the
-        // chapter can follow a meeting link before joining). Serves
-        // MeetingDetail.tsx, the single meeting's own deep-linkable page.
+        // No requireMember - same fully-public tier as the upcoming-
+        // meetings list and recurrence rule (infra/lib/constructs/api.ts's
+        // publicRoutes) - a shared meeting link needs to work for a
+        // signed-out recipient. Serves MeetingDetail.tsx, the single
+        // meeting's own deep-linkable page.
         const meeting = await meetings.getMeetingOrVirtual(p.chapterId!, p.date!);
         if (!meeting) throw new HttpError(404, "Meeting not found");
+        // A past meeting's reviews/attendance are member content, not part
+        // of the "browse upcoming meetings" surface a signed-out visitor
+        // gets - same 404 as not-found, rather than a distinguishable 403,
+        // so this doesn't reveal whether a given past date exists either.
+        const today = new Date().toISOString().slice(0, 10);
+        if (!userId && meeting.date < today) throw new HttpError(404, "Meeting not found");
         // Falls back to that week's effective weekly topic (global publish,
         // or the chapter's own override - topics/repo.ts's same precedence
         // TopicBanner already uses) when nobody's tagged this specific
@@ -656,12 +691,18 @@ export async function handler(
         // was live that week) and doesn't reach ahead for a meeting several
         // weeks out.
         const hasOwnTopic = meeting.materialized && Boolean(meeting.topic);
-        const effectiveTopic = hasOwnTopic
+        let effectiveTopic = hasOwnTopic
           ? null
           : ((await topics.getEffectiveTopic(
               p.chapterId!,
               isoWeekId(new Date(`${p.date!}T00:00:00Z`)),
             )) ?? null);
+        // Same redaction as GET .../topic - jumpOffQuestions is the one
+        // field a fully anonymous caller doesn't get (infra/lib/
+        // constructs/api.ts's publicRoutes).
+        if (!userId && effectiveTopic) {
+          effectiveTopic = { ...effectiveTopic, jumpOffQuestions: null };
+        }
         return json(200, {
           ...meeting,
           rsvped: Boolean(await meetings.getRsvp(p.chapterId!, p.date!, userId)),
@@ -863,10 +904,15 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/topic": {
-        await requireMember(claims, p.chapterId!, userId);
+        // No requireMember - same signed-in-or-not preview tier as the
+        // meetings list/recurrence rule above. jumpOffQuestions is the one
+        // field held back from a fully anonymous caller (infra/lib/
+        // constructs/api.ts's publicRoutes) - everything else (text,
+        // image, description) is what the pasted "browse while logged
+        // out" spec calls out as visible.
         const topic = await topics.getEffectiveTopic(p.chapterId!, isoWeekId());
         if (!topic) throw new HttpError(404, "No topic published yet this week");
-        return json(200, topic);
+        return json(200, userId ? topic : { ...topic, jumpOffQuestions: null });
       }
 
       case "PUT /chapters/{chapterId}/topic": {

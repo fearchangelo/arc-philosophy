@@ -52,11 +52,11 @@ export function App() {
             <Route path="/callback" element={<Callback />} />
             <Route
               path="/chapters"
-              element={
-                <RequireAuth>
-                  <ChapterDirectory />
-                </RequireAuth>
-              }
+              // Public - browsing groups works signed-out too (backend:
+              // infra/lib/constructs/api.ts's publicRoutes). No
+              // RequireAuth: ChapterDirectory.tsx itself renders whatever
+              // a signed-out caller can actually see.
+              element={<ChapterDirectory />}
             />
             <Route
               path="/chapters/new"
@@ -68,11 +68,9 @@ export function App() {
             />
             <Route
               path="/chapters/:chapterId"
-              element={
-                <RequireAuth>
-                  <ChapterChat />
-                </RequireAuth>
-              }
+              // Public - see the /chapters route's comment above. A
+              // shared group link needs to work for a signed-out visitor.
+              element={<ChapterChat />}
             />
             <Route
               path="/chapters/:chapterId/edit"
@@ -84,11 +82,10 @@ export function App() {
             />
             <Route
               path="/chapters/:chapterId/meetings/:date"
-              element={
-                <RequireAuth>
-                  <MeetingDetail />
-                </RequireAuth>
-              }
+              // Public - see the /chapters route's comment above. A
+              // shared meeting link needs to work for a signed-out
+              // recipient (MeetingDetail.tsx's Share button).
+              element={<MeetingDetail />}
             />
             <Route
               path="/chapters/:chapterId/welcome"

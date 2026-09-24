@@ -48,6 +48,12 @@ export function ChapterDirectory() {
   const [sortBy, setSortBy] = useState<"name" | "members" | "created" | "status">("name");
 
   useEffect(() => {
+    // A signed-out visitor (public browsing) has neither - skip the calls
+    // entirely rather than let them 401 for no reason. leaderChapterIds
+    // stays null and memberChapterIds stays its initial empty Set, which
+    // already render as "no leadership/membership", so nothing downstream
+    // needs its own anonymous-specific branch.
+    if (!token) return;
     // Any signed-in user could lead one or more chapters (independent of
     // whether they're also an Admin) - this section is about that role,
     // not about the account tier.
@@ -59,7 +65,7 @@ export function ChapterDirectory() {
       .getMyMemberships()
       .then((ids) => setMemberChapterIds(new Set(ids)))
       .catch(() => setMemberChapterIds(new Set()));
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (admin) {

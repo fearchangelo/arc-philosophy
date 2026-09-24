@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { formatTime12h } from "../lib/formatMeeting";
+import { shareLink } from "../lib/share";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, Membership, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
 
@@ -28,10 +29,12 @@ function formatFullDate(date: string): string {
 // route param, matching how meetings/repo.ts keys them.
 export function MeetingDetail() {
   const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
+  const navigate = useNavigate();
   const flags = useFeatureFlags();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [meeting, setMeeting] = useState<MeetingWithReviews | null>(null);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
   const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -62,24 +65,30 @@ export function MeetingDetail() {
       .getChapter(chapterId)
       .then(setChapter)
       .catch(() => {});
-    api
-      .getMyMembership(chapterId)
-      .then(setMembership)
-      .catch(() => setMembership(null));
-  }, [chapterId]);
+    // A signed-out visitor (public browsing/shared meeting link) has no
+    // membership to check - GET .../membership stays authenticated-only,
+    // so calling it here would just 401.
+    if (token) {
+      api
+        .getMyMembership(chapterId)
+        .then(setMembership)
+        .catch(() => setMembership(null));
+    }
+  }, [chapterId, token]);
 
   useEffect(() => {
     refresh();
   }, [chapterId, date]);
 
   useEffect(() => {
+    if (!token) return;
     api
       .listTopicCatalog()
       .then((catalog) =>
         setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t]))),
       )
       .catch(() => {});
-  }, []);
+  }, [token]);
 
   async function handleToggleRsvp() {
     if (!chapterId || !date || !meeting) return;
@@ -94,6 +103,23 @@ export function MeetingDetail() {
     } finally {
       setRsvpBusy(false);
     }
+  }
+
+  async function handleShare() {
+    if (!chapterId || !date) return;
+    const result = await shareLink(
+      chapter ? `${chapter.name} meeting` : "Meetup",
+      `${window.location.origin}/chapters/${chapterId}/meetings/${date}`,
+    );
+    if (result === "copied") {
+      setShareStatus("copied");
+      setTimeout(() => setShareStatus("idle"), 2000);
+    }
+  }
+
+  function handleSignUpToJoin() {
+    if (chapterId) setPostLoginChapter(chapterId);
+    navigate("/login");
   }
 
   async function handleCancel() {
@@ -245,9 +271,18 @@ export function MeetingDetail() {
       </div>
 
       {!isPast && meeting.status !== "canceled" && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
-            {meeting.rsvped ? "Leave" : "Join"}
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          {token ? (
+            <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
+              {meeting.rsvped ? "Leave" : "Join"}
+            </button>
+          ) : (
+            <button className="btn" onClick={handleSignUpToJoin}>
+              Sign up or log in to join
+            </button>
+          )}
+          <button className="btn outline" onClick={handleShare}>
+            {shareStatus === "copied" ? "Link copied!" : "Share"}
           </button>
           {canModerate && !editing && (
             <button className="btn outline" onClick={handleStartEdit}>
@@ -264,6 +299,11 @@ export function MeetingDetail() {
             </button>
           )}
         </div>
+      )}
+      {isPast && (
+        <button className="btn outline" onClick={handleShare}>
+          {shareStatus === "copied" ? "Link copied!" : "Share"}
+        </button>
       )}
 
       {editing && (
