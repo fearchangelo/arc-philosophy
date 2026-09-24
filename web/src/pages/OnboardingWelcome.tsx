@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, Meeting } from "../lib/types";
 
-// Landing spot right after a Member's very first-ever "Join Group" click
-// (ChapterChat.tsx's handleJoin) - the third step of the new-user flow
-// (Setup profile -> Find a group -> this), so someone who just joined
-// their first group sees a clear "here's what's next" instead of
-// dropping straight into an unfamiliar chat log. Reachable again later
-// via its URL, but nothing links back to it after this first visit.
+// Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
+// the group's next meeting and lets a brand-new member RSVP to it, then
+// sends them straight back to Home, where step 3 now shows done and a
+// "you're all set" message with a Meetup Guide link takes over until
+// that meeting actually happens (Home.tsx's `graduated`).
 export function OnboardingWelcome() {
   const { chapterId } = useParams<{ chapterId: string }>();
+  const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [nextMeeting, setNextMeeting] = useState<Meeting | null>(null);
   const [rsvpBusy, setRsvpBusy] = useState(false);
@@ -35,7 +35,7 @@ export function OnboardingWelcome() {
     setError(null);
     try {
       await api.rsvp(chapterId, nextMeeting.date);
-      setNextMeeting({ ...nextMeeting, rsvped: true, rsvpCount: nextMeeting.rsvpCount + 1 });
+      navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not RSVP");
     } finally {

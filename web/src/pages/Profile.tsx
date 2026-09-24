@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
@@ -20,6 +20,7 @@ interface UpcomingRsvp {
 export function Profile() {
   const token = getIdToken();
   const userId = token ? decodeClaims(token).sub : "";
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Set by PhoneLogin.tsx on a phone/OTP account's first-ever sign-in -
   // that flow has no name claim to fall back on (unlike Google
@@ -27,6 +28,11 @@ export function Profile() {
   // leaving the account as "Member" everywhere. Never blocks navigation -
   // just a prompt, not a gate.
   const showWelcome = searchParams.get("welcome") === "1";
+  // Set by Home.tsx's "Get Started" step 1 link - shows only the profile
+  // card itself (no groups/meetings/history, none of which exist yet for
+  // a brand-new account anyway) and returns to Home right after a
+  // successful save instead of staying on this page.
+  const onboarding = searchParams.get("onboarding") === "1";
 
   const emptyProfileForm = { firstName: "", lastName: "", email: "" };
   const [profileForm, setProfileForm] = useState(emptyProfileForm);
@@ -123,6 +129,10 @@ export function Profile() {
       await api.updateMyProfile(profileForm);
       setSavedProfileForm(profileForm);
       setProfileSaved(true);
+      if (onboarding) {
+        navigate("/");
+        return;
+      }
     } catch (err) {
       setProfileError(err instanceof Error ? err.message : "Could not save your profile");
     } finally {
@@ -173,6 +183,15 @@ export function Profile() {
   return (
     <div className="profile-layout">
       <aside className="profile-card">
+        {onboarding && (
+          <Link
+            to="/"
+            className="link-btn"
+            style={{ alignSelf: "flex-start", marginBottom: 12 }}
+          >
+            &larr; Back to Home
+          </Link>
+        )}
         {profilePictureUrl ? (
           <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
         ) : (
@@ -259,26 +278,28 @@ export function Profile() {
           {profileError && <p className="error">{profileError}</p>}
         </form>
 
-        <div className="profile-stats">
-          <div>
-            <div className="num">{myChapters?.length ?? "—"}</div>
-            <div className="label">Groups</div>
-          </div>
-          <div>
-            {/* A review is this app's only per-user attendance signal (see
-                api/src/meetings/reviews-repo.ts's submitReview) - one review
-                per (meeting, user), ever, so this count already equals
-                Membership.meetingsAttended summed across every chapter,
-                with no extra API call needed. */}
-            <div className="num">
-              {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
+        {!onboarding && (
+          <div className="profile-stats">
+            <div>
+              <div className="num">{myChapters?.length ?? "—"}</div>
+              <div className="label">Groups</div>
             </div>
-            <div className="label">Meetings Attended</div>
+            <div>
+              {/* A review is this app's only per-user attendance signal (see
+                  api/src/meetings/reviews-repo.ts's submitReview) - one review
+                  per (meeting, user), ever, so this count already equals
+                  Membership.meetingsAttended summed across every chapter,
+                  with no extra API call needed. */}
+              <div className="num">
+                {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
+              </div>
+              <div className="label">Meetings Attended</div>
+            </div>
           </div>
-        </div>
+        )}
       </aside>
 
-      <div className="profile-content">
+      {!onboarding && <div className="profile-content">
         {showWelcome && (
           <div className="admin-panel">
             <h3 style={{ marginTop: 0 }}>Welcome!</h3>
@@ -399,7 +420,7 @@ export function Profile() {
             )}
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

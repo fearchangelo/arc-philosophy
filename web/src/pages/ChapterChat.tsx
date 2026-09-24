@@ -154,7 +154,10 @@ export function ChapterChat() {
       const newMembership = await api.joinChapter(chapterId);
       setMembership(newMembership);
       if (hadNoGroupsYet) {
-        navigate(`/chapters/${chapterId}/welcome`);
+        // Back to Home's "Get Started" checklist (same pattern as step
+        // 1's Save) - step 3 ("Join a meeting") is what leads them to
+        // /chapters/:chapterId/welcome from there, not this join itself.
+        navigate("/");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join group");

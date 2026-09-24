@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
@@ -14,23 +14,41 @@ function firstName(displayName: string): string {
 
 type UpcomingMeeting = Meeting & { chapterName: string };
 
+function StepText({ done, children }: { done: boolean; children: ReactNode }) {
+  return done ? (
+    <span style={{ textDecoration: "line-through", color: "var(--muted)" }}>{children} ✅</span>
+  ) : (
+    <>{children}</>
+  );
+}
+
 // The landing screen after login - a personal dashboard of "your stuff"
 // (the chapters you've joined and their next meetings), distinct from
 // ChapterDirectory.tsx (browsing/discovering chapters across the whole
-// network).
+// network). For a Member who hasn't graduated onboarding yet (see
+// `graduated` below), this instead leads with a 3-step "Get Started"
+// checklist - the dashboard sections underneath still render, but stay
+// in their own already-handled empty states until then.
 export function Home() {
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const [greetingName, setGreetingName] = useState<string | null>(null);
+  const [hasCustomName, setHasCustomName] = useState(false);
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [meetings, setMeetings] = useState<UpcomingMeeting[] | null>(null);
   const [meetingsExpanded, setMeetingsExpanded] = useState(false);
+  // null while still loading - distinguishes "don't know yet" from "no",
+  // so the checklist doesn't flash step 3 as incomplete for a moment.
+  const [graduated, setGraduated] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
       .getMyProfile()
-      .then((p) => setGreetingName(firstName(p.displayName)))
+      .then((p) => {
+        setGreetingName(firstName(p.displayName));
+        setHasCustomName(p.hasCustomDisplayName);
+      })
       .catch(() => {});
   }, []);
 
@@ -51,18 +69,35 @@ export function Home() {
           .map((m) => ({ ...m, chapterName: chapterNameById.get(m.chapterId) ?? "" }))
           .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
         setMeetings(merged);
+
+        if (chapterIds.length === 0) {
+          setGraduated(false);
+          return;
+        }
+        // "Graduated" out of onboarding once the meeting they RSVP'd to as
+        // part of it has actually happened - checked via past-meeting
+        // history (PastMeeting.rsvped) rather than a stored flag, so it's
+        // always consistent with what actually happened and never needs
+        // its own reset/migration.
+        const pastResults = await Promise.all(chapterIds.map((id) => api.listPastMeetings(id)));
+        setGraduated(pastResults.flat().some((m) => m.rsvped));
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, []);
 
   const visibleMeetings = meetingsExpanded ? meetings : meetings?.slice(0, MEETINGS_PREVIEW_COUNT);
 
+  const step1Done = hasCustomName;
+  const step2Done = Boolean(chapters && chapters.length > 0);
+  const step3Done = Boolean(meetings?.some((m) => m.rsvped));
+  const showOnboarding = !admin && graduated === false;
+
   return (
     <div className="page">
       <h2>Hello{greetingName ? `, ${greetingName}` : ""}!</h2>
       {error && <p className="error">{error}</p>}
 
-      {!admin && chapters && chapters.length === 0 && (
+      {showOnboarding && (
         <div className="admin-panel">
           <h3 style={{ marginTop: 0 }}>Get Started</h3>
           <ol
@@ -75,16 +110,48 @@ export function Home() {
             }}
           >
             <li>
-              Set up your profile &mdash; add your name and photo so others recognize you.{" "}
-              <Link to="/profile">Go to your profile</Link>
+              <StepText done={step1Done}>
+                Set up your profile &mdash; add your name and photo so others recognize you.
+                {!step1Done && (
+                  <>
+                    {" "}
+                    <Link to="/profile?onboarding=1">Go to your profile</Link>
+                  </>
+                )}
+              </StepText>
             </li>
             <li>
-              Find a group near you and join it. <Link to="/chapters">Find a group</Link>
+              <StepText done={step2Done}>
+                Find a group near you and join it.
+                {!step2Done && (
+                  <>
+                    {" "}
+                    <Link to="/chapters">Find a group</Link>
+                  </>
+                )}
+              </StepText>
             </li>
-            <li className="muted">
-              Once you join, we&rsquo;ll walk you through your first meeting.
+            <li className={step2Done ? undefined : "muted"}>
+              {!step2Done && "Once you join, we'll walk you through your first meeting."}
+              {step2Done && (
+                <StepText done={step3Done}>
+                  Join a meeting and see what it&rsquo;s about.
+                  {!step3Done && chapters && (
+                    <>
+                      {" "}
+                      <Link to={`/chapters/${chapters[0].id}/welcome`}>Join a meeting</Link>
+                    </>
+                  )}
+                </StepText>
+              )}
             </li>
           </ol>
+          {step3Done && (
+            <p style={{ margin: "14px 0 0" }}>
+              You&rsquo;re all set for your first meeting! Learn more about how our meetings work
+              &mdash; <Link to="/guide">Read the Meetup Guide</Link>
+            </p>
+          )}
         </div>
       )}
 
