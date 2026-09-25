@@ -72,14 +72,14 @@ export function OnboardingWelcome() {
                     <strong>{formatMeetingDate(m.date)}</strong> at {formatTime12h(m.time)}
                   </span>
                   {m.rsvped ? (
-                    <span className="hint">You&rsquo;re RSVP&rsquo;d - see you there!</span>
+                    <span className="hint">You&rsquo;re attending - see you there!</span>
                   ) : (
                     <button
                       className="btn"
                       onClick={() => handleRsvp(m.date)}
                       disabled={rsvpingDate !== null}
                     >
-                      {rsvpingDate === m.date ? "RSVPing…" : "RSVP"}
+                      {rsvpingDate === m.date ? "Attending…" : "Attend"}
                     </button>
                   )}
                 </div>

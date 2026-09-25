@@ -358,7 +358,7 @@ function MeetingDetailCard({
           </span>
         </div>
         <button className="mute-btn" onClick={() => onRsvp(meeting)}>
-          {meeting.rsvped ? "Cancel RSVP" : "RSVP"}
+          {meeting.rsvped ? "Not Attending" : "Attend"}
         </button>
       </div>
 

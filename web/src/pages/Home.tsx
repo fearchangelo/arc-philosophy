@@ -66,6 +66,11 @@ export function Home() {
         const chapterNameById = new Map(chapterResults.map((c) => [c.id, c.name]));
         const merged = meetingResults
           .flat()
+          // "Your upcoming meetings" means what it says - every scheduled
+          // meeting in a joined group, RSVP'd or not, isn't "yours" yet.
+          // Matches Profile.tsx's "Upcoming Meetings You're Attending",
+          // which already filters this same way.
+          .filter((m) => m.rsvped)
           .map((m) => ({ ...m, chapterName: chapterNameById.get(m.chapterId) ?? "" }))
           .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
         setMeetings(merged);
