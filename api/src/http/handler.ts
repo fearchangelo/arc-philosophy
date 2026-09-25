@@ -23,6 +23,7 @@ import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
+import { publishChapterOgSnapshot } from "../chapters/og-snapshot.js";
 import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
@@ -255,6 +256,7 @@ export async function handler(
           lng: Number(b.lng),
         });
         await audit.record(userId, "chapter.create", chapter.id);
+        await publishChapterOgSnapshot(chapter);
         return json(201, chapter);
       }
 
@@ -299,6 +301,7 @@ export async function handler(
 
         const chapter = await toHttpError(() => chapters.updateChapter(p.chapterId!, edits), 404);
         await audit.record(userId, "chapter.update", chapter.id);
+        await publishChapterOgSnapshot(chapter);
         return json(200, chapter);
       }
 

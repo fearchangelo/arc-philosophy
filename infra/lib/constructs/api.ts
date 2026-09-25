@@ -29,6 +29,11 @@ export interface PhilosophyApiProps {
 // WebSocket API - see docs/PLAN.md's Stack section.
 export class PhilosophyApi extends Construct {
   public readonly api: apigwv2.HttpApi;
+  // Exposed so philosophy-stack.ts can grant it access to the web bucket
+  // and add the WEB_BUCKET_NAME/WEB_URL env vars once WebFrontend exists
+  // (og-snapshot.ts) - WebFrontend is built after this construct (it needs
+  // api.apiEndpoint), so that wiring can't happen inside this constructor.
+  public readonly handlerFn: lambdaNode.NodejsFunction;
 
   constructor(scope: Construct, id: string, props: PhilosophyApiProps) {
     super(scope, id);
@@ -53,6 +58,7 @@ export class PhilosophyApi extends Construct {
         MEDIA_DOMAIN: props.mediaDistribution.distributionDomainName,
       },
     });
+    this.handlerFn = fn;
     props.table.grantReadWriteData(fn);
     props.mediaBucket.grantPut(fn);
     // Admin-only lookup so a Leader can be appointed by email instead of by

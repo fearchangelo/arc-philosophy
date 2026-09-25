@@ -68,6 +68,17 @@ export class PhilosophyStack extends cdk.Stack {
       region: this.region,
     });
 
+    // Lets api/src/chapters/og-snapshot.ts read WebFrontend's index.html
+    // template and write a per-chapter Open Graph snapshot back into the
+    // same bucket, so a chapter link shared on WhatsApp/etc. gets a real
+    // title/description/photo preview - see that file's header comment.
+    web.bucket.grantReadWrite(api.handlerFn);
+    api.handlerFn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
+    api.handlerFn.addEnvironment(
+      "WEB_URL",
+      `https://${web.distribution.distributionDomainName}`,
+    );
+
     new cdk.CfnOutput(this, "ApiUrl", { value: api.api.apiEndpoint });
     new cdk.CfnOutput(this, "TableName", { value: table.tableName });
     new cdk.CfnOutput(this, "WebUrl", {

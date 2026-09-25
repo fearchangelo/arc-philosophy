@@ -23,6 +23,13 @@ export interface WebFrontendProps {
 // so the built bundle itself stays environment-agnostic.
 export class WebFrontend extends Construct {
   public readonly distribution: cloudfront.Distribution;
+  // Exposed so philosophy-stack.ts can grant the API Lambda read/write on
+  // it directly (api/src/chapters/og-snapshot.ts writes a per-chapter
+  // Open Graph HTML snapshot here on every chapter create/edit) - the API
+  // construct is built before this one (it needs api.apiEndpoint), so
+  // that grant/env-var wiring has to happen after both exist, in
+  // philosophy-stack.ts, rather than as a constructor prop either way.
+  public readonly bucket: s3.Bucket;
 
   constructor(scope: Construct, id: string, props: WebFrontendProps) {
     super(scope, id);
@@ -32,6 +39,7 @@ export class WebFrontend extends Construct {
       autoDeleteObjects: true,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
     });
+    this.bucket = bucket;
 
     this.distribution = new cloudfront.Distribution(this, "Distribution", {
       defaultRootObject: "index.html",
