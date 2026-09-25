@@ -17,11 +17,16 @@ export function MeetingReviewSection({
   userId,
   canReview,
   onRate,
+  donationUrl,
 }: {
   reviews: MeetingReview[];
   userId: string;
   canReview: boolean;
   onRate: (rating: number, comment: string) => Promise<void>;
+  /** App Notes: "once an event happens, ask how they enjoyed it, then
+   *  offer to donate" - null when the donations flag is off or this
+   *  chapter has no Zeffy URL set, in which case nothing renders. */
+  donationUrl?: string | null;
 }) {
   const myReview = reviews.find((r) => r.userId === userId);
   const otherReviews = reviews.filter((r) => r.userId !== userId);
@@ -74,7 +79,7 @@ export function MeetingReviewSection({
             }}
           />
           <button
-            className="btn outline"
+            className="btn"
             type="submit"
             disabled={submitting || rating === 0}
             style={{ alignSelf: "flex-start" }}
@@ -101,6 +106,18 @@ export function MeetingReviewSection({
             <StarRating value={myReview.rating} readOnly />
           </div>
           {myReview.comment && <p style={{ margin: "2px 0 0" }}>{myReview.comment}</p>}
+        </div>
+      )}
+
+      {myReview && donationUrl && (
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+          <p style={{ margin: "0 0 8px" }}>
+            Glad you enjoyed it! If you&rsquo;d like to help keep these meetups going, consider
+            making a donation.
+          </p>
+          <a className="btn outline" href={donationUrl} target="_blank" rel="noreferrer">
+            Donate
+          </a>
         </div>
       )}
 

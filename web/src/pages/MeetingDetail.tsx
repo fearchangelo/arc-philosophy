@@ -366,6 +366,7 @@ export function MeetingDetail() {
             userId={userId}
             canReview={meeting.rsvped}
             onRate={handleRate}
+            donationUrl={flags.donations ? (chapter?.donationUrl ?? null) : null}
           />
         </div>
       )}

@@ -286,11 +286,11 @@ export function ChapterChat() {
             </p>
           )}
           <MeetingScheduleSummary chapterId={chapterId} />
-          {chapter?.groupPhotoUrl && (
+          {(chapter?.logoUrl ?? chapter?.groupPhotoUrl) && (
             <img
               className="group-photo"
-              src={chapter.groupPhotoUrl}
-              alt={`${chapter.name} group photo`}
+              src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
+              alt={`${chapter!.name} logo`}
             />
           )}
           {chapter?.description && (
@@ -375,11 +375,11 @@ export function ChapterChat() {
             Can&rsquo;t make it this week? Find a meetup nearby
           </Link>
         )}
-        {chapter?.groupPhotoUrl && (
+        {(chapter?.logoUrl ?? chapter?.groupPhotoUrl) && (
           <img
             className="group-photo"
-            src={chapter.groupPhotoUrl}
-            alt={`${chapter.name} group photo`}
+            src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
+            alt={`${chapter!.name} logo`}
           />
         )}
         {chapter?.description && (
