@@ -50,6 +50,8 @@ export function MeetingsPanel({
     address: "",
     intervalWeeks: "1",
     startDate: new Date().toISOString().slice(0, 10),
+    alternates: false,
+    alternateDayOfWeek: "3",
     instructions: "",
   });
   const [manualForm, setManualForm] = useState({
@@ -90,6 +92,8 @@ export function MeetingsPanel({
           address: rule.address,
           intervalWeeks: String(rule.intervalWeeks ?? 1),
           startDate: rule.startDate ?? new Date().toISOString().slice(0, 10),
+          alternates: rule.alternateDayOfWeek != null,
+          alternateDayOfWeek: String(rule.alternateDayOfWeek ?? 3),
           instructions: rule.instructions ?? "",
         });
       })
@@ -138,6 +142,9 @@ export function MeetingsPanel({
         address: recurrenceForm.address,
         intervalWeeks: Number(recurrenceForm.intervalWeeks),
         startDate: recurrenceForm.startDate,
+        alternateDayOfWeek: recurrenceForm.alternates
+          ? Number(recurrenceForm.alternateDayOfWeek)
+          : null,
         instructions: recurrenceForm.instructions || null,
       });
       await refresh();
@@ -240,12 +247,13 @@ export function MeetingsPanel({
             <select
               value={recurrenceForm.intervalWeeks}
               onChange={(e) => setRecurrenceForm((f) => ({ ...f, intervalWeeks: e.target.value }))}
+              disabled={recurrenceForm.alternates}
             >
               <option value="1">Every week</option>
               <option value="2">Every 2 weeks</option>
               <option value="4">Every month</option>
             </select>
-            {recurrenceForm.intervalWeeks !== "1" && (
+            {(recurrenceForm.intervalWeeks !== "1" || recurrenceForm.alternates) && (
               <input
                 type="date"
                 title="Starting"
@@ -266,6 +274,34 @@ export function MeetingsPanel({
                 value={recurrenceForm.instructions}
                 onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
               />
+            )}
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+              <input
+                type="checkbox"
+                checked={recurrenceForm.alternates}
+                onChange={(e) =>
+                  setRecurrenceForm((f) => ({
+                    ...f,
+                    alternates: e.target.checked,
+                    intervalWeeks: e.target.checked ? "1" : f.intervalWeeks,
+                  }))
+                }
+              />
+              Alternates with another weekday
+            </label>
+            {recurrenceForm.alternates && (
+              <select
+                value={recurrenceForm.alternateDayOfWeek}
+                onChange={(e) =>
+                  setRecurrenceForm((f) => ({ ...f, alternateDayOfWeek: e.target.value }))
+                }
+              >
+                {WEEKDAYS.map((day, i) => (
+                  <option key={day} value={i}>
+                    {day}
+                  </option>
+                ))}
+              </select>
             )}
             <button className="btn" type="submit">
               Save

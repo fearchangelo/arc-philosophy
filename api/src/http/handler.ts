@@ -616,6 +616,10 @@ export async function handler(
           address: b.address as string,
           intervalWeeks: b.intervalWeeks !== undefined ? Number(b.intervalWeeks) : 1,
           startDate: (b.startDate as string | undefined) ?? new Date().toISOString().slice(0, 10),
+          alternateDayOfWeek:
+            b.alternateDayOfWeek !== undefined && b.alternateDayOfWeek !== null
+              ? Number(b.alternateDayOfWeek)
+              : null,
           instructions: instructionsAllowed ? (b.instructions as string | undefined) || null : null,
         });
         await audit.record(userId, "meeting.recurrence.set", p.chapterId!);

@@ -17,12 +17,46 @@ function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-// Whether `date` (YYYY-MM-DD) is a live occurrence of `rule` - same weekday
-// AND, for an interval > 1 week, aligned with `startDate`. Missing
-// intervalWeeks/startDate (rules saved before those fields existed) always
-// match on weekday alone, matching the old single-weekly behavior.
+// Sunday of the calendar week containing `d` - the unit alternateDayOfWeek
+// counts by (see matchesRecurrence below), since "every other week" only
+// means something once weeks are pinned to a consistent start, not just
+// counted as raw 7-day chunks from an arbitrary anchor.
+function startOfWeek(d: Date): Date {
+  return new Date(d.getTime() - d.getUTCDay() * DAY_MS);
+}
+
+// Whether `date` (YYYY-MM-DD) is a live occurrence of `rule`.
+//
+// Plain case (no alternateDayOfWeek): same weekday AND, for an interval >
+// 1 week, aligned with `startDate`. Missing intervalWeeks/startDate (rules
+// saved before those fields existed) always match on weekday alone,
+// matching the old single-weekly behavior.
+//
+// Alternating case: the calendar week containing `startDate` uses
+// `dayOfWeek`; the next calendar week uses `alternateDayOfWeek`; and so
+// on. intervalWeeks is ignored here - alternating two weekdays within
+// every week and skipping whole weeks aren't combined.
 export function matchesRecurrence(rule: RecurrenceRule, date: string): boolean {
   const d = toDateOnly(new Date(`${date}T00:00:00Z`));
+
+  if (rule.alternateDayOfWeek != null) {
+    if (d.getUTCDay() !== rule.dayOfWeek && d.getUTCDay() !== rule.alternateDayOfWeek) {
+      return false;
+    }
+    // No anchor to alternate from - every occurrence of either weekday
+    // matches, same permissive fallback as the plain case's missing
+    // startDate.
+    if (!rule.startDate) return true;
+
+    const start = toDateOnly(new Date(`${rule.startDate}T00:00:00Z`));
+    const weeksSinceStart = Math.round(
+      (startOfWeek(d).getTime() - startOfWeek(start).getTime()) / WEEK_MS,
+    );
+    if (weeksSinceStart < 0) return false;
+    const activeDay = weeksSinceStart % 2 === 0 ? rule.dayOfWeek : rule.alternateDayOfWeek;
+    return d.getUTCDay() === activeDay;
+  }
+
   if (d.getUTCDay() !== rule.dayOfWeek) return false;
 
   const intervalWeeks = rule.intervalWeeks ?? 1;
@@ -40,17 +74,18 @@ export function nextRecurringDates(rule: RecurrenceRule, count: number, from = n
   if (count < 0) throw new Error("count must be >= 0");
 
   const start = toDateOnly(from);
-  const offset = (rule.dayOfWeek - start.getUTCDay() + 7) % 7;
-  const first = new Date(start.getTime() + offset * DAY_MS);
   const stepWeeks = Math.max(1, rule.intervalWeeks ?? 1);
 
   const dates: string[] = [];
-  // Every weekday from `first` onward - matchesRecurrence's interval/anchor
-  // check filters out the ones that don't land on this rule's cadence. The
-  // `+ 52` weeks of slack covers a `startDate` far enough in the future
-  // that early candidates all fail alignment.
-  for (let weeksTried = 0; dates.length < count && weeksTried < count * stepWeeks + 52; weeksTried++) {
-    const candidate = isoDate(new Date(first.getTime() + weeksTried * WEEK_MS));
+  // Day-by-day, not week-by-week jumps from a single fixed weekday - an
+  // alternating rule's second weekday would otherwise never be reached
+  // (every candidate would land back on the same day of the week it
+  // started from). The generous cap covers a slow cadence (e.g. every 4
+  // weeks) needing many calendar days to accumulate `count` real
+  // occurrences.
+  const maxDaysTried = (count * stepWeeks + 52) * 7;
+  for (let daysTried = 0; dates.length < count && daysTried < maxDaysTried; daysTried++) {
+    const candidate = isoDate(new Date(start.getTime() + daysTried * DAY_MS));
     if (matchesRecurrence(rule, candidate)) dates.push(candidate);
   }
   return dates;

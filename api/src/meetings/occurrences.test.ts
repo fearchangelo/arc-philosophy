@@ -65,6 +65,30 @@ describe("nextRecurringDates - every month (4 weeks)", () => {
   });
 });
 
+describe("nextRecurringDates - alternating weekdays", () => {
+  // 2025-12-30 is a Tuesday (day 2); alternating with Wednesday (day 3).
+  // Its own calendar week (Sun 2025-12-28 .. Sat 2026-01-03) is "week 0"
+  // and uses dayOfWeek (Tuesday); the next calendar week uses
+  // alternateDayOfWeek (Wednesday) instead, then back to Tuesday, etc.
+  it("alternates weekday every calendar week, anchored at startDate's own week", () => {
+    const dates = nextRecurringDates(
+      rule({ dayOfWeek: 2, alternateDayOfWeek: 3, startDate: "2025-12-30" }),
+      4,
+      new Date("2025-12-30T00:00:00Z"),
+    );
+    expect(dates).toEqual(["2025-12-30", "2026-01-07", "2026-01-13", "2026-01-21"]);
+  });
+
+  it("finds the right starting point when queried from mid-cycle", () => {
+    const dates = nextRecurringDates(
+      rule({ dayOfWeek: 2, alternateDayOfWeek: 3, startDate: "2025-12-30" }),
+      2,
+      new Date("2026-01-08T00:00:00Z"), // after the first Wed, before the second Tue
+    );
+    expect(dates).toEqual(["2026-01-13", "2026-01-21"]);
+  });
+});
+
 describe("matchesRecurrence", () => {
   it("matches any date on the right weekday when intervalWeeks/startDate are absent (legacy rules)", () => {
     expect(matchesRecurrence(rule(), "2026-01-08")).toBe(true);
@@ -81,5 +105,25 @@ describe("matchesRecurrence", () => {
   it("rejects a date before startDate", () => {
     const r = rule({ intervalWeeks: 2, startDate: "2026-01-15" });
     expect(matchesRecurrence(r, "2026-01-01")).toBe(false);
+  });
+
+  it("alternating: rejects a weekday that's neither of the two", () => {
+    const r = rule({ dayOfWeek: 2, alternateDayOfWeek: 3, startDate: "2025-12-30" });
+    expect(matchesRecurrence(r, "2026-01-01")).toBe(false); // Thursday
+  });
+
+  it("alternating: rejects the 'off' weekday for a given week even though it's one of the two", () => {
+    const r = rule({ dayOfWeek: 2, alternateDayOfWeek: 3, startDate: "2025-12-30" });
+    // Week 0 is Tuesday's week - the Wednesday right after startDate
+    // (2025-12-31) is still week 0, so Wednesday isn't live yet there.
+    expect(matchesRecurrence(r, "2025-12-31")).toBe(false);
+    expect(matchesRecurrence(r, "2026-01-07")).toBe(true);
+  });
+
+  it("alternating with no startDate matches either weekday every week", () => {
+    const r = rule({ dayOfWeek: 2, alternateDayOfWeek: 3 });
+    expect(matchesRecurrence(r, "2026-01-06")).toBe(true); // Tuesday
+    expect(matchesRecurrence(r, "2026-01-07")).toBe(true); // Wednesday
+    expect(matchesRecurrence(r, "2026-01-08")).toBe(false); // Thursday
   });
 });

@@ -187,8 +187,17 @@ export interface RecurrenceRule {
    *  read, since weekly recurrence needs no anchor. */
   intervalWeeks?: number;
   /** YYYY-MM-DD anchor date `intervalWeeks` counts from - only meaningful
-   *  when intervalWeeks > 1 (see occurrences.ts's matchesRecurrence). */
+   *  when intervalWeeks > 1, or when alternateDayOfWeek is set (see
+   *  occurrences.ts's matchesRecurrence). */
   startDate?: string;
+  /** App Notes: "alternating Tuesdays and Wednesdays at 7pm" - a second
+   *  weekday the meeting alternates onto every other week, instead of
+   *  always landing on `dayOfWeek`. The calendar week containing
+   *  `startDate` uses `dayOfWeek`; the next uses this; and so on. Ignored
+   *  when unset (the plain single-weekday/intervalWeeks case), and
+   *  mutually exclusive with intervalWeeks > 1 in practice - alternating
+   *  two days within a week and skipping whole weeks aren't combined. */
+  alternateDayOfWeek?: number | null;
   /** Inherited by each occurrence's Meeting.instructions once it
    *  materializes - see that field's comment. */
   instructions?: string | null;

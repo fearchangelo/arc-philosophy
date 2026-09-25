@@ -48,8 +48,17 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
     <div className="muted" style={{ marginTop: 4 }}>
       {recurrence && (
         <div>
-          Meets {INTERVAL_LABELS[recurrence.intervalWeeks ?? 1] ?? "every week"} on{" "}
-          {WEEKDAYS[recurrence.dayOfWeek]}s at {formatTime12h(recurrence.time)}
+          {recurrence.alternateDayOfWeek != null ? (
+            <>
+              Meets alternating {WEEKDAYS[recurrence.dayOfWeek]}s and{" "}
+              {WEEKDAYS[recurrence.alternateDayOfWeek]}s at {formatTime12h(recurrence.time)}
+            </>
+          ) : (
+            <>
+              Meets {INTERVAL_LABELS[recurrence.intervalWeeks ?? 1] ?? "every week"} on{" "}
+              {WEEKDAYS[recurrence.dayOfWeek]}s at {formatTime12h(recurrence.time)}
+            </>
+          )}
         </div>
       )}
       {nextMeeting && (

@@ -370,6 +370,11 @@ export function ChapterChat() {
           </div>
         )}
         {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
+        {membership && (
+          <Link to="/chapters" className="mute-btn" style={{ display: "inline-block" }}>
+            Can&rsquo;t make it this week? Find a meetup nearby
+          </Link>
+        )}
         {chapter?.groupPhotoUrl && (
           <img
             className="group-photo"

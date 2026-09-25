@@ -135,6 +135,10 @@ export interface RecurrenceRule {
   address: string;
   intervalWeeks?: number;
   startDate?: string;
+  /** A second weekday the meeting alternates onto every other week -
+   *  "alternating Tuesdays and Wednesdays". Mutually exclusive with
+   *  intervalWeeks > 1 in practice. */
+  alternateDayOfWeek?: number | null;
   instructions?: string | null;
 }
 

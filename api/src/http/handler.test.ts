@@ -883,6 +883,7 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
         address: "123 Main St",
         intervalWeeks: 1,
         startDate: "2026-02-01",
+        alternateDayOfWeek: null,
         instructions: null,
       });
     } finally {
@@ -916,6 +917,38 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
       address: "123 Main St",
       intervalWeeks: 4,
       startDate: "2026-03-01",
+      alternateDayOfWeek: null,
+      instructions: null,
+    });
+  });
+
+  it("passes an explicit alternateDayOfWeek through for a Leader", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters,
+        body: {
+          dayOfWeek: 2,
+          time: "19:00",
+          address: "123 Main St",
+          startDate: "2026-03-03",
+          alternateDayOfWeek: 3,
+        },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(meetings.setRecurrence).toHaveBeenCalledWith({
+      chapterId: "c1",
+      dayOfWeek: 2,
+      time: "19:00",
+      address: "123 Main St",
+      intervalWeeks: 1,
+      startDate: "2026-03-03",
+      alternateDayOfWeek: 3,
       instructions: null,
     });
   });
