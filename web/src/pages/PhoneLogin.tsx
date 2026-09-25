@@ -56,7 +56,19 @@ export function PhoneLogin() {
         // hasCustomDisplayName is false only for an account that's never
         // set one, so returning phone users skip straight past this.
         const profile = await api.getMyProfile().catch(() => null);
-        navigate(profile && !profile.hasCustomDisplayName ? "/profile?welcome=1" : "/");
+        const needsName = Boolean(profile && !profile.hasCustomDisplayName);
+        if (!needsName) {
+          navigate("/");
+        } else {
+          // A genuinely brand-new signup (no groups yet either) gets the
+          // full "Get Started" onboarding treatment (Home.tsx's checklist
+          // starts here) - a returning phone user who simply never got
+          // around to setting a name, but already has real groups/
+          // meetings, gets the older, gentler nudge instead (still shows
+          // everything else on Profile - see Profile.tsx's showWelcome).
+          const memberships = await api.getMyMemberships().catch(() => []);
+          navigate(memberships.length === 0 ? "/profile?onboarding=1" : "/profile?welcome=1");
+        }
       } else {
         setStep({ ...step, session: result.session });
         setCode("");
