@@ -2017,12 +2017,58 @@ describe("GET /admin/users", () => {
 });
 
 describe("GET /topic-catalog", () => {
-  it("is readable by a plain Member, no admin check", async () => {
-    vi.mocked(topicCatalog.listTopics).mockResolvedValue([]);
+  const fiveEntries = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      slug: `topic-${i}`,
+      name: `Topic ${i}`,
+      description: "x",
+      imageUrl: null,
+      jumpOffQuestions: null,
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
+      createdAt: `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`,
+    }));
+
+  it("returns the full catalog to an Admin", async () => {
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
+
+    const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asAdmin }));
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toHaveLength(8);
+    expect(membership.listMemberships).not.toHaveBeenCalled();
+  });
+
+  it("returns the full catalog to a Facilitator of any chapter", async () => {
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
 
     expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toHaveLength(8);
+  });
+
+  it("returns only the last 5 (by createdAt) to a plain Member", async () => {
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "member1", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+    ]);
+
+    const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body ?? "[]");
+    expect(body).toHaveLength(5);
+    expect(body.map((t: { slug: string }) => t.slug)).toEqual([
+      "topic-7",
+      "topic-6",
+      "topic-5",
+      "topic-4",
+      "topic-3",
+    ]);
   });
 });
 

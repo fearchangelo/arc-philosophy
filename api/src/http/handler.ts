@@ -948,7 +948,18 @@ export async function handler(
       }
 
       case "GET /topic-catalog": {
-        return json(200, await topicCatalog.listTopics());
+        // App Notes: full library is Admin/Facilitator-only ("we dont want
+        // to give them everything") - everyone else (a plain Member) gets
+        // a last-5-by-createdAt preview instead of the whole catalog, same
+        // idea as the weekly topic's own "last 5" reference list.
+        const full = await topicCatalog.listTopics();
+        if (isAdmin(claims)) return json(200, full);
+        const myLeaderships = await membership.listMemberships(userId);
+        if (myLeaderships.some((m) => m.role === "leader")) return json(200, full);
+        const lastFive = [...full]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 5);
+        return json(200, lastFive);
       }
 
       case "POST /topic-catalog": {

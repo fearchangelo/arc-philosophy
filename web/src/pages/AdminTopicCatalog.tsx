@@ -9,9 +9,11 @@ import type { TopicCatalogEntry } from "../lib/types";
 // optional image and "Jump-Off Questions" - a few discussion-starters as
 // free text) - distinct from the live weekly-topic publish/override flow
 // (AdminWeeklyTopic.tsx, TopicBanner.tsx), which is about what's live
-// *this* week. Anyone signed in can browse it (see api/src/http/
-// handler.ts's GET /topic-catalog); only Admins can add to it (via
-// NewTopicCatalogEntry.tsx).
+// *this* week. App Notes: the full library is Admin/Facilitator-only - a
+// plain Member's GET only ever returns the last 5 (api/src/http/
+// handler.ts's GET /topic-catalog), so this same page just renders
+// however much of it the caller's response actually contains. Only
+// Admins can add to it (via NewTopicCatalogEntry.tsx).
 type Lang = "en" | "es" | "fr";
 
 function jumpOffFor(t: TopicCatalogEntry, lang: Lang): string | null {
@@ -25,6 +27,7 @@ export function AdminTopicCatalog() {
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const flags = useFeatureFlags();
 
+  const [isFacilitator, setIsFacilitator] = useState(false);
   const [topics, setTopics] = useState<TopicCatalogEntry[] | null>(null);
   const [langBySlug, setLangBySlug] = useState<Record<string, Lang>>({});
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +46,10 @@ export function AdminTopicCatalog() {
       .listTopicCatalog()
       .then(setTopics)
       .catch((err: unknown) => setError(String(err)));
+    api
+      .getMyLeaderships()
+      .then((ids) => setIsFacilitator(ids.length > 0))
+      .catch(() => {});
   }, []);
 
   async function handleSuggest(e: React.FormEvent) {
@@ -83,8 +90,9 @@ export function AdminTopicCatalog() {
         </div>
       </div>
       <p className="hint">
-        A shared library of discussion topics - pick from these (or add your own) when setting the
-        weekly topic or a group override.
+        {admin || isFacilitator
+          ? "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic or a group override."
+          : "Our 5 most recent topics, for inspiration. Facilitators can browse the full library."}
       </p>
 
       {flags.topicSuggestions && suggestOpen && (
