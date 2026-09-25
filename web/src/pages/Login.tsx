@@ -1,13 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
 import { useLockViewport } from "../lib/useLockViewport";
 
+// App Notes' sign-in page: a rotating set of taglines instead of one
+// static line - cycled on a plain interval, not tied to any user action.
+const TAGLINES = [
+  "In-person meetups around the globe.",
+  "Bringing philosophy back to its roots.",
+  "Share your wisdom and grow with other deep thinkers.",
+  "Meet people in-person to discuss ideas that matter.",
+];
+const TAGLINE_INTERVAL_MS = 4000;
+
 export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
+  const [taglineIndex, setTaglineIndex] = useState(0);
   useLockViewport();
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTaglineIndex((i) => (i + 1) % TAGLINES.length);
+    }, TAGLINE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   if (getIdToken()) return <Navigate to="/" replace />;
 
@@ -23,8 +41,8 @@ export function Login() {
     <div className="auth-shell">
       <div className="auth-card">
         <Wordmark />
-        <p style={{ color: "var(--muted)", marginBottom: 28 }}>
-          In-person meetups around the globe.
+        <p style={{ color: "var(--muted)", marginBottom: 28, minHeight: "2.6em" }}>
+          {TAGLINES[taglineIndex]}
         </p>
         {searchParams.get("expired") === "1" && (
           <p className="error" style={{ marginBottom: 16 }}>
@@ -35,6 +53,9 @@ export function Login() {
           <button className="btn" onClick={handleSignIn}>
             Sign in with Google
           </button>
+          <Link to="/login/email" className="btn outline">
+            Sign in with email
+          </Link>
           <Link to="/login/phone" className="btn outline">
             Sign in with phone number
           </Link>

@@ -155,3 +155,26 @@ export function decodeClaims(idToken: string): Claims {
 export function isAdmin(claims: Claims): boolean {
   return Boolean(claims["cognito:groups"]?.includes("Admins"));
 }
+
+// Shared by every sign-in path that can land a genuinely brand-new account
+// with no display name yet (phone/OTP and email+password both create a
+// Cognito user with no given_name/family_name claim, unlike Google
+// federation) - PhoneLogin.tsx and EmailLogin.tsx both call this the
+// moment they have a valid session. Routes a real first-time signup (no
+// groups yet either) into the full "Get Started" onboarding (Home.tsx's
+// checklist starts at /profile?onboarding=1); a returning account that
+// simply never set a name, but already has real groups/meetings, gets the
+// older, gentler nudge instead (Profile.tsx's showWelcome).
+export async function navigateAfterSignIn(navigate: (path: string) => void): Promise<void> {
+  // Imported lazily to avoid a circular import (api.ts imports this file
+  // for getIdToken/handleSessionExpired).
+  const { api } = await import("./api");
+  const profile = await api.getMyProfile().catch(() => null);
+  const needsName = Boolean(profile && !profile.hasCustomDisplayName);
+  if (!needsName) {
+    navigate("/");
+    return;
+  }
+  const memberships = await api.getMyMemberships().catch(() => []);
+  navigate(memberships.length === 0 ? "/profile?onboarding=1" : "/profile?welcome=1");
+}

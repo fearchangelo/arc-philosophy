@@ -35,14 +35,20 @@ export class PhilosophyAuth extends Construct {
     super(scope, id);
 
     this.userPool = new cognito.UserPool(this, "UserPool", {
-      selfSignUpEnabled: false, // no native username/password signup - Google only
+      // Native email+password self-signup (App Notes: "Google sign-in and
+      // email sign-in") alongside Google and phone/OTP - Cognito handles
+      // the verification-code email and password storage/hashing itself,
+      // no custom Lambda trigger needed (unlike phone's CUSTOM_AUTH).
+      selfSignUpEnabled: true,
       signInAliases: { email: true },
+      autoVerify: { email: true },
       // NOT required: phone/OTP sign-up (start-phone-signin.ts) creates
       // users with only a phone_number, no email - a required standard
       // attribute is enforced on every user regardless of creation path,
       // so `required: true` here would make AdminCreateUser reject every
       // phone-only sign-up. Google users still get email fine since
-      // Google's federation always supplies it.
+      // Google's federation always supplies it, and email+password
+      // sign-up always collects one too (web/src/lib/email-auth.ts).
       standardAttributes: { email: { required: false, mutable: true } },
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
@@ -123,8 +129,9 @@ export class PhilosophyAuth extends Construct {
       generateSecret: false, // public client - a static SPA can't hold a secret
       supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.GOOGLE],
       // Lets the same client also drive the phone/OTP CUSTOM_AUTH flow
-      // (web/src/lib/phone-auth.ts) alongside Google's OAuth flow below.
-      authFlows: { custom: true },
+      // (web/src/lib/phone-auth.ts) and the email+password USER_PASSWORD_AUTH
+      // flow (web/src/lib/email-auth.ts) alongside Google's OAuth flow below.
+      authFlows: { custom: true, userPassword: true },
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [

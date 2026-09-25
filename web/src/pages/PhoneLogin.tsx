@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
-import { api } from "../lib/api";
-import { getIdToken } from "../lib/auth";
+import { getIdToken, navigateAfterSignIn } from "../lib/auth";
 import { initiateCustomAuth, requestOtp, verifyOtp } from "../lib/phone-auth";
 import { COUNTRY_CODES, DEFAULT_COUNTRY_ISO2, flagEmoji } from "../lib/countryCodes";
 import { useLockViewport } from "../lib/useLockViewport";
@@ -49,26 +48,7 @@ export function PhoneLogin() {
     try {
       const result = await verifyOtp(step.username, step.session, code);
       if (result.status === "success") {
-        // Phone/OTP accounts have no name claim at all (unlike Google
-        // federation's given_name/family_name), so a brand-new one would
-        // otherwise show up as "Member" everywhere - chat, the roster,
-        // reviews - until someone thinks to visit Profile on their own.
-        // hasCustomDisplayName is false only for an account that's never
-        // set one, so returning phone users skip straight past this.
-        const profile = await api.getMyProfile().catch(() => null);
-        const needsName = Boolean(profile && !profile.hasCustomDisplayName);
-        if (!needsName) {
-          navigate("/");
-        } else {
-          // A genuinely brand-new signup (no groups yet either) gets the
-          // full "Get Started" onboarding treatment (Home.tsx's checklist
-          // starts here) - a returning phone user who simply never got
-          // around to setting a name, but already has real groups/
-          // meetings, gets the older, gentler nudge instead (still shows
-          // everything else on Profile - see Profile.tsx's showWelcome).
-          const memberships = await api.getMyMemberships().catch(() => []);
-          navigate(memberships.length === 0 ? "/profile?onboarding=1" : "/profile?welcome=1");
-        }
+        await navigateAfterSignIn(navigate);
       } else {
         setStep({ ...step, session: result.session });
         setCode("");

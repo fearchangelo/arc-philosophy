@@ -4,6 +4,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
+import { EmailLogin } from "./pages/EmailLogin";
 import { Callback } from "./pages/Callback";
 import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
@@ -49,6 +50,7 @@ export function App() {
             />
             <Route path="/login" element={<Login />} />
             <Route path="/login/phone" element={<PhoneLogin />} />
+            <Route path="/login/email" element={<EmailLogin />} />
             <Route path="/callback" element={<Callback />} />
             <Route
               path="/chapters"
