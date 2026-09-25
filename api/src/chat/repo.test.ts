@@ -22,6 +22,42 @@ describe("postMessage", () => {
     ).rejects.toThrow(/2000 characters/);
   });
 
+  it("rejects a non-Google link", async () => {
+    await expect(
+      postMessage("c1", "u1", "Alex", null, "member", "check this out https://spam-site.xyz/promo"),
+    ).rejects.toThrow(/Google/);
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
+  });
+
+  it("rejects a protocol-less spam-shortener-shaped link", async () => {
+    await expect(
+      postMessage("c1", "u1", "Alex", null, "member", "bit.ly/xyz123 free stuff"),
+    ).rejects.toThrow(/Google/);
+  });
+
+  it("allows a Google Docs/Forms/Meet link through", async () => {
+    ddbMock.on(PutCommand).resolves({});
+
+    const message = await postMessage(
+      "c1",
+      "u1",
+      "Alex",
+      null,
+      "leader",
+      "Here's the host doc: https://docs.google.com/document/d/abc123",
+    );
+
+    expect(message.text).toContain("docs.google.com");
+  });
+
+  it("allows plain text mentioning a company name with no actual link", async () => {
+    ddbMock.on(PutCommand).resolves({});
+
+    const message = await postMessage("c1", "u1", "Alex", null, "member", "I love my Kindle");
+
+    expect(message.text).toBe("I love my Kindle");
+  });
+
   it("stores the trimmed text with the sender's name, picture, and role", async () => {
     ddbMock.on(PutCommand).resolves({});
 

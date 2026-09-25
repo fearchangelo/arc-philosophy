@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
-import { initials } from "../lib/initials";
+import { firstNameLastInitial, initials } from "../lib/initials";
 import { shareLink } from "../lib/share";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -482,7 +482,13 @@ export function ChapterChat() {
                 )}
                 <div className="bubble">
                   <div className="meta">
-                    <strong>{senderName}</strong>
+                    {/* Last initial only in chat, not the full name - App
+                        Notes: "preventing stalkers". The avatar's initials
+                        and its color, and a report's stored target name,
+                        stay keyed off the real full name so a Facilitator/
+                        Admin reviewing a report still knows exactly who
+                        was reported. */}
+                    <strong>{firstNameLastInitial(senderName)}</strong>
                     {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
                     {new Date(m.sentAt).toLocaleTimeString()}
                     {canModerate && m.senderRole === "member" && (

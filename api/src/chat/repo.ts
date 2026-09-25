@@ -7,6 +7,35 @@ const ulid = monotonicFactory();
 
 const MAX_MESSAGE_LENGTH = 2000;
 
+// App Notes' "no links unless it's a google link. Preventing spammers" -
+// matches an explicit http(s)://, a bare "www.", or a "word.tld" shape
+// (covers a protocol-less spam link like "bit.ly/xyz") rather than every
+// possible URL-looking substring, so an ordinary mention of a product or
+// company name in conversation doesn't get flagged as a link.
+const URL_PATTERN =
+  /\b(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|io|co|me|ly|to|club|info|biz|xyz|gle|app)\b[^\s]*/gi;
+// Google's own domains and URL shorteners - the one class of link this
+// app actually needs people to be able to share (a host document on
+// Drive, a Google Form, a Meet link).
+const ALLOWED_LINK_HOSTS = /(^|\.)google\.[a-z.]+$|^goo\.gl$|^forms\.gle$|^g\.co$/i;
+
+function hostnameOf(urlLike: string): string | null {
+  const withProtocol = /^https?:\/\//i.test(urlLike) ? urlLike : `https://${urlLike}`;
+  try {
+    return new URL(withProtocol).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function containsDisallowedLink(text: string): boolean {
+  const matches = text.match(URL_PATTERN) ?? [];
+  return matches.some((match) => {
+    const hostname = hostnameOf(match);
+    return !hostname || !ALLOWED_LINK_HOSTS.test(hostname);
+  });
+}
+
 // PK=CHAPTER#<chapterId>, SK=MESSAGE#<ulid>. ULIDs are lexicographically
 // sortable by creation time, which is what makes short-polling by cursor
 // (docs/PLAN.md's Stack section: chat is polling, not WebSockets) a plain
@@ -27,6 +56,9 @@ export async function postMessage(
   if (!trimmed) throw new Error("Message text must not be empty");
   if (trimmed.length > MAX_MESSAGE_LENGTH) {
     throw new Error(`Message text must be ${MAX_MESSAGE_LENGTH} characters or fewer`);
+  }
+  if (containsDisallowedLink(trimmed)) {
+    throw new Error("Links aren't allowed in chat, except Google links (Docs, Forms, Meet, etc.)");
   }
 
   const message: ChatMessage = {

@@ -15,3 +15,14 @@ export function initials(name: string): string {
   // falls back to a generic placeholder instead of a stray punctuation mark.
   return /[a-z]/i.test(result) ? result.toUpperCase() : "?";
 }
+
+// App Notes' chat privacy rule: "show name, last initial and image, but
+// not last name - preventing stalkers". "Alex Example" -> "Alex E."
+// A single-word name (a phone/OTP account that's only set a first name,
+// or the "Member"/role fallback chat already uses for pre-migration
+// messages) has no last name to redact, so it's returned as-is.
+export function firstNameLastInitial(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return name.trim();
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
