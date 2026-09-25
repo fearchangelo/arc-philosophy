@@ -394,7 +394,7 @@ function MeetingDetailCard({
           </span>
         </div>
         <button className={meeting.rsvped ? "btn outline" : "btn"} onClick={() => onRsvp(meeting)}>
-          {meeting.rsvped ? "Not Attending" : "Attend"}
+          {meeting.rsvped ? "Withdraw from Meeting" : "Attend"}
         </button>
       </div>
 
