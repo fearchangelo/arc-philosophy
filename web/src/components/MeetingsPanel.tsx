@@ -393,7 +393,7 @@ function MeetingDetailCard({
             &middot; {meeting.rsvpCount} RSVP{meeting.rsvpCount === 1 ? "" : "s"}
           </span>
         </div>
-        <button className="mute-btn" onClick={() => onRsvp(meeting)}>
+        <button className={meeting.rsvped ? "btn outline" : "btn"} onClick={() => onRsvp(meeting)}>
           {meeting.rsvped ? "Not Attending" : "Attend"}
         </button>
       </div>

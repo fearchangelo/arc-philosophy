@@ -23,6 +23,7 @@ import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
+import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
 
@@ -196,14 +197,17 @@ const PUBLIC_BROWSE_RATE_LIMIT = 300;
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const claims = event.requestContext.authorizer?.jwt.claims ?? {};
+  const claims = await optionalClaims(event);
   const userId = userIdOf(claims);
 
-  // The only way this Lambda ever sees an empty userId is a request that
-  // reached one of publicRoutes without a Cognito JWT at all (every other
-  // route still has the authorizer attached, which rejects an
-  // unauthenticated caller before it gets here) - so this is a complete
-  // gate for exactly the newly-public surface, not a route-by-route check.
+  // The only way this Lambda ever sees an empty userId now is a request
+  // that reached one of publicRoutes genuinely signed out - optionalClaims
+  // already recovers real claims for a signed-in caller hitting one of
+  // those routes with a valid Bearer token, even though API Gateway itself
+  // never attaches an authorizer to them (every other route still has the
+  // authorizer attached, which rejects an unauthenticated caller before it
+  // gets here) - so this is a complete gate for genuinely anonymous
+  // traffic, not a route-by-route check.
   if (!userId) {
     const sourceIp = event.requestContext.http.sourceIp;
     const allowed = await checkRateLimit(`public-browse:${sourceIp}`, PUBLIC_BROWSE_RATE_LIMIT);

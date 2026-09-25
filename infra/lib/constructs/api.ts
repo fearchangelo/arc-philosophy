@@ -42,6 +42,13 @@ export class PhilosophyApi extends Construct {
       environment: {
         TABLE_NAME: props.table.tableName,
         USER_POOL_ID: props.userPool.userPoolId,
+        // Mirrors the HttpUserPoolAuthorizer's own userPoolClients below -
+        // needed so the Lambda can verify a Bearer token itself on routes
+        // that have no authorizer attached at all (see optional-claims.ts).
+        USER_POOL_CLIENT_IDS: [
+          props.userPoolClient.userPoolClientId,
+          props.testUserPoolClient.userPoolClientId,
+        ].join(","),
         MEDIA_BUCKET: props.mediaBucket.bucketName,
         MEDIA_DOMAIN: props.mediaDistribution.distributionDomainName,
       },
