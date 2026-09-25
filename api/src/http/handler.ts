@@ -7,6 +7,7 @@ import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
+import * as nearbyMeetings from "../meetings/nearby.js";
 import * as reviews from "../meetings/reviews-repo.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
@@ -658,6 +659,14 @@ export async function handler(
           })),
         );
         return json(200, withRsvp);
+      }
+
+      case "GET /chapters/{chapterId}/nearby-meetings": {
+        // No requireMember - same public tier as the meetings list above.
+        // Home.tsx's "Find more meetings" link: the soonest upcoming
+        // meeting from every other active chapter within a regional radius
+        // of this one (see meetings/nearby.ts).
+        return json(200, await nearbyMeetings.listNearbyMeetings(p.chapterId!));
       }
 
       case "GET /chapters/{chapterId}/meetings/past": {

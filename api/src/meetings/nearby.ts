@@ -1,0 +1,76 @@
+import { getChapter, listChapters } from "../chapters/repo.js";
+import { getEffectiveTopic } from "../topics/repo.js";
+import { isoWeekId } from "../topics/week.js";
+import { countRsvps, listUpcomingMeetings } from "./repo.js";
+
+// A regional radius, not "anywhere in the world" - the point (per the
+// product ask) is "if it's Hamilton, show Burlington/Toronto/Niagara
+// Falls", not every chapter on the planet sorted by distance. Capped
+// separately by chapter count too, so one extremely dense region (many
+// chapters within the radius) can't turn this into dozens of parallel
+// DynamoDB round trips.
+const NEARBY_RADIUS_KM = 300;
+const MAX_CHAPTERS_CHECKED = 20;
+const MAX_RESULTS = 20;
+
+export interface NearbyMeeting {
+  chapterId: string;
+  chapterName: string;
+  city: string;
+  country: string;
+  distanceKm: number;
+  date: string;
+  time: string;
+  rsvpCount: number;
+  topicText: string | null;
+  topicImageUrl: string | null;
+}
+
+// Home.tsx's "Find more meetings" link (Get Started panel) - the soonest
+// upcoming meeting from every *other* active chapter within
+// NEARBY_RADIUS_KM of the given one, each paired with the topic that'll
+// actually be live that week (a meeting 2 weeks out doesn't necessarily
+// share this week's topic - getEffectiveTopic is keyed by the meeting's
+// own week, not "now"). One chapter contributes at most one meeting (its
+// next one), not every future occurrence - this is "what's nearby
+// happening soon", not a full second calendar.
+export async function listNearbyMeetings(chapterId: string): Promise<NearbyMeeting[]> {
+  const home = await getChapter(chapterId);
+  if (!home) return [];
+
+  const nearby = (await listChapters({ lat: home.lat, lng: home.lng }))
+    .filter((c) => c.id !== chapterId)
+    .filter((c) => c.status !== "inactive")
+    .filter((c) => (c.distanceKm ?? Infinity) <= NEARBY_RADIUS_KM)
+    .slice(0, MAX_CHAPTERS_CHECKED);
+
+  const results = await Promise.all(
+    nearby.map(async (c): Promise<NearbyMeeting | null> => {
+      const [next] = await listUpcomingMeetings(c.id);
+      if (!next) return null;
+
+      const [topic, rsvpCount] = await Promise.all([
+        getEffectiveTopic(c.id, isoWeekId(new Date(next.date))),
+        countRsvps(c.id, next.date),
+      ]);
+
+      return {
+        chapterId: c.id,
+        chapterName: c.name,
+        city: c.city,
+        country: c.country,
+        distanceKm: c.distanceKm!,
+        date: next.date,
+        time: next.time,
+        rsvpCount,
+        topicText: topic?.text ?? null,
+        topicImageUrl: topic?.imageUrl ?? null,
+      };
+    }),
+  );
+
+  return results
+    .filter((m): m is NearbyMeeting => m !== null)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+    .slice(0, MAX_RESULTS);
+}

@@ -272,6 +272,7 @@ export class PhilosophyApi extends Construct {
       { path: "/chapters/{chapterId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}/recurrence", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}/meetings", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/nearby-meetings", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}/meetings/{date}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}/topic", methods: [apigwv2.HttpMethod.GET] },
       { path: "/feature-flags", methods: [apigwv2.HttpMethod.GET] },

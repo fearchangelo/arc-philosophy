@@ -20,6 +20,7 @@ import type {
   MeetingWithReviews,
   Membership,
   MessagePage,
+  NearbyMeeting,
   Notification,
   PastMeeting,
   RecurrenceRule,
@@ -243,6 +244,8 @@ export const api = {
     ),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
+  listNearbyMeetings: (chapterId: string) =>
+    request<NearbyMeeting[]>(`/chapters/${chapterId}/nearby-meetings`),
   listPastMeetings: (chapterId: string) =>
     request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
   getMeeting: (chapterId: string, date: string) =>

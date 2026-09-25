@@ -234,6 +234,21 @@ export interface EffectiveTopic {
   source: "override" | "global";
 }
 
+// Home.tsx's "Find more meetings" -> NearbyMeetings.tsx (route
+// /meetings/nearby) - api/src/meetings/nearby.ts's response shape.
+export interface NearbyMeeting {
+  chapterId: string;
+  chapterName: string;
+  city: string;
+  country: string;
+  distanceKm: number;
+  date: string;
+  time: string;
+  rsvpCount: number;
+  topicText: string | null;
+  topicImageUrl: string | null;
+}
+
 export interface WeeklyStats {
   weekId: string;
   meetings: number;

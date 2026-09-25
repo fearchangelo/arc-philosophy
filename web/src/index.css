@@ -639,6 +639,63 @@ h3 {
   white-space: nowrap;
 }
 
+/* NearbyMeetings.tsx - an "event card" with a topic photo, distinct from
+   .chapter-list's plain text rows since this list is explicitly meant to
+   look like a browsable event feed (the whole point of showing the topic
+   image at all). */
+.nearby-meeting-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nearby-meeting-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.nearby-meeting-thumb {
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.nearby-meeting-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nearby-meeting-title {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nearby-meeting-topic {
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .nearby-meeting-thumb {
+    width: 64px;
+    height: 64px;
+  }
+}
+
 /* Chat */
 
 .chat-log {

@@ -5,6 +5,7 @@ vi.mock("../chapters/repo.js");
 vi.mock("../chapters/membership-repo.js");
 vi.mock("../chat/repo.js");
 vi.mock("../meetings/repo.js");
+vi.mock("../meetings/nearby.js");
 vi.mock("../meetings/reviews-repo.js");
 vi.mock("../profile/repo.js");
 vi.mock("../admin/audit-repo.js");
@@ -22,6 +23,7 @@ import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
+import * as nearbyMeetings from "../meetings/nearby.js";
 import * as reviews from "../meetings/reviews-repo.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
@@ -1070,6 +1072,38 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         rsvpCount: 3,
       },
     ]);
+  });
+});
+
+describe("GET /chapters/{chapterId}/nearby-meetings", () => {
+  it("allows a non-member to browse nearby meetings and returns what the repo gives back", async () => {
+    vi.mocked(nearbyMeetings.listNearbyMeetings).mockResolvedValue([
+      {
+        chapterId: "c2",
+        chapterName: "Toronto",
+        city: "Toronto",
+        country: "Canada",
+        distanceKm: 60,
+        date: "2026-10-01",
+        time: "18:30",
+        rsvpCount: 4,
+        topicText: "Stoicism",
+        topicImageUrl: "https://media.example/topic.jpg",
+      },
+    ]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/nearby-meetings",
+        claims: {},
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(nearbyMeetings.listNearbyMeetings).toHaveBeenCalledWith("c1");
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(JSON.parse(res.body ?? "[]")).toHaveLength(1);
   });
 });
 

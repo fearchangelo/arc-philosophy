@@ -276,6 +276,15 @@ export function Home() {
             )}
           </ul>
         )}
+        {chapters && chapters.length > 0 && (
+          <Link
+            className="link-btn"
+            to="/meetings/nearby"
+            style={{ display: "inline-block", marginTop: 12 }}
+          >
+            Find more meetings
+          </Link>
+        )}
       </div>
     </div>
   );
