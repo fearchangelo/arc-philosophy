@@ -192,11 +192,6 @@ export function Profile() {
       )}
       <div className="profile-layout">
         <aside className="profile-card">
-          {onboarding && (
-            <Link to="/" className="link-btn" style={{ alignSelf: "flex-start", marginBottom: 12 }}>
-              &larr; Back to Home
-            </Link>
-          )}
           <div className="profile-identity">
             <h3>{displayName || "Your Profile"}</h3>
             {profilePictureUrl ? (

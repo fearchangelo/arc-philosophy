@@ -245,7 +245,14 @@ export function Home() {
       <div className="admin-panel">
         <h3>Your upcoming meetings</h3>
         {!meetings && !error && <p className="loading">Loading&hellip;</p>}
-        {meetings && meetings.length === 0 && <p className="muted">No upcoming meetings.</p>}
+        {meetings && meetings.length === 0 && showOnboarding && (
+          <p className="muted">
+            You haven&rsquo;t joined a meeting yet &mdash; see &ldquo;Get Started&rdquo; above.
+          </p>
+        )}
+        {meetings && meetings.length === 0 && !showOnboarding && (
+          <p className="muted">No upcoming meetings.</p>
+        )}
         {meetings && meetings.length > 0 && (
           <ul className="chapter-list">
             {visibleMeetings!.map((m) => (
