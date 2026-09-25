@@ -5,16 +5,16 @@ import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, Meeting } from "../lib/types";
 
 // Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
-// the group's next meeting and lets a brand-new member RSVP to it, then
-// sends them straight back to Home, where step 3 now shows done and a
-// "you're all set" message with a Meetup Guide link takes over until
+// the group's upcoming meetings and lets a brand-new member RSVP to one,
+// then sends them straight back to Home, where step 3 now shows done and
+// a "you're all set" message with a Meetup Guide link takes over until
 // that meeting actually happens (Home.tsx's `graduated`).
 export function OnboardingWelcome() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
-  const [nextMeeting, setNextMeeting] = useState<Meeting | null>(null);
-  const [rsvpBusy, setRsvpBusy] = useState(false);
+  const [meetings, setMeetings] = useState<Meeting[] | null>(null);
+  const [rsvpingDate, setRsvpingDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,21 +25,20 @@ export function OnboardingWelcome() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
     api
       .listMeetings(chapterId)
-      .then((list) => setNextMeeting(list[0] ?? null))
-      .catch(() => {});
+      .then(setMeetings)
+      .catch(() => setMeetings([]));
   }, [chapterId]);
 
-  async function handleRsvp() {
-    if (!chapterId || !nextMeeting) return;
-    setRsvpBusy(true);
+  async function handleRsvp(date: string) {
+    if (!chapterId) return;
+    setRsvpingDate(date);
     setError(null);
     try {
-      await api.rsvp(chapterId, nextMeeting.date);
+      await api.rsvp(chapterId, date);
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not RSVP");
-    } finally {
-      setRsvpBusy(false);
+      setRsvpingDate(null);
     }
   }
 
@@ -59,34 +58,38 @@ export function OnboardingWelcome() {
       </p>
 
       <div className="admin-panel">
-        <h3 style={{ marginTop: 0 }}>Your first meeting</h3>
-        {!nextMeeting && (
+        <h3 style={{ marginTop: 0 }}>Upcoming Meetings</h3>
+        {!meetings && <p className="loading">Loading&hellip;</p>}
+        {meetings && meetings.length === 0 && (
           <p className="muted">No upcoming meetings scheduled yet - check back soon.</p>
         )}
-        {nextMeeting && (
-          <>
-            <p style={{ margin: "0 0 12px" }}>
-              <strong>{formatMeetingDate(nextMeeting.date)}</strong> at{" "}
-              {formatTime12h(nextMeeting.time)}
-              <br />
-              <span className="muted">{nextMeeting.address}</span>
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {nextMeeting.rsvped ? (
-                <span className="hint">You&rsquo;re RSVP&rsquo;d - see you there!</span>
-              ) : (
-                <button className="btn" onClick={handleRsvp} disabled={rsvpBusy}>
-                  {rsvpBusy ? "RSVPing…" : "RSVP to this meeting"}
-                </button>
-              )}
-              <Link
-                className="btn outline"
-                to={`/chapters/${chapterId}/meetings/${nextMeeting.date}`}
-              >
-                View meeting details
-              </Link>
-            </div>
-          </>
+        {meetings && meetings.length > 0 && (
+          <ul className="chapter-list">
+            {meetings.map((m) => (
+              <li key={m.date} className="stack-row">
+                <div className="meeting-row-header">
+                  <span>
+                    <strong>{formatMeetingDate(m.date)}</strong> at {formatTime12h(m.time)}
+                  </span>
+                  {m.rsvped ? (
+                    <span className="hint">You&rsquo;re RSVP&rsquo;d - see you there!</span>
+                  ) : (
+                    <button
+                      className="btn"
+                      onClick={() => handleRsvp(m.date)}
+                      disabled={rsvpingDate !== null}
+                    >
+                      {rsvpingDate === m.date ? "RSVPing…" : "RSVP"}
+                    </button>
+                  )}
+                </div>
+                <span className="muted">{m.address}</span>
+                <Link className="link-btn" to={`/chapters/${chapterId}/meetings/${m.date}`}>
+                  View meeting details
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         {error && <p className="error">{error}</p>}
       </div>
