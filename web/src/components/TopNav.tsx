@@ -134,6 +134,12 @@ export function TopNav() {
           </button>
           {open && (
             <div className="topnav-dropdown">
+              {/* Always first, on every breakpoint - the wordmark already
+                  links home, but this menu needs its own explicit way
+                  back rather than relying on someone spotting that. */}
+              <NavLink to="/" end className={navLinkClass} onClick={() => setOpen(false)}>
+                Home
+              </NavLink>
               {/* Only visible below the breakpoint where .topnav-links itself
                   is hidden (see index.css) - the top bar is the primary nav
                   on desktop, this is mobile's only way to reach it. */}

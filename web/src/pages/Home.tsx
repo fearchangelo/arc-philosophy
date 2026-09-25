@@ -14,6 +14,28 @@ function firstName(displayName: string): string {
 
 type UpcomingMeeting = Meeting & { chapterName: string };
 
+// Per-device only (no account-level signal for "did they actually read
+// it") - good enough for a checklist item whose only purpose is a gentle
+// nudge, not a real gate like the other three steps.
+const GUIDE_READ_KEY = "philosophy.guide_read";
+
+function markGuideRead(): void {
+  try {
+    localStorage.setItem(GUIDE_READ_KEY, "1");
+  } catch {
+    // Private browsing / storage disabled - step 4 just won't show as
+    // done on a later visit, not worth surfacing an error for.
+  }
+}
+
+function hasReadGuide(): boolean {
+  try {
+    return localStorage.getItem(GUIDE_READ_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function StepText({ done, children }: { done: boolean; children: ReactNode }) {
   return done ? (
     <span style={{ textDecoration: "line-through", color: "var(--muted)" }}>{children} ✅</span>
@@ -26,7 +48,7 @@ function StepText({ done, children }: { done: boolean; children: ReactNode }) {
 // (the chapters you've joined and their next meetings), distinct from
 // ChapterDirectory.tsx (browsing/discovering chapters across the whole
 // network). For a Member who hasn't graduated onboarding yet (see
-// `graduated` below), this instead leads with a 3-step "Get Started"
+// `graduated` below), this instead leads with a 4-step "Get Started"
 // checklist - the dashboard sections underneath still render, but stay
 // in their own already-handled empty states until then.
 export function Home() {
@@ -34,6 +56,7 @@ export function Home() {
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const [greetingName, setGreetingName] = useState<string | null>(null);
   const [hasCustomName, setHasCustomName] = useState(false);
+  const [guideRead, setGuideRead] = useState(false);
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [meetings, setMeetings] = useState<UpcomingMeeting[] | null>(null);
   const [meetingsExpanded, setMeetingsExpanded] = useState(false);
@@ -41,6 +64,10 @@ export function Home() {
   // so the checklist doesn't flash step 3 as incomplete for a moment.
   const [graduated, setGraduated] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGuideRead(hasReadGuide());
+  }, []);
 
   useEffect(() => {
     api
@@ -95,6 +122,8 @@ export function Home() {
   const step1Done = hasCustomName;
   const step2Done = Boolean(chapters && chapters.length > 0);
   const step3Done = Boolean(meetings?.some((m) => m.rsvped));
+  const step4Done = guideRead;
+  const allStepsDone = step1Done && step2Done && step3Done && step4Done;
   const showOnboarding = !admin && graduated === false;
 
   return (
@@ -150,12 +179,22 @@ export function Home() {
                 </StepText>
               )}
             </li>
+            <li>
+              <StepText done={step4Done}>
+                Get to know what our meetings are like.
+                {!step4Done && (
+                  <>
+                    {" "}
+                    <Link to="/guide" onClick={markGuideRead}>
+                      Read the meeting instructions
+                    </Link>
+                  </>
+                )}
+              </StepText>
+            </li>
           </ol>
-          {step3Done && (
-            <p style={{ margin: "14px 0 0" }}>
-              You&rsquo;re all set for your first meeting! Learn more about how our meetings work
-              &mdash; <Link to="/guide">Read the Meetup Guide</Link>
-            </p>
+          {allStepsDone && (
+            <p style={{ margin: "14px 0 0" }}>You&rsquo;re set! Enjoy your meeting.</p>
           )}
         </div>
       )}
