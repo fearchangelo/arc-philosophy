@@ -267,7 +267,7 @@ export function MeetingsPanel({
                 onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
               />
             )}
-            <button className="btn outline" type="submit">
+            <button className="btn" type="submit">
               Save
             </button>
           </form>
@@ -303,7 +303,7 @@ export function MeetingsPanel({
                 onChange={(e) => setManualForm((f) => ({ ...f, instructions: e.target.value }))}
               />
             )}
-            <button className="btn outline" type="submit">
+            <button className="btn" type="submit">
               Add
             </button>
           </form>

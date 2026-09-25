@@ -46,6 +46,16 @@ admin oversight) across ~100 chapters in 30 countries.
 - Technical plan (stack rationale, architecture, phases, open questions):
   [`docs/PLAN.md`](docs/PLAN.md).
 
+## UX standards
+
+Always stick to this app's existing UX standards. Follow existing colors,
+layouts, fonts, styles, and wording — don't introduce a one-off visual
+treatment when an established pattern already covers the case. In
+particular: a screen's primary action (Save/Add/Create/Publish/Submit)
+uses the plain `.btn` class (purple `var(--accent)` background, white
+text) — `.btn outline` is for secondary actions (Cancel, view-only links,
+filters) only, never the main call-to-action of a form.
+
 ## Durable gotchas
 
 - Chat is **short polling by design**, not WebSockets — a deliberate

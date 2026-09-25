@@ -433,7 +433,7 @@ export function EditChapter() {
                 onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
               />
             )}
-            <button className="btn outline" type="submit" disabled={savingRecurrence}>
+            <button className="btn" type="submit" disabled={savingRecurrence}>
               {savingRecurrence ? "Saving…" : "Save Schedule"}
             </button>
           </form>

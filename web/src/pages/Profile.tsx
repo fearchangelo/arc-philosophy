@@ -181,247 +181,254 @@ export function Profile() {
   const visiblePast = pastExpanded ? filteredPast : filteredPast.slice(0, PAST_PREVIEW_COUNT);
 
   return (
-    <div className="profile-layout">
-      <aside className="profile-card">
-        {onboarding && (
-          <Link
-            to="/"
-            className="link-btn"
-            style={{ alignSelf: "flex-start", marginBottom: 12 }}
-          >
-            &larr; Back to Home
-          </Link>
-        )}
-        {profilePictureUrl ? (
-          <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
-        ) : (
-          <div className="profile-avatar-placeholder" aria-hidden="true">
-            {initials(displayName || "?")}
-          </div>
-        )}
-        <h3>{displayName || "Your Profile"}</h3>
-        <label className="change-photo" style={{ cursor: "pointer" }}>
-          {uploading ? "Uploading…" : "Change photo"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png"
-            onChange={handlePhotoChange}
-            disabled={uploading}
-            style={{ display: "none" }}
-          />
-        </label>
-
-        <form
-          onSubmit={handleSaveProfile}
-          style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 12 }}
-        >
-          <label className="profile-field-label">
-            First Name
-            <input
-              value={profileForm.firstName}
-              onChange={(e) => setProfileForm((f) => ({ ...f, firstName: e.target.value }))}
-              required
-              className="profile-field-input"
-            />
-          </label>
-          <label className="profile-field-label">
-            Last Name
-            <input
-              value={profileForm.lastName}
-              onChange={(e) => setProfileForm((f) => ({ ...f, lastName: e.target.value }))}
-              required
-              className="profile-field-input"
-            />
-          </label>
-          <label className="profile-field-label">
-            Email
-            <input
-              type="email"
-              value={profileForm.email}
-              onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
-              required
-              className="profile-field-input"
-            />
-          </label>
-          {phone && (
-            <label className="profile-field-label">
-              Phone
-              <input value={phone} disabled className="profile-field-input" />
-            </label>
-          )}
-          <p className="hint" style={{ margin: 0 }}>
-            Your e-mail and phone number won&rsquo;t be shown to other users.
+    <>
+      {onboarding && (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "32px 28px 0" }}>
+          <h2>Welcome to Practical Philosophy!</h2>
+          <p className="hint" style={{ marginTop: -8 }}>
+            Let&rsquo;s begin by setting up your profile information:
           </p>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              className="btn outline"
-              type="submit"
-              disabled={savingProfile}
-              style={{ flex: 1 }}
-            >
-              {savingProfile ? "Saving…" : "Save"}
-            </button>
-            {profileDirty && (
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
-                  setProfileForm(savedProfileForm);
-                  setProfileError(null);
-                }}
-              >
-                Cancel
-              </button>
+        </div>
+      )}
+      <div className="profile-layout">
+        <aside className="profile-card">
+          {onboarding && (
+            <Link to="/" className="link-btn" style={{ alignSelf: "flex-start", marginBottom: 12 }}>
+              &larr; Back to Home
+            </Link>
+          )}
+          <div className="profile-identity">
+            <h3>{displayName || "Your Profile"}</h3>
+            {profilePictureUrl ? (
+              <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
+            ) : (
+              <div className="profile-avatar-placeholder" aria-hidden="true">
+                {initials(displayName || "?")}
+              </div>
             )}
+            <label className="change-photo" style={{ cursor: "pointer" }}>
+              {uploading ? "Uploading…" : "Change photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                onChange={handlePhotoChange}
+                disabled={uploading}
+                style={{ display: "none" }}
+              />
+            </label>
           </div>
-          {profileSaved && <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>Saved.</p>}
-          {profileError && <p className="error">{profileError}</p>}
-        </form>
 
-        {!onboarding && (
-          <div className="profile-stats">
-            <div>
-              <div className="num">{myChapters?.length ?? "—"}</div>
-              <div className="label">Groups</div>
+          <form
+            onSubmit={handleSaveProfile}
+            style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 12 }}
+          >
+            <label className="profile-field-label">
+              First Name
+              <input
+                value={profileForm.firstName}
+                onChange={(e) => setProfileForm((f) => ({ ...f, firstName: e.target.value }))}
+                required
+                className="profile-field-input"
+              />
+            </label>
+            <label className="profile-field-label">
+              Last Name
+              <input
+                value={profileForm.lastName}
+                onChange={(e) => setProfileForm((f) => ({ ...f, lastName: e.target.value }))}
+                required
+                className="profile-field-input"
+              />
+            </label>
+            <label className="profile-field-label">
+              Email
+              <input
+                type="email"
+                value={profileForm.email}
+                onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
+                required
+                className="profile-field-input"
+              />
+            </label>
+            {phone && (
+              <label className="profile-field-label">
+                Phone
+                <input value={phone} disabled className="profile-field-input" />
+              </label>
+            )}
+            <p className="hint" style={{ margin: 0 }}>
+              Your e-mail and phone number won&rsquo;t be shown to other users.
+            </p>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="btn" type="submit" disabled={savingProfile} style={{ flex: 1 }}>
+                {savingProfile ? "Saving…" : "Save"}
+              </button>
+              {profileDirty && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    setProfileForm(savedProfileForm);
+                    setProfileError(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
-            <div>
-              {/* A review is this app's only per-user attendance signal (see
+            {profileSaved && (
+              <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>Saved.</p>
+            )}
+            {profileError && <p className="error">{profileError}</p>}
+          </form>
+
+          {!onboarding && (
+            <div className="profile-stats">
+              <div>
+                <div className="num">{myChapters?.length ?? "—"}</div>
+                <div className="label">Groups</div>
+              </div>
+              <div>
+                {/* A review is this app's only per-user attendance signal (see
                   api/src/meetings/reviews-repo.ts's submitReview) - one review
                   per (meeting, user), ever, so this count already equals
                   Membership.meetingsAttended summed across every chapter,
                   with no extra API call needed. */}
-              <div className="num">
-                {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
+                <div className="num">
+                  {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
+                </div>
+                <div className="label">Meetings Attended</div>
               </div>
-              <div className="label">Meetings Attended</div>
             </div>
-          </div>
-        )}
-      </aside>
+          )}
+        </aside>
 
-      {!onboarding && <div className="profile-content">
-        {showWelcome && (
-          <div className="admin-panel">
-            <h3 style={{ marginTop: 0 }}>Welcome!</h3>
-            <p style={{ margin: 0 }}>
-              Please enter your first name, last name, and email (and, if you&rsquo;d like, a photo)
-              so other members can recognize you in chat and the roster.
-            </p>
-          </div>
-        )}
-        {error && <p className="error">{error}</p>}
-
-        {!myChapters && <p className="loading">Loading&hellip;</p>}
-        {myChapters && myChapters.length === 0 && (
-          <>
-            <h3>Your Groups</h3>
-            <ul className="chapter-list" style={{ marginBottom: 32 }}>
-              <li className="link-row" style={{ borderStyle: "dashed" }}>
-                <Link to="/chapters" style={{ textDecoration: "none" }}>
-                  Browse all groups to join one
-                </Link>
-              </li>
-            </ul>
-          </>
-        )}
-
-        {ledChapters.length > 0 && (
-          <>
-            <h3>
-              Leadership<span className="section-count">{ledChapters.length}</span>
-            </h3>
-            <ul className="chapter-list" style={{ marginBottom: 32 }}>
-              {ledChapters.map((c) => (
-                <li key={c.id} className="link-row">
-                  <Link to={`/chapters/${c.id}`}>
-                    {flagForCountryName(c.country)} {c.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        {memberChapters.length > 0 && (
-          <>
-            <h3>
-              Member<span className="section-count">{memberChapters.length}</span>
-            </h3>
-            <ul className="chapter-list" style={{ marginBottom: 32 }}>
-              {memberChapters.map((c) => (
-                <li key={c.id} className="link-row">
-                  <Link to={`/chapters/${c.id}`}>
-                    {flagForCountryName(c.country)} {c.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        <h3>Upcoming Meetings You&rsquo;re Attending</h3>
-        {!upcoming && <p className="loading">Loading&hellip;</p>}
-        {upcoming && (
-          <ul className="chapter-list" style={{ marginBottom: 32 }}>
-            {upcoming.map((m) => (
-              <MeetingLinkRow
-                key={`${m.chapterId}-${m.date}`}
-                chapterId={m.chapterId}
-                chapterName={m.chapterName}
-                date={m.date}
-                time={m.time}
-                rsvpCount={m.rsvpCount}
-              />
-            ))}
-            {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
-          </ul>
-        )}
-
-        <h3>Meeting History</h3>
-        <div className="filter-bar">
-          <input type="date" value={pastFrom} onChange={(e) => setPastFrom(e.target.value)} />
-          <span style={{ alignSelf: "center" }}>to</span>
-          <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
-        </div>
-        {past && (
-          <FilterSummary
-            shown={filteredPast.length}
-            total={past.length}
-            active={Boolean(pastFrom || pastTo)}
-            onClear={() => {
-              setPastFrom("");
-              setPastTo("");
-            }}
-            noun="meetings"
-          />
-        )}
-        {!past && <p className="loading">Loading&hellip;</p>}
-        {past && (
-          <>
-            <ul className="chapter-list">
-              {visiblePast.map((m) => (
-                <PastMeetingRow
-                  key={`${m.chapterId}-${m.date}`}
-                  meeting={m}
-                  userId={userId}
-                  onRate={handleRate}
-                />
-              ))}
-              {filteredPast.length === 0 && <li>No past meetings match.</li>}
-            </ul>
-            {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
-              <button
-                className="mute-btn"
-                onClick={() => setPastExpanded(true)}
-                style={{ marginTop: 12 }}
-              >
-                +{filteredPast.length - PAST_PREVIEW_COUNT} more
-              </button>
+        {!onboarding && (
+          <div className="profile-content">
+            {showWelcome && (
+              <div className="admin-panel">
+                <h3 style={{ marginTop: 0 }}>Welcome!</h3>
+                <p style={{ margin: 0 }}>
+                  Please enter your first name, last name, and email (and, if you&rsquo;d like, a
+                  photo) so other members can recognize you in chat and the roster.
+                </p>
+              </div>
             )}
-          </>
+            {error && <p className="error">{error}</p>}
+
+            {!myChapters && <p className="loading">Loading&hellip;</p>}
+            {myChapters && myChapters.length === 0 && (
+              <>
+                <h3>Your Groups</h3>
+                <ul className="chapter-list" style={{ marginBottom: 32 }}>
+                  <li className="link-row" style={{ borderStyle: "dashed" }}>
+                    <Link to="/chapters" style={{ textDecoration: "none" }}>
+                      Browse all groups to join one
+                    </Link>
+                  </li>
+                </ul>
+              </>
+            )}
+
+            {ledChapters.length > 0 && (
+              <>
+                <h3>
+                  Leadership<span className="section-count">{ledChapters.length}</span>
+                </h3>
+                <ul className="chapter-list" style={{ marginBottom: 32 }}>
+                  {ledChapters.map((c) => (
+                    <li key={c.id} className="link-row">
+                      <Link to={`/chapters/${c.id}`}>
+                        {flagForCountryName(c.country)} {c.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {memberChapters.length > 0 && (
+              <>
+                <h3>
+                  Member<span className="section-count">{memberChapters.length}</span>
+                </h3>
+                <ul className="chapter-list" style={{ marginBottom: 32 }}>
+                  {memberChapters.map((c) => (
+                    <li key={c.id} className="link-row">
+                      <Link to={`/chapters/${c.id}`}>
+                        {flagForCountryName(c.country)} {c.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <h3>Upcoming Meetings You&rsquo;re Attending</h3>
+            {!upcoming && <p className="loading">Loading&hellip;</p>}
+            {upcoming && (
+              <ul className="chapter-list" style={{ marginBottom: 32 }}>
+                {upcoming.map((m) => (
+                  <MeetingLinkRow
+                    key={`${m.chapterId}-${m.date}`}
+                    chapterId={m.chapterId}
+                    chapterName={m.chapterName}
+                    date={m.date}
+                    time={m.time}
+                    rsvpCount={m.rsvpCount}
+                  />
+                ))}
+                {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
+              </ul>
+            )}
+
+            <h3>Meeting History</h3>
+            <div className="filter-bar">
+              <input type="date" value={pastFrom} onChange={(e) => setPastFrom(e.target.value)} />
+              <span style={{ alignSelf: "center" }}>to</span>
+              <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
+            </div>
+            {past && (
+              <FilterSummary
+                shown={filteredPast.length}
+                total={past.length}
+                active={Boolean(pastFrom || pastTo)}
+                onClear={() => {
+                  setPastFrom("");
+                  setPastTo("");
+                }}
+                noun="meetings"
+              />
+            )}
+            {!past && <p className="loading">Loading&hellip;</p>}
+            {past && (
+              <>
+                <ul className="chapter-list">
+                  {visiblePast.map((m) => (
+                    <PastMeetingRow
+                      key={`${m.chapterId}-${m.date}`}
+                      meeting={m}
+                      userId={userId}
+                      onRate={handleRate}
+                    />
+                  ))}
+                  {filteredPast.length === 0 && <li>No past meetings match.</li>}
+                </ul>
+                {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
+                  <button
+                    className="mute-btn"
+                    onClick={() => setPastExpanded(true)}
+                    style={{ marginTop: 12 }}
+                  >
+                    +{filteredPast.length - PAST_PREVIEW_COUNT} more
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         )}
-      </div>}
-    </div>
+      </div>
+    </>
   );
 }
 

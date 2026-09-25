@@ -146,7 +146,7 @@ export function TopicBanner({
               onChange={handlePhotoChange}
               disabled={uploading}
             />
-            <button className="btn outline" type="submit" disabled={uploading}>
+            <button className="btn" type="submit" disabled={uploading}>
               Save
             </button>
             <button
