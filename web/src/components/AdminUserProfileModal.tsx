@@ -139,7 +139,7 @@ export function AdminUserProfileModal({
           {leaderChapters.length > 0 && (
             <>
               <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>
-                Leader ({leaderChapters.length})
+                Facilitator ({leaderChapters.length})
               </p>
               <ul className="chapter-list" style={{ marginBottom: 18 }}>
                 {leaderChapters.map((c) => (

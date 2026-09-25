@@ -333,7 +333,7 @@ export function Profile() {
             {ledChapters.length > 0 && (
               <>
                 <h3>
-                  Leadership<span className="section-count">{ledChapters.length}</span>
+                  Facilitator<span className="section-count">{ledChapters.length}</span>
                 </h3>
                 <ul className="chapter-list" style={{ marginBottom: 32 }}>
                   {ledChapters.map((c) => (

@@ -468,7 +468,7 @@ function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
       }}
     >
       <p className="hint" style={{ margin: "0 0 8px" }}>
-        Leader only: Report actual attendance and upload the group picture below.
+        Facilitator only: Report actual attendance and upload the group picture below.
       </p>
       <div className="inline-form">
         <input

@@ -149,7 +149,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   return (
     <>
       <RosterSection
-        title="Leaders"
+        title="Facilitators"
         members={leaders}
         onSelect={setSelected}
         onShowAll={() => setRosterModal("leaders")}
@@ -230,7 +230,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
 
       {rosterModal && (
         <RosterModal
-          title={rosterModal === "leaders" ? "Leaders" : "Members"}
+          title={rosterModal === "leaders" ? "Facilitators" : "Members"}
           members={rosterModal === "leaders" ? leaders : regularMembers}
           onClose={() => setRosterModal(null)}
           onSelect={(m) => {

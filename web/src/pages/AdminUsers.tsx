@@ -62,7 +62,7 @@ export function AdminUsers() {
   );
   const roleOptions = [
     { value: "admin", label: "Admin" },
-    { value: "leader", label: "Leader" },
+    { value: "leader", label: "Facilitator" },
   ];
 
   async function handleGrantAdmin(sub: string) {

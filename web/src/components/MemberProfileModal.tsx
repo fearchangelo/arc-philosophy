@@ -36,7 +36,7 @@ export function MemberProfileModal({
       await onPromote();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not promote to Leader");
+      setError(err instanceof Error ? err.message : "Could not promote to Facilitator");
       setBusy(false);
     }
   }
@@ -48,7 +48,7 @@ export function MemberProfileModal({
       await onDemote();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove as Leader");
+      setError(err instanceof Error ? err.message : "Could not remove as Facilitator");
       setBusy(false);
     }
   }
@@ -99,7 +99,7 @@ export function MemberProfileModal({
             </div>
           )}
           <h3 style={{ margin: 0 }}>{member.userName ?? "Member"}</h3>
-          {member.role === "leader" && <span className="member-role">Leader</span>}
+          {member.role === "leader" && <span className="member-role">Facilitator</span>}
         </div>
 
         <div
@@ -116,11 +116,11 @@ export function MemberProfileModal({
           {admin &&
             (member.role === "leader" ? (
               <button className="btn outline" onClick={handleDemote} disabled={busy}>
-                {busy ? "Removing…" : "Remove as Leader"}
+                {busy ? "Removing…" : "Remove as Facilitator"}
               </button>
             ) : (
               <button className="btn" onClick={handlePromote} disabled={busy}>
-                {busy ? "Promoting…" : "Promote to Leader"}
+                {busy ? "Promoting…" : "Promote to Facilitator"}
               </button>
             ))}
           {canBan && onBan && !banning && (

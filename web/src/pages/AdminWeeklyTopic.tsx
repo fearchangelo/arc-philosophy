@@ -82,7 +82,7 @@ export function AdminWeeklyTopic() {
     <div className="page">
       <h2>Publish Weekly Topic</h2>
       <p className="hint">
-        Posted to every group&rsquo;s chat, unless a Leader has already set their own override for
+        Posted to every group&rsquo;s chat, unless a Facilitator has already set their own override for
         this week (see docs/SPEC.md&rsquo;s Weekly Topic section).
       </p>
       <form onSubmit={handleSubmit} className="form-grid">

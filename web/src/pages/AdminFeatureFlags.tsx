@@ -16,15 +16,15 @@ const FLAG_LABELS: Record<FeatureFlagKey, { title: string; description: string }
   meetingInstructions: {
     title: "Meeting instructions",
     description:
-      "Lets a Leader/Admin add richer per-meeting guidance beyond the group's address hint.",
+      "Lets a Facilitator/Admin add richer per-meeting guidance beyond the group's address hint.",
   },
   banishment: {
     title: "Banishing users",
-    description: "Lets a Leader/Admin remove a member and block them from rejoining that group.",
+    description: "Lets a Facilitator/Admin remove a member and block them from rejoining that group.",
   },
   reporting: {
     title: "Reporting users",
-    description: "Lets any Member flag another member for Leader/Admin attention.",
+    description: "Lets any Member flag another member for Facilitator/Admin attention.",
   },
 };
 

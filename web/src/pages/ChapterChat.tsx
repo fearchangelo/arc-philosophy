@@ -408,7 +408,7 @@ export function ChapterChat() {
             </Link>
           )}
           <button className="btn outline" onClick={handleShare}>
-            {shareStatus === "copied" ? "Link copied!" : "Share"}
+            {shareStatus === "copied" ? "Link copied!" : "Invite Friends"}
           </button>
           {flags.donations && chapter?.donationUrl && (
             <a className="btn outline" href={chapter.donationUrl} target="_blank" rel="noreferrer">
@@ -418,7 +418,9 @@ export function ChapterChat() {
         </div>
       </div>
 
-      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
+      {/* App Notes: lead with the meeting itself (topic, jump-off points,
+          next session date/time/location) above the fold, not the
+          Leaders/Members roster - moved below both panels now. */}
       {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
       {chapterId && (
         <MeetingsPanel
@@ -428,6 +430,7 @@ export function ChapterChat() {
           instructions={chapter?.meetingInstructions}
         />
       )}
+      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
       <div className="admin-panel">
@@ -437,19 +440,19 @@ export function ChapterChat() {
           <p className="muted-toggle">
             {chapter.mode === "open"
               ? "Chat is enabled for all members."
-              : "Chat is limited to Leaders and Admins."}{" "}
+              : "Chat is limited to Facilitators and Admins."}{" "}
             <button className="mute-btn" onClick={toggleChapterMode}>
               Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
             </button>
           </p>
         )}
         {!canModerate && chapter?.mode === "announcement-only" && (
-          <p className="muted-toggle">Chat is limited to Leaders and Admins right now.</p>
+          <p className="muted-toggle">Chat is limited to Facilitators and Admins right now.</p>
         )}
 
         <label className="muted-toggle">
           <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} /> Only show
-          Leader/Admin messages
+          Facilitator/Admin messages
         </label>
 
         <div className="chat-log" ref={logRef}>
@@ -520,7 +523,7 @@ export function ChapterChat() {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      {reportDone && <p className="hint">Thanks - your report was sent to the group's Leaders.</p>}
+      {reportDone && <p className="hint">Thanks - your report was sent to the group's Facilitators.</p>}
 
       <ConfirmDialog
         open={confirmingLeave}

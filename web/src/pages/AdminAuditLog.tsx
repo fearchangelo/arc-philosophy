@@ -44,7 +44,7 @@ export function AdminAuditLog() {
     <div className="page">
       <h2>Audit Log</h2>
       <p className="hint">
-        Admin/Leader actions only &mdash; visible to Admins only (see docs/SPEC.md).
+        Admin/Facilitator actions only &mdash; visible to Admins only (see docs/SPEC.md).
       </p>
       <input
         placeholder="Filter by action, actor, or target (loaded entries only)"
