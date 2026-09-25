@@ -49,6 +49,29 @@ function escapeHtml(value: string): string {
 const DEFAULT_DESCRIPTION =
   "Join our Practical Philosophy group for open discussions and real community.";
 
+const DESCRIPTION_MAX_LENGTH = 200;
+
+// Chapter.description is written/rendered as markdown (EditChapter.tsx's
+// textarea, ChapterChat.tsx's markdown render) - multiple paragraphs,
+// **bold**, emoji. Fine for the chapter page itself, but an OG/Twitter
+// description is a single-line plain-text field: literal newlines inside
+// a quoted HTML attribute and stray ** markers both make the WhatsApp/
+// Facebook preview look broken rather than "beautiful". Strips markdown
+// bold, collapses all whitespace (including the newlines) to single
+// spaces, and truncates - most crawlers do their own truncation anyway,
+// but only after fetching the whole thing, and a multi-paragraph blurb is
+// more than any preview card actually shows.
+function cleanDescription(raw: string): string {
+  const plain = raw
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!plain) return DEFAULT_DESCRIPTION;
+  return plain.length > DESCRIPTION_MAX_LENGTH
+    ? `${plain.slice(0, DESCRIPTION_MAX_LENGTH - 1).trimEnd()}…`
+    : plain;
+}
+
 // Best-effort, and swallows its own errors (S3 hiccup, missing env in an
 // environment that doesn't have the web bucket wired up) rather than
 // leaving it to the caller - this is a nice-to-have link preview, not core
@@ -67,7 +90,9 @@ export async function publishChapterOgSnapshot(chapter: Chapter): Promise<void> 
 async function writeSnapshot(chapter: Chapter): Promise<void> {
   const template = await getIndexHtmlTemplate();
   const title = `${chapter.name} — Practical Philosophy Network`;
-  const description = chapter.description?.trim() || DEFAULT_DESCRIPTION;
+  const description = chapter.description?.trim()
+    ? cleanDescription(chapter.description)
+    : DEFAULT_DESCRIPTION;
   const image = chapter.logoUrl ?? chapter.groupPhotoUrl;
   const url = `${WEB_URL}/chapters/${chapter.id}`;
 

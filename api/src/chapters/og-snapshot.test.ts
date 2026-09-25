@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import type { Chapter } from "../types.js";
@@ -84,6 +84,32 @@ describe("publishChapterOgSnapshot", () => {
     expect(html).toContain('<meta property="og:url" content="https://d111111abcdef8.cloudfront.net/chapters/c1">');
   });
 
+  it("strips markdown bold and collapses newlines/whitespace in the description", async () => {
+    await publishChapterOgSnapshot(
+      baseChapter({
+        description:
+          "🏛️ **WHAT'S PRACTICAL PHILOSOPHY ABOUT?**\nA weekly meet-up.\nAll welcome! 😎\n",
+      }),
+    );
+    const html = putBody();
+    expect(html).toContain(
+      '<meta property="og:description" content="🏛️ WHAT\'S PRACTICAL PHILOSOPHY ABOUT? A weekly meet-up. All welcome! 😎">',
+    );
+    expect(html).not.toContain("**");
+    // No raw newline inside the quoted attribute - would otherwise split
+    // the tag across lines in the emitted HTML.
+    const descLine = html.split("\n").find((line) => line.includes("og:description"));
+    expect(descLine).toContain('">');
+  });
+
+  it("truncates an overly long description with an ellipsis", async () => {
+    await publishChapterOgSnapshot(baseChapter({ description: "x".repeat(400) }));
+    const html = putBody();
+    const match = html.match(/property="og:description" content="([^"]*)"/);
+    expect(match?.[1]).toHaveLength(200);
+    expect(match?.[1]?.endsWith("…")).toBe(true);
+  });
+
   it("falls back to a default description when the chapter has none", async () => {
     await publishChapterOgSnapshot(baseChapter({ description: null }));
     expect(putBody()).toContain(
@@ -141,9 +167,8 @@ describe("publishChapterOgSnapshot", () => {
     const original = { bucket: process.env.WEB_BUCKET_NAME, url: process.env.WEB_URL };
     delete process.env.WEB_BUCKET_NAME;
     delete process.env.WEB_URL;
-    const { publishChapterOgSnapshot: publishWithoutEnv } = await import(
-      `./og-snapshot.js?no-env`
-    );
+    vi.resetModules();
+    const { publishChapterOgSnapshot: publishWithoutEnv } = await import("./og-snapshot.js");
     await publishWithoutEnv(baseChapter());
     expect(s3Mock.commandCalls(PutObjectCommand)).toHaveLength(0);
     process.env.WEB_BUCKET_NAME = original.bucket;
