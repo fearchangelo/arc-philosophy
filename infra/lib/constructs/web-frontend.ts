@@ -48,9 +48,30 @@ export class WebFrontend extends Construct {
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       },
       // SPA client-side routing - unknown paths fall back to index.html.
+      // ttl: 0 on both - CloudFront's ErrorCachingMinTTL otherwise defaults
+      // to 5 minutes and applies to this rewritten response independently
+      // of index.html's own Cache-Control: no-cache (which only governs a
+      // request that resolves at "/" directly, not one that arrives via
+      // this error-response rewrite) - every other route in this SPA
+      // (/chapters/:id, /profile, /meetings/nearby, ...) goes through this
+      // path, so without ttl: 0 a deploy could take up to 5 minutes to
+      // reach any of them, silently serving the previous bundle in the
+      // meantime. A real incident, not a hypothetical: this is what an
+      // in-session live-verification pass caught (stale bundle still
+      // wired to old, already-fixed API behavior, several deploys back).
       errorResponses: [
-        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: "/index.html" },
-        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: "/index.html" },
+        {
+          httpStatus: 403,
+          responseHttpStatus: 200,
+          responsePagePath: "/index.html",
+          ttl: cdk.Duration.seconds(0),
+        },
+        {
+          httpStatus: 404,
+          responseHttpStatus: 200,
+          responsePagePath: "/index.html",
+          ttl: cdk.Duration.seconds(0),
+        },
       ],
     });
 
