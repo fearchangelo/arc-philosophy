@@ -15,7 +15,7 @@ export function TopicBanner({
   chapterId: string;
   canModerate: boolean;
 }) {
-  const catalog = useTopicCatalog();
+  const catalog = useTopicCatalog(canModerate);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [topic, setTopic] = useState<EffectiveTopic | null>(null);
   const [loaded, setLoaded] = useState(false);
