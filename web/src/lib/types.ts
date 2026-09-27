@@ -177,6 +177,10 @@ export interface MeetingBase {
   status: MeetingStatus;
   rsvped: boolean;
   rsvpCount: number;
+  /** The topic live for this meeting's own week (null past the current
+   *  week, since topics aren't scheduled ahead of time yet) - distinct
+   *  from a materialized meeting's own manual `topic` override below. */
+  effectiveTopic: EffectiveTopic | null;
 }
 
 export type Meeting =
@@ -195,6 +199,10 @@ export interface Rsvp {
   userId: string;
   rsvpAt: string;
 }
+
+// GET .../meetings/:date/rsvps (Leader/Admin only) - Rsvp enriched with the
+// member's display name, resolved server-side from their Membership.
+export type RsvpEntry = Rsvp & { userName: string };
 
 export interface MeetingReview {
   chapterId: string;

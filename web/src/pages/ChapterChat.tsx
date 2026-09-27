@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
-import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import { firstNameLastInitial, initials } from "../lib/initials";
 import { shareLink } from "../lib/share";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
@@ -11,6 +10,7 @@ import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
+import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
@@ -268,6 +268,22 @@ export function ChapterChat() {
     }
   }
 
+  // Both branches below read `chapter` (and the non-member one reads
+  // `canView`, which depends on `membershipChecked`) - rendering before
+  // either resolves is exactly the "bit by bit" glitch this guards
+  // against: a "Group" placeholder heading that pops to the real name a
+  // beat later, or the Join/Share actions flashing in after the fact.
+  // Both fetches already run in parallel (the effect above), so this
+  // gate adds no extra round trip - it just holds the first paint until
+  // they're both back.
+  if (!chapter || !membershipChecked) {
+    return (
+      <div className="page">
+        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+      </div>
+    );
+  }
+
   if (chapterId && membershipChecked && !canView) {
     return (
       <div className="page">
@@ -334,24 +350,11 @@ export function ChapterChat() {
 
         <div className="admin-panel">
           <h3>Upcoming Meetings</h3>
-          {!previewMeetings && <p className="loading">Loading&hellip;</p>}
-          {previewMeetings && previewMeetings.length === 0 && (
-            <p className="muted">No upcoming meetings scheduled.</p>
-          )}
-          {previewMeetings && previewMeetings.length > 0 && (
-            <ul className="chapter-list">
-              {previewMeetings.map((m) => (
-                <li key={m.date} className="link-row">
-                  <Link to={`/chapters/${chapterId}/meetings/${m.date}`}>
-                    {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)}
-                  </Link>
-                  <span className="distance">
-                    {m.address} &middot; {m.rsvpCount} RSVP{m.rsvpCount === 1 ? "" : "s"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <UpcomingMeetingsList
+            meetings={previewMeetings}
+            chapterId={chapterId!}
+            canModerate={false}
+          />
         </div>
 
         {error && <p className="error">{error}</p>}

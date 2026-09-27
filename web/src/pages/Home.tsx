@@ -165,7 +165,7 @@ export function Home() {
                 )}
               </StepText>
             </li>
-            <li className={step2Done ? undefined : "muted"}>
+            <li>
               {!step2Done && "Once you join, we'll walk you through your first meeting."}
               {step2Done && (
                 <StepText done={step3Done}>

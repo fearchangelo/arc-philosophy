@@ -28,6 +28,7 @@ import { MeetupGuide } from "./pages/MeetupGuide";
 import { Notifications } from "./pages/Notifications";
 import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { NearbyMeetings } from "./pages/NearbyMeetings";
+import { MyMeetings } from "./pages/MyMeetings";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -103,6 +104,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <NearbyMeetings />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/meetings/mine"
+              element={
+                <RequireAuth>
+                  <MyMeetings />
                 </RequireAuth>
               }
             />

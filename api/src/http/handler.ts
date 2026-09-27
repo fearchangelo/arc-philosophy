@@ -656,6 +656,15 @@ export async function handler(
             ...m,
             rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
             rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
+            // The topic live for *this meeting's own* week, not necessarily
+            // "this week" - a meeting further out won't share the current
+            // one once topics are ever scheduled ahead of time (today they
+            // aren't, so this is null/"TBD" past the current week).
+            effectiveTopic:
+              (await topics.getEffectiveTopic(
+                p.chapterId!,
+                isoWeekId(new Date(`${m.date}T00:00:00Z`)),
+              )) ?? null,
           })),
         );
         return json(200, withRsvp);
@@ -855,7 +864,18 @@ export async function handler(
 
       case "GET /chapters/{chapterId}/meetings/{date}/rsvps": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        return json(200, await meetings.listRsvps(p.chapterId!, p.date!));
+        const rsvps = await meetings.listRsvps(p.chapterId!, p.date!);
+        const withNames = await Promise.all(
+          rsvps.map(async (r) => ({
+            ...r,
+            // Membership.userName is denormalized at join time (and kept in
+            // sync via syncProfileToMemberships) - same source ChatMessage's
+            // sender name uses, so a Facilitator sees the same name here
+            // they'd recognize from chat, not a raw Cognito sub.
+            userName: (await membership.getMembership(p.chapterId!, r.userId))?.userName ?? "Member",
+          })),
+        );
+        return json(200, withNames);
       }
 
       case "PUT /chapters/{chapterId}/meetings/{date}/attendance": {

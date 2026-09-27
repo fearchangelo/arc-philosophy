@@ -25,7 +25,7 @@ import type {
   PastMeeting,
   RecurrenceRule,
   Report,
-  Rsvp,
+  RsvpEntry,
   TopicCatalogEntry,
   TopicSuggestion,
   UserProfile,
@@ -289,7 +289,7 @@ export const api = {
   cancelRsvp: (chapterId: string, date: string) =>
     request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "DELETE" }),
   listRsvps: (chapterId: string, date: string) =>
-    request<Rsvp[]>(`/chapters/${chapterId}/meetings/${date}/rsvps`),
+    request<RsvpEntry[]>(`/chapters/${chapterId}/meetings/${date}/rsvps`),
   reportAttendance: (chapterId: string, date: string, attendanceCount: number, photoUrl?: string) =>
     request<Meeting>(`/chapters/${chapterId}/meetings/${date}/attendance`, {
       method: "PUT",

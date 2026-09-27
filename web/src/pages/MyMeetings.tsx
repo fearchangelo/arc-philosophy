@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../lib/api";
+import { MeetingLinkRow } from "../components/MeetingLinkRow";
+import type { PastMeeting } from "../lib/types";
+
+type UpcomingRow = { chapterId: string; chapterName: string; date: string; time: string; rsvpCount: number };
+type PastRow = PastMeeting & { chapterName: string };
+
+// TopNav's "My Meetings" (regular members - Admins get the network-wide
+// /admin/meetings and /admin/meetings/past instead) - a member's own
+// upcoming and past meetings, aggregated across every group they've
+// joined. Nothing here is a new backend concept: same per-chapter
+// listMeetings/listPastMeetings calls Home.tsx and PastMeetingsPanel.tsx
+// already make, just fetched for every joined chapter and merged instead
+// of one.
+function formatPastDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function MyMeetings() {
+  const [upcoming, setUpcoming] = useState<UpcomingRow[] | null>(null);
+  const [past, setPast] = useState<PastRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getMyMemberships()
+      .then(async (chapterIds) => {
+        if (chapterIds.length === 0) {
+          setUpcoming([]);
+          setPast([]);
+          return;
+        }
+
+        const chapters = await Promise.all(chapterIds.map((id) => api.getChapter(id)));
+        const chapterNameById = new Map(chapters.map((c) => [c.id, c.name]));
+
+        const [upcomingResults, pastResults] = await Promise.all([
+          Promise.all(chapterIds.map((id) => api.listMeetings(id))),
+          Promise.all(chapterIds.map((id) => api.listPastMeetings(id))),
+        ]);
+
+        setUpcoming(
+          upcomingResults
+            .flat()
+            .filter((m) => m.rsvped)
+            .map((m) => ({
+              chapterId: m.chapterId,
+              chapterName: chapterNameById.get(m.chapterId) ?? "",
+              date: m.date,
+              time: m.time,
+              rsvpCount: m.rsvpCount,
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)),
+        );
+
+        setPast(
+          pastResults
+            .flat()
+            .filter((m) => m.rsvped)
+            .map((m) => ({ ...m, chapterName: chapterNameById.get(m.chapterId) ?? "" }))
+            .sort((a, b) => b.date.localeCompare(a.date)),
+        );
+      })
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+  }, []);
+
+  return (
+    <div className="page">
+      <h2>My Meetings</h2>
+      {error && <p className="error">{error}</p>}
+
+      <div className="admin-panel">
+        <h3>Upcoming Meetings</h3>
+        {!upcoming && !error && <p className="loading">Loading&hellip;</p>}
+        {upcoming && upcoming.length === 0 && (
+          <p className="muted">You haven&rsquo;t RSVP&rsquo;d to any upcoming meetings.</p>
+        )}
+        {upcoming && upcoming.length > 0 && (
+          <ul className="chapter-list">
+            {upcoming.map((m) => (
+              <MeetingLinkRow
+                key={`${m.chapterId}:${m.date}`}
+                chapterId={m.chapterId}
+                chapterName={m.chapterName}
+                date={m.date}
+                time={m.time}
+                rsvpCount={m.rsvpCount}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="admin-panel">
+        <h3>Past Meetings</h3>
+        {!past && !error && <p className="loading">Loading&hellip;</p>}
+        {past && past.length === 0 && <p className="muted">No past meetings yet.</p>}
+        {past && past.length > 0 && (
+          <ul className="chapter-list">
+            {past.map((m) => (
+              <li key={`${m.chapterId}:${m.date}`} className="link-row">
+                <Link to={`/chapters/${m.chapterId}/meetings/${m.date}`}>
+                  {m.chapterName} &middot; {formatPastDate(m.date)}
+                </Link>
+                <span className="distance">
+                  {m.attendanceCount !== null
+                    ? `${m.attendanceCount} attended`
+                    : "Attendance not reported"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
+import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import type { Chapter, Meeting } from "../lib/types";
 
 // Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
 // the group's upcoming meetings and lets a brand-new member RSVP to one,
-// then sends them straight back to Home, where step 3 now shows done and
-// a "you're all set" message with a Meetup Guide link takes over until
-// that meeting actually happens (Home.tsx's `graduated`).
+// using the same pill-date-selector + detail-card layout as the full
+// group page (MeetingsPanel.tsx) and the signed-out preview (ChapterChat.tsx),
+// via UpcomingMeetingsList - previously this had its own, simpler card-per-
+// date layout. Home.tsx's step 3 then shows done and a "you're all set"
+// message takes over once this member RSVPs, until that meeting actually
+// happens (Home.tsx's `graduated`).
 export function OnboardingWelcome() {
   const { chapterId } = useParams<{ chapterId: string }>();
-  const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
-  const [rsvpingDate, setRsvpingDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,16 +30,24 @@ export function OnboardingWelcome() {
       .catch(() => setMeetings([]));
   }, [chapterId]);
 
-  async function handleRsvp(date: string) {
+  async function refresh() {
     if (!chapterId) return;
-    setRsvpingDate(date);
+    try {
+      setMeetings(await api.listMeetings(chapterId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load meetings");
+    }
+  }
+
+  async function handleRsvp(meeting: Meeting) {
+    if (!chapterId) return;
     setError(null);
     try {
-      await api.rsvp(chapterId, date);
-      navigate("/");
+      if (meeting.rsvped) await api.cancelRsvp(chapterId, meeting.date);
+      else await api.rsvp(chapterId, meeting.date);
+      await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not RSVP");
-      setRsvpingDate(null);
+      setError(err instanceof Error ? err.message : "Could not update RSVP");
     }
   }
 
@@ -59,38 +68,13 @@ export function OnboardingWelcome() {
 
       <div className="admin-panel">
         <h3 style={{ marginTop: 0 }}>Upcoming Meetings</h3>
-        {!meetings && <p className="loading">Loading&hellip;</p>}
-        {meetings && meetings.length === 0 && (
-          <p className="muted">No upcoming meetings scheduled yet - check back soon.</p>
-        )}
-        {meetings && meetings.length > 0 && (
-          <ul className="chapter-list">
-            {meetings.map((m) => (
-              <li key={m.date} className="stack-row">
-                <div className="meeting-row-header">
-                  <span>
-                    <strong>{formatMeetingDate(m.date)}</strong> at {formatTime12h(m.time)}
-                  </span>
-                  {m.rsvped ? (
-                    <span className="hint">You&rsquo;re attending - see you there!</span>
-                  ) : (
-                    <button
-                      className="btn"
-                      onClick={() => handleRsvp(m.date)}
-                      disabled={rsvpingDate !== null}
-                    >
-                      {rsvpingDate === m.date ? "Attending…" : "Attend"}
-                    </button>
-                  )}
-                </div>
-                <span className="muted">{m.address}</span>
-                <Link className="link-btn" to={`/chapters/${chapterId}/meetings/${m.date}`}>
-                  View meeting details
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <UpcomingMeetingsList
+          meetings={meetings}
+          chapterId={chapterId!}
+          canModerate={false}
+          onRsvp={handleRsvp}
+          emptyMessage="No upcoming meetings scheduled yet - check back soon."
+        />
         {error && <p className="error">{error}</p>}
       </div>
 

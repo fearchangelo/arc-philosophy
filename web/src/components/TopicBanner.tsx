@@ -84,7 +84,7 @@ export function TopicBanner({
               <img
                 src={topic.imageUrl}
                 alt=""
-                style={{ maxWidth: 240, display: "block", marginBottom: 8 }}
+                style={{ maxWidth: 240, display: "block", margin: "0 auto 8px" }}
               />
             )}
             <button className="topic-title-btn" onClick={() => setShowDetail(true)}>
@@ -93,7 +93,7 @@ export function TopicBanner({
           </div>
           {topic.jumpOffQuestions && (
             <div className="topic-banner-questions">
-              <h4 style={{ marginTop: 0 }}>Jump-Off Questions</h4>
+              <h4 style={{ marginTop: 0, textAlign: "center" }}>Jump-Off Questions</h4>
               <p style={{ whiteSpace: "pre-line", margin: 0 }}>{topic.jumpOffQuestions}</p>
             </div>
           )}

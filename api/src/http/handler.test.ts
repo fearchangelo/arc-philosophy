@@ -1070,8 +1070,47 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
         rsvped: true,
         rsvpCount: 3,
+        effectiveTopic: null,
       },
     ]);
+  });
+
+  it("keys each meeting's effectiveTopic by its own week, not today", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
+      {
+        chapterId: "c1",
+        date: "2026-12-25",
+        time: "19:00",
+        address: "x",
+        source: "recurring",
+        materialized: false,
+        instructions: null,
+        status: "scheduled",
+      },
+    ]);
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+    vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
+      weekId: "2026-W52",
+      imageUrl: "https://media.example/topic.jpg",
+      text: "Stoicism",
+      description: null,
+      jumpOffQuestions: null,
+      source: "global",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(topics.getEffectiveTopic).toHaveBeenCalledWith("c1", "2026-W52");
+    const [body] = JSON.parse(res.body ?? "[]");
+    expect(body.effectiveTopic.text).toBe("Stoicism");
   });
 });
 

@@ -21,6 +21,12 @@ export function TopNav() {
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  // A Facilitator leads at least one chapter (independent of the Admin
+  // tier) - same check AdminTopicCatalog.tsx uses to gate the full topic
+  // catalog server-side. Nav-level equivalent here: a plain Member (no
+  // leadership anywhere) doesn't get a "Topics" link at all, rather than
+  // one that only ever shows them the last 5 entries.
+  const [isFacilitator, setIsFacilitator] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,6 +49,14 @@ export function TopNav() {
       .then((list) => setUnreadCount(list.filter((n) => !n.read).length))
       .catch(() => {});
   }, [token]);
+
+  useEffect(() => {
+    if (!token || admin) return;
+    api
+      .getMyLeaderships()
+      .then((ids) => setIsFacilitator(ids.length > 0))
+      .catch(() => {});
+  }, [token, admin]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -92,9 +106,16 @@ export function TopNav() {
             Past Meetings
           </NavLink>
         )}
-        <NavLink to="/topic-catalog" className={navLinkClass}>
-          Topics
-        </NavLink>
+        {!admin && (
+          <NavLink to="/meetings/mine" className={navLinkClass}>
+            My Meetings
+          </NavLink>
+        )}
+        {(admin || isFacilitator) && (
+          <NavLink to="/topic-catalog" className={navLinkClass}>
+            Topics
+          </NavLink>
+        )}
         <NavLink to="/guide" className={navLinkClass}>
           Guide
         </NavLink>
@@ -166,13 +187,24 @@ export function TopNav() {
                     Past Meetings
                   </NavLink>
                 )}
-                <NavLink
-                  to="/topic-catalog"
-                  className={navLinkClass}
-                  onClick={() => setOpen(false)}
-                >
-                  Topics
-                </NavLink>
+                {!admin && (
+                  <NavLink
+                    to="/meetings/mine"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    My Meetings
+                  </NavLink>
+                )}
+                {(admin || isFacilitator) && (
+                  <NavLink
+                    to="/topic-catalog"
+                    className={navLinkClass}
+                    onClick={() => setOpen(false)}
+                  >
+                    Topics
+                  </NavLink>
+                )}
                 <NavLink to="/guide" className={navLinkClass} onClick={() => setOpen(false)}>
                   Guide
                 </NavLink>
