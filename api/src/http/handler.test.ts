@@ -1140,9 +1140,27 @@ describe("GET /chapters/{chapterId}/nearby-meetings", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(nearbyMeetings.listNearbyMeetings).toHaveBeenCalledWith("c1");
+    expect(nearbyMeetings.listNearbyMeetings).toHaveBeenCalledWith("c1", undefined);
     expect(membership.getMembership).not.toHaveBeenCalled();
     expect(JSON.parse(res.body ?? "[]")).toHaveLength(1);
+  });
+
+  it("passes lat/lng through as the origin when the caller's own geolocation is given", async () => {
+    vi.mocked(nearbyMeetings.listNearbyMeetings).mockResolvedValue([]);
+
+    await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/nearby-meetings",
+        claims: {},
+        pathParameters: { chapterId: "c1" },
+        queryStringParameters: { lat: "43.65", lng: "-79.38" },
+      }),
+    );
+
+    expect(nearbyMeetings.listNearbyMeetings).toHaveBeenCalledWith("c1", {
+      lat: 43.65,
+      lng: -79.38,
+    });
   });
 });
 

@@ -6,14 +6,17 @@ import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { NearbyMeeting } from "../lib/types";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
-// meetings") - browses meetings happening soon in *other* groups near the
-// member's own, not just the ones they've joined. Reference point is the
-// member's first joined group (same "which chapter am I near" convention
-// Home.tsx already uses for its onboarding "Join a meeting" link), not raw
-// device geolocation - "near Hamilton" should mean near the Hamilton
-// group specifically, regardless of where the phone itself currently is.
+// meetings") - browses meetings happening soon in *other* groups near
+// wherever the member actually is right now, via the browser's own
+// geolocation (same prompt-and-fallback pattern as ChapterDirectory.tsx's
+// "Find a group near you"). Falls back to the member's first joined
+// group's own coordinates only if geolocation is denied/unavailable -
+// showing "near <group name>" as a fallback origin the member can
+// recognize, not as the primary behavior (a member who joined the Toronto
+// group first but lives in Hamilton should see Hamilton-area meetups, not
+// Toronto-area ones, whenever their device can actually say where they are).
 export function NearbyMeetings() {
-  const [homeChapterName, setHomeChapterName] = useState<string | null>(null);
+  const [originLabel, setOriginLabel] = useState<string | null>(null);
   const [meetings, setMeetings] = useState<NearbyMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,12 +29,36 @@ export function NearbyMeetings() {
           return;
         }
         const homeId = chapterIds[0];
-        const [home, nearby] = await Promise.all([
-          api.getChapter(homeId),
-          api.listNearbyMeetings(homeId),
-        ]);
-        setHomeChapterName(home.name);
-        setMeetings(nearby);
+
+        function useDeviceLocation(pos: GeolocationPosition) {
+          setOriginLabel("your current location");
+          api
+            .listNearbyMeetings(homeId, {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+            })
+            .then(setMeetings)
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+        }
+
+        function useHomeChapter() {
+          api
+            .getChapter(homeId)
+            .then((home) => setOriginLabel(home.name))
+            .catch(() => {});
+          api
+            .listNearbyMeetings(homeId)
+            .then(setMeetings)
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+        }
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(useDeviceLocation, useHomeChapter, {
+            timeout: 5000,
+          });
+        } else {
+          useHomeChapter();
+        }
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, []);
@@ -44,9 +71,9 @@ export function NearbyMeetings() {
           &larr; Back home
         </Link>
       </div>
-      {homeChapterName && (
+      {originLabel && (
         <p className="hint" style={{ marginTop: -8 }}>
-          Groups near {homeChapterName}.
+          Groups near {originLabel}.
         </p>
       )}
 

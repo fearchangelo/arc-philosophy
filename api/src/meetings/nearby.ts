@@ -28,17 +28,30 @@ export interface NearbyMeeting {
 
 // Home.tsx's "Find more meetings" link (Get Started panel) - the soonest
 // upcoming meeting from every *other* active chapter within
-// NEARBY_RADIUS_KM of the given one, each paired with the topic that'll
+// NEARBY_RADIUS_KM of the given origin, each paired with the topic that'll
 // actually be live that week (a meeting 2 weeks out doesn't necessarily
 // share this week's topic - getEffectiveTopic is keyed by the meeting's
 // own week, not "now"). One chapter contributes at most one meeting (its
 // next one), not every future occurrence - this is "what's nearby
 // happening soon", not a full second calendar.
-export async function listNearbyMeetings(chapterId: string): Promise<NearbyMeeting[]> {
+//
+// `origin` is the caller's real device location (NearbyMeetings.tsx's own
+// geolocation prompt, same pattern ChapterDirectory.tsx already uses) -
+// "near me" should mean where the member actually is right now, not where
+// their first-joined chapter happens to be, which reads as arbitrary/wrong
+// the moment it doesn't match (a member living in Hamilton but who joined
+// the Toronto chapter first, say). Omitted only as a fallback when
+// geolocation was denied/unavailable, in which case the chapter's own
+// coordinates stand in - same graceful-degradation shape as
+// ChapterDirectory.tsx's own fallback.
+export async function listNearbyMeetings(
+  chapterId: string,
+  origin?: { lat: number; lng: number },
+): Promise<NearbyMeeting[]> {
   const home = await getChapter(chapterId);
   if (!home) return [];
 
-  const nearby = (await listChapters({ lat: home.lat, lng: home.lng }))
+  const nearby = (await listChapters(origin ?? { lat: home.lat, lng: home.lng }))
     .filter((c) => c.id !== chapterId)
     .filter((c) => c.status !== "inactive")
     .filter((c) => (c.distanceKm ?? Infinity) <= NEARBY_RADIUS_KM)

@@ -200,49 +200,6 @@ export function Home() {
       )}
 
       <div className="admin-panel">
-        <h3>Your groups</h3>
-        {!chapters && !error && <p className="loading">Loading&hellip;</p>}
-        {chapters && chapters.length === 0 && admin && (
-          <>
-            <p className="muted">You haven&rsquo;t joined a group yet.</p>
-            <Link className="btn" to="/chapters">
-              Find a group near you
-            </Link>
-          </>
-        )}
-        {chapters && chapters.length === 0 && !admin && (
-          <p className="muted">
-            You haven&rsquo;t joined a group yet &mdash; see &ldquo;Get Started&rdquo; above.
-          </p>
-        )}
-        {chapters && chapters.length > 0 && (
-          <>
-            <ul className="chapter-list">
-              {chapters.map((chapter) => {
-                const flag = flagForCountryName(chapter.country);
-                return (
-                  <li key={chapter.id} className="link-row">
-                    <Link to={`/chapters/${chapter.id}`}>
-                      {flag ? `${flag} ` : ""}
-                      {chapter.name}
-                    </Link>
-                    <span className="distance">{chapter.city}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <Link
-              className="link-btn"
-              to="/chapters"
-              style={{ display: "inline-block", marginTop: 12 }}
-            >
-              View more groups
-            </Link>
-          </>
-        )}
-      </div>
-
-      <div className="admin-panel">
         <h3>Your upcoming meetings</h3>
         {!meetings && !error && <p className="loading">Loading&hellip;</p>}
         {meetings && meetings.length === 0 && showOnboarding && (
@@ -284,6 +241,49 @@ export function Home() {
           >
             Find more meetings
           </Link>
+        )}
+      </div>
+
+      <div className="admin-panel">
+        <h3>Your groups</h3>
+        {!chapters && !error && <p className="loading">Loading&hellip;</p>}
+        {chapters && chapters.length === 0 && admin && (
+          <>
+            <p className="muted">You haven&rsquo;t joined a group yet.</p>
+            <Link className="btn" to="/chapters">
+              Find a group near you
+            </Link>
+          </>
+        )}
+        {chapters && chapters.length === 0 && !admin && (
+          <p className="muted">
+            You haven&rsquo;t joined a group yet &mdash; see &ldquo;Get Started&rdquo; above.
+          </p>
+        )}
+        {chapters && chapters.length > 0 && (
+          <>
+            <ul className="chapter-list">
+              {chapters.map((chapter) => {
+                const flag = flagForCountryName(chapter.country);
+                return (
+                  <li key={chapter.id} className="link-row">
+                    <Link to={`/chapters/${chapter.id}`}>
+                      {flag ? `${flag} ` : ""}
+                      {chapter.name}
+                    </Link>
+                    <span className="distance">{chapter.city}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link
+              className="link-btn"
+              to="/chapters"
+              style={{ display: "inline-block", marginTop: 12 }}
+            >
+              View more groups
+            </Link>
+          </>
         )}
       </div>
     </div>

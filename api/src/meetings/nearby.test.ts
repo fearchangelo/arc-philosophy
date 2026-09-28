@@ -78,6 +78,16 @@ describe("listNearbyMeetings", () => {
     expect(chapters.listChapters).not.toHaveBeenCalled();
   });
 
+  it("uses the given origin instead of the reference chapter's own coordinates", async () => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapter({ lat: 43.25, lng: -79.87 }));
+    vi.mocked(chapters.listChapters).mockResolvedValue([summary()]);
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([meeting()]);
+
+    await listNearbyMeetings("home", { lat: 51.05, lng: -114.07 });
+
+    expect(chapters.listChapters).toHaveBeenCalledWith({ lat: 51.05, lng: -114.07 });
+  });
+
   it("excludes the reference chapter itself, even if listChapters echoes it back", async () => {
     vi.mocked(chapters.getChapter).mockResolvedValue(chapter());
     vi.mocked(chapters.listChapters).mockResolvedValue([

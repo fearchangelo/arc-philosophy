@@ -47,6 +47,22 @@ describe("createManualMeeting", () => {
     const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
     expect(put?.Item).toMatchObject({ GSI1PK: "MEETING", GSI1SK: "2026-02-05#c1" });
   });
+
+  it("replaces a canceled meeting on that date instead of throwing", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", date: "2026-02-05", status: "canceled" } });
+    ddbMock.on(PutCommand).resolves({});
+
+    const meeting = await createManualMeeting("c1", "2026-02-05", "19:00", "123 Main St");
+
+    expect(meeting.status).toBe("scheduled");
+    const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
+    // No ConditionExpression - a canceled meeting's PK already exists, so
+    // the default attribute_not_exists guard would otherwise reject this
+    // write and silently hand back the canceled item instead.
+    expect(put?.ConditionExpression).toBeUndefined();
+  });
 });
 
 describe("listMeetingsInRange", () => {

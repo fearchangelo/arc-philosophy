@@ -244,8 +244,10 @@ export const api = {
     ),
 
   listMeetings: (chapterId: string) => request<Meeting[]>(`/chapters/${chapterId}/meetings`),
-  listNearbyMeetings: (chapterId: string) =>
-    request<NearbyMeeting[]>(`/chapters/${chapterId}/nearby-meetings`),
+  listNearbyMeetings: (chapterId: string, origin?: { lat: number; lng: number }) =>
+    request<NearbyMeeting[]>(
+      `/chapters/${chapterId}/nearby-meetings${origin ? `?lat=${origin.lat}&lng=${origin.lng}` : ""}`,
+    ),
   listPastMeetings: (chapterId: string) =>
     request<PastMeeting[]>(`/chapters/${chapterId}/meetings/past`),
   getMeeting: (chapterId: string, date: string) =>

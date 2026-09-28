@@ -674,8 +674,12 @@ export async function handler(
         // No requireMember - same public tier as the meetings list above.
         // Home.tsx's "Find more meetings" link: the soonest upcoming
         // meeting from every other active chapter within a regional radius
-        // of this one (see meetings/nearby.ts).
-        return json(200, await nearbyMeetings.listNearbyMeetings(p.chapterId!));
+        // of the caller's real location when given (lat/lng - the browser's
+        // own geolocation, same optional-override pattern as GET
+        // /chapters), else this chapter's own coordinates (see
+        // meetings/nearby.ts).
+        const origin = q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : undefined;
+        return json(200, await nearbyMeetings.listNearbyMeetings(p.chapterId!, origin));
       }
 
       case "GET /chapters/{chapterId}/meetings/past": {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
+import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
 import type { Meeting } from "../lib/types";
 
@@ -22,6 +23,7 @@ export function MeetingsPanel({
   instructions?: string | null;
 }) {
   const flags = useFeatureFlags();
+  const catalog = useTopicCatalog(canModerate);
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recurrenceForm, setRecurrenceForm] = useState({
@@ -273,9 +275,15 @@ export function MeetingsPanel({
             />
             <input
               placeholder="Topic (optional)"
+              list="one-off-topic-catalog"
               value={manualForm.topic}
               onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
             />
+            <datalist id="one-off-topic-catalog">
+              {catalog.map((t) => (
+                <option key={t.slug} value={t.name} />
+              ))}
+            </datalist>
             {flags.meetingInstructions && (
               <input
                 placeholder="Meeting instructions (optional)"

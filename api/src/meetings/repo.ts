@@ -120,6 +120,16 @@ async function putMeeting(
     topic?: string | null;
     instructions?: string | null;
   },
+  options: {
+    /** Overwrite whatever's already there instead of the default
+     *  create-if-absent behavior - only safe when the caller has already
+     *  confirmed the existing item is a canceled meeting (see
+     *  createManualMeeting below). ensureMeeting's own call must never set
+     *  this: it materializes virtual occurrences opportunistically and can
+     *  race another caller doing the same thing, which the default
+     *  attribute_not_exists guard is what makes safe. */
+    replace?: boolean;
+  } = {},
 ): Promise<Meeting> {
   const meeting: Meeting = {
     chapterId,
@@ -139,7 +149,7 @@ async function putMeeting(
       new PutCommand({
         TableName: TABLE_NAME,
         Item: { ...meeting, ...meetingKey(chapterId, date), ...meetingGsiKeys(chapterId, date) },
-        ConditionExpression: "attribute_not_exists(PK)",
+        ...(options.replace ? {} : { ConditionExpression: "attribute_not_exists(PK)" }),
       }),
     );
     return meeting;
@@ -272,8 +282,20 @@ export async function createManualMeeting(
   instructions?: string | null,
 ): Promise<Meeting> {
   const existing = await getMeeting(chapterId, date);
-  if (existing) throw new Error(`A meeting already exists for ${chapterId} on ${date}`);
-  return putMeeting(chapterId, date, { time, address, source: "manual", topic, instructions });
+  // A canceled meeting isn't happening - it shouldn't permanently block
+  // scheduling a new one on the same date, so only a live (non-canceled)
+  // meeting is a real conflict. replace: true when one exists so this
+  // overwrites the canceled item outright, instead of putMeeting's default
+  // create-if-absent guard silently handing the canceled item back.
+  if (existing && existing.status !== "canceled") {
+    throw new Error(`A meeting already exists for ${chapterId} on ${date}`);
+  }
+  return putMeeting(
+    chapterId,
+    date,
+    { time, address, source: "manual", topic, instructions },
+    { replace: Boolean(existing) },
+  );
 }
 
 // Materializes a virtual recurring occurrence into a real item the first
