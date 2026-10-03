@@ -1,6 +1,7 @@
 import { listChapters } from "../chapters/repo.js";
 import { listMembers } from "../chapters/membership-repo.js";
 import { getRsvp, listUpcomingMeetings } from "../meetings/repo.js";
+import { publishAllMeetingOgSnapshots } from "../meetings/og-snapshot.js";
 import { createNotification } from "../notifications/repo.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -52,7 +53,17 @@ export async function sendMeetingReminders(now = new Date()): Promise<number> {
   return sent;
 }
 
-export async function handler(): Promise<void> {
-  const sent = await sendMeetingReminders();
-  console.log(`Sent ${sent} meeting reminder notification(s)`);
+// Two schedules invoke this (infra/lib/constructs/meeting-reminder-job.ts):
+// the daily run does both jobs; the Sunday-evening one passes
+// { task: "og-snapshots" } to only refresh meeting link previews right
+// after the weekly topic is published, without sending reminders early.
+export async function handler(event?: { task?: string }): Promise<void> {
+  if (event?.task !== "og-snapshots") {
+    const sent = await sendMeetingReminders();
+    console.log(`Sent ${sent} meeting reminder notification(s)`);
+  }
+  // Meeting link previews (meetings/og-snapshot.ts): picks up dates newly
+  // entering the upcoming window and any topic change.
+  const chapters = await publishAllMeetingOgSnapshots();
+  console.log(`Refreshed meeting link previews for ${chapters} chapter(s)`);
 }

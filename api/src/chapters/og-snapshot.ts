@@ -38,7 +38,7 @@ async function getIndexHtmlTemplate(): Promise<string> {
   return cachedTemplate;
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -61,7 +61,7 @@ const DESCRIPTION_MAX_LENGTH = 200;
 // spaces, and truncates - most crawlers do their own truncation anyway,
 // but only after fetching the whole thing, and a multi-paragraph blurb is
 // more than any preview card actually shows.
-function cleanDescription(raw: string): string {
+export function cleanDescription(raw: string): string {
   const plain = raw
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/\s+/g, " ")
@@ -88,13 +88,30 @@ export async function publishChapterOgSnapshot(chapter: Chapter): Promise<void> 
 }
 
 async function writeSnapshot(chapter: Chapter): Promise<void> {
-  const template = await getIndexHtmlTemplate();
-  const title = `${chapter.name} — Practical Philosophy Network`;
   const description = chapter.description?.trim()
     ? cleanDescription(chapter.description)
     : DEFAULT_DESCRIPTION;
-  const image = chapter.logoUrl ?? chapter.groupPhotoUrl;
-  const url = `${WEB_URL}/chapters/${chapter.id}`;
+  await writeOgPage(`chapters/${chapter.id}`, {
+    title: `${chapter.name} — Practical Philosophy Network`,
+    description,
+    image: chapter.logoUrl ?? chapter.groupPhotoUrl ?? null,
+  });
+}
+
+export function ogConfigured(): boolean {
+  return Boolean(WEB_BUCKET && WEB_URL);
+}
+
+// Shared with meetings/og-snapshot.ts: the SPA's own index.html with Open
+// Graph/Twitter tags spliced in, written to the bucket key CloudFront
+// serves for that path (`key` is also the page's URL path).
+export async function writeOgPage(
+  key: string,
+  page: { title: string; description: string; image: string | null },
+): Promise<void> {
+  const template = await getIndexHtmlTemplate();
+  const { title, description, image } = page;
+  const url = `${WEB_URL}/${key}`;
 
   const metaTags = [
     `<meta property="og:type" content="website">`,
@@ -118,13 +135,13 @@ async function writeSnapshot(chapter: Chapter): Promise<void> {
   await s3.send(
     new PutObjectCommand({
       Bucket: WEB_BUCKET,
-      Key: `chapters/${chapter.id}`,
+      Key: key,
       Body: html,
       ContentType: "text/html; charset=utf-8",
       // Same reasoning as web-frontend.ts's index.html/config.js - this IS
-      // an index.html (just per-chapter), so it needs the same always-
-      // revalidate treatment or a chapter edit's new photo/description
-      // won't show up in a fresh share for a long time.
+      // an index.html (just per-page), so it needs the same always-
+      // revalidate treatment or an edit won't show up in a fresh share for
+      // a long time.
       CacheControl: "no-cache",
     }),
   );

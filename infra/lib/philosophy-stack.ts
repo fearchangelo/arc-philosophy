@@ -58,7 +58,7 @@ export class PhilosophyStack extends cdk.Stack {
     });
 
     new CollationJob(this, "CollationJob", { table });
-    new MeetingReminderJob(this, "MeetingReminderJob", { table });
+    const reminderJob = new MeetingReminderJob(this, "MeetingReminderJob", { table });
 
     const web = new WebFrontend(this, "WebFrontend", {
       apiUrl: api.api.apiEndpoint,
@@ -74,10 +74,12 @@ export class PhilosophyStack extends cdk.Stack {
     // title/description/photo preview - see that file's header comment.
     web.bucket.grantReadWrite(api.handlerFn);
     api.handlerFn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
-    api.handlerFn.addEnvironment(
-      "WEB_URL",
-      `https://${web.distribution.distributionDomainName}`,
-    );
+    api.handlerFn.addEnvironment("WEB_URL", `https://${web.distribution.distributionDomainName}`);
+    // Same for meeting link previews (api/src/meetings/og-snapshot.ts),
+    // which the reminder job also refreshes daily and Sunday evening.
+    web.bucket.grantReadWrite(reminderJob.fn);
+    reminderJob.fn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
+    reminderJob.fn.addEnvironment("WEB_URL", `https://${web.distribution.distributionDomainName}`);
 
     new cdk.CfnOutput(this, "ApiUrl", { value: api.api.apiEndpoint });
     new cdk.CfnOutput(this, "TableName", { value: table.tableName });

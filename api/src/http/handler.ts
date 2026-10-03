@@ -26,6 +26,7 @@ import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
 import { publishChapterOgSnapshot } from "../chapters/og-snapshot.js";
+import { publishMeetingOgSnapshots } from "../meetings/og-snapshot.js";
 import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
@@ -143,8 +144,10 @@ async function resolveIdentity(
 // per-meeting DELETE .../meetings/{date} and the Admin bulk
 // POST /admin/meetings/cancel so the two can't drift apart.
 async function cancelAndNotify(chapterId: string, date: string, actorId: string): Promise<void> {
-  await meetings.cancelMeeting(chapterId, date);
+  const canceled = await meetings.cancelMeeting(chapterId, date);
   await audit.record(actorId, "meeting.cancel", `${chapterId}:${date}`);
+  // Its shared link now previews as canceled (meetings/og-snapshot.ts).
+  await publishMeetingOgSnapshots(chapterId, { ...canceled, materialized: true });
   await notifyRsvpdMembers(chapterId, date, actorId, (chapterName) => ({
     type: "meeting_canceled",
     title: `${chapterName}'s meeting on ${date} was canceled`,
@@ -321,6 +324,8 @@ export async function handler(
         const chapter = await toHttpError(() => chapters.updateChapter(p.chapterId!, edits), 404);
         await audit.record(userId, "chapter.update", chapter.id);
         await publishChapterOgSnapshot(chapter);
+        // The group's name/photo also appear in its meetings' link previews.
+        await publishMeetingOgSnapshots(chapter);
         return json(200, chapter);
       }
 
@@ -691,6 +696,8 @@ export async function handler(
           instructions: instructionsAllowed ? (b.instructions as string | undefined) || null : null,
         });
         await audit.record(userId, "meeting.recurrence.set", p.chapterId!);
+        // The new schedule's dates get their WhatsApp/etc. link previews.
+        await publishMeetingOgSnapshots(p.chapterId!);
         return json(204, {});
       }
 
@@ -879,6 +886,7 @@ export async function handler(
           400,
         );
         await audit.record(userId, "meeting.update", `${p.chapterId}:${p.date}`);
+        await publishMeetingOgSnapshots(p.chapterId!);
         await notifyRsvpdMembers(p.chapterId!, p.date!, userId, (chapterName) => ({
           type: "meeting_changed",
           title: `${chapterName}'s meeting on ${p.date} was updated`,
@@ -936,6 +944,7 @@ export async function handler(
           400,
         );
         await audit.record(userId, "meeting.create", `${p.chapterId}:${meeting.date}`);
+        await publishMeetingOgSnapshots(p.chapterId!);
         return json(201, meeting);
       }
 
@@ -1074,6 +1083,8 @@ export async function handler(
           `This week's topic (set by your chapter): ${override.text}`,
         );
         await audit.record(userId, "topic.override.set", `${p.chapterId}:${weekId}`);
+        // The override is the topic this week's meeting previews show.
+        await publishMeetingOgSnapshots(p.chapterId!);
         return json(200, override);
       }
 

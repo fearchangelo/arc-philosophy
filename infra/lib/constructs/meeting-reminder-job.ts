@@ -20,6 +20,12 @@ export interface MeetingReminderJobProps {
 // tighter cadence just means less latency between a meeting getting
 // close and someone hearing about it, not more notifications.
 export class MeetingReminderJob extends Construct {
+  // Exposed so philosophy-stack.ts can grant it the web bucket and the
+  // WEB_BUCKET_NAME/WEB_URL env vars once WebFrontend exists - same
+  // reason and wiring as PhilosophyApi.handlerFn (meeting link previews,
+  // api/src/meetings/og-snapshot.ts).
+  public readonly fn: lambdaNode.NodejsFunction;
+
   constructor(scope: Construct, id: string, props: MeetingReminderJobProps) {
     super(scope, id);
 
@@ -34,6 +40,7 @@ export class MeetingReminderJob extends Construct {
       timeout: cdk.Duration.minutes(5),
       environment: { TABLE_NAME: props.table.tableName },
     });
+    this.fn = fn;
     props.table.grantReadWriteData(fn);
 
     const schedulerRole = new iam.Role(this, "SchedulerRole", {
@@ -60,5 +67,22 @@ export class MeetingReminderJob extends Construct {
       },
     });
     schedule.addResourceDependency(scheduleGroup);
+
+    // Right after the weekly topic goes out (Sunday 9 PM Eastern - see the
+    // Facilitator guide), refresh only the meeting link previews so shared
+    // links show the new topic that night, not the next morning. Eastern
+    // time zone so it follows daylight saving.
+    const topicSchedule = new scheduler.CfnSchedule(this, "SundayTopicSchedule", {
+      scheduleExpression: "cron(15 21 ? * SUN *)",
+      scheduleExpressionTimezone: "America/Toronto",
+      flexibleTimeWindow: { mode: "OFF" },
+      groupName: scheduleGroupName,
+      target: {
+        arn: fn.functionArn,
+        roleArn: schedulerRole.roleArn,
+        input: JSON.stringify({ task: "og-snapshots" }),
+      },
+    });
+    topicSchedule.addResourceDependency(scheduleGroup);
   }
 }
