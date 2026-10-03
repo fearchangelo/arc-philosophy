@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { initials } from "../lib/initials";
 import { flagForCountryName } from "../lib/countryCodes";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { AdminMemberDetails } from "./AdminMemberDetails";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
 
 // Opened by clicking a row on the User Management screen (AdminUsers.tsx).
@@ -90,7 +91,7 @@ export function AdminUserProfileModal({
     <>
       <div className="modal-backdrop" onClick={onClose}>
         <div
-          className="modal-card"
+          className="modal-card large"
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
@@ -172,6 +173,15 @@ export function AdminUserProfileModal({
               ))}
             </ul>
           )}
+
+          {/* Contact details and groups are already above, from this row's
+              own data - only the meetings come from the detail endpoint. */}
+          <AdminMemberDetails
+            sub={user.sub}
+            onNavigate={onClose}
+            showProfile={false}
+            showGroups={false}
+          />
 
           {error && <p className="error">{error}</p>}
 

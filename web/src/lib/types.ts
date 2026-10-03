@@ -38,6 +38,37 @@ export interface UserProfile {
 // distinct from UserProfile (this app's own Profile.tsx data) since it
 // comes straight from Cognito and covers every account, not just the
 // caller's own.
+// GET /admin/users/{sub} - everything an Admin sees about one member
+// (AdminMemberDetails.tsx).
+export interface AdminMemberDetail {
+  user: AdminUserSummary;
+  groups: Array<{
+    chapterId: string;
+    chapterName: string;
+    country: string;
+    city: string;
+    role: "member" | "leader";
+    joinedAt: string;
+  }>;
+  upcoming: Array<{
+    chapterId: string;
+    chapterName: string;
+    country: string;
+    date: string;
+    time: string;
+    address: string;
+    facilitating: boolean;
+  }>;
+  past: Array<{
+    chapterId: string;
+    chapterName: string;
+    country: string;
+    date: string;
+    time: string;
+    attendanceCount: number | null;
+  }>;
+}
+
 export interface AdminUserSummary {
   sub: string;
   email: string;

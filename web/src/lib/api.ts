@@ -7,6 +7,7 @@ import {
   refreshTokens,
 } from "./auth";
 import type {
+  AdminMemberDetail,
   AdminUserSummary,
   AnalyticsSummary,
   AuditPage,
@@ -160,6 +161,8 @@ export const api = {
   findUserByEmail: (email: string) =>
     request<{ sub: string; email: string }>(`/admin/users?email=${encodeURIComponent(email)}`),
   listAllUsers: () => request<AdminUserSummary[]>("/admin/users"),
+  getAdminMemberDetail: (sub: string) =>
+    request<AdminMemberDetail>(`/admin/users/${encodeURIComponent(sub)}`),
   grantAdmin: (sub: string) =>
     request(`/admin/users/${encodeURIComponent(sub)}/admin`, { method: "PUT" }),
   revokeAdmin: (sub: string) =>

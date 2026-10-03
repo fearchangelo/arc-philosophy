@@ -2017,3 +2017,73 @@ h2.meeting-date {
   color: var(--muted);
   background: none;
 }
+
+/* AdminMemberDetails.tsx - an Admin's view of one member inside a profile
+   popup: labeled sections, a label/value list for the profile, and compact
+   two-line rows (link, then muted detail) for groups and meetings. */
+.member-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.member-details h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.member-details p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.member-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.member-facts dt {
+  color: var(--muted);
+}
+
+.member-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.member-detail-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: 14px;
+}
+
+.member-detail-list a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.member-detail-list a:hover {
+  color: var(--accent);
+}

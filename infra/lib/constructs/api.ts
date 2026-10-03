@@ -252,6 +252,7 @@ export class PhilosophyApi extends Construct {
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/admin/users/{sub}", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/admin/users/{sub}/admin",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],

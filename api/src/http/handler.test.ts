@@ -275,6 +275,88 @@ describe("GET /admin/audit-log", () => {
   });
 });
 
+describe("GET /admin/users/{sub}", () => {
+  const route = "GET /admin/users/{sub}";
+  const pathParameters = { sub: "u2" };
+
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+    expect(res.statusCode).toBe(403);
+    expect(users.getUserSummary).not.toHaveBeenCalled();
+  });
+
+  it("404s when the member has no account", async () => {
+    vi.mocked(users.getUserSummary).mockResolvedValue(undefined);
+    const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("returns the profile, every group with role, and the meetings they're down for", async () => {
+    vi.mocked(users.getUserSummary).mockResolvedValue({
+      sub: "u2",
+      displayName: "Ada Lovelace",
+      email: "ada@x.com",
+    } as never);
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      { chapterId: "c1", userId: "u2", role: "leader", joinedAt: "2026-01-01" } as never,
+      { chapterId: "c2", userId: "u2", role: "member", joinedAt: "2026-02-01" } as never,
+    ]);
+    vi.mocked(chapters.getChapter).mockImplementation((id) =>
+      Promise.resolve({
+        id,
+        name: id === "c1" ? "Vancouver" : "Athlone",
+        city: "x",
+        country: id === "c1" ? "Canada" : "Ireland",
+      } as never),
+    );
+    vi.mocked(meetings.listUpcomingMeetings).mockImplementation((id) =>
+      Promise.resolve([
+        {
+          chapterId: id,
+          date: id === "c1" ? "2026-10-08" : "2026-10-06",
+          time: "18:30",
+          address: "a",
+        },
+      ] as never),
+    );
+    vi.mocked(meetings.listPastMeetings).mockImplementation((id) =>
+      Promise.resolve(
+        id === "c2"
+          ? ([{ chapterId: id, date: "2026-09-29", time: "19:00", attendanceCount: 7 }] as never)
+          : [],
+      ),
+    );
+    // Down for Vancouver's (as Facilitator) and Athlone's past one, not Athlone's upcoming.
+    vi.mocked(meetings.getRsvp).mockImplementation((chapterId, date) =>
+      Promise.resolve(
+        chapterId === "c1"
+          ? ({ userId: "u2", facilitator: true } as never)
+          : date === "2026-09-29"
+            ? ({ userId: "u2" } as never)
+            : undefined,
+      ),
+    );
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.user.email).toBe("ada@x.com");
+    expect(
+      body.groups.map((g: { chapterName: string; role: string }) => [g.chapterName, g.role]),
+    ).toEqual([
+      ["Athlone", "member"],
+      ["Vancouver", "leader"],
+    ]);
+    expect(body.upcoming).toEqual([
+      expect.objectContaining({ chapterName: "Vancouver", date: "2026-10-08", facilitating: true }),
+    ]);
+    expect(body.past).toEqual([
+      expect.objectContaining({ chapterName: "Athlone", date: "2026-09-29", attendanceCount: 7 }),
+    ]);
+  });
+});
+
 describe("GET /admin/users", () => {
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(makeEvent({ routeKey: "GET /admin/users", claims: asMember }));

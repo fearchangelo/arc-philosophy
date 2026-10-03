@@ -1396,6 +1396,72 @@ export async function handler(
         return json(200, found);
       }
 
+      case "GET /admin/users/{sub}": {
+        // Everything an Admin sees when opening a member (ChapterMembersPanel
+        // .tsx's member card, AdminUsers.tsx's row): the account summary
+        // (full name, email, phone, Admin), every group with their role, and
+        // the meetings they're down for - upcoming and past - across all of
+        // them. "Down for" = getRsvp, so a Facilitator's own groups' meetings
+        // count (meetings/repo.ts). Past is each group's recent history
+        // (listPastMeetings' default window), most recent first.
+        requireAdmin(claims);
+        const sub = p.sub!;
+        const summary = await users.getUserSummary(sub);
+        if (!summary) throw new HttpError(404, "No account found for this member");
+        const memberships = await membership.listMemberships(sub);
+        const perChapter = await Promise.all(
+          memberships.map(async (m) => {
+            const [chapter, upcoming, past] = await Promise.all([
+              chapters.getChapter(m.chapterId),
+              meetings.listUpcomingMeetings(m.chapterId),
+              meetings.listPastMeetings(m.chapterId),
+            ]);
+            if (!chapter) return null;
+            const base = {
+              chapterId: chapter.id,
+              chapterName: chapter.name,
+              country: chapter.country,
+            };
+            const attending = async <T extends { date: string }>(list: T[]) =>
+              (
+                await Promise.all(
+                  list.map(async (mt) => ({
+                    mt,
+                    rsvp: await meetings.getRsvp(chapter.id, mt.date, sub),
+                  })),
+                )
+              ).filter((x) => x.rsvp);
+            return {
+              group: { ...base, city: chapter.city, role: m.role, joinedAt: m.joinedAt },
+              upcoming: (await attending(upcoming)).map(({ mt, rsvp }) => ({
+                ...base,
+                date: mt.date,
+                time: mt.time,
+                address: mt.address,
+                facilitating: Boolean(rsvp?.facilitator),
+              })),
+              past: (await attending(past)).map(({ mt }) => ({
+                ...base,
+                date: mt.date,
+                time: mt.time,
+                attendanceCount: mt.attendanceCount,
+              })),
+            };
+          }),
+        );
+        const found = perChapter.filter((x): x is NonNullable<typeof x> => x !== null);
+        return json(200, {
+          user: summary,
+          groups: found
+            .map((x) => x.group)
+            .sort((a, b) => a.chapterName.localeCompare(b.chapterName)),
+          upcoming: found
+            .flatMap((x) => x.upcoming)
+            .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)),
+          past: found.flatMap((x) => x.past).sort((a, b) => b.date.localeCompare(a.date)),
+        });
+      }
+
       case "PUT /admin/users/{sub}/admin": {
         requireAdmin(claims);
         await users.setAdminStatus(p.sub!, true);

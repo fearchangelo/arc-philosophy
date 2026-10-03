@@ -147,6 +147,27 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
     paginationToken = page.PaginationToken;
   } while (paginationToken);
 
+  const adminSubs = await listAdminSubs();
+  const summaries = await Promise.all(users.map((u) => toSummary(u, adminSubs)));
+  return summaries.sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+// One account's summary, same shape as a listAllUsers row - the Admin
+// member detail view (handler.ts's GET /admin/users/{sub}). undefined for
+// a sub with no Cognito account (deleted, or a seeded fake member).
+export async function getUserSummary(sub: string): Promise<AdminUserSummary | undefined> {
+  const result = await cognito.send(
+    new ListUsersCommand({ UserPoolId: USER_POOL_ID, Filter: `sub = "${sub}"`, Limit: 1 }),
+  );
+  const user = result.Users?.[0];
+  if (!user) return undefined;
+  return toSummary(user, await listAdminSubs());
+}
+
+// isAdmin is resolved with one paginated ListUsersInGroupCommand rather
+// than one AdminListGroupsForUser call per user, which would turn
+// listAllUsers into an N+1 the same way listChapters() used to be.
+async function listAdminSubs(): Promise<Set<string>> {
   const adminSubs = new Set<string>();
   let nextToken: string | undefined;
   do {
@@ -163,40 +184,40 @@ export async function listAllUsers(): Promise<AdminUserSummary[]> {
     }
     nextToken = page.NextToken;
   } while (nextToken);
+  return adminSubs;
+}
 
-  // One GSI2 query (memberships) + one GetItem (profile) per user - fine
-  // at this screen's current scale (a handful to low dozens of real
-  // accounts, admin-only and not on any hot path), same reasoning as
-  // findUserByEmail's per-appointment lookup. Revisit if the user base
-  // grows enough to make this slow. The profile lookup matters
-  // specifically for a phone/OTP account: its real name/email (collected
-  // at registration - see handler.ts's PUT /me/profile) live only in our
-  // own UserProfile record, never in Cognito attributes.
-  const summaries = await Promise.all(
-    users.map(async (u) => {
-      const sub = attr(u.Attributes, "sub") ?? "";
-      const [memberships, savedProfile] = await Promise.all([
-        sub ? listMemberships(sub) : Promise.resolve([]),
-        sub ? getProfile(sub) : Promise.resolve(undefined),
-      ]);
-      return {
-        sub,
-        email: savedProfile?.email || realEmail(u.Attributes),
-        phone: phoneNumber(u.Attributes),
-        displayName: savedProfile?.displayName || displayNameFromAttributes(u.Attributes),
-        profilePictureUrl: savedProfile?.profilePictureUrl || attr(u.Attributes, "picture") || null,
-        isAdmin: adminSubs.has(sub),
-        isLeader: memberships.some((m) => m.role === "leader"),
-        testNewUser: savedProfile?.testNewUser ?? false,
-        createdAt: u.UserCreateDate?.toISOString() ?? "",
-        chapterIds: memberships.map((m) => m.chapterId),
-        leaderChapterIds: memberships.filter((m) => m.role === "leader").map((m) => m.chapterId),
-        meetingsAttended: memberships.reduce((sum, m) => sum + (m.meetingsAttended ?? 0), 0),
-      };
-    }),
-  );
-
-  return summaries.sort((a, b) => a.displayName.localeCompare(b.displayName));
+// One GSI2 query (memberships) + one GetItem (profile) per user - fine
+// at this screen's current scale (a handful to low dozens of real
+// accounts, admin-only and not on any hot path), same reasoning as
+// findUserByEmail's per-appointment lookup. Revisit if the user base
+// grows enough to make this slow. The profile lookup matters
+// specifically for a phone/OTP account: its real name/email (collected
+// at registration - see handler.ts's PUT /me/profile) live only in our
+// own UserProfile record, never in Cognito attributes.
+async function toSummary(
+  u: { Attributes?: AttributeType[]; UserCreateDate?: Date },
+  adminSubs: Set<string>,
+): Promise<AdminUserSummary> {
+  const sub = attr(u.Attributes, "sub") ?? "";
+  const [memberships, savedProfile] = await Promise.all([
+    sub ? listMemberships(sub) : Promise.resolve([]),
+    sub ? getProfile(sub) : Promise.resolve(undefined),
+  ]);
+  return {
+    sub,
+    email: savedProfile?.email || realEmail(u.Attributes),
+    phone: phoneNumber(u.Attributes),
+    displayName: savedProfile?.displayName || displayNameFromAttributes(u.Attributes),
+    profilePictureUrl: savedProfile?.profilePictureUrl || attr(u.Attributes, "picture") || null,
+    isAdmin: adminSubs.has(sub),
+    isLeader: memberships.some((m) => m.role === "leader"),
+    testNewUser: savedProfile?.testNewUser ?? false,
+    createdAt: u.UserCreateDate?.toISOString() ?? "",
+    chapterIds: memberships.map((m) => m.chapterId),
+    leaderChapterIds: memberships.filter((m) => m.role === "leader").map((m) => m.chapterId),
+    meetingsAttended: memberships.reduce((sum, m) => sum + (m.meetingsAttended ?? 0), 0),
+  };
 }
 
 // Resolves sub -> Cognito's own Username (not the same thing for a

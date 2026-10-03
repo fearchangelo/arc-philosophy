@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { initials } from "../lib/initials";
+import { AdminMemberDetails } from "./AdminMemberDetails";
 import type { Membership } from "../lib/types";
 
 // Read-only profile view opened by clicking a member card in
-// ChapterMembersPanel.tsx - Admins additionally get a promote/demote
+// ChapterMembersPanel.tsx - Admins also see the member's full profile,
+// groups and meetings (AdminMemberDetails), and get a promote/demote
 // button here rather than in the roster grid itself, since that action
 // deserves a confirming click-through, not a stray button next to 100
 // avatars.
@@ -69,7 +71,7 @@ export function MemberProfileModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-card"
+        className={admin ? "modal-card large" : "modal-card"}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -109,6 +111,8 @@ export function MemberProfileModal({
           <span>Joined {new Date(member.joinedAt).toLocaleDateString()}</span>
           <span>{member.meetingsAttended ?? 0} meeting(s) attended</span>
         </div>
+
+        {admin && <AdminMemberDetails sub={member.userId} onNavigate={onClose} />}
 
         {error && <p className="error">{error}</p>}
 
