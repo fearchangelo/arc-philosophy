@@ -241,6 +241,10 @@ export interface Meeting {
    *  list a Member would browse. Items written before this field existed
    *  have none - treated as "scheduled" everywhere it's read. */
   status: "scheduled" | "canceled";
+  /** Set on the old date's item when a Leader moved the meeting to another
+   *  date (meetings/repo.ts's moveMeeting) - status is then "canceled",
+   *  and its page links on to this date. */
+  movedTo?: string;
   createdAt: string;
 }
 

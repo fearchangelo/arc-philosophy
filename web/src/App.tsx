@@ -12,6 +12,7 @@ import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
 import { MeetingDetail } from "./pages/MeetingDetail";
+import { EditMeeting } from "./pages/EditMeeting";
 import { AdminAuditLog } from "./pages/AdminAuditLog";
 import { NewChapter } from "./pages/NewChapter";
 import { EditChapter } from "./pages/EditChapter";
@@ -95,6 +96,14 @@ export function App() {
               // shared meeting link needs to work for a signed-out
               // recipient (MeetingDetail.tsx's Share button).
               element={<MeetingDetail />}
+            />
+            <Route
+              path="/chapters/:chapterId/meetings/:date/edit"
+              element={
+                <RequireAuth>
+                  <EditMeeting />
+                </RequireAuth>
+              }
             />
             <Route
               path="/chapters/:chapterId/welcome"

@@ -23,6 +23,7 @@ import {
   listRsvps,
   listUpcomingMeetings,
   listVirtualOccurrencesInRange,
+  moveMeeting,
   reportAttendance,
   rsvp,
   updateMeetingDetails,
@@ -592,6 +593,72 @@ describe("cancelMeeting", () => {
     const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
     expect(call?.ExpressionAttributeValues).toEqual({ ":canceled": "canceled" });
     expect(call?.ConditionExpression).toBe("attribute_exists(PK)");
+  });
+});
+
+describe("moveMeeting", () => {
+  const now = new Date("2026-02-01T12:00:00Z");
+  const stored = {
+    chapterId: "c1",
+    date: "2026-02-05",
+    time: "19:00",
+    address: "123 Main St",
+    source: "recurring",
+    topic: "Free Will",
+    instructions: null,
+    status: "scheduled",
+  };
+
+  it("creates the meeting on the new date, carries RSVPs over, and marks the old date moved", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({ Item: stored }) // ensureMeeting(old)
+      .resolvesOnce({}) // nothing stored on the new date
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x" } }); // recurrence (Thursdays)
+    ddbMock.on(PutCommand).resolves({});
+    ddbMock.on(UpdateCommand).resolves({});
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", date: "2026-02-05", userId: "m1", rsvpAt: "t" }],
+    });
+
+    // 2026-02-07 is a Saturday - not a recurring date.
+    const moved = await moveMeeting("c1", "2026-02-05", "2026-02-07", { time: "18:00" }, now);
+
+    expect(moved).toMatchObject({
+      date: "2026-02-07",
+      time: "18:00",
+      address: "123 Main St",
+      topic: "Free Will",
+      source: "manual",
+    });
+    const puts = ddbMock.commandCalls(PutCommand).map((c) => c.args[0].input.Item);
+    expect(puts.map((i) => i?.SK)).toEqual(["MEETING#2026-02-07", "MEETING#2026-02-07#RSVP#m1"]);
+    const update = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(update?.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEETING#2026-02-05" });
+    expect(update?.ExpressionAttributeValues).toEqual({
+      ":canceled": "canceled",
+      ":to": "2026-02-07",
+    });
+  });
+
+  it("refuses a date the recurring schedule already has a meeting on", async () => {
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({ Item: stored })
+      .resolvesOnce({})
+      .resolvesOnce({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x" } });
+
+    // 2026-02-12 is the next Thursday.
+    await expect(moveMeeting("c1", "2026-02-05", "2026-02-12", {}, now)).rejects.toThrow(
+      /already a meeting/,
+    );
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
+  });
+
+  it("refuses a date in the past", async () => {
+    await expect(moveMeeting("c1", "2026-02-05", "2026-01-20", {}, now)).rejects.toThrow(
+      /hasn't passed/,
+    );
   });
 });
 

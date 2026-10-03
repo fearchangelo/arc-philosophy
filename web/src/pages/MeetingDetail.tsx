@@ -45,9 +45,6 @@ export function MeetingDetail() {
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ time: "", address: "", instructions: "" });
-  const [editBusy, setEditBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const token = getIdToken();
@@ -144,36 +141,6 @@ export function MeetingDetail() {
     }
   }
 
-  function handleStartEdit() {
-    if (!meeting) return;
-    setEditForm({
-      time: meeting.time,
-      address: meeting.address,
-      instructions: meeting.instructions ?? "",
-    });
-    setEditing(true);
-  }
-
-  async function handleSaveEdit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!chapterId || !date) return;
-    setEditBusy(true);
-    setError(null);
-    try {
-      await api.updateMeeting(chapterId, date, {
-        time: editForm.time,
-        address: editForm.address,
-        instructions: flags.meetingInstructions ? editForm.instructions || null : undefined,
-      });
-      setEditing(false);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this meeting");
-    } finally {
-      setEditBusy(false);
-    }
-  }
-
   async function handleRate(rating: number, comment: string) {
     if (!chapterId || !date) return;
     const review = await api.submitReview(chapterId, date, rating, comment);
@@ -224,8 +191,17 @@ export function MeetingDetail() {
       {meeting.status === "canceled" && (
         <div className="admin-panel" style={{ borderColor: "var(--danger)" }}>
           <p style={{ margin: 0, color: "var(--danger)", fontWeight: 700 }}>
-            This meeting has been canceled.
+            {meeting.movedTo ? "This meeting has moved." : "This meeting has been canceled."}
           </p>
+          {meeting.movedTo && (
+            <Link
+              className="btn"
+              to={`/chapters/${chapterId}/meetings/${meeting.movedTo}`}
+              style={{ marginTop: 12 }}
+            >
+              Go to {formatFullDate(meeting.movedTo)}
+            </Link>
+          )}
         </div>
       )}
 
@@ -294,10 +270,10 @@ export function MeetingDetail() {
           <button className="btn outline" onClick={handleShare}>
             {shareStatus === "copied" ? "Link copied!" : "Share"}
           </button>
-          {canModerate && !editing && (
-            <button className="btn outline" onClick={handleStartEdit}>
+          {canModerate && (
+            <Link className="btn outline" to={`/chapters/${chapterId}/meetings/${date}/edit`}>
               Edit meeting
-            </button>
+            </Link>
           )}
           {canModerate && (
             <button
@@ -316,40 +292,6 @@ export function MeetingDetail() {
         </button>
       )}
 
-      {editing && (
-        <form onSubmit={handleSaveEdit} className="inline-form" style={{ marginTop: 12 }}>
-          <input
-            type="time"
-            value={editForm.time}
-            onChange={(e) => setEditForm((f) => ({ ...f, time: e.target.value }))}
-            required
-          />
-          <input
-            placeholder="Address"
-            value={editForm.address}
-            onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))}
-            required
-          />
-          {flags.meetingInstructions && (
-            <input
-              placeholder="Meeting instructions (optional)"
-              value={editForm.instructions}
-              onChange={(e) => setEditForm((f) => ({ ...f, instructions: e.target.value }))}
-            />
-          )}
-          <button className="btn" type="submit" disabled={editBusy}>
-            {editBusy ? "Saving…" : "Save"}
-          </button>
-          <button
-            className="mute-btn"
-            type="button"
-            onClick={() => setEditing(false)}
-            disabled={editBusy}
-          >
-            Cancel
-          </button>
-        </form>
-      )}
 
       {isPast && meeting.status !== "canceled" && canModerate && (
         <div className="admin-panel">

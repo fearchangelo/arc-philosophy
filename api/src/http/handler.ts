@@ -863,34 +863,55 @@ export async function handler(
       }
 
       case "PUT /chapters/{chapterId}/meetings/{date}": {
-        // Leader/Admin "this meeting's time/location changed" - same
+        // Leader/Admin edit of an upcoming meeting (EditMeeting.tsx) - same
         // chapter-scoped, future-only tier as cancel above. Materializes a
-        // still-virtual recurring occurrence if needed (meetings.
-        // updateMeetingDetails -> ensureMeeting), so this also covers
-        // "moving this week's meeting" before anyone's RSVP'd yet.
+        // still-virtual recurring occurrence if needed (ensureMeeting). A
+        // new `date` moves it (meetings.moveMeeting); the other fields edit
+        // it in place.
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const today = new Date().toISOString().slice(0, 10);
         if (p.date! < today) throw new HttpError(400, "Can't edit a past meeting");
 
         const b = body(event);
         const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
-        const edits: { time?: string; address?: string; instructions?: string | null } = {};
+        const edits: meetings.MeetingEdits = {};
         if (b.time !== undefined) edits.time = b.time as string;
         if (b.address !== undefined) edits.address = b.address as string;
+        if (b.topic !== undefined) edits.topic = ((b.topic as string | null) ?? "").trim() || null;
         if (instructionsAllowed && b.instructions !== undefined) {
           edits.instructions = (b.instructions as string | undefined) || null;
         }
+        const newDate = typeof b.date === "string" && b.date !== p.date ? b.date : null;
+        if (newDate && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+          throw new HttpError(400, "Date must be YYYY-MM-DD");
+        }
 
         const meeting = await toHttpError(
-          () => meetings.updateMeetingDetails(p.chapterId!, p.date!, edits),
+          () =>
+            newDate
+              ? meetings.moveMeeting(p.chapterId!, p.date!, newDate, edits)
+              : meetings.updateMeetingDetails(p.chapterId!, p.date!, edits),
           400,
         );
-        await audit.record(userId, "meeting.update", `${p.chapterId}:${p.date}`);
-        await publishMeetingOgSnapshots(p.chapterId!);
-        await notifyRsvpdMembers(p.chapterId!, p.date!, userId, (chapterName) => ({
+        await audit.record(
+          userId,
+          newDate ? "meeting.move" : "meeting.update",
+          newDate ? `${p.chapterId}:${p.date}->${newDate}` : `${p.chapterId}:${p.date}`,
+        );
+        // The old date's link previews as canceled; the new one gets its own.
+        const oldItem = newDate ? await meetings.getMeeting(p.chapterId!, p.date!) : undefined;
+        await publishMeetingOgSnapshots(
+          p.chapterId!,
+          oldItem ? { ...oldItem, materialized: true } : undefined,
+        );
+        // Everyone who'd RSVP'd (their RSVPs moved with it) hears about it,
+        // with a link to the meeting where it now is.
+        await notifyRsvpdMembers(meeting.chapterId, meeting.date, userId, (chapterName) => ({
           type: "meeting_changed",
-          title: `${chapterName}'s meeting on ${p.date} was updated`,
-          body: `New time: ${meeting.time} — ${meeting.address}`,
+          title: newDate
+            ? `${chapterName}'s meeting on ${p.date} moved to ${newDate}`
+            : `${chapterName}'s meeting on ${p.date} was updated`,
+          body: `${meeting.date} at ${meeting.time} — ${meeting.address}`,
         }));
         return json(200, meeting);
       }

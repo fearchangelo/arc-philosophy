@@ -1933,3 +1933,16 @@ h2.meeting-date {
   margin-bottom: 12px;
   text-align: center;
 }
+
+/* EditMeeting.tsx - the labeled .form-grid fields centered under the
+   page's centered header, with Save/Discard side by side. */
+.edit-meeting-form {
+  margin: 24px auto 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}

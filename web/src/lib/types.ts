@@ -198,6 +198,9 @@ export interface MeetingBase {
   instructions: string | null;
   source: MeetingSource;
   status: MeetingStatus;
+  /** Set when a Facilitator moved this meeting to another date - this
+   *  date is then canceled and its page links on (EditMeeting.tsx). */
+  movedTo?: string;
   rsvped: boolean;
   /** The caller facilitates this meeting's group, so they always count as
    *  attending (api/src/meetings/repo.ts) - shown instead of Attend/

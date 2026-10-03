@@ -284,10 +284,17 @@ export async function cancelMeeting(chapterId: string, date: string): Promise<Me
 // first (ensureMeeting), so this also works for "we're moving this
 // week's recurring meeting" before anyone's RSVP'd. Refuses to edit a
 // canceled meeting - there's nothing to reschedule once it's off.
+export interface MeetingEdits {
+  time?: string;
+  address?: string;
+  instructions?: string | null;
+  topic?: string | null;
+}
+
 export async function updateMeetingDetails(
   chapterId: string,
   date: string,
-  edits: { time?: string; address?: string; instructions?: string | null },
+  edits: MeetingEdits,
 ): Promise<Meeting> {
   const current = await ensureMeeting(chapterId, date);
   if (current.status === "canceled") throw new Error("This meeting has been canceled");
@@ -315,6 +322,72 @@ export async function updateMeetingDetails(
     }),
   );
   return withDefaultStatus(result.Attributes as Meeting);
+}
+
+// The Leader/Admin "move this meeting to another date" edit (handler.ts's
+// PUT .../meetings/{date} with a new `date`). A meeting is keyed by its
+// date, so this is a new item on the new date - same details plus the
+// edits, source "manual" since it's no longer the recurrence's - and the
+// old date's item is kept but marked canceled with `movedTo`, which also
+// stops the recurrence from regenerating that date and lets a stale link
+// point on. Stored RSVPs come along (Facilitators count automatically).
+// Refuses a past or occupied target date: a live stored meeting, or a
+// date the recurrence already produces.
+export async function moveMeeting(
+  chapterId: string,
+  fromDate: string,
+  toDate: string,
+  edits: MeetingEdits,
+  now = new Date(),
+): Promise<Meeting> {
+  const today = now.toISOString().slice(0, 10);
+  if (toDate < today) throw new Error("Pick a date that hasn't passed yet");
+
+  const current = await ensureMeeting(chapterId, fromDate);
+  if (current.status === "canceled") throw new Error("This meeting has been canceled");
+
+  const [atTarget, recurrence] = await Promise.all([
+    getMeeting(chapterId, toDate),
+    getRecurrence(chapterId),
+  ]);
+  const targetLive = atTarget
+    ? withDefaultStatus(atTarget).status !== "canceled"
+    : Boolean(recurrence && matchesRecurrence(recurrence, toDate));
+  if (targetLive) throw new Error(`There's already a meeting on ${toDate}`);
+
+  const moved = await putMeeting(
+    chapterId,
+    toDate,
+    {
+      time: edits.time ?? current.time,
+      address: edits.address ?? current.address,
+      source: "manual",
+      topic: edits.topic !== undefined ? edits.topic : current.topic,
+      instructions: edits.instructions !== undefined ? edits.instructions : current.instructions,
+    },
+    { replace: Boolean(atTarget) },
+  );
+
+  const rsvps = await storedRsvps(chapterId, fromDate);
+  for (const r of rsvps) {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE_NAME,
+        Item: { ...r, date: toDate, ...rsvpKey(chapterId, toDate, r.userId) },
+      }),
+    );
+  }
+
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: meetingKey(chapterId, fromDate),
+      UpdateExpression: "SET #status = :canceled, movedTo = :to",
+      ExpressionAttributeNames: { "#status": "status" },
+      ExpressionAttributeValues: { ":canceled": "canceled", ":to": toDate },
+    }),
+  );
+  return moved;
 }
 
 export async function createManualMeeting(
@@ -643,10 +716,7 @@ export async function cancelRsvp(chapterId: string, date: string, userId: string
 // Stored RSVPs plus the group's Facilitators (facilitator: true), each
 // person once.
 export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
-  const [stored, leaders] = await Promise.all([
-    storedRsvps(chapterId, date),
-    leaderIds(chapterId),
-  ]);
+  const [stored, leaders] = await Promise.all([storedRsvps(chapterId, date), leaderIds(chapterId)]);
   const leaderSet = new Set(leaders);
   const storedIds = new Set(stored.map((r) => r.userId));
   return [

@@ -282,7 +282,14 @@ export const api = {
   updateMeeting: (
     chapterId: string,
     date: string,
-    edits: { time?: string; address?: string; instructions?: string | null },
+    edits: {
+      /** A different date moves the meeting there (RSVPs come along). */
+      date?: string;
+      time?: string;
+      address?: string;
+      topic?: string | null;
+      instructions?: string | null;
+    },
   ) =>
     request<Meeting>(`/chapters/${chapterId}/meetings/${date}`, {
       method: "PUT",

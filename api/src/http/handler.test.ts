@@ -2038,6 +2038,62 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
     expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
   });
 
+  it("moves the meeting to a new date, with topic, and tells RSVP'd members where it went", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.moveMeeting).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-07",
+      time: "19:00",
+      address: "123 Main St",
+      status: "scheduled",
+    } as never);
+    vi.mocked(meetings.getMeeting).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      status: "canceled",
+      movedTo: "2026-02-07",
+    } as never);
+    vi.mocked(meetings.listRsvps).mockResolvedValue([
+      { chapterId: "c1", date: "2026-02-07", userId: "member2", rsvpAt: "x" },
+    ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue({
+      name: "Vancouver",
+    } as Awaited<ReturnType<typeof chapters.getChapter>>);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+          body: { date: "2026-02-07", topic: "  Free Will " },
+        }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(meetings.moveMeeting).toHaveBeenCalledWith("c1", "2026-02-05", "2026-02-07", {
+        topic: "Free Will",
+      });
+      expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
+      expect(audit.record).toHaveBeenCalledWith(
+        "member1",
+        "meeting.move",
+        "c1:2026-02-05->2026-02-07",
+      );
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "member2",
+          title: "Vancouver's meeting on 2026-02-05 moved to 2026-02-07",
+          link: "/chapters/c1/meetings/2026-02-07",
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("updates the meeting and notifies every RSVP'd member except the actor", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
