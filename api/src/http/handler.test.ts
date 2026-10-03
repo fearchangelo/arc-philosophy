@@ -2387,7 +2387,109 @@ describe("GET /topic-catalog/photo-upload-url", () => {
   });
 });
 
+describe("GET /me/pending-reports", () => {
+  it("lists pending reports across the caller's active led chapters, most recent first", async () => {
+    vi.mocked(membership.listLeaderships).mockResolvedValue([
+      { chapterId: "c1" } as never,
+      { chapterId: "c2" } as never,
+    ]);
+    vi.mocked(chapters.getChapter).mockImplementation((id) =>
+      Promise.resolve(
+        (id === "c1"
+          ? { id: "c1", name: "Vancouver", country: "Canada", status: "active" }
+          : { id: "c2", name: "Old", country: "Canada", status: "inactive" }) as never,
+      ),
+    );
+    vi.mocked(meetings.listPendingReports).mockImplementation((id) =>
+      Promise.resolve(
+        id === "c1"
+          ? ([
+              { date: "2026-01-08", time: "19:00", materialized: false },
+              {
+                date: "2026-01-12",
+                time: "18:30",
+                materialized: true,
+                attendanceCount: 4,
+                photoUrl: null,
+              },
+            ] as never)
+          : ([{ date: "2026-01-10", time: "19:00", materialized: false }] as never),
+      ),
+    );
+
+    const res = await handler(makeEvent({ routeKey: "GET /me/pending-reports", claims: asMember }));
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toEqual([
+      {
+        chapterId: "c1",
+        chapterName: "Vancouver",
+        country: "Canada",
+        date: "2026-01-12",
+        time: "18:30",
+        attendanceReported: true,
+        photoUploaded: false,
+      },
+      {
+        chapterId: "c1",
+        chapterName: "Vancouver",
+        country: "Canada",
+        date: "2026-01-08",
+        time: "19:00",
+        attendanceReported: false,
+        photoUploaded: false,
+      },
+    ]);
+  });
+});
+
 describe("GET /admin/meetings", () => {
+  beforeEach(() => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([]);
+    vi.mocked(meetings.listVirtualOccurrencesInRange).mockResolvedValue([]);
+  });
+
+  it("includes not-yet-materialized recurring occurrences for active chapters in an upcoming range, with 0 RSVPs", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-02-12" } as never,
+      ]);
+      vi.mocked(meetings.countRsvps).mockResolvedValue(2);
+      vi.mocked(chapters.listChapters).mockResolvedValue([
+        { id: "c1", status: "active" } as never,
+        { id: "c2", status: "inactive" } as never,
+      ]);
+      vi.mocked(meetings.listVirtualOccurrencesInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-02-19", materialized: false } as never,
+      ]);
+
+      const res = await handler(
+        makeEvent({
+          routeKey: "GET /admin/meetings",
+          claims: asAdmin,
+          queryStringParameters: { from: "2026-02-10", to: "2026-03-10" },
+        }),
+      );
+
+      expect(meetings.listVirtualOccurrencesInRange).toHaveBeenCalledWith(
+        ["c1"],
+        "2026-02-10",
+        "2026-03-10",
+        new Set(["c1#2026-02-12"]),
+      );
+      const body = JSON.parse(res.body ?? "[]");
+      expect(body.map((m: { date: string; rsvpCount: number }) => [m.date, m.rsvpCount])).toEqual([
+        ["2026-02-19", 0],
+        ["2026-02-12", 2],
+      ]);
+      expect(meetings.countRsvps).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asMember }));
 
@@ -2478,6 +2580,82 @@ describe("GET /admin/meetings", () => {
       const body = JSON.parse(res.body ?? "[]");
       expect(body[0].rsvpCount).toBe(7);
       expect(meetings.countRsvps).toHaveBeenCalledWith("c1", "2026-01-01");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("POST /admin/meetings/cancel", () => {
+  const route = "POST /admin/meetings/cancel";
+
+  it("rejects a non-Admin with 403", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        body: { items: [{ chapterId: "c1", date: "2026-02-15" }] },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(meetings.cancelMeeting).not.toHaveBeenCalled();
+  });
+
+  it("soft-cancels each upcoming meeting with an audit entry and RSVP notifications, reporting per-item failures instead of failing the batch", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.cancelMeeting).mockImplementation((chapterId) =>
+        chapterId === "c3"
+          ? Promise.reject(new Error("This meeting is already canceled"))
+          : Promise.resolve({} as never),
+      );
+      vi.mocked(meetings.listRsvps).mockImplementation((chapterId) =>
+        Promise.resolve(
+          chapterId === "c1"
+            ? [{ chapterId: "c1", date: "2026-02-15", userId: "member2", rsvpAt: "x" }]
+            : [],
+        ),
+      );
+      vi.mocked(chapters.getChapter).mockResolvedValue({
+        name: "Vancouver",
+      } as Awaited<ReturnType<typeof chapters.getChapter>>);
+
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asAdmin,
+          body: {
+            items: [
+              { chapterId: "c1", date: "2026-02-15" },
+              { chapterId: "c2", date: "2026-02-01" }, // past
+              { chapterId: "c3", date: "2026-02-20" }, // already canceled
+            ],
+          },
+        }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body ?? "{}")).toEqual({
+        canceled: 1,
+        failed: [
+          { chapterId: "c2", date: "2026-02-01", reason: "Can't cancel a past meeting" },
+          { chapterId: "c3", date: "2026-02-20", reason: "This meeting is already canceled" },
+        ],
+      });
+      expect(meetings.cancelMeeting).not.toHaveBeenCalledWith("c2", "2026-02-01");
+      expect(meetings.deleteMeetings).not.toHaveBeenCalled();
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.any(String),
+        "meeting.cancel",
+        "c1:2026-02-15",
+      );
+      expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "member2", type: "meeting_canceled" }),
+      );
     } finally {
       vi.useRealTimers();
     }

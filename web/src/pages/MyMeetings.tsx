@@ -4,7 +4,14 @@ import { api } from "../lib/api";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { PastMeeting } from "../lib/types";
 
-type UpcomingRow = { chapterId: string; chapterName: string; date: string; time: string; rsvpCount: number };
+type UpcomingRow = {
+  chapterId: string;
+  chapterName: string;
+  country: string;
+  date: string;
+  time: string;
+  rsvpCount: number;
+};
 type PastRow = PastMeeting & { chapterName: string };
 
 // TopNav's "My Meetings" (regular members - Admins get the network-wide
@@ -41,6 +48,7 @@ export function MyMeetings() {
 
         const chapters = await Promise.all(chapterIds.map((id) => api.getChapter(id)));
         const chapterNameById = new Map(chapters.map((c) => [c.id, c.name]));
+        const countryById = new Map(chapters.map((c) => [c.id, c.country]));
 
         const [upcomingResults, pastResults] = await Promise.all([
           Promise.all(chapterIds.map((id) => api.listMeetings(id))),
@@ -54,6 +62,7 @@ export function MyMeetings() {
             .map((m) => ({
               chapterId: m.chapterId,
               chapterName: chapterNameById.get(m.chapterId) ?? "",
+              country: countryById.get(m.chapterId) ?? "",
               date: m.date,
               time: m.time,
               rsvpCount: m.rsvpCount,
@@ -90,6 +99,7 @@ export function MyMeetings() {
                 key={`${m.chapterId}:${m.date}`}
                 chapterId={m.chapterId}
                 chapterName={m.chapterName}
+                country={m.country}
                 date={m.date}
                 time={m.time}
                 rsvpCount={m.rsvpCount}

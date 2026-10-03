@@ -4,7 +4,9 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
+import { MeetingReportForm } from "../components/MeetingReportForm";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
+import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
 import { shareLink } from "../lib/share";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
@@ -95,8 +97,19 @@ export function MeetingDetail() {
     setRsvpBusy(true);
     setError(null);
     try {
-      if (meeting.rsvped) await api.cancelRsvp(chapterId, date);
-      else await api.rsvp(chapterId, date);
+      if (meeting.rsvped) {
+        await api.cancelRsvp(chapterId, date);
+      } else {
+        const firstEver = await isFirstEverRsvp();
+        await api.rsvp(chapterId, date);
+        if (firstEver) {
+          // First RSVP ever -> back to Home's "Get Started" checklist, which
+          // now shows step 3 done (same pattern as ChapterChat.tsx's
+          // first-group join).
+          navigate("/");
+          return;
+        }
+      }
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update your RSVP");
@@ -339,6 +352,19 @@ export function MeetingDetail() {
             Cancel
           </button>
         </form>
+      )}
+
+      {isPast && meeting.status !== "canceled" && canModerate && (
+        <div className="admin-panel">
+          <h3>Attendance &amp; Group Photo</h3>
+          {/* Keyed by what's saved so a refresh after Save re-seeds the
+              form from the server's copy. */}
+          <MeetingReportForm
+            key={`${meeting.materialized}-${meeting.materialized ? meeting.attendanceCount : ""}`}
+            meeting={meeting}
+            onSaved={refresh}
+          />
+        </div>
       )}
 
       {isPast && meeting.status !== "canceled" && (

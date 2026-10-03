@@ -16,6 +16,7 @@ const cognitoMock = mockClient(CognitoIdentityProviderClient);
 const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
+  process.env.PHONE_SIGNIN_ENABLED = "true";
   cognitoMock.reset();
   ddbMock.reset();
   // Under the rate limit by default - individual tests override this to
@@ -32,6 +33,16 @@ function makeEvent(body: unknown): APIGatewayProxyEventV2 {
 }
 
 describe("start-phone-signin handler", () => {
+  it("returns 503 and calls no AWS APIs while phone sign-in is disabled", async () => {
+    process.env.PHONE_SIGNIN_ENABLED = "false";
+
+    const res = await handler(makeEvent({ phoneNumber: "+16045551234" }));
+
+    expect(res.statusCode).toBe(503);
+    expect(cognitoMock.calls()).toHaveLength(0);
+    expect(ddbMock.calls()).toHaveLength(0);
+  });
+
   it("rejects a malformed phone number with 400 and calls no AWS APIs", async () => {
     const res = await handler(makeEvent({ phoneNumber: "555-1234" }));
 

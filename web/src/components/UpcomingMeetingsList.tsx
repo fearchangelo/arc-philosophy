@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { api, uploadPhoto } from "../lib/api";
+import { api } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { MeetingReportForm } from "./MeetingReportForm";
 import { formatTime12h } from "../lib/formatMeeting";
 import { GoogleMapsLink } from "./GoogleMapsLink";
 import type { Meeting, RsvpEntry } from "../lib/types";
@@ -187,7 +188,7 @@ function MeetingDetailCard({
         </div>
       </div>
 
-      {canModerate && <MeetingModerationDetail meeting={meeting} />}
+      {canModerate && <MeetingReportForm meeting={meeting} />}
 
       {canModerate && meeting.materialized && (
         <button
@@ -262,98 +263,6 @@ function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function MeetingModerationDetail({ meeting }: { meeting: Meeting }) {
-  const [attendanceCount, setAttendanceCount] = useState(
-    meeting.materialized && meeting.attendanceCount !== null ? String(meeting.attendanceCount) : "",
-  );
-  const [photoUrl, setPhotoUrl] = useState(
-    meeting.materialized ? (meeting.photoUrl ?? undefined) : undefined,
-  );
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const { uploadUrl, photoUrl: newUrl } = await api.getPhotoUploadUrl(
-        meeting.chapterId,
-        meeting.date,
-        file.type,
-      );
-      await uploadPhoto(uploadUrl, file);
-      setPhotoUrl(newUrl);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload photo");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleSaveAttendance() {
-    try {
-      await api.reportAttendance(
-        meeting.chapterId,
-        meeting.date,
-        Number(attendanceCount),
-        photoUrl,
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save attendance");
-    }
-  }
-
-  return (
-    <div
-      style={{
-        fontSize: 13,
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
-        borderRadius: "var(--radius-sm)",
-        padding: 14,
-        marginTop: 10,
-      }}
-    >
-      <p className="hint" style={{ margin: "0 0 8px" }}>
-        Facilitator only: Report actual attendance and upload the group picture below.
-      </p>
-      <div className="inline-form">
-        <input
-          type="number"
-          min={0}
-          placeholder="Attendance count"
-          value={attendanceCount}
-          onChange={(e) => setAttendanceCount(e.target.value)}
-        />
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          onChange={handlePhotoChange}
-          disabled={uploading}
-        />
-        <button className="btn outline" onClick={handleSaveAttendance} disabled={uploading}>
-          Save
-        </button>
-      </div>
-      {photoUrl && (
-        <img
-          src={photoUrl}
-          alt="Meeting group photo"
-          style={{
-            maxWidth: 200,
-            marginTop: 10,
-            borderRadius: "var(--radius-sm)",
-            display: "block",
-          }}
-        />
-      )}
-      {error && <p className="error">{error}</p>}
     </div>
   );
 }

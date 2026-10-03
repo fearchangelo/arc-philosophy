@@ -1,10 +1,11 @@
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
 import { EmailLogin } from "./pages/EmailLogin";
+import { PHONE_SIGNIN_ENABLED } from "./lib/phone-auth";
 import { Callback } from "./pages/Callback";
 import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
@@ -51,7 +52,10 @@ export function App() {
               }
             />
             <Route path="/login" element={<Login />} />
-            <Route path="/login/phone" element={<PhoneLogin />} />
+            <Route
+              path="/login/phone"
+              element={PHONE_SIGNIN_ENABLED ? <PhoneLogin /> : <Navigate to="/login" replace />}
+            />
             <Route path="/login/email" element={<EmailLogin />} />
             <Route path="/callback" element={<Callback />} />
             <Route

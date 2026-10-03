@@ -137,6 +137,19 @@ async function resolveIdentity(
 // Leader/Admin who just triggered it (they already know) - shared by the
 // cancel and edit-details routes below, the two actions that change what
 // an already-RSVP'd meeting means for the people who said they're coming.
+// A soft cancel (meetings.cancelMeeting), its audit entry, and the
+// meeting_canceled notification to everyone who RSVP'd - shared by the
+// per-meeting DELETE .../meetings/{date} and the Admin bulk
+// POST /admin/meetings/cancel so the two can't drift apart.
+async function cancelAndNotify(chapterId: string, date: string, actorId: string): Promise<void> {
+  await meetings.cancelMeeting(chapterId, date);
+  await audit.record(actorId, "meeting.cancel", `${chapterId}:${date}`);
+  await notifyRsvpdMembers(chapterId, date, actorId, (chapterName) => ({
+    type: "meeting_canceled",
+    title: `${chapterName}'s meeting on ${date} was canceled`,
+  }));
+}
+
 async function notifyRsvpdMembers(
   chapterId: string,
   date: string,
@@ -341,6 +354,37 @@ export async function handler(
         return json(
           200,
           list.map((m) => m.chapterId),
+        );
+      }
+
+      case "GET /me/pending-reports": {
+        // Home.tsx's "Pending meeting reports" - recent meetings in every
+        // chapter this caller Leads that still have no attendance count or
+        // no group photo (meetings.listPendingReports). Leaders only, not
+        // every Admin: an Admin isn't the one running these meetings, and
+        // network-wide this would be every chapter's backlog at once.
+        const led = await membership.listLeaderships(userId);
+        const perChapter = await Promise.all(
+          led.map(async ({ chapterId }) => {
+            const [chapter, pending] = await Promise.all([
+              chapters.getChapter(chapterId),
+              meetings.listPendingReports(chapterId),
+            ]);
+            if (!chapter || chapter.status === "inactive") return [];
+            return pending.map((m) => ({
+              chapterId,
+              chapterName: chapter.name,
+              country: chapter.country,
+              date: m.date,
+              time: m.time,
+              attendanceReported: m.materialized && m.attendanceCount !== null,
+              photoUploaded: m.materialized && Boolean(m.photoUrl),
+            }));
+          }),
+        );
+        return json(
+          200,
+          perChapter.flat().sort((a, b) => b.date.localeCompare(a.date)),
         );
       }
 
@@ -759,12 +803,7 @@ export async function handler(
         if (p.date! < today) {
           throw new HttpError(400, "Only an Admin can remove a past meeting, from /admin/meetings");
         }
-        await toHttpError(() => meetings.cancelMeeting(p.chapterId!, p.date!), 400);
-        await audit.record(userId, "meeting.cancel", `${p.chapterId}:${p.date}`);
-        await notifyRsvpdMembers(p.chapterId!, p.date!, userId, (chapterName) => ({
-          type: "meeting_canceled",
-          title: `${chapterName}'s meeting on ${p.date} was canceled`,
-        }));
+        await toHttpError(() => cancelAndNotify(p.chapterId!, p.date!, userId), 400);
         return json(204, {});
       }
 
@@ -1116,7 +1155,24 @@ export async function handler(
           .slice(0, 10);
         const from = q.from ?? defaultFrom;
         const to = q.to ?? today;
-        const list = await meetings.listMeetingsInRange(from, to);
+        const stored = await meetings.listMeetingsInRange(from, to);
+        // A recurring occurrence only gets an item once someone RSVPs,
+        // reports on, or edits it - without these, "Upcoming" showed just
+        // the handful of dates that had already happened to materialize.
+        // Inactive chapters are skipped, same as nearby.ts. A virtual
+        // occurrence has no RSVPs by definition (rsvp() materializes it),
+        // so it gets rsvpCount: 0 below instead of a countRsvps query.
+        const virtual =
+          to >= today
+            ? await meetings.listVirtualOccurrencesInRange(
+                (await chapters.listChapters())
+                  .filter((c) => c.status !== "inactive")
+                  .map((c) => c.id),
+                from,
+                to,
+                new Set(stored.map((m) => `${m.chapterId}#${m.date}`)),
+              )
+            : [];
         // Serves both AdminMeetings.tsx ("Upcoming", where this is the
         // meaningful number - attendanceCount is always null pre-meeting)
         // and AdminPastMeetings.tsx ("Past", where the Attendance column
@@ -1130,7 +1186,7 @@ export async function handler(
         // through this Lambda's 10s timeout on a real range that swept in
         // the seeded dataset's 1,600+ meetings.
         const withRsvpCounts = await Promise.all(
-          list.map(async (m) => ({
+          stored.map(async (m) => ({
             ...m,
             rsvpCount:
               m.date >= today || m.attendanceCount === null
@@ -1138,10 +1194,49 @@ export async function handler(
                 : 0,
           })),
         );
+        const virtualRows = virtual.map((m) => ({
+          ...m,
+          attendanceCount: null,
+          photoUrl: null,
+          topic: null,
+          rsvpCount: 0,
+        }));
         return json(
           200,
-          withRsvpCounts.sort((a, b) => b.date.localeCompare(a.date)),
+          [...withRsvpCounts, ...virtualRows].sort((a, b) => b.date.localeCompare(a.date)),
         );
+      }
+
+      case "POST /admin/meetings/cancel": {
+        // AdminMeetingsView.tsx's upcoming-mode "Cancel Selected" - the
+        // same soft cancel + audit + notification as the per-meeting
+        // DELETE .../meetings/{date} above, just network-wide and
+        // batched. (It used to call /admin/meetings/delete, which hard-
+        // deleted the item: no notifications, orphaned RSVPs, and a
+        // recurring date simply reappeared as a virtual occurrence.)
+        // Per-item failures (already canceled, past, not a meeting) are
+        // reported back rather than failing the whole batch.
+        requireAdmin(claims);
+        const b = body(event);
+        const items = (b.items as Array<{ chapterId: string; date: string }> | undefined) ?? [];
+        const today = new Date().toISOString().slice(0, 10);
+        const results = await Promise.allSettled(
+          items.map(async ({ chapterId, date }) => {
+            if (date < today) throw new Error("Can't cancel a past meeting");
+            await cancelAndNotify(chapterId, date, userId);
+          }),
+        );
+        const failed = results.flatMap((r, i) =>
+          r.status === "rejected"
+            ? [
+                {
+                  ...items[i],
+                  reason: r.reason instanceof Error ? r.reason.message : String(r.reason),
+                },
+              ]
+            : [],
+        );
+        return json(200, { canceled: items.length - failed.length, failed });
       }
 
       case "POST /admin/meetings/delete": {

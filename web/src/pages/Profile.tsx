@@ -12,6 +12,7 @@ import type { ChapterSummary, PastMeeting } from "../lib/types";
 interface UpcomingRsvp {
   chapterId: string;
   chapterName: string;
+  country: string;
   date: string;
   time: string;
   rsvpCount: number;
@@ -97,6 +98,7 @@ export function Profile() {
               upcomingRsvps.push({
                 chapterId: c.id,
                 chapterName: c.name,
+                country: c.country,
                 date: m.date,
                 time: m.time,
                 rsvpCount: m.rsvpCount,
@@ -368,6 +370,7 @@ export function Profile() {
                     key={`${m.chapterId}-${m.date}`}
                     chapterId={m.chapterId}
                     chapterName={m.chapterName}
+                    country={m.country}
                     date={m.date}
                     time={m.time}
                     rsvpCount={m.rsvpCount}

@@ -23,6 +23,7 @@ import type {
   NearbyMeeting,
   Notification,
   PastMeeting,
+  PendingReport,
   RecurrenceRule,
   Report,
   RsvpEntry,
@@ -128,6 +129,7 @@ export const api = {
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
   getMyLeaderships: () => request<string[]>("/me/leaderships"),
   getMyMemberships: () => request<string[]>("/me/memberships"),
+  getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   getMyProfile: () => request<UserProfile>("/me/profile"),
   updateMyProfile: (edits: {
@@ -195,6 +197,14 @@ export const api = {
     const q = params.toString();
     return request<HistoricalMeeting[]>(`/admin/meetings${q ? `?${q}` : ""}`);
   },
+  cancelMeetings: (items: Array<{ chapterId: string; date: string }>) =>
+    request<{
+      canceled: number;
+      failed: Array<{ chapterId: string; date: string; reason: string }>;
+    }>("/admin/meetings/cancel", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    }),
   deleteMeetings: (items: Array<{ chapterId: string; date: string }>) =>
     request<{ deleted: number }>("/admin/meetings/delete", {
       method: "POST",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
@@ -22,6 +23,7 @@ export function MeetingsPanel({
   defaultAddress?: string | null;
   instructions?: string | null;
 }) {
+  const navigate = useNavigate();
   const flags = useFeatureFlags();
   const catalog = useTopicCatalog(canModerate);
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
@@ -96,8 +98,19 @@ export function MeetingsPanel({
 
   async function handleRsvp(meeting: Meeting) {
     try {
-      if (meeting.rsvped) await api.cancelRsvp(chapterId, meeting.date);
-      else await api.rsvp(chapterId, meeting.date);
+      if (meeting.rsvped) {
+        await api.cancelRsvp(chapterId, meeting.date);
+      } else {
+        const firstEver = await isFirstEverRsvp();
+        await api.rsvp(chapterId, meeting.date);
+        if (firstEver) {
+          // First RSVP ever -> back to Home's "Get Started" checklist, which
+          // now shows step 3 done (same pattern as ChapterChat.tsx's
+          // first-group join).
+          navigate("/");
+          return;
+        }
+      }
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update RSVP");
@@ -300,4 +313,3 @@ export function MeetingsPanel({
     </div>
   );
 }
-

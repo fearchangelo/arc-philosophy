@@ -16,7 +16,9 @@ import {
   getMeetingOrVirtual,
   listMeetingsInRange,
   listPastMeetings,
+  listPendingReports,
   listUpcomingMeetings,
+  listVirtualOccurrencesInRange,
   reportAttendance,
   rsvp,
   updateMeetingDetails,
@@ -229,6 +231,108 @@ describe("reportAttendance", () => {
   });
 });
 
+describe("listPendingReports", () => {
+  it("returns recent past meetings missing attendance or a photo, including never-materialized recurring dates on/after the rule's startDate, skipping canceled and fully-reported ones", async () => {
+    // 2026-01-15 is a Thursday; window is 2026-01-01 .. 2026-01-14.
+    const now = new Date("2026-01-15T12:00:00Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        // fully reported -> not pending
+        {
+          chapterId: "c1",
+          date: "2026-01-08",
+          source: "recurring",
+          attendanceCount: 9,
+          photoUrl: "p",
+        },
+        // attendance in, photo missing -> pending
+        {
+          chapterId: "c1",
+          date: "2026-01-12",
+          source: "manual",
+          attendanceCount: 4,
+          photoUrl: null,
+        },
+        // canceled -> never pending
+        {
+          chapterId: "c1",
+          date: "2026-01-13",
+          source: "manual",
+          attendanceCount: null,
+          photoUrl: null,
+          status: "canceled",
+        },
+      ],
+    });
+    ddbMock.on(GetCommand).resolves({
+      Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x", startDate: "2026-01-02" },
+    });
+
+    const result = await listPendingReports("c1", 14, now);
+
+    // 2026-01-01 is before startDate; 2026-01-08 is reported; 2026-01-15
+    // is today (not past yet).
+    expect(result.map((m) => [m.date, m.materialized])).toEqual([["2026-01-12", true]]);
+  });
+
+  it("includes a recurring date nobody RSVP'd to (no item at all)", async () => {
+    const now = new Date("2026-01-15T12:00:00Z");
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x" } });
+
+    const result = await listPendingReports("c1", 14, now);
+
+    expect(result.map((m) => [m.date, m.materialized])).toEqual([
+      ["2026-01-08", false],
+      ["2026-01-01", false],
+    ]);
+  });
+});
+
+describe("listVirtualOccurrencesInRange", () => {
+  it("lists each chapter's recurring dates from today through the range end, skipping materialized dates and chapters without a recurrence", async () => {
+    // 2026-01-01 is a Thursday.
+    const now = new Date("2026-01-01T00:00:00Z");
+    ddbMock
+      .on(GetCommand)
+      .callsFake((input: { Key: { PK: string } }) =>
+        input.Key.PK === "CHAPTER#c1"
+          ? { Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } }
+          : {},
+      );
+
+    const result = await listVirtualOccurrencesInRange(
+      ["c1", "c2"],
+      "2025-12-01",
+      "2026-01-22",
+      new Set(["c1#2026-01-08"]),
+      now,
+    );
+
+    expect(result.map((m) => `${m.chapterId}#${m.date}`)).toEqual([
+      "c1#2026-01-01",
+      "c1#2026-01-15",
+      "c1#2026-01-22",
+    ]);
+    expect(result[0]).toMatchObject({ time: "19:00", address: "123 Main St", materialized: false });
+  });
+
+  it("returns nothing for a range entirely in the past", async () => {
+    const result = await listVirtualOccurrencesInRange(
+      ["c1"],
+      "2025-11-01",
+      "2025-12-01",
+      new Set(),
+      new Date("2026-01-01T00:00:00Z"),
+    );
+
+    expect(result).toEqual([]);
+    expect(ddbMock.commandCalls(GetCommand)).toHaveLength(0);
+  });
+});
+
 describe("listUpcomingMeetings", () => {
   it("merges materialized meetings with virtual recurring occurrences, deduplicated by date", async () => {
     // 2026-01-01 is a Thursday.
@@ -378,9 +482,29 @@ describe("listPastMeetings", () => {
 });
 
 describe("cancelMeeting", () => {
-  it("throws when no meeting exists for that date", async () => {
+  it("throws when no meeting exists for that date and it isn't a recurring occurrence", async () => {
     ddbMock.on(GetCommand).resolves({});
     await expect(cancelMeeting("c1", "2026-02-05")).rejects.toThrow(/no meeting/i);
+  });
+
+  it("materializes a still-virtual recurring occurrence, then cancels it", async () => {
+    // 2026-02-05 is a Thursday.
+    ddbMock
+      .on(GetCommand)
+      .resolvesOnce({}) // getMeeting inside ensureMeeting -> none yet
+      .resolvesOnce({
+        Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" },
+      }); // getRecurrence
+    ddbMock.on(PutCommand).resolves({});
+    ddbMock
+      .on(UpdateCommand)
+      .resolves({ Attributes: { chapterId: "c1", date: "2026-02-05", status: "canceled" } });
+
+    const result = await cancelMeeting("c1", "2026-02-05");
+
+    expect(result.status).toBe("canceled");
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(1);
+    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(1);
   });
 
   it("throws when the meeting is already canceled", async () => {

@@ -71,6 +71,14 @@ const MAX_REQUESTS_PER_IP = 10;
 export async function handler(
   event: APIGatewayProxyEventV2,
 ): Promise<APIGatewayProxyStructuredResultV2> {
+  // Kill switch (infra/lib/constructs/api.ts sets it) - phone sign-in is
+  // turned off for now; the web app hides it too (phone-auth.ts's
+  // PHONE_SIGNIN_ENABLED). Read per request so tests can flip it.
+  // Checked first, before any Cognito/DynamoDB call, so nothing billed
+  // (no user creation, no SMS) happens while it's off.
+  if (process.env.PHONE_SIGNIN_ENABLED !== "true") {
+    return json(503, { message: "Phone sign-in is currently unavailable." });
+  }
   const body = event.body ? (JSON.parse(event.body) as Record<string, unknown>) : {};
   const phoneNumber = body.phoneNumber;
 

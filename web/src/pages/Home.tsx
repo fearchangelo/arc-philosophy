@@ -4,7 +4,8 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
-import type { Chapter, Meeting } from "../lib/types";
+import { formatMeetingDate } from "../lib/formatMeeting";
+import type { Chapter, Meeting, PendingReport } from "../lib/types";
 
 const MEETINGS_PREVIEW_COUNT = 3;
 
@@ -12,25 +13,29 @@ function firstName(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] || displayName;
 }
 
-type UpcomingMeeting = Meeting & { chapterName: string };
+type UpcomingMeeting = Meeting & { chapterName: string; country: string };
 
 // Per-device only (no account-level signal for "did they actually read
 // it") - good enough for a checklist item whose only purpose is a gentle
-// nudge, not a real gate like the other three steps.
-const GUIDE_READ_KEY = "philosophy.guide_read";
+// nudge, not a real gate like the other three steps. Keyed by user (sub)
+// so a second account signing in on the same browser doesn't inherit
+// the first one's checkmark.
+function guideReadKey(sub: string): string {
+  return `philosophy.guide_read.${sub}`;
+}
 
-function markGuideRead(): void {
+function markGuideRead(sub: string): void {
   try {
-    localStorage.setItem(GUIDE_READ_KEY, "1");
+    localStorage.setItem(guideReadKey(sub), "1");
   } catch {
     // Private browsing / storage disabled - step 4 just won't show as
     // done on a later visit, not worth surfacing an error for.
   }
 }
 
-function hasReadGuide(): boolean {
+function hasReadGuide(sub: string): boolean {
   try {
-    return localStorage.getItem(GUIDE_READ_KEY) === "1";
+    return localStorage.getItem(guideReadKey(sub)) === "1";
   } catch {
     return false;
   }
@@ -53,21 +58,24 @@ function StepText({ done, children }: { done: boolean; children: ReactNode }) {
 // in their own already-handled empty states until then.
 export function Home() {
   const token = getIdToken();
-  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
+  const claims = token ? decodeClaims(token) : null;
+  const admin = claims ? isAdminClaim(claims) : false;
+  const sub = claims?.sub ?? "";
   const [greetingName, setGreetingName] = useState<string | null>(null);
   const [hasCustomName, setHasCustomName] = useState(false);
   const [guideRead, setGuideRead] = useState(false);
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [meetings, setMeetings] = useState<UpcomingMeeting[] | null>(null);
   const [meetingsExpanded, setMeetingsExpanded] = useState(false);
+  const [pendingReports, setPendingReports] = useState<PendingReport[]>([]);
   // null while still loading - distinguishes "don't know yet" from "no",
   // so the checklist doesn't flash step 3 as incomplete for a moment.
   const [graduated, setGraduated] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setGuideRead(hasReadGuide());
-  }, []);
+    setGuideRead(sub ? hasReadGuide(sub) : false);
+  }, [sub]);
 
   useEffect(() => {
     api
@@ -76,6 +84,17 @@ export function Home() {
         setGreetingName(firstName(p.displayName));
         setHasCustomName(p.hasCustomDisplayName);
       })
+      .catch(() => {});
+  }, []);
+
+  // Empty for anyone who isn't a Leader (the endpoint only looks at led
+  // chapters), so the section below simply never renders for them.
+  // Failures are swallowed the same way - it's a reminder, not core
+  // dashboard content worth an error banner.
+  useEffect(() => {
+    api
+      .getPendingReports()
+      .then(setPendingReports)
       .catch(() => {});
   }, []);
 
@@ -90,7 +109,7 @@ export function Home() {
 
         setChapters(chapterResults);
 
-        const chapterNameById = new Map(chapterResults.map((c) => [c.id, c.name]));
+        const chapterById = new Map(chapterResults.map((c) => [c.id, c]));
         const merged = meetingResults
           .flat()
           // "Your upcoming meetings" means what it says - every scheduled
@@ -98,7 +117,11 @@ export function Home() {
           // Matches Profile.tsx's "Upcoming Meetings You're Attending",
           // which already filters this same way.
           .filter((m) => m.rsvped)
-          .map((m) => ({ ...m, chapterName: chapterNameById.get(m.chapterId) ?? "" }))
+          .map((m) => ({
+            ...m,
+            chapterName: chapterById.get(m.chapterId)?.name ?? "",
+            country: chapterById.get(m.chapterId)?.country ?? "",
+          }))
           .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
         setMeetings(merged);
 
@@ -185,7 +208,7 @@ export function Home() {
                 {!step4Done && (
                   <>
                     {" "}
-                    <Link to="/guide" onClick={markGuideRead}>
+                    <Link to="/guide" onClick={() => sub && markGuideRead(sub)}>
                       Read the meeting instructions
                     </Link>
                   </>
@@ -196,6 +219,35 @@ export function Home() {
           {allStepsDone && (
             <p style={{ margin: "14px 0 0" }}>You&rsquo;re set! Enjoy your meeting.</p>
           )}
+        </div>
+      )}
+
+      {pendingReports.length > 0 && (
+        <div className="admin-panel">
+          <h3>Pending meeting reports</h3>
+          <p className="hint" style={{ marginTop: -4 }}>
+            Report attendance and upload the group photo for these recent meetings.
+          </p>
+          <ul className="chapter-list">
+            {pendingReports.map((r) => {
+              const flag = flagForCountryName(r.country);
+              const missing = [
+                !r.attendanceReported && "attendance",
+                !r.photoUploaded && "photo",
+              ].filter(Boolean);
+              return (
+                <li key={`${r.chapterId}:${r.date}`} className="link-row">
+                  <Link to={`/chapters/${r.chapterId}/meetings/${r.date}`}>
+                    {flag ? `${flag} ` : ""}
+                    {r.chapterName}
+                  </Link>
+                  <span className="distance">
+                    {formatMeetingDate(r.date)} &middot; Needs {missing.join(" & ")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
@@ -217,6 +269,7 @@ export function Home() {
                 key={`${m.chapterId}:${m.date}`}
                 chapterId={m.chapterId}
                 chapterName={m.chapterName}
+                country={m.country}
                 date={m.date}
                 time={m.time}
                 rsvpCount={m.rsvpCount}

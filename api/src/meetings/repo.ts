@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { matchesRecurrence, nextRecurringDates } from "./occurrences.js";
-import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp } from "../types.js";
+import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp, VirtualMeeting } from "../types.js";
 
 // Single-table key shapes (see docs/PLAN.md's Stack section):
 //   PK=CHAPTER#<id>, SK=RECURRENCE                   -> RecurrenceRule (at
@@ -183,6 +183,49 @@ export async function listMeetingsInRange(fromDate: string, toDate: string): Pro
   return (result.Items ?? []) as Meeting[];
 }
 
+// The not-yet-materialized recurring occurrences listMeetingsInRange can't
+// see (they have no item, so nothing on GSI1) for each of `chapterIds`,
+// within [max(fromDate, today), toDate] - so the Admin "Upcoming Meetings"
+// view (handler.ts's GET /admin/meetings) shows every scheduled meeting,
+// not just the few someone has already RSVP'd to. `materialized` is the
+// set of "<chapterId>#<date>" keys already returned by
+// listMeetingsInRange (canceled ones included), which suppress that
+// date's virtual occurrence - same rule as listUpcomingMeetings.
+export async function listVirtualOccurrencesInRange(
+  chapterIds: string[],
+  fromDate: string,
+  toDate: string,
+  materialized: Set<string>,
+  now = new Date(),
+): Promise<VirtualMeeting[]> {
+  const today = now.toISOString().slice(0, 10);
+  const start = fromDate > today ? fromDate : today;
+  if (start > toDate) return [];
+  // Same count-from-a-day-window conversion as listUpcomingMeetings.
+  const days = (Date.parse(toDate) - Date.parse(start)) / (24 * 60 * 60 * 1000);
+  const maxOccurrences = Math.ceil(days / 7) + 1;
+
+  const perChapter = await Promise.all(
+    chapterIds.map(async (chapterId) => {
+      const recurrence = await getRecurrence(chapterId);
+      if (!recurrence) return [];
+      return nextRecurringDates(recurrence, maxOccurrences, new Date(start))
+        .filter((date) => date <= toDate && !materialized.has(`${chapterId}#${date}`))
+        .map((date): VirtualMeeting => ({
+          chapterId,
+          date,
+          time: recurrence.time,
+          address: recurrence.address,
+          instructions: recurrence.instructions ?? null,
+          source: "recurring",
+          materialized: false,
+          status: "scheduled",
+        }));
+    }),
+  );
+  return perChapter.flat();
+}
+
 // Admin-only bulk cleanup (AdminMeetings.tsx's "Delete selected") -
 // e.g. purging test/seed data or a batch of mistakenly-created meetings.
 // Only removes the Meeting item itself, not its RSVPs (SK-prefix siblings)
@@ -211,14 +254,15 @@ export async function deleteMeetings(
 
 // The Leader/Admin "cancel an upcoming meeting" action (handler.ts's
 // DELETE .../meetings/{date}) - a soft cancel (status flip), not a delete:
-// see Meeting.status's comment for why the item is kept. Requires an
-// existing materialized item (a virtual occurrence has nothing to flip -
-// the UI only ever offers this for one already RSVP'd/reported on), and
-// refuses a second cancel of the same meeting so a repeat call can't fan
-// out duplicate meeting_canceled notifications.
+// see Meeting.status's comment for why the item is kept. Materializes a
+// still-virtual recurring occurrence first (ensureMeeting) - otherwise
+// there'd be no item to flip, and the date would keep reappearing from
+// the recurrence (e.g. AdminMeetingsView.tsx's bulk cancel, which lists
+// virtual occurrences too). Refuses a second cancel of the same meeting
+// so a repeat call can't fan out duplicate meeting_canceled
+// notifications.
 export async function cancelMeeting(chapterId: string, date: string): Promise<Meeting> {
-  const existing = await getMeeting(chapterId, date);
-  if (!existing) throw new Error("No meeting scheduled for that date");
+  const existing = await ensureMeeting(chapterId, date);
   if (existing.status === "canceled") throw new Error("This meeting is already canceled");
 
   const result = await ddb.send(
@@ -424,6 +468,76 @@ export async function listPastMeetings(
     .filter((m) => m.status !== "canceled")
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit);
+}
+
+const DEFAULT_PENDING_REPORT_DAYS = 14;
+
+// Meetings in the last `days` days (before today) that a Leader still
+// owes a report on - no attendanceCount or no group photo yet (Home.tsx's
+// "Pending meeting reports", via handler.ts's GET /me/pending-reports).
+// Unlike listPastMeetings, this includes recurring occurrences that were
+// never materialized: nobody RSVP'd in the app, but the meeting still
+// happened and still needs reporting (reportAttendance materializes it).
+// Occurrences before the rule's startDate are skipped, so a recurrence
+// set up last week doesn't backfill "pending" dates from before it
+// existed. Canceled meetings are never pending.
+export async function listPendingReports(
+  chapterId: string,
+  days = DEFAULT_PENDING_REPORT_DAYS,
+  now = new Date(),
+): Promise<MeetingOrVirtual[]> {
+  const today = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const [result, recurrence] = await Promise.all([
+    ddb.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: "PK = :pk AND SK BETWEEN :from AND :to",
+        FilterExpression: "attribute_exists(#src)",
+        ExpressionAttributeNames: { "#src": "source" },
+        ExpressionAttributeValues: {
+          ":pk": chapterPk(chapterId),
+          ":from": `MEETING#${cutoff}`,
+          // "MEETING#<today>" sorts before "MEETING#<today>#..." and every
+          // later date, so this upper bound stops just short of today.
+          ":to": `MEETING#${today}`,
+        },
+      }),
+    ),
+    getRecurrence(chapterId),
+  ]);
+  const stored = ((result.Items ?? []) as Meeting[])
+    .filter((m) => m.date >= cutoff && m.date < today)
+    .map(withDefaultStatus);
+  const storedDates = new Set(stored.map((m) => m.date));
+
+  const virtual = recurrence
+    ? nextRecurringDates(recurrence, Math.ceil(days / 7) + 1, new Date(cutoff))
+        .filter(
+          (date) =>
+            date < today &&
+            !storedDates.has(date) &&
+            (!recurrence.startDate || date >= recurrence.startDate),
+        )
+        .map((date): VirtualMeeting => ({
+          chapterId,
+          date,
+          time: recurrence.time,
+          address: recurrence.address,
+          instructions: recurrence.instructions ?? null,
+          source: "recurring",
+          materialized: false,
+          status: "scheduled",
+        }))
+    : [];
+
+  return [
+    ...stored
+      .filter((m) => m.status !== "canceled" && (m.attendanceCount === null || !m.photoUrl))
+      .map((m) => ({ ...m, materialized: true as const })),
+    ...virtual,
+  ].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function rsvp(chapterId: string, date: string, userId: string): Promise<void> {

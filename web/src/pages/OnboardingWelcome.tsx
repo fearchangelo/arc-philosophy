@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
+import { isFirstEverRsvp } from "../lib/firstRsvp";
 import type { Chapter, Meeting } from "../lib/types";
 
 // Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
@@ -14,6 +15,7 @@ import type { Chapter, Meeting } from "../lib/types";
 // happens (Home.tsx's `graduated`).
 export function OnboardingWelcome() {
   const { chapterId } = useParams<{ chapterId: string }>();
+  const navigate = useNavigate();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,8 +45,19 @@ export function OnboardingWelcome() {
     if (!chapterId) return;
     setError(null);
     try {
-      if (meeting.rsvped) await api.cancelRsvp(chapterId, meeting.date);
-      else await api.rsvp(chapterId, meeting.date);
+      if (meeting.rsvped) {
+        await api.cancelRsvp(chapterId, meeting.date);
+      } else {
+        const firstEver = await isFirstEverRsvp();
+        await api.rsvp(chapterId, meeting.date);
+        if (firstEver) {
+          // First RSVP ever -> back to Home's "Get Started" checklist, which
+          // now shows step 3 done (same pattern as ChapterChat.tsx's
+          // first-group join).
+          navigate("/");
+          return;
+        }
+      }
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update RSVP");

@@ -146,9 +146,10 @@ export type MeetingSource = "manual" | "recurring";
 
 export type MeetingStatus = "scheduled" | "canceled";
 
-// GET /admin/meetings returns raw materialized Meeting records - no
-// `rsvped` (that's only meaningful from a single calling member's point
-// of view) and no virtual/not-yet-materialized entries.
+// GET /admin/meetings returns raw Meeting records - no `rsvped` (that's
+// only meaningful from a single calling member's point of view). For an
+// upcoming range it also includes not-yet-materialized recurring
+// occurrences (no item yet, so no createdAt, and 0 RSVPs).
 export interface HistoricalMeeting {
   chapterId: string;
   date: string;
@@ -160,11 +161,24 @@ export interface HistoricalMeeting {
   topic: string | null;
   instructions: string | null;
   status: MeetingStatus;
-  createdAt: string;
+  createdAt?: string;
   /** Only set by GET /admin/meetings (AdminMeetingsView.tsx) - undefined
    *  for a PastMeeting (GET /chapters/{chapterId}/meetings/past), which
    *  doesn't compute it. */
   rsvpCount?: number;
+}
+
+// GET /me/pending-reports - a recent past meeting in a chapter the caller
+// Leads that's still missing its attendance count and/or group photo
+// (Home.tsx's "Pending meeting reports").
+export interface PendingReport {
+  chapterId: string;
+  chapterName: string;
+  country: string;
+  date: string;
+  time: string;
+  attendanceReported: boolean;
+  photoUploaded: boolean;
 }
 
 export interface MeetingBase {

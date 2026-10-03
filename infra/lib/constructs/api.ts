@@ -92,6 +92,10 @@ export class PhilosophyApi extends Construct {
       environment: {
         USER_POOL_ID: props.userPool.userPoolId,
         TABLE_NAME: props.table.tableName,
+        // Phone sign-in is disabled for now (start-phone-signin.ts's kill
+        // switch) - set to "true" and redeploy to turn it back on, along
+        // with web/src/lib/phone-auth.ts's PHONE_SIGNIN_ENABLED.
+        PHONE_SIGNIN_ENABLED: "false",
       },
     });
     // Per-phone/per-IP rate limiting (auth/rate-limit.ts) - this is an
@@ -146,6 +150,7 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
       },
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/pending-reports", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/profile", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
       { path: "/me/profile/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
@@ -241,6 +246,7 @@ export class PhilosophyApi extends Construct {
       { path: "/admin/analytics", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/meetings/delete", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/admin/meetings/cancel", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/collations/{weekId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },

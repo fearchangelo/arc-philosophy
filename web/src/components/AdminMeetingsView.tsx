@@ -58,7 +58,12 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     setSelected(new Set());
     api
       .listAdminMeetings(fromOverride || undefined, toOverride || undefined)
-      .then(setMeetings)
+      // A canceled upcoming meeting is off - same as it disappearing from
+      // the group's own meetings list (listUpcomingMeetings). Past mode
+      // keeps them: that's history, not something still coming up.
+      .then((list) =>
+        setMeetings(mode === "upcoming" ? list.filter((m) => m.status !== "canceled") : list),
+      )
       .catch((err: unknown) => setError(String(err)));
   }
 
@@ -170,9 +175,23 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       const items = (meetings ?? [])
         .filter((m) => selected.has(rowKey(m)))
         .map((m) => ({ chapterId: m.chapterId, date: m.date }));
-      await api.deleteMeetings(items);
+      // Upcoming is a real (soft) cancel - RSVP'd members are notified and
+      // a recurring date stays off instead of regenerating - not the hard
+      // delete Past uses to purge history.
+      let failedMessage: string | null = null;
+      if (mode === "upcoming") {
+        const { failed } = await api.cancelMeetings(items);
+        if (failed.length > 0) {
+          failedMessage = `Could not cancel ${failed.length} meeting(s): ${failed
+            .map((f) => `${f.date} (${f.reason})`)
+            .join(", ")}`;
+        }
+      } else {
+        await api.deleteMeetings(items);
+      }
       setConfirmingDelete(false);
       load();
+      if (failedMessage) setError(failedMessage);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete meetings");
       setConfirmingDelete(false);

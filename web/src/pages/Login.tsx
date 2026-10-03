@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
+import { PHONE_SIGNIN_ENABLED } from "../lib/phone-auth";
 import { useLockViewport } from "../lib/useLockViewport";
 
 // App Notes' sign-in page: a rotating set of taglines instead of one
@@ -56,9 +57,11 @@ export function Login() {
           <Link to="/login/email" className="btn outline">
             Sign in with email
           </Link>
-          <Link to="/login/phone" className="btn outline">
-            Sign in with phone number
-          </Link>
+          {PHONE_SIGNIN_ENABLED && (
+            <Link to="/login/phone" className="btn outline">
+              Sign in with phone number
+            </Link>
+          )}
         </div>
         {error && <p className="error">{error}</p>}
       </div>
