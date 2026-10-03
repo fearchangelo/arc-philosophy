@@ -196,6 +196,10 @@ export interface MeetingBase {
   source: MeetingSource;
   status: MeetingStatus;
   rsvped: boolean;
+  /** The caller facilitates this meeting's group, so they always count as
+   *  attending (api/src/meetings/repo.ts) - shown instead of Attend/
+   *  Withdraw, which wouldn't change anything for them. */
+  facilitating?: boolean;
   rsvpCount: number;
   /** The topic live for this meeting's own week (null past the current
    *  week, since topics aren't scheduled ahead of time yet) - distinct
@@ -222,7 +226,9 @@ export interface Rsvp {
 
 // GET .../meetings/:date/rsvps (Leader/Admin only) - Rsvp enriched with the
 // member's display name, resolved server-side from their Membership.
-export type RsvpEntry = Rsvp & { userName: string };
+// `facilitator`: counted because they facilitate the group, whether or
+// not they RSVP'd themselves (api/src/meetings/repo.ts's listRsvps).
+export type RsvpEntry = Rsvp & { userName: string; facilitator?: boolean };
 
 export interface MeetingReview {
   chapterId: string;
@@ -251,6 +257,13 @@ export type PastMeeting = HistoricalMeeting & {
 export type MeetingWithReviews = Meeting & {
   reviews: MeetingReview[];
   effectiveTopic: EffectiveTopic | null;
+  /** The catalog entry matching this meeting's own `topic` by name, if
+   *  any (jumpOffQuestions null for a signed-out viewer). */
+  topicDetail: {
+    imageUrl: string | null;
+    description: string | null;
+    jumpOffQuestions: string | null;
+  } | null;
 };
 
 export interface EffectiveTopic {

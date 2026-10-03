@@ -9,11 +9,10 @@ import type { TopicCatalogEntry } from "../lib/types";
 // optional image and "Jump-Off Questions" - a few discussion-starters as
 // free text) - distinct from the live weekly-topic publish/override flow
 // (AdminWeeklyTopic.tsx, TopicBanner.tsx), which is about what's live
-// *this* week. App Notes: the full library is Admin/Facilitator-only - a
-// plain Member's GET only ever returns the last 5 (api/src/http/
-// handler.ts's GET /topic-catalog), so this same page just renders
-// however much of it the caller's response actually contains. Only
-// Admins can add to it (via NewTopicCatalogEntry.tsx).
+// *this* week. Admins and Facilitators only - App.tsx's
+// RequireFacilitator keeps plain Members out, and the API refuses them
+// (api/src/http/handler.ts's GET /topic-catalog). Only Admins can add to
+// it (via NewTopicCatalogEntry.tsx).
 type Lang = "en" | "es" | "fr";
 
 function jumpOffFor(t: TopicCatalogEntry, lang: Lang): string | null {

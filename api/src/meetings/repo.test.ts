@@ -11,12 +11,16 @@ import {
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import {
   cancelMeeting,
+  clearLeaderCache,
+  countRsvps,
   createManualMeeting,
   deleteMeetings,
   getMeetingOrVirtual,
+  getRsvp,
   listMeetingsInRange,
   listPastMeetings,
   listPendingReports,
+  listRsvps,
   listUpcomingMeetings,
   listVirtualOccurrencesInRange,
   reportAttendance,
@@ -28,6 +32,7 @@ const ddbMock = mockClient(ddb);
 
 beforeEach(() => {
   ddbMock.reset();
+  clearLeaderCache();
 });
 
 describe("createManualMeeting", () => {
@@ -478,6 +483,65 @@ describe("listPastMeetings", () => {
     const result = await listPastMeetings("c1", 20, now);
 
     expect(result.map((m) => m.date)).toEqual(["2026-02-01"]);
+  });
+});
+
+describe("Facilitators always count as attending", () => {
+  // Leader lookup = a Query on MEMBER# rows; stored RSVPs = a Query on
+  // MEETING#<date>#RSVP# - told apart by their SK prefix.
+  function mockQueries(leaders: string[], stored: string[]) {
+    ddbMock
+      .on(QueryCommand)
+      .callsFake((input: { ExpressionAttributeValues: Record<string, string> }) =>
+        input.ExpressionAttributeValues[":prefix"] === "MEMBER#"
+          ? { Items: leaders.map((userId) => ({ userId })) }
+          : {
+              Items: stored.map((userId) => ({
+                chapterId: "c1",
+                date: "2026-02-05",
+                userId,
+                rsvpAt: "t",
+              })),
+            },
+      );
+  }
+
+  it("lists stored RSVPs plus every Facilitator, each person once", async () => {
+    mockQueries(["lead1", "lead2"], ["member1", "lead1"]);
+
+    const rsvps = await listRsvps("c1", "2026-02-05");
+
+    expect(rsvps.map((r) => [r.userId, r.facilitator ?? false])).toEqual([
+      ["member1", false],
+      ["lead1", true],
+      ["lead2", true],
+    ]);
+    expect(await countRsvps("c1", "2026-02-05")).toBe(3);
+  });
+
+  it("getRsvp returns a Facilitator as attending even with no stored RSVP", async () => {
+    mockQueries(["lead1"], []);
+    ddbMock.on(GetCommand).resolves({});
+
+    expect(await getRsvp("c1", "2026-02-05", "lead1")).toMatchObject({
+      userId: "lead1",
+      facilitator: true,
+    });
+    expect(await getRsvp("c1", "2026-02-05", "member1")).toBeUndefined();
+  });
+
+  it("looks the chapter's Facilitators up once across repeated calls", async () => {
+    mockQueries(["lead1"], []);
+    ddbMock.on(GetCommand).resolves({});
+
+    await getRsvp("c1", "2026-02-05", "a");
+    await getRsvp("c1", "2026-02-12", "b");
+    await countRsvps("c1", "2026-02-19");
+
+    const leaderQueries = ddbMock
+      .commandCalls(QueryCommand)
+      .filter((c) => c.args[0].input.ExpressionAttributeValues?.[":prefix"] === "MEMBER#");
+    expect(leaderQueries).toHaveLength(1);
   });
 });
 

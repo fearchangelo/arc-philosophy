@@ -148,7 +148,8 @@ function MeetingDetailCard({
             &middot; {meeting.rsvpCount} RSVP{meeting.rsvpCount === 1 ? "" : "s"}
           </span>
         </div>
-        {onRsvp && (
+        {onRsvp && meeting.facilitating && <span className="pill">You&rsquo;re facilitating</span>}
+        {onRsvp && !meeting.facilitating && (
           <button className={meeting.rsvped ? "btn outline" : "btn"} onClick={() => onRsvp(meeting)}>
             {meeting.rsvped ? "Withdraw from Meeting" : "Attend"}
           </button>
@@ -257,7 +258,10 @@ function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting
           {!error && rsvps && rsvps.length > 0 && (
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {rsvps.map((r) => (
-                <li key={r.userId}>{r.userName}</li>
+                <li key={r.userId}>
+                  {r.userName}
+                  {r.facilitator && <span className="muted"> &middot; Facilitator</span>}
+                </li>
               ))}
             </ul>
           )}

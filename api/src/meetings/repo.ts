@@ -551,24 +551,60 @@ export async function rsvp(chapterId: string, date: string, userId: string): Pro
   );
 }
 
-export async function getRsvp(
-  chapterId: string,
-  date: string,
-  userId: string,
-): Promise<Rsvp | undefined> {
-  const result = await ddb.send(
-    new GetCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }),
-  );
-  return result.Item as Rsvp | undefined;
+// Facilitators (role "leader") always count as attending every meeting of
+// the group they facilitate - computed here on read rather than written
+// as RSVP rows, so it covers recurring occurrences nobody's materialized
+// yet and stays right when someone is appointed or removed. getRsvp,
+// listRsvps and countRsvps below all fold them in, which is what makes
+// every caller (meeting lists, Home/My Meetings, reminders, change/cancel
+// notifications, the RSVP list) treat them as RSVP'd. Cached briefly per
+// Lambda container: one meetings page asks about the same chapter once
+// per meeting. membership-repo.ts's setRole/leaveChapter clear it.
+const LEADER_CACHE_MS = 10_000;
+const leaderCache = new Map<string, { at: number; ids: Promise<string[]> }>();
+
+export function clearLeaderCache(chapterId?: string): void {
+  if (chapterId) leaderCache.delete(chapterId);
+  else leaderCache.clear();
 }
 
-export async function cancelRsvp(chapterId: string, date: string, userId: string): Promise<void> {
-  await ddb.send(
-    new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }),
-  );
+function leaderIds(chapterId: string): Promise<string[]> {
+  const cached = leaderCache.get(chapterId);
+  if (cached && Date.now() - cached.at < LEADER_CACHE_MS) return cached.ids;
+  const ids = (async () => {
+    // Paginated: the filter runs after the read, so a big roster (up to
+    // ~5,000 members) can span several 1MB pages even though only a
+    // handful of rows are leaders.
+    const found: string[] = [];
+    let start: Record<string, unknown> | undefined;
+    do {
+      const page = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE_NAME,
+          KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+          FilterExpression: "#role = :leader",
+          ExpressionAttributeNames: { "#role": "role" },
+          ExpressionAttributeValues: {
+            ":pk": chapterPk(chapterId),
+            ":prefix": "MEMBER#",
+            ":leader": "leader",
+          },
+          ProjectionExpression: "userId",
+          ExclusiveStartKey: start,
+        }),
+      );
+      found.push(...((page.Items ?? []) as { userId: string }[]).map((m) => m.userId));
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return found;
+  })();
+  // A failed lookup isn't cached - the next call retries.
+  ids.catch(() => leaderCache.delete(chapterId));
+  leaderCache.set(chapterId, { at: Date.now(), ids });
+  return ids;
 }
 
-export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
+async function storedRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
   const result = await ddb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
@@ -582,24 +618,52 @@ export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]
   return (result.Items ?? []) as Rsvp[];
 }
 
-// Select: "COUNT" reads only the item count, not the RSVP items themselves
-// - same pattern as chapters/repo.ts's countMembers(). Used to show a
-// meeting's RSVP count to everyone (members and pre-join previewers alike),
-// without exposing the list of who RSVP'd (still Leader/Admin-only via
-// listRsvps above).
-export async function countRsvps(chapterId: string, date: string): Promise<number> {
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: TABLE_NAME,
-      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      ExpressionAttributeValues: {
-        ":pk": chapterPk(chapterId),
-        ":prefix": `MEETING#${date}#RSVP#`,
-      },
-      Select: "COUNT",
-    }),
+export async function getRsvp(
+  chapterId: string,
+  date: string,
+  userId: string,
+): Promise<Rsvp | undefined> {
+  const [result, leaders] = await Promise.all([
+    ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) })),
+    leaderIds(chapterId),
+  ]);
+  const stored = result.Item as Rsvp | undefined;
+  if (!leaders.includes(userId)) return stored;
+  return { chapterId, date, userId, rsvpAt: stored?.rsvpAt ?? "", facilitator: true };
+}
+
+// Only removes a stored RSVP - a Facilitator still counts as attending
+// (see leaderIds above); the web app doesn't offer them Withdraw.
+export async function cancelRsvp(chapterId: string, date: string, userId: string): Promise<void> {
+  await ddb.send(
+    new DeleteCommand({ TableName: TABLE_NAME, Key: rsvpKey(chapterId, date, userId) }),
   );
-  return result.Count ?? 0;
+}
+
+// Stored RSVPs plus the group's Facilitators (facilitator: true), each
+// person once.
+export async function listRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
+  const [stored, leaders] = await Promise.all([
+    storedRsvps(chapterId, date),
+    leaderIds(chapterId),
+  ]);
+  const leaderSet = new Set(leaders);
+  const storedIds = new Set(stored.map((r) => r.userId));
+  return [
+    ...stored.map((r) => (leaderSet.has(r.userId) ? { ...r, facilitator: true } : r)),
+    ...leaders
+      .filter((id) => !storedIds.has(id))
+      .map((userId) => ({ chapterId, date, userId, rsvpAt: "", facilitator: true })),
+  ];
+}
+
+// Shown to everyone (members and pre-join previewers alike) without
+// exposing who RSVP'd - that list stays Leader/Admin-only via listRsvps.
+// Counts listRsvps' people (stored RSVPs plus Facilitators, each once),
+// which needs the RSVP items rather than a bare Select: "COUNT" - fine
+// at a meeting's scale.
+export async function countRsvps(chapterId: string, date: string): Promise<number> {
+  return (await listRsvps(chapterId, date)).length;
 }
 
 export interface AttendanceReport {

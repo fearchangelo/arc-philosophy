@@ -701,21 +701,28 @@ export async function handler(
         // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
         // *list* itself stays Leader/Admin-only (SPEC.md's Meetings
         // section).
+        // A Facilitator of this chapter is always rsvped (meetings/repo.ts's
+        // leaderIds) - `facilitating` tells the web app to say so instead
+        // of offering Withdraw.
         const withRsvp = await Promise.all(
-          list.map(async (m) => ({
-            ...m,
-            rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
-            rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
-            // The topic live for *this meeting's own* week, not necessarily
-            // "this week" - a meeting further out won't share the current
-            // one once topics are ever scheduled ahead of time (today they
-            // aren't, so this is null/"TBD" past the current week).
-            effectiveTopic:
-              (await topics.getEffectiveTopic(
-                p.chapterId!,
-                isoWeekId(new Date(`${m.date}T00:00:00Z`)),
-              )) ?? null,
-          })),
+          list.map(async (m) => {
+            const rsvp = await meetings.getRsvp(p.chapterId!, m.date, userId);
+            return {
+              ...m,
+              rsvped: Boolean(rsvp),
+              facilitating: Boolean(rsvp?.facilitator),
+              rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
+              // The topic live for *this meeting's own* week, not necessarily
+              // "this week" - a meeting further out won't share the current
+              // one once topics are ever scheduled ahead of time (today they
+              // aren't, so this is null/"TBD" past the current week).
+              effectiveTopic:
+                (await topics.getEffectiveTopic(
+                  p.chapterId!,
+                  isoWeekId(new Date(`${m.date}T00:00:00Z`)),
+                )) ?? null,
+            };
+          }),
         );
         return json(200, withRsvp);
       }
@@ -786,12 +793,37 @@ export async function handler(
         if (!userId && effectiveTopic) {
           effectiveTopic = { ...effectiveTopic, jumpOffQuestions: null };
         }
+        // A meeting tagged with its own topic shows that topic's catalog
+        // image/description/questions, matched by name - looked up here
+        // rather than by the page fetching the whole catalog, which plain
+        // Members can't (GET /topic-catalog). Same anonymous redaction.
+        let topicDetail: {
+          imageUrl: string | null;
+          description: string | null;
+          jumpOffQuestions: string | null;
+        } | null = null;
+        if (hasOwnTopic && meeting.materialized && meeting.topic) {
+          const wanted = meeting.topic.trim().toLowerCase();
+          const entry = (await topicCatalog.listTopics()).find(
+            (t) => t.name.trim().toLowerCase() === wanted,
+          );
+          if (entry) {
+            topicDetail = {
+              imageUrl: entry.imageUrl,
+              description: entry.description,
+              jumpOffQuestions: userId ? entry.jumpOffQuestions : null,
+            };
+          }
+        }
+        const rsvp = await meetings.getRsvp(p.chapterId!, p.date!, userId);
         return json(200, {
           ...meeting,
-          rsvped: Boolean(await meetings.getRsvp(p.chapterId!, p.date!, userId)),
+          rsvped: Boolean(rsvp),
+          facilitating: Boolean(rsvp?.facilitator),
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
           reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
           effectiveTopic,
+          topicDetail,
         });
       }
 
@@ -921,7 +953,8 @@ export async function handler(
             // sync via syncProfileToMemberships) - same source ChatMessage's
             // sender name uses, so a Facilitator sees the same name here
             // they'd recognize from chat, not a raw Cognito sub.
-            userName: (await membership.getMembership(p.chapterId!, r.userId))?.userName ?? "Member",
+            userName:
+              (await membership.getMembership(p.chapterId!, r.userId))?.userName ?? "Member",
           })),
         );
         return json(200, withNames);
@@ -1037,18 +1070,16 @@ export async function handler(
       }
 
       case "GET /topic-catalog": {
-        // App Notes: full library is Admin/Facilitator-only ("we dont want
-        // to give them everything") - everyone else (a plain Member) gets
-        // a last-5-by-createdAt preview instead of the whole catalog, same
-        // idea as the weekly topic's own "last 5" reference list.
-        const full = await topicCatalog.listTopics();
-        if (isAdmin(claims)) return json(200, full);
-        const myLeaderships = await membership.listMemberships(userId);
-        if (myLeaderships.some((m) => m.role === "leader")) return json(200, full);
-        const lastFive = [...full]
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-          .slice(0, 5);
-        return json(200, lastFive);
+        // Admins and Facilitators (a Leader of any chapter) only - a plain
+        // Member doesn't browse Topics at all. A meeting's own topic details
+        // reach them through GET .../meetings/{date}'s topicDetail instead.
+        if (!isAdmin(claims)) {
+          const myMemberships = await membership.listMemberships(userId);
+          if (!myMemberships.some((m) => m.role === "leader")) {
+            throw new HttpError(403, "Topics are only available to Facilitators and Admins");
+          }
+        }
+        return json(200, await topicCatalog.listTopics());
       }
 
       case "POST /topic-catalog": {
@@ -1352,7 +1383,11 @@ export async function handler(
         // marker; there's nothing to undo (see UserProfile.testNewUser).
         if (value) await resetToNewUser(p.sub!);
         await profile.setTestNewUser(p.sub!, value);
-        await audit.record(userId, value ? "user.test-new-user.set" : "user.test-new-user.clear", p.sub!);
+        await audit.record(
+          userId,
+          value ? "user.test-new-user.set" : "user.test-new-user.clear",
+          p.sub!,
+        );
         return json(200, {});
       }
 

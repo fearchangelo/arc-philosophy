@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
+import {
+  decodeClaims,
+  getIdToken,
+  isAdmin as isAdminClaim,
+  setPostLoginChapter,
+} from "../lib/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingReportForm } from "../components/MeetingReportForm";
@@ -10,7 +15,7 @@ import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
 import { shareLink } from "../lib/share";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
-import type { Chapter, Membership, MeetingWithReviews, TopicCatalogEntry } from "../lib/types";
+import type { Chapter, Membership, MeetingWithReviews } from "../lib/types";
 
 function formatFullDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
@@ -37,7 +42,6 @@ export function MeetingDetail() {
   const [membership, setMembership] = useState<Membership | null>(null);
   const [meeting, setMeeting] = useState<MeetingWithReviews | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied">("idle");
-  const [topicsByName, setTopicsByName] = useState<Map<string, TopicCatalogEntry>>(new Map());
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
@@ -81,16 +85,6 @@ export function MeetingDetail() {
   useEffect(() => {
     refresh();
   }, [chapterId, date]);
-
-  useEffect(() => {
-    if (!token) return;
-    api
-      .listTopicCatalog()
-      .then((catalog) =>
-        setTopicsByName(new Map(catalog.map((t) => [t.name.trim().toLowerCase(), t]))),
-      )
-      .catch(() => {});
-  }, [token]);
 
   async function handleToggleRsvp() {
     if (!chapterId || !date || !meeting) return;
@@ -200,11 +194,16 @@ export function MeetingDetail() {
 
   const isPast = meeting.date < new Date().toISOString().slice(0, 10);
   const topicName = meeting.materialized ? meeting.topic : null;
-  const catalogTopic = topicName ? topicsByName.get(topicName.trim().toLowerCase()) : undefined;
-  // No topic of its own - fall back to the chapter's weekly topic for that
-  // week (meeting.effectiveTopic, set server-side) instead of "TBD".
+  // Its own topic's catalog details come with the meeting (topicDetail,
+  // matched server-side - plain Members can't load the catalog itself); no
+  // topic of its own falls back to the chapter's weekly topic for that
+  // week (meeting.effectiveTopic) instead of "TBD".
   const topic = topicName
-    ? { imageUrl: catalogTopic?.imageUrl ?? null, description: catalogTopic?.description ?? null, jumpOffQuestions: catalogTopic?.jumpOffQuestions ?? null }
+    ? {
+        imageUrl: meeting.topicDetail?.imageUrl ?? null,
+        description: meeting.topicDetail?.description ?? null,
+        jumpOffQuestions: meeting.topicDetail?.jumpOffQuestions ?? null,
+      }
     : meeting.effectiveTopic;
   const displayTopicName = topicName ?? meeting.effectiveTopic?.text ?? null;
 
@@ -285,7 +284,9 @@ export function MeetingDetail() {
 
       {!isPast && meeting.status !== "canceled" && (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          {token ? (
+          {token && meeting.facilitating ? (
+            <span className="pill">You&rsquo;re facilitating</span>
+          ) : token ? (
             <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
               {meeting.rsvped ? "Leave" : "Join"}
             </button>

@@ -401,17 +401,51 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
 
   it("turning it on leaves every chapter, cancels upcoming RSVPs in each, and sets the flag", async () => {
     vi.mocked(membership.listMemberships).mockResolvedValue([
-      { chapterId: "c1", userId: "u2", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
-      { chapterId: "c2", userId: "u2", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "u2",
+        role: "member",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
+      {
+        chapterId: "c2",
+        userId: "u2",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
     vi.mocked(meetings.listUpcomingMeetings).mockImplementation((chapterId) =>
       Promise.resolve(
         chapterId === "c1"
-          ? [{ chapterId: "c1", date: "2026-03-01", time: "19:00", address: "x", source: "manual", materialized: true, attendanceCount: null, photoUrl: null, topic: null, instructions: null, status: "scheduled", createdAt: "x" }]
+          ? [
+              {
+                chapterId: "c1",
+                date: "2026-03-01",
+                time: "19:00",
+                address: "x",
+                source: "manual",
+                materialized: true,
+                attendanceCount: null,
+                photoUrl: null,
+                topic: null,
+                instructions: null,
+                status: "scheduled",
+                createdAt: "x",
+              },
+            ]
           : [],
       ),
     );
-    vi.mocked(meetings.getRsvp).mockResolvedValue({ chapterId: "c1", date: "2026-03-01", userId: "u2", rsvpAt: "x" });
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-03-01",
+      userId: "u2",
+      rsvpAt: "x",
+    });
 
     const res = await handler(
       makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: true } }),
@@ -439,14 +473,36 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
 
   it("skips cancelRsvp for an upcoming meeting the user never RSVP'd to", async () => {
     vi.mocked(membership.listMemberships).mockResolvedValue([
-      { chapterId: "c1", userId: "u2", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "u2",
+        role: "member",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
-      { chapterId: "c1", date: "2026-03-01", time: "19:00", address: "x", source: "manual", materialized: true, attendanceCount: null, photoUrl: null, topic: null, instructions: null, status: "scheduled", createdAt: "x" },
+      {
+        chapterId: "c1",
+        date: "2026-03-01",
+        time: "19:00",
+        address: "x",
+        source: "manual",
+        materialized: true,
+        attendanceCount: null,
+        photoUrl: null,
+        topic: null,
+        instructions: null,
+        status: "scheduled",
+        createdAt: "x",
+      },
     ]);
     vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
 
-    await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: true } }));
+    await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { value: true } }),
+    );
 
     expect(meetings.cancelRsvp).not.toHaveBeenCalled();
     expect(membership.leaveChapter).toHaveBeenCalledWith("c1", "u2");
@@ -1059,6 +1115,35 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     expect(membership.getMembership).not.toHaveBeenCalled();
   });
 
+  it("marks a meeting as facilitating for the group's Facilitator, who always counts as attending", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
+      { chapterId: "c1", date: "2026-02-05", materialized: false } as never,
+    ]);
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      userId: "member1",
+      rsvpAt: "",
+      facilitator: true,
+    });
+    vi.mocked(meetings.countRsvps).mockResolvedValue(1);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(JSON.parse(res.body ?? "[]")[0]).toMatchObject({
+      rsvped: true,
+      facilitating: true,
+      rsvpCount: 1,
+    });
+  });
+
   it("allows a member to list meetings, enriched with rsvped and rsvpCount", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
@@ -1109,6 +1194,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         status: "scheduled",
         createdAt: "2026-01-01T00:00:00.000Z",
         rsvped: true,
+        facilitating: false,
         rsvpCount: 3,
         effectiveTopic: null,
       },
@@ -1549,6 +1635,10 @@ describe("GET /chapters/{chapterId}/meetings/past", () => {
 });
 
 describe("GET /chapters/{chapterId}/meetings/{date}", () => {
+  beforeEach(() => {
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue([]);
+  });
+
   const route = "GET /chapters/{chapterId}/meetings/{date}";
   const pathParameters = { chapterId: "c1", date: "2026-02-05" };
 
@@ -1697,11 +1787,51 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       status: "scheduled",
       createdAt: "2026-01-01T00:00:00.000Z",
       rsvped: true,
+      facilitating: false,
       rsvpCount: 2,
       reviews: [],
       effectiveTopic: null,
+      topicDetail: null,
     });
     expect(topics.getEffectiveTopic).not.toHaveBeenCalled();
+  });
+
+  it("includes the meeting's own topic details from the catalog (matched by name), without jumpOffQuestions for an anonymous caller", async () => {
+    const future = { chapterId: "c1", date: "2099-02-05" };
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2099-02-05",
+      materialized: true,
+      topic: "free will ",
+    } as never);
+    vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+    vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+    vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+    vi.mocked(topicCatalog.listTopics).mockResolvedValue([
+      {
+        slug: "free-will",
+        name: "Free Will",
+        description: "Are our choices our own?",
+        imageUrl: "https://img/fw.png",
+        jumpOffQuestions: "What would change your mind?",
+      } as never,
+    ]);
+
+    const member = JSON.parse(
+      (await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters: future })))
+        .body ?? "{}",
+    );
+    expect(member.topicDetail).toEqual({
+      imageUrl: "https://img/fw.png",
+      description: "Are our choices our own?",
+      jumpOffQuestions: "What would change your mind?",
+    });
+
+    const anon = JSON.parse(
+      (await handler(makeEvent({ routeKey: route, claims: {}, pathParameters: future }))).body ??
+        "{}",
+    );
+    expect(anon.topicDetail.jumpOffQuestions).toBeNull();
   });
 
   it("falls back to that week's effective topic when the meeting has no topic of its own", async () => {
@@ -2206,7 +2336,14 @@ describe("GET /topic-catalog", () => {
   it("returns the full catalog to a Facilitator of any chapter", async () => {
     vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
     vi.mocked(membership.listMemberships).mockResolvedValue([
-      { chapterId: "c1", userId: "member1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
@@ -2215,24 +2352,22 @@ describe("GET /topic-catalog", () => {
     expect(JSON.parse(res.body ?? "[]")).toHaveLength(8);
   });
 
-  it("returns only the last 5 (by createdAt) to a plain Member", async () => {
+  it("refuses a plain Member with 403", async () => {
     vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
     vi.mocked(membership.listMemberships).mockResolvedValue([
-      { chapterId: "c1", userId: "member1", role: "member", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "member",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
 
-    expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body ?? "[]");
-    expect(body).toHaveLength(5);
-    expect(body.map((t: { slug: string }) => t.slug)).toEqual([
-      "topic-7",
-      "topic-6",
-      "topic-5",
-      "topic-4",
-      "topic-3",
-    ]);
+    expect(res.statusCode).toBe(403);
   });
 });
 

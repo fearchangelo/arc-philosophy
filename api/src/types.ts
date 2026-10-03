@@ -281,6 +281,11 @@ export interface Rsvp {
   date: string;
   userId: string;
   rsvpAt: string;
+  /** This person facilitates (Leads) the meeting's group, so they always
+   *  count as attending - meetings/repo.ts adds them to every meeting's
+   *  RSVPs whether or not they RSVP'd themselves (rsvpAt "" when they
+   *  didn't). Never stored. */
+  facilitator?: boolean;
 }
 
 // A member's own review of a meeting they say they attended - this app's

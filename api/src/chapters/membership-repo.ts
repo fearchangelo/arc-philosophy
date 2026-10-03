@@ -9,6 +9,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { adjustMemberCount } from "./repo.js";
+import { clearLeaderCache } from "../meetings/repo.js";
 import type { BannedMember, Membership, Role } from "../types.js";
 
 // PK=CHAPTER#<chapterId>, SK=MEMBER#<userId> - exported so
@@ -89,6 +90,8 @@ export async function leaveChapter(chapterId: string, userId: string): Promise<v
   if (result.Attributes) {
     await adjustMemberCount(chapterId, -1);
   }
+  // A departing Facilitator stops counting as attending (meetings/repo.ts).
+  clearLeaderCache(chapterId);
 }
 
 // The chapter's full roster, for the Members screen (ChapterMembers.tsx) -
@@ -230,6 +233,9 @@ export async function setRole(chapterId: string, userId: string, role: Role): Pr
       ExpressionAttributeValues: { ":role": role },
     }),
   );
+  // Facilitators count as attending every meeting (meetings/repo.ts) -
+  // don't let this container serve the old list for the cache's TTL.
+  clearLeaderCache(chapterId);
   return { ...existing, role };
 }
 

@@ -106,8 +106,9 @@ Everything a Member can do in their own group, plus:
 - A separate, reusable library of discussion topics (name + description),
   independent of the Weekly Topic above — this is a reference list to
   pick from (or add to) when writing a topic, not itself something that
-  gets published anywhere. Readable by any signed-in Member; only Admins
-  add to it.
+  gets published anywhere. Browsable by Leaders (Facilitators) and
+  Admins only; only Admins add to it. A plain Member still sees a
+  meeting's own topic details on that meeting's page.
 - Each Meeting also carries its own `topic` field (nullable) — a record
   of what was actually discussed, separate from whatever the Weekly
   Topic mechanism published that week.

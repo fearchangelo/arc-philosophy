@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
+import { RequireFacilitator } from "./components/RequireFacilitator";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
@@ -203,7 +204,9 @@ export function App() {
               path="/topic-catalog"
               element={
                 <RequireAuth>
-                  <AdminTopicCatalog />
+                  <RequireFacilitator>
+                    <AdminTopicCatalog />
+                  </RequireFacilitator>
                 </RequireAuth>
               }
             />
@@ -211,7 +214,9 @@ export function App() {
               path="/topic-catalog/new"
               element={
                 <RequireAuth>
-                  <NewTopicCatalogEntry />
+                  <RequireFacilitator adminOnly>
+                    <NewTopicCatalogEntry />
+                  </RequireFacilitator>
                 </RequireAuth>
               }
             />
@@ -219,7 +224,9 @@ export function App() {
               path="/topic-catalog/:slug/edit"
               element={
                 <RequireAuth>
-                  <EditTopicCatalogEntry />
+                  <RequireFacilitator adminOnly>
+                    <EditTopicCatalogEntry />
+                  </RequireFacilitator>
                 </RequireAuth>
               }
             />
