@@ -1,5 +1,10 @@
 import { listChapters, getChapter } from "../chapters/repo.js";
-import { cleanDescription, ogConfigured, writeOgPage } from "../chapters/og-snapshot.js";
+import {
+  cleanDescription,
+  ogConfigured,
+  publishChapterOgSnapshot,
+  writeOgPage,
+} from "../chapters/og-snapshot.js";
 import { listTopics } from "../topic-catalog/repo.js";
 import { getEffectiveTopic } from "../topics/repo.js";
 import { isoWeekId } from "../topics/week.js";
@@ -130,7 +135,12 @@ export async function publishAllMeetingOgSnapshots(): Promise<number> {
   const [chapters, catalog] = await Promise.all([listChapters(), listTopics()]);
   const active = chapters.filter((c) => c.status !== "inactive");
   for (const summary of active) {
-    await publishMeetingOgSnapshots(summary.id, undefined, catalog);
+    const chapter = await getChapter(summary.id);
+    if (!chapter) continue;
+    // The group's own link preview too - otherwise only rewritten on a
+    // group edit, so this keeps it current with the template.
+    await publishChapterOgSnapshot(chapter);
+    await publishMeetingOgSnapshots(chapter, undefined, catalog);
   }
   return active.length;
 }

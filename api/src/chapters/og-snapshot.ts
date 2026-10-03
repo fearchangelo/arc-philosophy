@@ -98,6 +98,35 @@ async function writeSnapshot(chapter: Chapter): Promise<void> {
   });
 }
 
+// A snapshot outlives the frontend deploy it was copied from, so it must
+// not pin that deploy's content-hashed bundle (/assets/index-<hash>.js and
+// .css): a shared link would keep opening an old build of the app for as
+// long as the snapshot isn't rewritten (a group's only on a group edit).
+// Those tags are replaced with a tiny loader that reads the live
+// index.html (no-cache - web-frontend.ts) and adds whatever bundle it
+// references now. config.js and everything else in the template stay.
+const LIVE_BUNDLE_LOADER = `<script type="module">
+      fetch("/index.html", { cache: "no-store" })
+        .then((r) => r.text())
+        .then((html) => {
+          const live = new DOMParser().parseFromString(html, "text/html");
+          live
+            .querySelectorAll('script[type="module"][src^="/assets/"], link[href^="/assets/"]')
+            .forEach((el) => {
+              const copy = document.createElement(el.tagName);
+              for (const attr of el.attributes) copy.setAttribute(attr.name, attr.value);
+              document.head.appendChild(copy);
+            });
+        });
+    </script>`;
+
+export function withLiveAppBundle(template: string): string {
+  return template
+    .replace(/<script\b[^>]*\bsrc="\/assets\/[^"]*"[^>]*>\s*<\/script>\s*/gi, "")
+    .replace(/<link\b[^>]*\bhref="\/assets\/[^"]*"[^>]*>\s*/gi, "")
+    .replace(/<\/head>/i, `  ${LIVE_BUNDLE_LOADER}\n  </head>`);
+}
+
 export function ogConfigured(): boolean {
   return Boolean(WEB_BUCKET && WEB_URL);
 }
@@ -128,7 +157,7 @@ export async function writeOgPage(
     .filter((tag): tag is string => tag !== null)
     .join("\n    ");
 
-  const html = template
+  const html = withLiveAppBundle(template)
     .replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
     .replace(/<head>/i, `<head>\n    ${metaTags}`);
 

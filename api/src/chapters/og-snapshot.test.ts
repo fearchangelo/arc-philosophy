@@ -6,7 +6,7 @@ import type { Chapter } from "../types.js";
 process.env.WEB_BUCKET_NAME = "web-bucket";
 process.env.WEB_URL = "https://d111111abcdef8.cloudfront.net";
 
-const { publishChapterOgSnapshot } = await import("./og-snapshot.js");
+const { publishChapterOgSnapshot, withLiveAppBundle } = await import("./og-snapshot.js");
 
 const s3Mock = mockClient(S3Client);
 
@@ -78,10 +78,10 @@ describe("publishChapterOgSnapshot", () => {
     );
     const html = putBody();
     expect(html).toContain('<meta property="og:title" content="Toronto — Practical Philosophy');
+    expect(html).toContain('<meta property="og:description" content="Weekly meetups downtown">');
     expect(html).toContain(
-      '<meta property="og:description" content="Weekly meetups downtown">',
+      '<meta property="og:url" content="https://d111111abcdef8.cloudfront.net/chapters/c1">',
     );
-    expect(html).toContain('<meta property="og:url" content="https://d111111abcdef8.cloudfront.net/chapters/c1">');
   });
 
   it("strips markdown bold and collapses newlines/whitespace in the description", async () => {
@@ -178,5 +178,27 @@ describe("publishChapterOgSnapshot", () => {
   it("swallows S3 errors instead of throwing", async () => {
     s3Mock.on(GetObjectCommand).rejects(new Error("S3 is down"));
     await expect(publishChapterOgSnapshot(baseChapter())).resolves.toBeUndefined();
+  });
+});
+
+describe("withLiveAppBundle", () => {
+  it("drops the build's hashed script/stylesheet tags and loads the live ones instead", () => {
+    const html = withLiveAppBundle(`<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/png" href="/logo-mark.png" />
+    <script src="/config.js"></script>
+    <script type="module" crossorigin src="/assets/index-BsWZd7Nd.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CW4cRcq_.css">
+  </head>
+  <body><div id="root"></div></body>
+</html>`);
+
+    expect(html).not.toContain("index-BsWZd7Nd.js");
+    expect(html).not.toContain("index-CW4cRcq_.css");
+    expect(html).toContain('<script src="/config.js"></script>');
+    expect(html).toContain('<link rel="icon" type="image/png" href="/logo-mark.png" />');
+    expect(html).toContain('fetch("/index.html", { cache: "no-store" })');
+    expect(html.indexOf("fetch(")).toBeLessThan(html.indexOf("</head>"));
   });
 });
