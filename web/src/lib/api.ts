@@ -1,5 +1,11 @@
 import { config } from "./config";
-import { getIdToken, handleSessionExpired } from "./auth";
+import {
+  getFreshIdToken,
+  getIdToken,
+  handleSessionExpired,
+  hasRefreshToken,
+  refreshTokens,
+} from "./auth";
 import type {
   AdminUserSummary,
   AnalyticsSummary,
@@ -44,8 +50,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getIdToken();
+async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+  // Renewed first if it's expired or about to be (auth.ts's 30-day
+  // refresh token) - so an hour-old tab just keeps working.
+  const token = await getFreshIdToken();
   const response = await fetch(`${config.apiUrl}${path}`, {
     ...init,
     headers: {
@@ -58,8 +66,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (response.status === 401) {
+    // A token the expiry check thought was fine can still be refused
+    // (clock skew, revoked) - one refresh-and-retry before giving up.
+    if (!retried && getIdToken() && hasRefreshToken()) {
+      const renewed = await refreshTokens().catch(() => false);
+      if (renewed) return request<T>(path, init, true);
+    }
     // Checked fresh here, not the `token` captured above: a real
-    // mid-session expiry still has a (stale) token present right up until
+    // session end still has a (stale) token present right up until
     // this response arrives, so this fires correctly for that case. But a
     // request already in flight *when the user clicks Sign Out* also 401s
     // (logoutUrl() clears the token before its own navigation lands) - by

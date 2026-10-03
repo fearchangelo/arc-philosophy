@@ -11,7 +11,7 @@ const ID_TOKEN_KEY = "philosophy.id_token";
 const ACCESS_TOKEN_KEY = "philosophy.access_token";
 
 // Seeds the real tokens global-setup.ts obtained from Cognito into
-// sessionStorage, exactly reproducing what auth.ts's storeTokens() does
+// localStorage, exactly reproducing what auth.ts's storeTokens() does
 // after a real login - so the app treats this precisely like a signed-in
 // browser tab, no mocking of app internals.
 //
@@ -20,7 +20,7 @@ const ACCESS_TOKEN_KEY = "philosophy.access_token";
 // goes through (Cognito's hosted /logout back to /callback) - which would
 // silently re-plant a valid token right after the app clears it, making it
 // impossible to ever observe a real logout. A plain evaluate() after one
-// navigation sets sessionStorage exactly once, the same as a real login
+// navigation sets localStorage exactly once, the same as a real login
 // flow does, and normal same-origin navigation after that carries it
 // forward exactly as a real browser would.
 export async function loginAsAdmin(page: Page): Promise<void> {
@@ -29,8 +29,8 @@ export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
   await page.evaluate(
     ([id, access, idKey, accessKey]) => {
-      window.sessionStorage.setItem(idKey, id);
-      window.sessionStorage.setItem(accessKey, access);
+      window.localStorage.setItem(idKey, id);
+      window.localStorage.setItem(accessKey, access);
     },
     [idToken, accessToken, ID_TOKEN_KEY, ACCESS_TOKEN_KEY],
   );

@@ -12,7 +12,7 @@ import { SECRET_NAME } from "./scripts/constants.js";
 // against the test-only TestClient (infra/lib/constructs/auth.ts), getting
 // a real ID token the API Gateway JWT authorizer will accept exactly like
 // one from the real Google sign-in flow. Written to .auth/admin.json
-// (gitignored) for tests/*.spec.ts to inject into sessionStorage.
+// (gitignored) for tests/*.spec.ts to inject into localStorage.
 export default async function globalSetup() {
   const region = process.env.AWS_REGION ?? "ca-central-1";
   const clientId = process.env.E2E_TEST_CLIENT_ID;

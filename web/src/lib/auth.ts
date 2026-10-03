@@ -9,6 +9,54 @@ import { config } from "./config";
 const VERIFIER_KEY = "philosophy.pkce_verifier";
 const ID_TOKEN_KEY = "philosophy.id_token";
 const ACCESS_TOKEN_KEY = "philosophy.access_token";
+const REFRESH_TOKEN_KEY = "philosophy.refresh_token";
+
+// Tokens live in localStorage, not sessionStorage, so a session survives
+// closing the tab: the id/access tokens last 1 hour, and the 30-day
+// refresh token (infra/lib/constructs/auth.ts's refreshTokenValidity)
+// renews them quietly - see refreshTokens below. A user only signs in
+// again after 30 days, after signing out, or if their session is revoked.
+// Every access is wrapped: storage can throw outright (some private
+// modes, blocked site data), and a session that can't persist should
+// just behave like a signed-out one, not crash the app.
+function readToken(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeToken(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not persisted - this session ends with the page instead.
+  }
+}
+
+function removeToken(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing stored to remove.
+  }
+}
+
+// One-time carry-over for anyone already signed in when tokens moved from
+// sessionStorage to localStorage - without it, that deploy would have
+// signed everyone out once. Harmless (a no-op) after that.
+try {
+  for (const key of [ID_TOKEN_KEY, ACCESS_TOKEN_KEY]) {
+    const legacy = sessionStorage.getItem(key);
+    if (legacy) {
+      if (!readToken(key)) writeToken(key, legacy);
+      sessionStorage.removeItem(key);
+    }
+  }
+} catch {
+  // Storage unavailable - nothing to migrate.
+}
 
 const redirectUri = `${window.location.origin}/callback`;
 
@@ -45,6 +93,22 @@ export async function buildLoginUrl(): Promise<string> {
 }
 
 export function logoutUrl(): string {
+  // Revokes the 30-day refresh token server-side (EnableTokenRevocation is
+  // on for this client) so a copy of it left anywhere stops working too.
+  // Fire-and-forget: `keepalive` lets it finish while the page navigates
+  // to Cognito's /logout, and a failure mustn't block signing out.
+  const refreshToken = readToken(REFRESH_TOKEN_KEY);
+  if (refreshToken) {
+    fetch(cognitoEndpoint(), {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "content-type": "application/x-amz-json-1.1",
+        "x-amz-target": "AWSCognitoIdentityProviderService.RevokeToken",
+      },
+      body: JSON.stringify({ ClientId: config.userPoolClientId, Token: refreshToken }),
+    }).catch(() => {});
+  }
   clearTokens();
   const params = new URLSearchParams({
     client_id: config.userPoolClientId,
@@ -70,27 +134,115 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
   });
   if (!response.ok) throw new Error(`Token exchange failed: ${response.status}`);
 
-  const tokens = (await response.json()) as { id_token: string; access_token: string };
-  storeTokens(tokens.id_token, tokens.access_token);
+  const tokens = (await response.json()) as {
+    id_token: string;
+    access_token: string;
+    refresh_token?: string;
+  };
+  storeTokens(tokens.id_token, tokens.access_token, tokens.refresh_token);
   sessionStorage.removeItem(VERIFIER_KEY);
 }
 
-// Shared by both sign-in paths (Google's Hosted UI above, and
-// phone-auth.ts's Cognito CUSTOM_AUTH flow) so there's one place that
-// knows how tokens are persisted.
-export function storeTokens(idToken: string, accessToken: string): void {
-  sessionStorage.setItem(ID_TOKEN_KEY, idToken);
-  sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+// Shared by every sign-in path (Google's Hosted UI above, email-auth.ts,
+// phone-auth.ts) so there's one place that knows how tokens are
+// persisted. `refreshToken` is omitted on a refresh - Cognito doesn't
+// rotate it - so the one already stored is kept.
+export function storeTokens(idToken: string, accessToken: string, refreshToken?: string): void {
+  writeToken(ID_TOKEN_KEY, idToken);
+  writeToken(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) writeToken(REFRESH_TOKEN_KEY, refreshToken);
 }
 
+// The stored id token, possibly expired - fine for "is someone signed
+// in?" checks and display/role decoding. Anything that sends it to the
+// API goes through getFreshIdToken instead.
 export function getIdToken(): string | null {
-  return sessionStorage.getItem(ID_TOKEN_KEY);
+  return readToken(ID_TOKEN_KEY);
 }
 
 export function clearTokens(): void {
-  sessionStorage.removeItem(ID_TOKEN_KEY);
-  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-  sessionStorage.removeItem(VERIFIER_KEY);
+  removeToken(ID_TOKEN_KEY);
+  removeToken(ACCESS_TOKEN_KEY);
+  removeToken(REFRESH_TOKEN_KEY);
+  try {
+    sessionStorage.removeItem(VERIFIER_KEY);
+  } catch {
+    // Storage unavailable - nothing to clear.
+  }
+}
+
+const cognitoEndpoint = () => `https://cognito-idp.${config.region}.amazonaws.com/`;
+
+// Renew a minute early, so a token can't expire between this check and
+// API Gateway's.
+const EXPIRY_SKEW_MS = 60_000;
+
+function expiresSoon(idToken: string): boolean {
+  try {
+    const payload = JSON.parse(
+      atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+    ) as { exp?: number };
+    return !payload.exp || payload.exp * 1000 - Date.now() < EXPIRY_SKEW_MS;
+  } catch {
+    return true;
+  }
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+// Swaps the stored refresh token for a new id/access token pair via
+// Cognito's REFRESH_TOKEN_AUTH (ALLOW_REFRESH_TOKEN_AUTH on the client).
+// Works for every sign-in path - Hosted UI, email and phone tokens all
+// come from the same app client. Resolves false when there's no refresh
+// token or Cognito rejects it (expired after 30 days, revoked, user
+// deleted) - the session is genuinely over. A network failure throws
+// instead, so being offline doesn't sign anyone out. Concurrent callers
+// share one request: a page firing several API calls at once mustn't
+// fan out several refreshes.
+export function refreshTokens(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const refreshToken = readToken(REFRESH_TOKEN_KEY);
+      if (!refreshToken) return false;
+      const response = await fetch(cognitoEndpoint(), {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-amz-json-1.1",
+          "x-amz-target": "AWSCognitoIdentityProviderService.InitiateAuth",
+        },
+        body: JSON.stringify({
+          AuthFlow: "REFRESH_TOKEN_AUTH",
+          ClientId: config.userPoolClientId,
+          AuthParameters: { REFRESH_TOKEN: refreshToken },
+        }),
+      });
+      if (!response.ok) return false;
+      const data = (await response.json()) as {
+        AuthenticationResult?: { IdToken: string; AccessToken: string };
+      };
+      if (!data.AuthenticationResult) return false;
+      storeTokens(data.AuthenticationResult.IdToken, data.AuthenticationResult.AccessToken);
+      return true;
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+// The id token to send to the API - renewed first if it's expired or
+// about to be. Returns the stored (stale) token if renewing isn't
+// possible; the API then 401s and api.ts's request() ends the session.
+export async function getFreshIdToken(): Promise<string | null> {
+  const token = getIdToken();
+  if (token && expiresSoon(token) && readToken(REFRESH_TOKEN_KEY)) {
+    await refreshTokens().catch(() => false);
+  }
+  return getIdToken();
+}
+
+export function hasRefreshToken(): boolean {
+  return Boolean(readToken(REFRESH_TOKEN_KEY));
 }
 
 const POST_LOGIN_CHAPTER_KEY = "philosophy.post_login_chapter";
@@ -112,15 +264,11 @@ export function consumePostLoginChapter(): string | null {
   return chapterId;
 }
 
-// There is no refresh token here at all (neither sign-in path - Hosted UI
-// above, or phone-auth.ts's CUSTOM_AUTH - requests/stores one), so an
-// expired id/access token is unrecoverable: the only correct move is to
-// drop it and send the user back through sign-in, rather than let every
-// page independently render its own confused 401. api.ts's request()
-// calls this the moment any API call comes back 401 - which, since every
-// route that needs one is already gated by RequireAuth (so a *missing*
-// token never reaches the API), only happens for a token that expired
-// mid-session.
+// The session is over for good - no refresh token, or Cognito refused it
+// (30 days up, revoked, account deleted): drop everything and send the
+// user back through sign-in, rather than let every page independently
+// render its own confused 401. api.ts's request() calls this once a 401
+// survives a refresh attempt.
 export function handleSessionExpired(): void {
   clearTokens();
   window.location.href = "/login?expired=1";

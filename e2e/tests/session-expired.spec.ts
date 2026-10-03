@@ -7,9 +7,9 @@ const ACCESS_TOKEN_KEY = "philosophy.access_token";
 async function expectSignedOutWithMessage(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/login\?expired=1$/, { timeout: 10_000 });
   await expect(page.getByText("Your session expired. Please sign in again.")).toBeVisible();
-  const remaining = await page.evaluate((key) => window.sessionStorage.getItem(key), ID_TOKEN_KEY);
+  const remaining = await page.evaluate((key) => window.localStorage.getItem(key), ID_TOKEN_KEY);
   // The stale token must actually be cleared, not just ignored - a stray
-  // "logged in" sessionStorage value surviving would silently break the
+  // "logged in" localStorage value surviving would silently break the
   // next real sign-in attempt on this tab.
   expect(remaining).toBeNull();
 }
@@ -34,8 +34,8 @@ test("a structurally valid but rejected (expired/bad-signature) token signs the 
       const header = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
       const payload = btoa(JSON.stringify({ sub: "fake-user", exp: 1 }));
       const fakeToken = `${header}.${payload}.not-a-real-signature`;
-      window.sessionStorage.setItem(idKey, fakeToken);
-      window.sessionStorage.setItem(accessKey, fakeToken);
+      window.localStorage.setItem(idKey, fakeToken);
+      window.localStorage.setItem(accessKey, fakeToken);
     },
     [ID_TOKEN_KEY, ACCESS_TOKEN_KEY],
   );
@@ -61,8 +61,8 @@ test("a token corrupted beyond parsing signs the user out instead of crashing th
 
   await page.evaluate(
     ([idKey, accessKey]) => {
-      window.sessionStorage.setItem(idKey, "not-a-jwt-at-all");
-      window.sessionStorage.setItem(accessKey, "not-a-jwt-at-all");
+      window.localStorage.setItem(idKey, "not-a-jwt-at-all");
+      window.localStorage.setItem(accessKey, "not-a-jwt-at-all");
     },
     [ID_TOKEN_KEY, ACCESS_TOKEN_KEY],
   );

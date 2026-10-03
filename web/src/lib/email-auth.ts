@@ -63,14 +63,18 @@ export async function resendConfirmationCode(email: string): Promise<void> {
 // alternative for exactly this "no extra crypto library" case.
 export async function signIn(email: string, password: string): Promise<void> {
   const result = await cognitoRequest<{
-    AuthenticationResult?: { IdToken: string; AccessToken: string };
+    AuthenticationResult?: { IdToken: string; AccessToken: string; RefreshToken?: string };
   }>("InitiateAuth", {
     AuthFlow: "USER_PASSWORD_AUTH",
     ClientId: config.userPoolClientId,
     AuthParameters: { USERNAME: email, PASSWORD: password },
   });
   if (!result.AuthenticationResult) throw new Error("Unexpected response from sign-in");
-  storeTokens(result.AuthenticationResult.IdToken, result.AuthenticationResult.AccessToken);
+  storeTokens(
+    result.AuthenticationResult.IdToken,
+    result.AuthenticationResult.AccessToken,
+    result.AuthenticationResult.RefreshToken,
+  );
 }
 
 export async function forgotPassword(email: string): Promise<void> {

@@ -47,6 +47,6 @@ of its own, so it can't be used to widen the real login surface.
 a real ID token for the seeded test admin, and saves it to `.auth/admin.json`
 (gitignored). Each test that needs to be signed in calls
 `loginAsAdmin(page)` (`tests/helpers.ts`), which seeds that token into
-`sessionStorage` before the page loads - exactly what `web/src/lib/auth.ts`'s
+`localStorage` before the page loads - exactly what `web/src/lib/auth.ts`'s
 `storeTokens()` does after a real login. From the app's point of view this
 is indistinguishable from a real signed-in browser tab.

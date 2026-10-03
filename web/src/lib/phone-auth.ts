@@ -77,7 +77,7 @@ export async function verifyOtp(
   const result = await cognitoRequest<{
     ChallengeName?: string;
     Session?: string;
-    AuthenticationResult?: { IdToken: string; AccessToken: string };
+    AuthenticationResult?: { IdToken: string; AccessToken: string; RefreshToken?: string };
   }>("RespondToAuthChallenge", {
     ChallengeName: "CUSTOM_CHALLENGE",
     ClientId: config.userPoolClientId,
@@ -86,7 +86,11 @@ export async function verifyOtp(
   });
 
   if (result.AuthenticationResult) {
-    storeTokens(result.AuthenticationResult.IdToken, result.AuthenticationResult.AccessToken);
+    storeTokens(
+      result.AuthenticationResult.IdToken,
+      result.AuthenticationResult.AccessToken,
+      result.AuthenticationResult.RefreshToken,
+    );
     return { status: "success" };
   }
   if (result.ChallengeName === "CUSTOM_CHALLENGE" && result.Session) {
