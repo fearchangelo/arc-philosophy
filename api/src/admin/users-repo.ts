@@ -84,6 +84,28 @@ function displayNameFromAttributes(attributes: AttributeType[] | undefined): str
   return fullName || realEmail(attributes) || attr(attributes, "phone_number") || "Member";
 }
 
+// A user's human-readable identity by `sub`, for the Audit Log
+// (handler.ts's GET /admin/audit-log) - same precedence as listAllUsers:
+// the self-reported UserProfile first (the only home of a phone/OTP
+// account's real name/email), then Cognito's own attributes. undefined
+// for a sub that no longer exists anywhere (e.g. a deleted account).
+export async function describeUser(
+  sub: string,
+): Promise<{ email: string; displayName: string } | undefined> {
+  const [profile, result] = await Promise.all([
+    getProfile(sub),
+    cognito.send(
+      new ListUsersCommand({ UserPoolId: USER_POOL_ID, Filter: `sub = "${sub}"`, Limit: 1 }),
+    ),
+  ]);
+  const attributes = result.Users?.[0]?.Attributes;
+  if (!profile && !attributes) return undefined;
+  return {
+    email: profile?.email || realEmail(attributes) || attr(attributes, "phone_number") || "",
+    displayName: profile?.displayName || displayNameFromAttributes(attributes),
+  };
+}
+
 // Lets an Admin appoint a Leader by email instead of by raw Cognito `sub` -
 // see docs/SPEC.md's Roles & Permissions. Cognito's ListUsers filter syntax
 // only supports exact-match on a handful of attributes; email is one of

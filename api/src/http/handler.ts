@@ -11,6 +11,7 @@ import * as nearbyMeetings from "../meetings/nearby.js";
 import * as reviews from "../meetings/reviews-repo.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
+import { describeAuditEntries } from "../admin/audit-describe.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
 import { isoWeekId } from "../topics/week.js";
@@ -1267,7 +1268,8 @@ export async function handler(
 
       case "GET /admin/audit-log": {
         requireAdmin(claims);
-        return json(200, await audit.list(parsePositiveInt(q.limit), q.before));
+        const page = await audit.list(parsePositiveInt(q.limit), q.before);
+        return json(200, { ...page, entries: await describeAuditEntries(page.entries) });
       }
 
       // Any signed-in user, not Admin-only - the web app needs this to

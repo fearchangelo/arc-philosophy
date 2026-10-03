@@ -121,6 +121,12 @@ export interface AuditLogEntry {
   action: string;
   target: string;
   at: string;
+  /** Resolved server-side (api/src/admin/audit-describe.ts) - undefined
+   *  fields for an account that no longer exists. */
+  actor: { name?: string; email?: string };
+  /** `target` split on ":" with each id resolved - a chapter's name, or a
+   *  user's "Name <email>"; dates/slugs/etc. stay plain text. */
+  targetParts: Array<{ kind: "chapter" | "user" | "text"; value: string; label?: string }>;
 }
 
 export interface AuditPage {
