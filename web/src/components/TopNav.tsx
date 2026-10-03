@@ -226,6 +226,10 @@ export function TopNav() {
               <NavLink to="/notifications" className={navLinkClass} onClick={() => setOpen(false)}>
                 Notifications
               </NavLink>
+              {/* Above the Admin section rather than at the very bottom: an
+                  Admin's full menu runs taller than a phone screen, and Sign
+                  out shouldn't need a scroll to find. */}
+              <button onClick={() => (window.location.href = logoutUrl())}>Sign out</button>
 
               {admin && (
                 <>
@@ -267,9 +271,6 @@ export function TopNav() {
                   </NavLink>
                 </>
               )}
-
-              <span className="nav-section" />
-              <button onClick={() => (window.location.href = logoutUrl())}>Sign out</button>
             </div>
           )}
         </div>
