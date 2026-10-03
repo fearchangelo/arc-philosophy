@@ -126,7 +126,8 @@ describe("GET /chapters/photo-upload-url", () => {
 });
 
 describe("GET /chapters/{chapterId}/photo-upload-url", () => {
-  it("rejects a non-Admin with 403", async () => {
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
     const res = await handler(
       makeEvent({
         routeKey: "GET /chapters/{chapterId}/photo-upload-url",
@@ -135,6 +136,45 @@ describe("GET /chapters/{chapterId}/photo-upload-url", () => {
       }),
     );
     expect(res.statusCode).toBe(403);
+  });
+});
+
+describe("PUT /chapters/{chapterId}", () => {
+  it("rejects a plain Member with 403 and never calls updateChapter", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /chapters/{chapterId}",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+        body: { name: "x" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(chapters.updateChapter).not.toHaveBeenCalled();
+  });
+
+  it("lets the group's Leader edit its details", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(chapters.updateChapter).mockResolvedValue({ id: "c1", name: "New name" } as never);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /chapters/{chapterId}",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+        body: { name: "New name", description: "We meet weekly." },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(chapters.updateChapter).toHaveBeenCalledWith(
+      "c1",
+      expect.objectContaining({ name: "New name", description: "We meet weekly." }),
+    );
+    expect(audit.record).toHaveBeenCalledWith("member1", "chapter.update", "c1");
   });
 });
 

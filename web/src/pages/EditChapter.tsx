@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
@@ -10,9 +11,13 @@ import type { Chapter } from "../lib/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-// Admin-only (see NewChapter.tsx's comment - same reasoning applies here).
+// Admins and the group's own Leaders ("Facilitators") - the API enforces
+// that (handler.ts's PUT /chapters/{chapterId}). The Active/Inactive
+// status stays Admin-only, so a Leader doesn't see that field at all.
 export function EditChapter() {
   const { chapterId } = useParams<{ chapterId: string }>();
+  const token = getIdToken();
+  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const navigate = useNavigate();
   const flags = useFeatureFlags();
   const [chapter, setChapter] = useState<Chapter | null>(null);
@@ -25,9 +30,8 @@ export function EditChapter() {
   // The recurring meeting schedule (day/time/cadence) is its own resource,
   // separate from the chapter fields above - a second, more discoverable
   // entry point to exactly the same data as MeetingsPanel.tsx's "+
-  // Schedule a meeting" on the group's chat page (Leader/Admin there,
-  // Admin-only here since this whole page already is - see this file's
-  // header comment), not a duplicate feature. Its own form/save action,
+  // Schedule a meeting" on the group's chat page (Leader/Admin in both
+  // places), not a duplicate feature. Its own form/save action,
   // not folded into handleSubmit below: saving the chapter fields
   // shouldn't also silently create/overwrite a schedule an Admin never
   // touched.
@@ -167,8 +171,8 @@ export function EditChapter() {
         // Its own endpoint, not part of ChapterEdits (see chapters/repo.ts) -
         // called alongside updateChapter here since this form edits both
         // together, but Admin-only for its own reason (a network-level
-        // call, not a per-chapter one).
-        api.setChapterStatus(chapterId, chapter.status),
+        // call, not a per-chapter one) - skipped for a Leader.
+        ...(admin ? [api.setChapterStatus(chapterId, chapter.status)] : []),
       ]);
       navigate(`/chapters/${chapterId}`);
     } catch (err) {
@@ -212,16 +216,18 @@ export function EditChapter() {
             required
           />
         </label>
-        <label>
-          Status
-          <select
-            value={chapter.status}
-            onChange={(e) => set("status", e.target.value as Chapter["status"])}
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
+        {admin && (
+          <label>
+            Status
+            <select
+              value={chapter.status}
+              onChange={(e) => set("status", e.target.value as Chapter["status"])}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+        )}
         <label>
           Language
           <select

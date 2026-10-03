@@ -410,7 +410,7 @@ export function ChapterChat() {
               {joining ? "Joining…" : "Join Group"}
             </button>
           )}
-          {admin && chapterId && (
+          {canModerate && chapterId && (
             <Link className="btn" to={`/chapters/${chapterId}/edit`}>
               Edit Group
             </Link>

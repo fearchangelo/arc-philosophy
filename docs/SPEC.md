@@ -52,6 +52,9 @@ network-wide visibility across all groups.
 
 Everything a Member can do in their own group, plus:
 
+- Edit their group's details (name, location, description, meeting
+  address, logo, group photo). Marking a group active/inactive stays
+  Admin-only.
 - Send and moderate chat: mute an individual Member from posting, or
   toggle the whole group to announcement-only.
 - Create and edit meetings, including recurring ones (e.g. "every

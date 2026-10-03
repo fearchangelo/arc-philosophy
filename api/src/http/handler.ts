@@ -282,7 +282,10 @@ export async function handler(
       }
 
       case "PUT /chapters/{chapterId}": {
-        requireAdmin(claims);
+        // Leaders ("Facilitators" in the UI) edit their own group's details
+        // too - name, location, description, meeting address, images.
+        // Active/inactive status stays Admin-only (its own endpoint below).
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const b = body(event);
         const edits: chapters.ChapterEdits = {};
         for (const field of [
@@ -321,7 +324,9 @@ export async function handler(
       }
 
       case "GET /chapters/{chapterId}/photo-upload-url": {
-        requireAdmin(claims);
+        // Same tier as PUT /chapters/{chapterId} above - the logo/group
+        // photo upload is part of editing the group's details.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
         const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
         return json(200, await createUploadUrl(`chapters/${p.chapterId}`, contentType));
       }
