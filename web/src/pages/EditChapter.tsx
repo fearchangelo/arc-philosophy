@@ -4,12 +4,11 @@ import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
+import { RecurrenceFields, type RecurrenceFormState } from "../components/RecurrenceFields";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter } from "../lib/types";
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // Admins and the group's own Leaders ("Facilitators") - the API enforces
 // that (handler.ts's PUT /chapters/{chapterId}). The Active/Inactive
@@ -35,7 +34,7 @@ export function EditChapter() {
   // not folded into handleSubmit below: saving the chapter fields
   // shouldn't also silently create/overwrite a schedule an Admin never
   // touched.
-  const [recurrenceForm, setRecurrenceForm] = useState({
+  const [recurrenceForm, setRecurrenceForm] = useState<RecurrenceFormState>({
     dayOfWeek: "4",
     time: "19:00",
     address: "",
@@ -400,84 +399,17 @@ export function EditChapter() {
         {!recurrenceLoaded ? (
           <p className="loading">Loading&hellip;</p>
         ) : (
-          <form onSubmit={handleSaveRecurrence} className="inline-form" style={{ marginTop: 12 }}>
-            <select
-              value={recurrenceForm.dayOfWeek}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, dayOfWeek: e.target.value }))}
-            >
-              {WEEKDAYS.map((day, i) => (
-                <option key={day} value={i}>
-                  {day}
-                </option>
-              ))}
-            </select>
-            <input
-              type="time"
-              value={recurrenceForm.time}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, time: e.target.value }))}
+          <form onSubmit={handleSaveRecurrence} className="form-grid" style={{ marginTop: 12 }}>
+            <RecurrenceFields
+              form={recurrenceForm}
+              onChange={(patch) => setRecurrenceForm((f) => ({ ...f, ...patch }))}
+              showInstructions={flags.meetingInstructions}
             />
-            <select
-              value={recurrenceForm.intervalWeeks}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, intervalWeeks: e.target.value }))}
-              disabled={recurrenceForm.alternates}
-            >
-              <option value="1">Every week</option>
-              <option value="2">Every 2 weeks</option>
-              <option value="4">Every month</option>
-            </select>
-            {(recurrenceForm.intervalWeeks !== "1" || recurrenceForm.alternates) && (
-              <input
-                type="date"
-                title="Starting"
-                value={recurrenceForm.startDate}
-                onChange={(e) => setRecurrenceForm((f) => ({ ...f, startDate: e.target.value }))}
-                required
-              />
-            )}
-            <input
-              placeholder="Address"
-              value={recurrenceForm.address}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, address: e.target.value }))}
-              required
-            />
-            {flags.meetingInstructions && (
-              <input
-                placeholder="Meeting instructions (optional)"
-                value={recurrenceForm.instructions}
-                onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
-              />
-            )}
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={recurrenceForm.alternates}
-                onChange={(e) =>
-                  setRecurrenceForm((f) => ({
-                    ...f,
-                    alternates: e.target.checked,
-                    intervalWeeks: e.target.checked ? "1" : f.intervalWeeks,
-                  }))
-                }
-              />
-              Alternates with another weekday
-            </label>
-            {recurrenceForm.alternates && (
-              <select
-                value={recurrenceForm.alternateDayOfWeek}
-                onChange={(e) =>
-                  setRecurrenceForm((f) => ({ ...f, alternateDayOfWeek: e.target.value }))
-                }
-              >
-                {WEEKDAYS.map((day, i) => (
-                  <option key={day} value={i}>
-                    {day}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button className="btn" type="submit" disabled={savingRecurrence}>
-              {savingRecurrence ? "Saving…" : "Save Schedule"}
-            </button>
+            <div>
+              <button className="btn" type="submit" disabled={savingRecurrence}>
+                {savingRecurrence ? "Saving…" : "Save Schedule"}
+              </button>
+            </div>
           </form>
         )}
         {recurrenceStatus && (

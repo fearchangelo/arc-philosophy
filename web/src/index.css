@@ -853,6 +853,42 @@ h3 {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Two short .form-grid fields side by side (Day + Time, Date + Time) -
+   RecurrenceFields.tsx and MeetingsPanel.tsx's one-off form. Stacks to one
+   column on a phone. */
+.form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-pair > label {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .form-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A checkbox + its sentence on one row inside a .form-grid, instead of
+   the stacked uppercase field label every other .form-grid label gets. */
+.form-grid label.checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.form-grid label.checkbox-label input {
+  padding: 0;
+}
+
 /* Every <select> gets this look by default (not just inside .form-grid) -
    one shared rule instead of each page hand-rolling its own inline style
    object for filter-bar dropdowns. */

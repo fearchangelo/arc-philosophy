@@ -4,10 +4,9 @@ import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
+import { RecurrenceFields, type RecurrenceFormState } from "./RecurrenceFields";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
 import type { Meeting } from "../lib/types";
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function MeetingsPanel({
   chapterId,
@@ -28,7 +27,7 @@ export function MeetingsPanel({
   const catalog = useTopicCatalog(canModerate);
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [recurrenceForm, setRecurrenceForm] = useState({
+  const [recurrenceForm, setRecurrenceForm] = useState<RecurrenceFormState>({
     dayOfWeek: "4",
     time: "19:00",
     address: "",
@@ -187,126 +186,79 @@ export function MeetingsPanel({
               Hide
             </button>
           </div>
-          <form className="inline-form" onSubmit={handleSetRecurrence}>
-            <select
-              value={recurrenceForm.dayOfWeek}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, dayOfWeek: e.target.value }))}
-            >
-              {WEEKDAYS.map((day, i) => (
-                <option key={day} value={i}>
-                  {day}
-                </option>
-              ))}
-            </select>
-            <input
-              type="time"
-              value={recurrenceForm.time}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, time: e.target.value }))}
+          <form className="form-grid" onSubmit={handleSetRecurrence}>
+            <RecurrenceFields
+              form={recurrenceForm}
+              onChange={(patch) => setRecurrenceForm((f) => ({ ...f, ...patch }))}
+              showInstructions={flags.meetingInstructions}
             />
-            <select
-              value={recurrenceForm.intervalWeeks}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, intervalWeeks: e.target.value }))}
-              disabled={recurrenceForm.alternates}
-            >
-              <option value="1">Every week</option>
-              <option value="2">Every 2 weeks</option>
-              <option value="4">Every month</option>
-            </select>
-            {(recurrenceForm.intervalWeeks !== "1" || recurrenceForm.alternates) && (
-              <input
-                type="date"
-                title="Starting"
-                value={recurrenceForm.startDate}
-                onChange={(e) => setRecurrenceForm((f) => ({ ...f, startDate: e.target.value }))}
-                required
-              />
-            )}
-            <input
-              placeholder="Address"
-              value={recurrenceForm.address}
-              onChange={(e) => setRecurrenceForm((f) => ({ ...f, address: e.target.value }))}
-              required
-            />
-            {flags.meetingInstructions && (
-              <input
-                placeholder="Meeting instructions (optional)"
-                value={recurrenceForm.instructions}
-                onChange={(e) => setRecurrenceForm((f) => ({ ...f, instructions: e.target.value }))}
-              />
-            )}
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={recurrenceForm.alternates}
-                onChange={(e) =>
-                  setRecurrenceForm((f) => ({
-                    ...f,
-                    alternates: e.target.checked,
-                    intervalWeeks: e.target.checked ? "1" : f.intervalWeeks,
-                  }))
-                }
-              />
-              Alternates with another weekday
-            </label>
-            {recurrenceForm.alternates && (
-              <select
-                value={recurrenceForm.alternateDayOfWeek}
-                onChange={(e) =>
-                  setRecurrenceForm((f) => ({ ...f, alternateDayOfWeek: e.target.value }))
-                }
-              >
-                {WEEKDAYS.map((day, i) => (
-                  <option key={day} value={i}>
-                    {day}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button className="btn" type="submit">
-              Save
-            </button>
+            <div>
+              <button className="btn" type="submit">
+                Save
+              </button>
+            </div>
           </form>
 
           <h3>One-off Meeting</h3>
-          <form className="inline-form" onSubmit={handleCreateManual}>
-            <input
-              type="date"
-              value={manualForm.date}
-              onChange={(e) => setManualForm((f) => ({ ...f, date: e.target.value }))}
-              required
-            />
-            <input
-              type="time"
-              value={manualForm.time}
-              onChange={(e) => setManualForm((f) => ({ ...f, time: e.target.value }))}
-            />
-            <input
-              placeholder="Address"
-              value={manualForm.address}
-              onChange={(e) => setManualForm((f) => ({ ...f, address: e.target.value }))}
-              required
-            />
-            <input
-              placeholder="Topic (optional)"
-              list="one-off-topic-catalog"
-              value={manualForm.topic}
-              onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
-            />
+          <form className="form-grid" onSubmit={handleCreateManual}>
+            <div className="form-pair">
+              <label>
+                Date
+                <input
+                  type="date"
+                  value={manualForm.date}
+                  onChange={(e) => setManualForm((f) => ({ ...f, date: e.target.value }))}
+                  required
+                />
+              </label>
+              <label>
+                Time
+                <input
+                  type="time"
+                  value={manualForm.time}
+                  onChange={(e) => setManualForm((f) => ({ ...f, time: e.target.value }))}
+                  required
+                />
+              </label>
+            </div>
+            <label>
+              Address
+              <input
+                placeholder="123 Main St, Springfield"
+                value={manualForm.address}
+                onChange={(e) => setManualForm((f) => ({ ...f, address: e.target.value }))}
+                required
+              />
+            </label>
+            <label>
+              Topic (optional)
+              <input
+                placeholder="Pick from the catalog or type your own"
+                list="one-off-topic-catalog"
+                value={manualForm.topic}
+                onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
+              />
+            </label>
             <datalist id="one-off-topic-catalog">
               {catalog.map((t) => (
                 <option key={t.slug} value={t.name} />
               ))}
             </datalist>
             {flags.meetingInstructions && (
-              <input
-                placeholder="Meeting instructions (optional)"
-                value={manualForm.instructions}
-                onChange={(e) => setManualForm((f) => ({ ...f, instructions: e.target.value }))}
-              />
+              <label>
+                Meeting instructions (optional)
+                <input
+                  placeholder="e.g. Ring unit 4B, enter through the back door"
+                  value={manualForm.instructions}
+                  onChange={(e) => setManualForm((f) => ({ ...f, instructions: e.target.value }))}
+                />
+              </label>
             )}
-            <button className="btn" type="submit">
-              Add
-            </button>
+            <div>
+              <button className="btn" type="submit">
+                Add
+              </button>
+            </div>
           </form>
         </>
       )}
