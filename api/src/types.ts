@@ -54,6 +54,11 @@ export interface UserProfile {
    *  flag mostly just records that it happened / lets an Admin trigger it
    *  again. See handler.ts's resetToNewUser. */
   testNewUser?: boolean;
+  /** When this user first saw Home's "Get Started" checklist with all
+   *  four steps done (POST /me/onboarding-complete). Home shows the
+   *  completed checklist that one time and never again after. Cleared by
+   *  the Admin "test as new user" reset. */
+  onboardingCompletedAt?: string;
 }
 
 export interface Chapter {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
@@ -55,7 +55,10 @@ function StepText({ done, children }: { done: boolean; children: ReactNode }) {
 // network). For a Member who hasn't graduated onboarding yet (see
 // `graduated` below), this instead leads with a 4-step "Get Started"
 // checklist - the dashboard sections underneath still render, but stay
-// in their own already-handled empty states until then.
+// in their own already-handled empty states until then. Once all four
+// steps are done the checklist shows completed exactly once: that view
+// records it (POST /me/onboarding-complete), and from the next load on
+// it's gone.
 export function Home() {
   const token = getIdToken();
   const claims = token ? decodeClaims(token) : null;
@@ -71,6 +74,11 @@ export function Home() {
   // null while still loading - distinguishes "don't know yet" from "no",
   // so the checklist doesn't flash step 3 as incomplete for a moment.
   const [graduated, setGraduated] = useState<boolean | null>(null);
+  // As of this page load, from the profile - null while it loads. Not
+  // flipped when this view records completion below, so the finished
+  // checklist stays up for the rest of this visit.
+  const [onboardingDoneAtLoad, setOnboardingDoneAtLoad] = useState<boolean | null>(null);
+  const markedComplete = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,8 +91,11 @@ export function Home() {
       .then((p) => {
         setGreetingName(firstName(p.displayName));
         setHasCustomName(p.hasCustomDisplayName);
+        setOnboardingDoneAtLoad(p.onboardingDone);
       })
-      .catch(() => {});
+      // Can't tell - fall back to the old behavior (graduated alone
+      // decides) rather than hiding the checklist from a new member.
+      .catch(() => setOnboardingDoneAtLoad(false));
   }, []);
 
   // Empty for anyone who isn't a Leader (the endpoint only looks at led
@@ -147,7 +158,16 @@ export function Home() {
   const step3Done = Boolean(meetings?.some((m) => m.rsvped));
   const step4Done = guideRead;
   const allStepsDone = step1Done && step2Done && step3Done && step4Done;
-  const showOnboarding = !admin && graduated === false;
+  const showOnboarding = !admin && graduated === false && onboardingDoneAtLoad === false;
+
+  useEffect(() => {
+    if (!showOnboarding || !allStepsDone || markedComplete.current) return;
+    markedComplete.current = true;
+    api.markOnboardingComplete().catch(() => {
+      // Not recorded - they'll just see the completed checklist once more.
+      markedComplete.current = false;
+    });
+  }, [showOnboarding, allStepsDone]);
 
   return (
     <div className="page">

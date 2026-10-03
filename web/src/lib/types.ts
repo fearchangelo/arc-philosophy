@@ -29,6 +29,9 @@ export interface UserProfile {
   phone: string | null;
   profilePictureUrl: string | null;
   hasCustomDisplayName: boolean;
+  /** Home's "Get Started" checklist has already been seen with all four
+   *  steps done - it doesn't show again. */
+  onboardingDone: boolean;
 }
 
 // GET /admin/users (no email param) - the User Management screen's roster,

@@ -260,7 +260,7 @@ describe("PUT /chapters/{chapterId}/leaders/{userId}", () => {
       expect.objectContaining({
         userId: "u2",
         type: "role_elevated",
-        title: "You're now a Leader of Vancouver",
+        title: "You're now a Facilitator of Vancouver",
         link: "/chapters/c1",
       }),
     );
@@ -456,6 +456,7 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
     expect(membership.leaveChapter).toHaveBeenCalledWith("c1", "u2");
     expect(membership.leaveChapter).toHaveBeenCalledWith("c2", "u2");
     expect(profile.setTestNewUser).toHaveBeenCalledWith("u2", true);
+    expect(profile.clearOnboardingCompleted).toHaveBeenCalledWith("u2");
     expect(audit.record).toHaveBeenCalledWith("admin1", "user.test-new-user.set", "u2");
   });
 
@@ -800,6 +801,18 @@ describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
     expect(res.statusCode).toBe(204);
     expect(membership.getMembership).not.toHaveBeenCalled();
     expect(meetings.rsvp).toHaveBeenCalledWith("c1", "2026-02-05", "admin1");
+  });
+
+  it("clears that meeting's RSVP reminder from the member's notifications", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(204);
+    expect(notifications.deleteNotification).toHaveBeenCalledWith(
+      "member1",
+      "meeting-reminder-c1-2026-02-05",
+    );
   });
 });
 
@@ -1311,6 +1324,17 @@ describe("GET /me/memberships", () => {
   });
 });
 
+describe("POST /me/onboarding-complete", () => {
+  it("records that the caller has seen Get Started completed", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "POST /me/onboarding-complete", claims: asMember }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(profile.markOnboardingCompleted).toHaveBeenCalledWith("member1");
+  });
+});
+
 describe("GET /me/profile", () => {
   it("falls back to the JWT-derived name/email when no profile has been saved", async () => {
     vi.mocked(profile.getProfile).mockResolvedValue(undefined);
@@ -1332,6 +1356,7 @@ describe("GET /me/profile", () => {
       phone: null,
       profilePictureUrl: null,
       hasCustomDisplayName: false,
+      onboardingDone: false,
     });
   });
 
@@ -1393,6 +1418,7 @@ describe("GET /me/profile", () => {
       phone: null,
       profilePictureUrl: "https://x/a.jpg",
       hasCustomDisplayName: true,
+      onboardingDone: false,
     });
   });
 });
@@ -2913,7 +2939,7 @@ describe("GET /me/notifications", () => {
         id: "n1",
         userId: "member1",
         type: "role_elevated",
-        title: "You're now a Leader of Vancouver",
+        title: "You're now a Facilitator of Vancouver",
         body: null,
         link: "/chapters/c1",
         read: false,

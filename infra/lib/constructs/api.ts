@@ -151,6 +151,7 @@ export class PhilosophyApi extends Construct {
       },
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/pending-reports", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/onboarding-complete", methods: [apigwv2.HttpMethod.POST] },
       { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/profile", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
       { path: "/me/profile/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },

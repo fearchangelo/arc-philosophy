@@ -146,6 +146,7 @@ export const api = {
   getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   getMyProfile: () => request<UserProfile>("/me/profile"),
+  markOnboardingComplete: () => request<void>("/me/onboarding-complete", { method: "POST" }),
   updateMyProfile: (edits: {
     firstName?: string;
     lastName?: string;

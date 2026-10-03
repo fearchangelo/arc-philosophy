@@ -86,7 +86,7 @@ async function requireLeaderOrAdmin(
 ): Promise<void> {
   if (isAdmin(claims)) return;
   const m = await membership.getMembership(chapterId, userId);
-  if (m?.role !== "leader") throw new HttpError(403, "Leader or Admin only");
+  if (m?.role !== "leader") throw new HttpError(403, "Facilitator or Admin only");
 }
 
 // A Member can only see a chapter's actual content (its chat, topic, past
@@ -197,6 +197,7 @@ async function resetToNewUser(subjectUserId: string): Promise<void> {
     }
     await membership.leaveChapter(m.chapterId, subjectUserId);
   }
+  await profile.clearOnboardingCompleted(subjectUserId);
 }
 
 // A generous per-IP ceiling for the small set of GET routes that have no
@@ -445,7 +446,15 @@ export async function handler(
           // phone sign-in to set a real name/photo instead of silently
           // leaving them as "Member" everywhere.
           hasCustomDisplayName: Boolean(saved?.displayName),
+          // Home.tsx's "Get Started" has already been seen completed once
+          // - it doesn't show again (see UserProfile.onboardingCompletedAt).
+          onboardingDone: Boolean(saved?.onboardingCompletedAt),
         });
+      }
+
+      case "POST /me/onboarding-complete": {
+        await profile.markOnboardingCompleted(userId);
+        return json(204, {});
       }
 
       case "PUT /me/profile": {
@@ -497,7 +506,8 @@ export async function handler(
         await notifications.createNotification({
           userId: p.userId!,
           type: "role_elevated",
-          title: `You're now a Leader of ${promotedChapter?.name ?? "a group"}`,
+          // "Facilitator" is the UI's name for the leader role.
+          title: `You're now a Facilitator of ${promotedChapter?.name ?? "a group"}`,
           link: `/chapters/${p.chapterId}`,
         });
         return json(200, result);
@@ -935,6 +945,10 @@ export async function handler(
           if (!m) throw new HttpError(403, "Join the chapter first");
         }
         await toHttpError(() => meetings.rsvp(p.chapterId!, p.date!, userId), 400);
+        // The "is meeting this week - RSVP" reminder (jobs/send-meeting-
+        // reminders.ts) is moot once they've RSVP'd - clear it from their
+        // inbox. Same id the job wrote it under; a no-op if none was sent.
+        await notifications.deleteNotification(userId, `meeting-reminder-${p.chapterId}-${p.date}`);
         return json(204, {});
       }
 

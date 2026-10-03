@@ -66,6 +66,32 @@ export async function setProfile(userId: string, edits: ProfileEdits): Promise<U
   return result.Attributes as UserProfile;
 }
 
+// Records the first time this user saw the "Get Started" checklist all
+// done - if_not_exists, so a repeat call (another tab, a retry) keeps the
+// original time. See UserProfile.onboardingCompletedAt.
+export async function markOnboardingCompleted(userId: string): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "SET onboardingCompletedAt = if_not_exists(onboardingCompletedAt, :now)",
+      ExpressionAttributeValues: { ":now": new Date().toISOString() },
+    }),
+  );
+}
+
+// Part of the Admin "test as new user" reset (handler.ts's
+// resetToNewUser) - the checklist comes back as for a brand-new account.
+export async function clearOnboardingCompleted(userId: string): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "REMOVE onboardingCompletedAt",
+    }),
+  );
+}
+
 // Admin-only, separate from setProfile/ProfileEdits above so the
 // self-service PUT /me/profile route has no way to flip this on itself.
 // Plain UpdateCommand like setProfile - creates the profile item on its

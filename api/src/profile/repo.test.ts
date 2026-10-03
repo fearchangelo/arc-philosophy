@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getProfile, setProfile } from "./repo.js";
+import {
+  clearOnboardingCompleted,
+  getProfile,
+  markOnboardingCompleted,
+  setProfile,
+} from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -72,5 +77,29 @@ describe("setProfile", () => {
 
     expect(result).toEqual({ userId: "u1" });
     expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+});
+
+describe("onboarding completed marker", () => {
+  it("keeps the first completion time on a repeat call (if_not_exists)", async () => {
+    ddbMock.on(UpdateCommand).resolves({});
+
+    await markOnboardingCompleted("u1");
+
+    const input = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(input?.Key).toEqual({ PK: "USER#u1", SK: "PROFILE" });
+    expect(input?.UpdateExpression).toBe(
+      "SET onboardingCompletedAt = if_not_exists(onboardingCompletedAt, :now)",
+    );
+  });
+
+  it("clears it for the Admin test-as-new-user reset", async () => {
+    ddbMock.on(UpdateCommand).resolves({});
+
+    await clearOnboardingCompleted("u1");
+
+    expect(ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input.UpdateExpression).toBe(
+      "REMOVE onboardingCompletedAt",
+    );
   });
 });
