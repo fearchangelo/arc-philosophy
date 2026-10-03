@@ -210,16 +210,12 @@ export function MeetingDetail() {
   return (
     <div className="page">
       {chapterId && (
-        <Link
-          className="link-btn"
-          to={`/chapters/${chapterId}`}
-          style={{ display: "inline-block", marginBottom: 16 }}
-        >
+        <Link className="meeting-group-link" to={`/chapters/${chapterId}`}>
           &larr; {chapter?.name ?? "Back to group"}
         </Link>
       )}
 
-      <h2>{formatFullDate(meeting.date)}</h2>
+      <h2 className="meeting-date">{formatFullDate(meeting.date)}</h2>
       <p className="muted">
         {formatTime12h(meeting.time)} &middot; {meeting.rsvpCount} RSVP
         {meeting.rsvpCount === 1 ? "" : "s"}

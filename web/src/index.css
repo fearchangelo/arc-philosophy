@@ -1900,3 +1900,35 @@ thead th {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* MeetingDetail.tsx - the group the meeting belongs to leads the page as
+   a centered, heading-sized link back to it (no underline, still a link),
+   with the date a step smaller beneath it. */
+.meeting-group-link {
+  display: block;
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.meeting-group-link:hover {
+  color: var(--accent);
+}
+
+.meeting-group-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+h2.meeting-date {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
