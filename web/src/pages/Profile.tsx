@@ -381,12 +381,28 @@ export function Profile() {
             )}
 
             <h3>Meeting History</h3>
-            <div className="filter-bar">
-              <input type="date" value={pastFrom} onChange={(e) => setPastFrom(e.target.value)} />
-              <span style={{ alignSelf: "center" }}>to</span>
-              <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
-            </div>
-            {past && (
+            {/* Labeled From/To fields in the shared .form-grid style - bare
+                date inputs render as blank, unlabeled boxes on iPhone.
+                Only shown once there's history to filter. */}
+            {past && past.length > 0 && (
+              <div className="form-grid" style={{ marginBottom: 16 }}>
+                <div className="form-pair">
+                  <label>
+                    From
+                    <input
+                      type="date"
+                      value={pastFrom}
+                      onChange={(e) => setPastFrom(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    To
+                    <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
+                  </label>
+                </div>
+              </div>
+            )}
+            {past && past.length > 0 && (
               <FilterSummary
                 shown={filteredPast.length}
                 total={past.length}
@@ -410,7 +426,12 @@ export function Profile() {
                       onRate={handleRate}
                     />
                   ))}
-                  {filteredPast.length === 0 && <li>No past meetings match.</li>}
+                  {past.length === 0 && (
+                    <li>No past meetings yet. They&rsquo;ll show up here after your first one.</li>
+                  )}
+                  {past.length > 0 && filteredPast.length === 0 && (
+                    <li>No past meetings between these dates.</li>
+                  )}
                 </ul>
                 {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
                   <button
