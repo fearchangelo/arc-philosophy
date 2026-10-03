@@ -2146,7 +2146,7 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
     }
   });
 
-  it("drops instructions from the edit when the meetingInstructions flag is off", async () => {
+  it("saves special instructions even when the meetingInstructions flag is off (that flag only gates the schedule forms)", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
       chapterId: "c1",
@@ -2175,7 +2175,9 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
         }),
       );
 
-      expect(meetings.updateMeetingDetails).toHaveBeenCalledWith("c1", "2026-02-05", {});
+      expect(meetings.updateMeetingDetails).toHaveBeenCalledWith("c1", "2026-02-05", {
+        instructions: "Ring the bell",
+      });
     } finally {
       vi.useRealTimers();
     }

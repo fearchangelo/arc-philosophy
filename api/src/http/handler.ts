@@ -873,12 +873,14 @@ export async function handler(
         if (p.date! < today) throw new HttpError(400, "Can't edit a past meeting");
 
         const b = body(event);
-        const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
+        // Special instructions are always editable on a single meeting
+        // (EditMeeting.tsx) - the meetingInstructions flag only gates them
+        // on the schedule/one-off forms.
         const edits: meetings.MeetingEdits = {};
         if (b.time !== undefined) edits.time = b.time as string;
         if (b.address !== undefined) edits.address = b.address as string;
         if (b.topic !== undefined) edits.topic = ((b.topic as string | null) ?? "").trim() || null;
-        if (instructionsAllowed && b.instructions !== undefined) {
+        if (b.instructions !== undefined) {
           edits.instructions = (b.instructions as string | undefined) || null;
         }
         const newDate = typeof b.date === "string" && b.date !== p.date ? b.date : null;

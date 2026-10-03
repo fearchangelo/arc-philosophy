@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
-import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
+import { TopicCombobox } from "../components/TopicCombobox";
 import type { Chapter, MeetingWithReviews } from "../lib/types";
 
 function formatFullDate(date: string): string {
@@ -21,12 +21,11 @@ function formatFullDate(date: string): string {
 // of inputs. Changing the date moves the meeting (api/src/meetings/repo.ts's
 // moveMeeting): RSVPs come along and the old date's link points on. Save
 // returns to the meeting (at its new date if moved); Discard returns
-// without saving. Instructions follow the meetingInstructions flag, same
-// as everywhere else they're edited.
+// without saving. Special instructions are always editable here (unlike
+// the schedule forms, where they follow the meetingInstructions flag).
 export function EditMeeting() {
   const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
   const navigate = useNavigate();
-  const flags = useFeatureFlags();
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
 
@@ -115,7 +114,7 @@ export function EditMeeting() {
         time: form.time,
         address: form.address,
         topic: form.topic.trim() || null,
-        instructions: flags.meetingInstructions ? form.instructions || null : undefined,
+        instructions: form.instructions || null,
       });
       navigate(`/chapters/${chapterId}/meetings/${saved.date}`, { replace: true });
     } catch (err) {
@@ -176,31 +175,24 @@ export function EditMeeting() {
         </label>
 
         <label>
-          Topic (optional)
-          <input
-            placeholder="Leave empty to use this week's topic"
-            list="edit-meeting-topic-catalog"
-            value={form.topic}
-            onChange={(e) => set("topic", e.target.value)}
+          Special instructions (optional)
+          <textarea
+            rows={3}
+            placeholder="e.g. We're in the back room this week"
+            value={form.instructions}
+            onChange={(e) => set("instructions", e.target.value)}
           />
         </label>
-        <datalist id="edit-meeting-topic-catalog">
-          {catalog.map((t) => (
-            <option key={t.slug} value={t.name} />
-          ))}
-        </datalist>
 
-        {flags.meetingInstructions && (
-          <label>
-            Special instructions (optional)
-            <textarea
-              rows={3}
-              placeholder="e.g. We're in the back room this week"
-              value={form.instructions}
-              onChange={(e) => set("instructions", e.target.value)}
-            />
-          </label>
-        )}
+        <label>
+          Topic (optional)
+          <TopicCombobox
+            value={form.topic}
+            onChange={(v) => set("topic", v)}
+            topics={catalog}
+            placeholder="Pick a topic, or leave empty for this week's"
+          />
+        </label>
 
         {error && <p className="error">{error}</p>}
 

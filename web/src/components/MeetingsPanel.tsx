@@ -5,6 +5,7 @@ import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { RecurrenceFields, type RecurrenceFormState } from "./RecurrenceFields";
+import { TopicCombobox } from "./TopicCombobox";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
 import type { Meeting } from "../lib/types";
 
@@ -232,18 +233,13 @@ export function MeetingsPanel({
             </label>
             <label>
               Topic (optional)
-              <input
-                placeholder="Pick from the catalog or type your own"
-                list="one-off-topic-catalog"
+              <TopicCombobox
                 value={manualForm.topic}
-                onChange={(e) => setManualForm((f) => ({ ...f, topic: e.target.value }))}
+                onChange={(v) => setManualForm((f) => ({ ...f, topic: v }))}
+                topics={catalog}
+                placeholder="Pick from the catalog or type your own"
               />
             </label>
-            <datalist id="one-off-topic-catalog">
-              {catalog.map((t) => (
-                <option key={t.slug} value={t.name} />
-              ))}
-            </datalist>
             {flags.meetingInstructions && (
               <label>
                 Meeting instructions (optional)
