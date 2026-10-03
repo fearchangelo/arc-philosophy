@@ -211,7 +211,7 @@ export function MeetingDetail() {
     <div className="page">
       {chapterId && (
         <Link className="meeting-group-link" to={`/chapters/${chapterId}`}>
-          &larr; {chapter?.name ?? "Back to group"}
+          {chapter?.name ?? "Back to group"}
         </Link>
       )}
 
