@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
+import { signOut } from "../lib/signOut";
 import { flagForCountryName } from "../lib/countryCodes";
 import { FilterSummary } from "../components/FilterSummary";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
@@ -297,6 +298,17 @@ export function Profile() {
                 <div className="label">Meetings Attended</div>
               </div>
             </div>
+          )}
+
+          {!onboarding && (
+            <button
+              type="button"
+              className="btn outline"
+              style={{ width: "100%", marginTop: 18 }}
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
           )}
         </aside>
 
