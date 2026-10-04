@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { api, PROFILE_UPDATED_EVENT } from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
 import { initials } from "../lib/initials";
+import { unregisterPush } from "../lib/native";
 import { Wordmark } from "./Wordmark";
 
 // react-router-dom v6's NavLink doesn't apply an "active" class string on
@@ -248,7 +249,16 @@ export function TopNav() {
               {/* Above the Admin section rather than at the very bottom: an
                   Admin's full menu runs taller than a phone screen, and Sign
                   out shouldn't need a scroll to find. */}
-              <button onClick={() => (window.location.href = logoutUrl())}>Sign out</button>
+              <button
+                onClick={async () => {
+                  // In the app: this phone stops getting this user's pushes
+                  // (needs the session, so before logoutUrl clears it).
+                  await unregisterPush();
+                  window.location.href = logoutUrl();
+                }}
+              >
+                Sign out
+              </button>
 
               {admin && (
                 <>

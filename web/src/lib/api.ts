@@ -149,6 +149,11 @@ export const api = {
     request(`/chapters/${chapterId}/membership`, { method: "DELETE" }),
   getMyLeaderships: () => request<string[]>("/me/leaderships"),
   getMyMemberships: () => request<string[]>("/me/memberships"),
+  // Mobile app push notifications (web/src/lib/native.ts).
+  registerDevice: (platform: "ios" | "android", token: string) =>
+    request<void>("/me/devices", { method: "POST", body: JSON.stringify({ platform, token }) }),
+  unregisterDevice: (token: string) =>
+    request<void>("/me/devices", { method: "DELETE", body: JSON.stringify({ token }) }),
   getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   listFacilitators: (chapterId: string) =>

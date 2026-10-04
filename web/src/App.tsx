@@ -1,4 +1,7 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { getIdToken } from "./lib/auth";
+import { registerPush, startNativeListeners } from "./lib/native";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { RequireFacilitator } from "./components/RequireFacilitator";
@@ -36,6 +39,18 @@ import { Profile } from "./pages/Profile";
 
 export function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const signedIn = Boolean(getIdToken());
+
+  // The iOS/Android app (mobile/): sign-in return trips, push taps and
+  // shared links route through here; push registration once signed in.
+  // No-ops in a browser.
+  useEffect(() => {
+    startNativeListeners(navigate);
+  }, [navigate]);
+  useEffect(() => {
+    if (signedIn) void registerPush();
+  }, [signedIn]);
   return (
     <div className="app-shell">
       <TopNav />

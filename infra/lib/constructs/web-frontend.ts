@@ -102,7 +102,10 @@ export class WebFrontend extends Construct {
     // so far: users would see old UI/behavior with no way to tell why.
     new s3deploy.BucketDeployment(this, "DeployRoot", {
       sources: [
-        s3deploy.Source.asset(distRoot, { exclude: ["assets", "assets/**"] }),
+        // config.js is excluded too: the copy mobile/scripts/write-config.mjs
+        // drops into web/dist for the app bundle must never overwrite the
+        // one generated below.
+        s3deploy.Source.asset(distRoot, { exclude: ["assets", "assets/**", "config.js"] }),
         s3deploy.Source.data(
           "config.js",
           `window.PHILOSOPHY_CONFIG = ${JSON.stringify({
@@ -111,6 +114,11 @@ export class WebFrontend extends Construct {
             userPoolClientId: props.userPoolClientId,
             cognitoDomain: props.cognitoDomain,
             region: props.region,
+            // The public site's own address - the mobile apps (mobile/)
+            // run this same bundle from an app-local origin, so links
+            // meant for other people (Share, Invite Friends) can't be built
+            // from window.location there.
+            webUrl: `https://${this.distribution.distributionDomainName}`,
           })};`,
         ),
       ],

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
+import { openSignIn } from "../lib/native";
 import { PHONE_SIGNIN_ENABLED } from "../lib/phone-auth";
 import { useLockViewport } from "../lib/useLockViewport";
 
@@ -32,7 +33,7 @@ export function Login() {
 
   async function handleSignIn() {
     try {
-      window.location.href = await buildLoginUrl();
+      await openSignIn(await buildLoginUrl());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start sign-in");
     }

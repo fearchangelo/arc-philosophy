@@ -35,8 +35,21 @@ export default [
       "no-undef": "off",
     },
   },
+  {
+    // Plain Node scripts (mobile/scripts/write-config.mjs).
+    files: ["**/*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+  },
   prettier,
   {
-    ignores: ["**/dist/**", "**/cdk.out/**", "**/node_modules/**"],
+    // mobile/ios and mobile/android are Capacitor's generated native
+    // projects, which hold a built copy of the web app.
+    ignores: [
+      "**/dist/**",
+      "**/cdk.out/**",
+      "**/node_modules/**",
+      "mobile/ios/**",
+      "mobile/android/**",
+    ],
   },
 ];

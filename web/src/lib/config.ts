@@ -4,6 +4,10 @@ export interface AppConfig {
   userPoolClientId: string;
   cognitoDomain: string;
   region: string;
+  /** The public site's URL (https://...), for links meant for other people
+   *  - see shareUrl in native.ts. Absent in configs written before it
+   *  existed, and in local dev; callers fall back to window.location. */
+  webUrl?: string;
 }
 
 declare global {

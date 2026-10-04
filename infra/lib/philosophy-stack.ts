@@ -13,6 +13,10 @@ import { WebFrontend } from "./constructs/web-frontend";
 const NOTIFICATION_EMAIL = "you@example.com";
 
 // Must be globally unique across all of Cognito in this region.
+// Must match mobile/capacitor.config.ts's appId (the app's URL scheme) and
+// web/src/lib/native.ts's NATIVE_CALLBACK_URL.
+const NATIVE_APP_CALLBACK_URL = "club.practicalphilosophy.app://callback";
+
 const COGNITO_DOMAIN_PREFIX = "practical-philosophy";
 
 export class PhilosophyStack extends cdk.Stack {
@@ -42,8 +46,11 @@ export class PhilosophyStack extends cdk.Stack {
       googleClientId,
       googleClientSecretValue: secrets.googleClientSecret.secretValue,
       domainPrefix: COGNITO_DOMAIN_PREFIX,
-      callbackUrls: [webCallbackUrl, "http://localhost:5173/callback"],
-      logoutUrls: [webCallbackUrl, "http://localhost:5173/callback"],
+      // NATIVE_APP_CALLBACK_URL: the iOS/Android apps (mobile/) sign in to
+      // Google in the system browser - Google refuses embedded web views -
+      // which hands the result back to the app through this URL scheme.
+      callbackUrls: [webCallbackUrl, "http://localhost:5173/callback", NATIVE_APP_CALLBACK_URL],
+      logoutUrls: [webCallbackUrl, "http://localhost:5173/callback", NATIVE_APP_CALLBACK_URL],
     });
 
     const media = new MediaBucket(this, "Media");
@@ -75,6 +82,13 @@ export class PhilosophyStack extends cdk.Stack {
     web.bucket.grantReadWrite(api.handlerFn);
     api.handlerFn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
     api.handlerFn.addEnvironment("WEB_URL", `https://${web.distribution.distributionDomainName}`);
+    // Mobile push notifications (api/src/push/send.ts) - both Lambdas that
+    // create notifications push them to the recipient's phones.
+    for (const fn of [api.handlerFn, reminderJob.fn]) {
+      secrets.pushCredentials.grantRead(fn);
+      fn.addEnvironment("PUSH_SECRET_ARN", secrets.pushCredentials.secretArn);
+    }
+
     // Same for meeting link previews (api/src/meetings/og-snapshot.ts),
     // which the reminder job also refreshes daily and Sunday evening.
     web.bucket.grantReadWrite(reminderJob.fn);

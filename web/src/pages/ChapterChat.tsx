@@ -9,6 +9,7 @@ import {
 } from "../lib/auth";
 import { firstNameLastInitial, initials } from "../lib/initials";
 import { shareLink } from "../lib/share";
+import { publicUrl } from "../lib/platform";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { FacilitatorsPanel } from "../components/FacilitatorsPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -174,7 +175,7 @@ export function ChapterChat() {
 
   async function handleShare() {
     if (!chapterId || !chapter) return;
-    const result = await shareLink(chapter.name, `${window.location.origin}/chapters/${chapterId}`);
+    const result = await shareLink(chapter.name, publicUrl(`/chapters/${chapterId}`));
     if (result === "copied") {
       setShareStatus("copied");
       setTimeout(() => setShareStatus("idle"), 2000);

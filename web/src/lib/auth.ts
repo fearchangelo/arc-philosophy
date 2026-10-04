@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { isNativeApp, NATIVE_CALLBACK_URL } from "./platform";
 
 // Cognito Hosted UI, authorization-code + PKCE flow - required for a public
 // SPA client (no client secret to hold). See docs/PLAN.md's Stack section
@@ -58,7 +59,17 @@ try {
   // Storage unavailable - nothing to migrate.
 }
 
-const redirectUri = `${window.location.origin}/callback`;
+// The app (mobile/) gets the sign-in result back through its URL scheme -
+// see platform.ts's NATIVE_CALLBACK_URL and native.ts's appUrlOpen handler.
+const redirectUri = isNativeApp ? NATIVE_CALLBACK_URL : `${window.location.origin}/callback`;
+
+// The PKCE verifier has to survive the round trip through Google. In a
+// browser that's the same tab (sessionStorage); the app leaves for the
+// system browser and Android may even restart it meanwhile, so it uses
+// localStorage there.
+function verifierStore(): Storage {
+  return isNativeApp ? localStorage : sessionStorage;
+}
 
 function base64UrlEncode(bytes: ArrayBuffer): string {
   const binary = String.fromCharCode(...new Uint8Array(bytes));
@@ -77,7 +88,7 @@ async function challengeFor(verifier: string): Promise<string> {
 
 export async function buildLoginUrl(): Promise<string> {
   const verifier = randomVerifier();
-  sessionStorage.setItem(VERIFIER_KEY, verifier);
+  verifierStore().setItem(VERIFIER_KEY, verifier);
   const challenge = await challengeFor(verifier);
 
   const params = new URLSearchParams({
@@ -110,6 +121,9 @@ export function logoutUrl(): string {
     }).catch(() => {});
   }
   clearTokens();
+  // The app just returns to its own sign-in screen - sending its web view
+  // to Cognito's hosted /logout page would leave the app.
+  if (isNativeApp) return "/login";
   const params = new URLSearchParams({
     client_id: config.userPoolClientId,
     logout_uri: redirectUri,
@@ -118,7 +132,7 @@ export function logoutUrl(): string {
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<void> {
-  const verifier = sessionStorage.getItem(VERIFIER_KEY);
+  const verifier = verifierStore().getItem(VERIFIER_KEY);
   if (!verifier) throw new Error("Missing PKCE verifier - login flow was not started here");
 
   const response = await fetch(`https://${config.cognitoDomain}/oauth2/token`, {
@@ -140,7 +154,7 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
     refresh_token?: string;
   };
   storeTokens(tokens.id_token, tokens.access_token, tokens.refresh_token);
-  sessionStorage.removeItem(VERIFIER_KEY);
+  verifierStore().removeItem(VERIFIER_KEY);
 }
 
 // Shared by every sign-in path (Google's Hosted UI above, email-auth.ts,
@@ -165,7 +179,7 @@ export function clearTokens(): void {
   removeToken(ACCESS_TOKEN_KEY);
   removeToken(REFRESH_TOKEN_KEY);
   try {
-    sessionStorage.removeItem(VERIFIER_KEY);
+    verifierStore().removeItem(VERIFIER_KEY);
   } catch {
     // Storage unavailable - nothing to clear.
   }

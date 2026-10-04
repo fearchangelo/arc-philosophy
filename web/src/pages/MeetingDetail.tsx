@@ -14,6 +14,8 @@ import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
 import { shareLink } from "../lib/share";
+import { publicUrl } from "../lib/platform";
+import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, Membership, MeetingWithReviews } from "../lib/types";
 
@@ -109,11 +111,28 @@ export function MeetingDetail() {
     }
   }
 
+  // The phone's own calendar in the app, an .ics file in a browser.
+  async function handleAddToCalendar() {
+    if (!chapterId || !date || !meeting || !chapter) return;
+    try {
+      await addToCalendar({
+        title: `${chapter.name} meetup`,
+        date: meeting.date,
+        time: meeting.time,
+        timeZone: chapter.timezone,
+        location: meeting.address,
+        url: publicUrl(`/chapters/${chapterId}/meetings/${date}`),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add this meeting to your calendar");
+    }
+  }
+
   async function handleShare() {
     if (!chapterId || !date) return;
     const result = await shareLink(
       chapter ? `${chapter.name} meeting` : "Meetup",
-      `${window.location.origin}/chapters/${chapterId}/meetings/${date}`,
+      publicUrl(`/chapters/${chapterId}/meetings/${date}`),
     );
     if (result === "copied") {
       setShareStatus("copied");
@@ -270,6 +289,11 @@ export function MeetingDetail() {
           <button className="btn outline" onClick={handleShare}>
             {shareStatus === "copied" ? "Link copied!" : "Share"}
           </button>
+          {chapter && (
+            <button className="btn outline" onClick={handleAddToCalendar}>
+              Add to calendar
+            </button>
+          )}
           {canModerate && (
             <Link className="btn outline" to={`/chapters/${chapterId}/meetings/${date}/edit`}>
               Edit meeting
@@ -291,7 +315,6 @@ export function MeetingDetail() {
           {shareStatus === "copied" ? "Link copied!" : "Share"}
         </button>
       )}
-
 
       {isPast && meeting.status !== "canceled" && canModerate && (
         <div className="admin-panel">

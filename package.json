@@ -6,6 +6,7 @@
     "api",
     "web",
     "infra",
+    "mobile",
     "e2e"
   ],
   "scripts": {
