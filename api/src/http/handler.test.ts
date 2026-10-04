@@ -17,6 +17,7 @@ vi.mock("../flags/repo.js");
 vi.mock("../topic-suggestions/repo.js");
 vi.mock("../reports/repo.js");
 vi.mock("../notifications/repo.js");
+vi.mock("../push/devices-repo.js");
 vi.mock("../auth/rate-limit.js");
 
 import * as chapters from "../chapters/repo.js";
@@ -35,6 +36,7 @@ import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
+import * as devices from "../push/devices-repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
 import { handler } from "./handler.js";
 import type { FeatureFlags, Membership } from "../types.js";
@@ -272,6 +274,44 @@ describe("GET /admin/audit-log", () => {
     const res = await handler(makeEvent({ routeKey: "GET /admin/audit-log", claims: asMember }));
     expect(res.statusCode).toBe(403);
     expect(audit.list).not.toHaveBeenCalled();
+  });
+});
+
+describe("/me/devices", () => {
+  it("registers this phone's push token for the caller", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /me/devices",
+        claims: asMember,
+        body: { platform: "ios", token: "abc123" },
+      }),
+    );
+    expect(res.statusCode).toBe(204);
+    expect(devices.registerDevice).toHaveBeenCalledWith("member1", "ios", "abc123");
+  });
+
+  it("rejects an unknown platform or a missing token with 400", async () => {
+    const bad = await handler(
+      makeEvent({
+        routeKey: "POST /me/devices",
+        claims: asMember,
+        body: { platform: "web", token: "x" },
+      }),
+    );
+    const empty = await handler(
+      makeEvent({ routeKey: "POST /me/devices", claims: asMember, body: { platform: "android" } }),
+    );
+    expect(bad.statusCode).toBe(400);
+    expect(empty.statusCode).toBe(400);
+    expect(devices.registerDevice).not.toHaveBeenCalled();
+  });
+
+  it("forgets this phone on sign-out", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "DELETE /me/devices", claims: asMember, body: { token: "abc123" } }),
+    );
+    expect(res.statusCode).toBe(204);
+    expect(devices.removeDevice).toHaveBeenCalledWith("member1", "abc123");
   });
 });
 

@@ -10,6 +10,12 @@ import { Construct } from "constructs";
 // shell history or a chat transcript.
 export class PhilosophySecrets extends Construct {
   public readonly googleClientSecret: secretsmanager.Secret;
+  // Apple Push (APNs) and Firebase Cloud Messaging credentials for the
+  // mobile apps' push notifications - see api/src/push/send.ts for the
+  // JSON shape and mobile/README.md for where each value comes from.
+  // Starts as "{}" (push disabled) and is filled in by hand in the AWS
+  // Console; never in code, shell history or a chat transcript.
+  public readonly pushCredentials: secretsmanager.Secret;
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
@@ -18,6 +24,12 @@ export class PhilosophySecrets extends Construct {
       secretName: "philosophy/google-oauth-client-secret",
       secretStringValue: cdk.SecretValue.unsafePlainText("REPLACE_ME_GOOGLE_CLIENT_SECRET"),
       removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    this.pushCredentials = new secretsmanager.Secret(this, "PushCredentials", {
+      secretName: "philosophy/push-credentials",
+      secretStringValue: cdk.SecretValue.unsafePlainText("{}"),
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
   }
 }

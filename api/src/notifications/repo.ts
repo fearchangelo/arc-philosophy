@@ -2,6 +2,7 @@ import { monotonicFactory } from "ulid";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import { sendPushToUser } from "../push/send.js";
 import type { Notification, NotificationType } from "../types.js";
 
 const ulid = monotonicFactory();
@@ -48,6 +49,14 @@ export async function createNotification(input: {
         ConditionExpression: "attribute_not_exists(PK)",
       }),
     );
+    // Also on the user's phones, if they have the mobile app (push/send.ts)
+    // - only for a genuinely new notification, so the reminder job's
+    // idempotent reruns never push twice. Never throws.
+    await sendPushToUser(input.userId, {
+      title: notification.title,
+      body: notification.body,
+      link: notification.link,
+    });
     return notification;
   } catch (err) {
     if (err instanceof ConditionalCheckFailedException) return null;

@@ -24,6 +24,7 @@ import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
+import * as devices from "../push/devices-repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
 import { publishChapterOgSnapshot } from "../chapters/og-snapshot.js";
 import { publishMeetingOgSnapshots } from "../meetings/og-snapshot.js";
@@ -376,6 +377,29 @@ export async function handler(
           200,
           list.map((m) => m.chapterId),
         );
+      }
+
+      case "POST /me/devices": {
+        // The mobile app (mobile/, web/src/lib/native.ts) registers this
+        // phone's push token after sign-in - push/send.ts delivers every
+        // notification to it from then on.
+        const b = body(event);
+        const platform = b.platform;
+        const token = typeof b.token === "string" ? b.token.trim() : "";
+        if ((platform !== "ios" && platform !== "android") || !token || token.length > 4096) {
+          throw new HttpError(400, "platform (ios|android) and token are required");
+        }
+        await devices.registerDevice(userId, platform, token);
+        return json(204, {});
+      }
+
+      case "DELETE /me/devices": {
+        // Signing out of the app - this phone stops getting this user's
+        // notifications.
+        const token = (body(event).token as string | undefined)?.trim();
+        if (!token) throw new HttpError(400, "token is required");
+        await devices.removeDevice(userId, token);
+        return json(204, {});
       }
 
       case "GET /me/pending-reports": {
