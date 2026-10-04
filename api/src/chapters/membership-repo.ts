@@ -39,7 +39,9 @@ export async function getMembership(
   chapterId: string,
   userId: string,
 ): Promise<Membership | undefined> {
-  const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }));
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId) }),
+  );
   return result.Item as Membership | undefined;
 }
 
@@ -85,7 +87,11 @@ export async function leaveChapter(chapterId: string, userId: string): Promise<v
   // response) would decrement the chapter's memberCount a second time for
   // the same real departure.
   const result = await ddb.send(
-    new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId), ReturnValues: "ALL_OLD" }),
+    new DeleteCommand({
+      TableName: TABLE_NAME,
+      Key: key(chapterId, userId),
+      ReturnValues: "ALL_OLD",
+    }),
   );
   if (result.Attributes) {
     await adjustMemberCount(chapterId, -1);
@@ -107,6 +113,34 @@ export async function listMembers(chapterId: string): Promise<Membership[]> {
     }),
   );
   return (result.Items ?? []) as Membership[];
+}
+
+// Just the chapter's Leaders ("Facilitators"), for the group page's
+// Facilitators panel (handler.ts's GET .../facilitators). Paginated: the
+// role filter applies after the read, so a big roster can span several
+// 1MB pages even though only a handful of rows match.
+export async function listLeaders(chapterId: string): Promise<Membership[]> {
+  const found: Membership[] = [];
+  let start: Record<string, unknown> | undefined;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+        FilterExpression: "#role = :leader",
+        ExpressionAttributeNames: { "#role": "role" },
+        ExpressionAttributeValues: {
+          ":pk": `CHAPTER#${chapterId}`,
+          ":prefix": "MEMBER#",
+          ":leader": "leader",
+        },
+        ExclusiveStartKey: start,
+      }),
+    );
+    found.push(...((page.Items ?? []) as Membership[]));
+    start = page.LastEvaluatedKey;
+  } while (start);
+  return found;
 }
 
 // Bulk-creates member-role memberships for seed/demo purposes only (see
@@ -288,7 +322,9 @@ export async function setSelfMuted(
     );
   } catch (err) {
     if (err instanceof ConditionalCheckFailedException) {
-      throw new Error(`Cannot update mute preference: ${userId} is not a member of chapter ${chapterId}`);
+      throw new Error(
+        `Cannot update mute preference: ${userId} is not a member of chapter ${chapterId}`,
+      );
     }
     throw err;
   }
@@ -308,14 +344,27 @@ export async function banMember(
   reason: string | null,
 ): Promise<void> {
   const existing = await ddb.send(
-    new DeleteCommand({ TableName: TABLE_NAME, Key: key(chapterId, userId), ReturnValues: "ALL_OLD" }),
+    new DeleteCommand({
+      TableName: TABLE_NAME,
+      Key: key(chapterId, userId),
+      ReturnValues: "ALL_OLD",
+    }),
   );
   if (existing.Attributes) {
     await adjustMemberCount(chapterId, -1);
   }
 
-  const ban: BannedMember = { chapterId, userId, userName, reason, bannedBy, bannedAt: new Date().toISOString() };
-  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...ban, ...banKey(chapterId, userId) } }));
+  const ban: BannedMember = {
+    chapterId,
+    userId,
+    userName,
+    reason,
+    bannedBy,
+    bannedAt: new Date().toISOString(),
+  };
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...ban, ...banKey(chapterId, userId) } }),
+  );
 }
 
 export async function unbanMember(chapterId: string, userId: string): Promise<void> {
@@ -323,7 +372,9 @@ export async function unbanMember(chapterId: string, userId: string): Promise<vo
 }
 
 export async function isBanned(chapterId: string, userId: string): Promise<boolean> {
-  const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: banKey(chapterId, userId) }));
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: banKey(chapterId, userId) }),
+  );
   return Boolean(result.Item);
 }
 

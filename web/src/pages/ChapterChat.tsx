@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { decodeClaims, getIdToken, isAdmin as isAdminClaim, setPostLoginChapter } from "../lib/auth";
+import {
+  decodeClaims,
+  getIdToken,
+  isAdmin as isAdminClaim,
+  setPostLoginChapter,
+} from "../lib/auth";
 import { firstNameLastInitial, initials } from "../lib/initials";
 import { shareLink } from "../lib/share";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
+import { FacilitatorsPanel } from "../components/FacilitatorsPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { MeetingsPanel } from "../components/MeetingsPanel";
@@ -357,6 +363,9 @@ export function ChapterChat() {
           />
         </div>
 
+        {/* Signed-in visitors see who runs the group before joining. */}
+        {token && chapterId && <FacilitatorsPanel chapterId={chapterId} />}
+
         {error && <p className="error">{error}</p>}
       </div>
     );
@@ -373,11 +382,6 @@ export function ChapterChat() {
           </div>
         )}
         {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
-        {membership && (
-          <Link to="/chapters" className="mute-btn" style={{ display: "inline-block" }}>
-            Can&rsquo;t make it this week? Find a meetup nearby
-          </Link>
-        )}
         {(chapter?.logoUrl ?? chapter?.groupPhotoUrl) && (
           <img
             className="group-photo"
@@ -439,6 +443,7 @@ export function ChapterChat() {
         />
       )}
       {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
+      {!canModerate && chapterId && <FacilitatorsPanel chapterId={chapterId} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
       <div className="admin-panel">
@@ -537,7 +542,9 @@ export function ChapterChat() {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      {reportDone && <p className="hint">Thanks - your report was sent to the group's Facilitators.</p>}
+      {reportDone && (
+        <p className="hint">Thanks - your report was sent to the group's Facilitators.</p>
+      )}
 
       <ConfirmDialog
         open={confirmingLeave}

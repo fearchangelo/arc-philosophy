@@ -159,6 +159,7 @@ export class PhilosophyApi extends Construct {
       { path: "/me/notifications/{id}/read", methods: [apigwv2.HttpMethod.PUT] },
       { path: "/me/notifications/{id}", methods: [apigwv2.HttpMethod.DELETE] },
       { path: "/chapters/{chapterId}/members", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/facilitators", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/leaders/{userId}",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],

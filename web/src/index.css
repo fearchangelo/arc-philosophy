@@ -1499,8 +1499,17 @@ thead th {
   font-family: inherit;
 }
 
+/* FacilitatorsPanel.tsx - same look, but display-only (nothing to open). */
+.member-card.static {
+  cursor: default;
+}
+
 .member-card:hover {
   background: var(--paper);
+}
+
+.member-card.static:hover {
+  background: none;
 }
 
 .member-avatar {

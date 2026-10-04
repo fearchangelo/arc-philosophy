@@ -275,6 +275,34 @@ describe("GET /admin/audit-log", () => {
   });
 });
 
+describe("GET /chapters/{chapterId}/facilitators", () => {
+  it("lists the group's Facilitators to any signed-in user, as First L. with photo only", async () => {
+    vi.mocked(membership.listLeaders).mockResolvedValue([
+      {
+        chapterId: "c1",
+        userId: "u9",
+        role: "leader",
+        userName: "Alex Example",
+        profilePictureUrl: "https://media/f.jpg",
+      } as never,
+    ]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/facilitators",
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(membership.getMembership).not.toHaveBeenCalled();
+    expect(JSON.parse(res.body ?? "[]")).toEqual([
+      { userId: "u9", userName: "Alex E.", profilePictureUrl: "https://media/f.jpg" },
+    ]);
+  });
+});
+
 describe("GET /admin/users/{sub}", () => {
   const route = "GET /admin/users/{sub}";
   const pathParameters = { sub: "u2" };

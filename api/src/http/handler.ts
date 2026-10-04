@@ -203,6 +203,15 @@ async function resetToNewUser(subjectUserId: string): Promise<void> {
   await profile.clearOnboardingCompleted(subjectUserId);
 }
 
+// "Alex Example" -> "Alex E." - mirrors web/src/lib/initials.ts's
+// firstNameLastInitial (chat's privacy rule), applied server-side where a
+// name goes to people who shouldn't see full last names.
+function firstNameLastInitial(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return name.trim();
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+
 // A generous per-IP ceiling for the small set of GET routes that have no
 // Cognito authorizer at all (infra/lib/constructs/api.ts's publicRoutes) -
 // loading one group page alone fires several of these (chapter,
@@ -490,6 +499,26 @@ export async function handler(
       case "GET /me/profile/photo-upload-url": {
         const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
         return json(200, await createUploadUrl(`profiles/${userId}`, contentType));
+      }
+
+      case "GET /chapters/{chapterId}/facilitators": {
+        // Any signed-in user, member of this group or not (ChapterChat.tsx's
+        // Facilitators panel) - who runs a group helps decide whether to
+        // join it. Name and photo only, never contact details or the rest
+        // of the roster (that stays Leader/Admin-only, GET .../members),
+        // and the name as "First L." - the same privacy rule chat follows
+        // (web/src/lib/initials.ts's firstNameLastInitial).
+        const leaders = await membership.listLeaders(p.chapterId!);
+        return json(
+          200,
+          leaders
+            .map((m) => ({
+              userId: m.userId,
+              userName: firstNameLastInitial(m.userName ?? "Facilitator"),
+              profilePictureUrl: m.profilePictureUrl ?? null,
+            }))
+            .sort((a, b) => a.userName.localeCompare(b.userName)),
+        );
       }
 
       case "GET /chapters/{chapterId}/members": {

@@ -69,6 +69,14 @@ export interface AdminMemberDetail {
   }>;
 }
 
+// GET /chapters/{chapterId}/facilitators - public-facing, so name only as
+// "First L." plus photo (FacilitatorsPanel.tsx).
+export interface Facilitator {
+  userId: string;
+  userName: string;
+  profilePictureUrl: string | null;
+}
+
 export interface AdminUserSummary {
   sub: string;
   email: string;

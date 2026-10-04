@@ -19,6 +19,7 @@ import type {
   ChatMessage,
   Collation,
   EffectiveTopic,
+  Facilitator,
   FeatureFlagKey,
   FeatureFlags,
   HistoricalMeeting,
@@ -150,6 +151,8 @@ export const api = {
   getMyMemberships: () => request<string[]>("/me/memberships"),
   getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
+  listFacilitators: (chapterId: string) =>
+    request<Facilitator[]>(`/chapters/${chapterId}/facilitators`),
   getMyProfile: () => request<UserProfile>("/me/profile"),
   markOnboardingComplete: () => request<void>("/me/onboarding-complete", { method: "POST" }),
   updateMyProfile: (edits: {
