@@ -10,10 +10,12 @@ function ChapterRow({
   chapter,
   showDistance,
   isMember,
+  isFacilitator = false,
 }: {
   chapter: ChapterSummary;
   showDistance: boolean;
   isMember: boolean;
+  isFacilitator?: boolean;
 }) {
   const flag = flagForCountryName(chapter.country);
   return (
@@ -22,6 +24,7 @@ function ChapterRow({
         {flag ? `${flag} ` : ""}
         {chapter.name}
         {isMember && <span className="member-badge">Member</span>}
+        {isFacilitator && <span className="member-badge">Facilitator</span>}
       </Link>
       <span className="distance">
         {chapter.status === "inactive" && "Inactive · "}
@@ -175,10 +178,12 @@ export function ChapterDirectory() {
     [admin, sorted, memberChapterIds],
   );
 
+  // Admins only - a non-Admin Facilitator's groups are tagged in "Groups
+  // I'm a member of" instead.
   const leaderChapters = useMemo(() => {
-    if (!sorted || !leaderChapterIds || leaderChapterIds.size === 0) return [];
+    if (!admin || !sorted || !leaderChapterIds || leaderChapterIds.size === 0) return [];
     return sorted.filter((c) => leaderChapterIds.has(c.id));
-  }, [sorted, leaderChapterIds]);
+  }, [admin, sorted, leaderChapterIds]);
 
   const filtersActive = Boolean(nameFilter.trim() || countryFilter || cityFilter);
 
@@ -194,7 +199,13 @@ export function ChapterDirectory() {
           <h2>Groups I&rsquo;m a member of</h2>
           <ul className="chapter-list" data-testid="my-chapters" style={{ marginBottom: 32 }}>
             {myChapters.map((chapter) => (
-              <ChapterRow key={chapter.id} chapter={chapter} showDistance isMember={false} />
+              <ChapterRow
+                key={chapter.id}
+                chapter={chapter}
+                showDistance
+                isMember={false}
+                isFacilitator={leaderChapterIds?.has(chapter.id) ?? false}
+              />
             ))}
           </ul>
         </>
