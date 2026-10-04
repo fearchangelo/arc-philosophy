@@ -139,9 +139,17 @@ export function ChapterDirectory() {
     setCityFilter(""); // the previously-selected city may not exist in the new country
   }
 
+  // A Member's own groups get their own section at the top (moved here
+  // from Profile.tsx) and drop out of "Find a group near you" - that list
+  // is for finding a group to join. Admins keep one full list.
+  const myChapters = useMemo(
+    () => (admin || !sorted ? [] : sorted.filter((c) => memberChapterIds.has(c.id))),
+    [admin, sorted, memberChapterIds],
+  );
+
   const visible = useMemo(() => {
     if (!sorted) return sorted;
-    if (!admin) return sorted;
+    if (!admin) return sorted.filter((c) => !memberChapterIds.has(c.id));
     return sorted.filter((c) => {
       if (countryFilter && c.country !== countryFilter) return false;
       if (cityFilter && c.city !== cityFilter) return false;
@@ -149,7 +157,7 @@ export function ChapterDirectory() {
         return false;
       return true;
     });
-  }, [sorted, admin, countryFilter, cityFilter, nameFilter]);
+  }, [sorted, admin, memberChapterIds, countryFilter, cityFilter, nameFilter]);
 
   const leaderChapters = useMemo(() => {
     if (!sorted || !leaderChapterIds || leaderChapterIds.size === 0) return [];
@@ -165,6 +173,17 @@ export function ChapterDirectory() {
 
   return (
     <div className="page">
+      {myChapters.length > 0 && (
+        <>
+          <h2>Groups I&rsquo;m a member of</h2>
+          <ul className="chapter-list" data-testid="my-chapters" style={{ marginBottom: 32 }}>
+            {myChapters.map((chapter) => (
+              <ChapterRow key={chapter.id} chapter={chapter} showDistance isMember={false} />
+            ))}
+          </ul>
+        </>
+      )}
+
       <div className="page-header">
         {/* Admins manage the whole network alphabetically/filterably (see
             the distance-sorting comment below) - "Find a group near
@@ -250,7 +269,9 @@ export function ChapterDirectory() {
             <li>
               {admin && (nameFilter || countryFilter || cityFilter)
                 ? "No groups match."
-                : "No groups yet."}
+                : myChapters.length > 0
+                  ? "You're already in every group."
+                  : "No groups yet."}
             </li>
           )}
         </ul>
