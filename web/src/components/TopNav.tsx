@@ -7,9 +7,8 @@ import { signOut } from "../lib/signOut";
 import { BottomNav } from "./BottomNav";
 import { Wordmark } from "./Wordmark";
 
-// Remembered per user on this device, so a returning Facilitator doesn't
-// get a flash of the Member-only bottom bar (or a Member a flash of the
-// full top nav) while getMyLeaderships() loads. Only a hint - the fresh
+// Remembered per user on this device, so a returning Facilitator's
+// Topics tab doesn't pop in late while getMyLeaderships() loads. Only a hint - the fresh
 // answer always replaces it.
 function facilitatorKey(sub: string): string {
   return `philosophy.is_facilitator.${sub}`;
@@ -57,8 +56,7 @@ export function TopNav() {
   // tier) - same check AdminTopicCatalog.tsx uses to gate the full topic
   // catalog server-side. Nav-level equivalent here: a plain Member (no
   // leadership anywhere) doesn't get a "Topics" link at all, rather than
-  // one that only ever shows them the last 5 entries. null until known -
-  // it also decides between the two nav layouts below.
+  // one that only ever shows them the last 5 entries. null until known.
   const [isFacilitator, setIsFacilitator] = useState<boolean | null>(() =>
     sub ? readCachedFacilitator(sub) : null,
   );
@@ -104,9 +102,7 @@ export function TopNav() {
         setIsFacilitator(ids.length > 0);
         cacheFacilitator(sub, ids.length > 0);
       })
-      // Can't tell - fall back to the Member layout rather than leave
-      // the user with no navigation at all.
-      .catch(() => setIsFacilitator((v) => v ?? false));
+      .catch(() => {});
   }, [token, admin, sub]);
 
   useEffect(() => {
@@ -143,12 +139,11 @@ export function TopNav() {
     </Link>
   );
 
-  // A plain Member (not an Admin, leads no chapter): the top bar keeps
-  // only the wordmark and the bell, and BottomNav.tsx carries all the
-  // navigation. Sign out lives on Profile.tsx; the Guide is a button on
-  // Home.tsx. While the Facilitator check is still unknown (null) the
-  // bar shows just this much too, without the tab bar, until it lands.
-  if (!admin && isFacilitator !== true) {
+  // Anyone but an Admin - Member or Facilitator: the top bar keeps only
+  // the wordmark and the bell, and BottomNav.tsx carries all the
+  // navigation (plus a Topics tab for a Facilitator). Sign out lives on
+  // Profile.tsx; the Guide is a button on Home.tsx.
+  if (!admin) {
     return (
       <>
         <header className="topnav">
@@ -157,7 +152,7 @@ export function TopNav() {
           </Link>
           <div className="topnav-right">{bell}</div>
         </header>
-        {isFacilitator === false && <BottomNav />}
+        <BottomNav showTopics={isFacilitator === true} />
       </>
     );
   }

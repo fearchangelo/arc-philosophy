@@ -1,9 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
 
-// A plain Member's (no Facilitator role, not an Admin) only navigation -
-// a fixed tab bar along the bottom, on every screen size. TopNav.tsx
-// decides who gets it; everyone else keeps the top bar's links and
-// account menu.
+// Every non-Admin's only navigation - a fixed tab bar along the bottom,
+// on every screen size. A Facilitator gets one more tab, Topics (the
+// topic catalog). TopNav.tsx decides who gets it; Admins keep the top
+// bar's links and account menu.
 
 // Black-and-white tab icons: an outline in the muted gray when
 // inactive, a solid ink shape (details cut out in the surface color)
@@ -45,6 +45,15 @@ function TabIcon({ name, active }: { name: Tab["icon"]; active: boolean }) {
           <path d="M8 11.8h8M8 15.8h5" stroke={detail} />
         </>
       )}
+      {name === "topics" && (
+        <>
+          <path
+            d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.6 19.6l1.4-3.9C4.4 14.4 3.5 12.8 3.5 11 3.5 7.1 7.3 4 12 4z"
+            fill={solid}
+          />
+          <path d="M8.6 9.9h6.8M8.6 13h4.4" stroke={detail} />
+        </>
+      )}
       {name === "profile" && (
         <>
           <circle cx="12" cy="8.2" r="3.8" fill={solid} />
@@ -58,7 +67,7 @@ function TabIcon({ name, active }: { name: Tab["icon"]; active: boolean }) {
 interface Tab {
   to: string;
   label: string;
-  icon: "home" | "groups" | "meetings" | "profile";
+  icon: "home" | "groups" | "meetings" | "topics" | "profile";
   // Which paths count as "on this tab" - wider than `to` itself where a
   // tab owns more than one page (Meetings: mine and nearby).
   matches: (pathname: string) => boolean;
@@ -73,14 +82,21 @@ const TABS: Tab[] = [
     icon: "meetings",
     matches: (p) => p.startsWith("/meetings"),
   },
+  {
+    to: "/topic-catalog",
+    label: "Topics",
+    icon: "topics",
+    matches: (p) => p.startsWith("/topic-catalog"),
+  },
   { to: "/profile", label: "Profile", icon: "profile", matches: (p) => p === "/profile" },
 ];
 
-export function BottomNav() {
+export function BottomNav({ showTopics }: { showTopics: boolean }) {
   const { pathname } = useLocation();
+  const tabs = showTopics ? TABS : TABS.filter((t) => t.icon !== "topics");
   return (
     <nav className="bottomnav" aria-label="Main">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = tab.matches(pathname);
         return (
           <Link
