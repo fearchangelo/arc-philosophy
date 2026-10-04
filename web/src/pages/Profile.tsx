@@ -5,19 +5,7 @@ import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { signOut } from "../lib/signOut";
 import { flagForCountryName } from "../lib/countryCodes";
-import { FilterSummary } from "../components/FilterSummary";
-import { MeetingLinkRow } from "../components/MeetingLinkRow";
-import { StarRating } from "../components/StarRating";
 import type { ChapterSummary, PastMeeting } from "../lib/types";
-
-interface UpcomingRsvp {
-  chapterId: string;
-  chapterName: string;
-  country: string;
-  date: string;
-  time: string;
-  rsvpCount: number;
-}
 
 export function Profile() {
   const token = getIdToken();
@@ -49,16 +37,11 @@ export function Profile() {
   const displayName = [profileForm.firstName, profileForm.lastName].filter(Boolean).join(" ");
   const profileDirty =
     profileForm.firstName !== savedProfileForm.firstName ||
-    profileForm.lastName !== savedProfileForm.lastName ||
-    profileForm.email !== savedProfileForm.email;
+    profileForm.lastName !== savedProfileForm.lastName;
 
   const [myChapters, setMyChapters] = useState<ChapterSummary[] | null>(null);
   const [leaderChapterIds, setLeaderChapterIds] = useState<Set<string>>(new Set());
-  const [upcoming, setUpcoming] = useState<UpcomingRsvp[] | null>(null);
   const [past, setPast] = useState<Array<PastMeeting & { chapterName: string }> | null>(null);
-  const [pastExpanded, setPastExpanded] = useState(false);
-  const [pastFrom, setPastFrom] = useState("");
-  const [pastTo, setPastTo] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,34 +70,13 @@ export function Profile() {
           .filter((c): c is ChapterSummary => Boolean(c));
         setMyChapters(mine);
 
-        const [meetingsByChapter, pastByChapter] = await Promise.all([
-          Promise.all(mine.map((c) => api.listMeetings(c.id))),
-          Promise.all(mine.map((c) => api.listPastMeetings(c.id))),
-        ]);
-
-        const upcomingRsvps: UpcomingRsvp[] = [];
-        mine.forEach((c, i) => {
-          for (const m of meetingsByChapter[i]) {
-            if (m.rsvped) {
-              upcomingRsvps.push({
-                chapterId: c.id,
-                chapterName: c.name,
-                country: c.country,
-                date: m.date,
-                time: m.time,
-                rsvpCount: m.rsvpCount,
-              });
-            }
-          }
-        });
-        upcomingRsvps.sort((a, b) => a.date.localeCompare(b.date));
-        setUpcoming(upcomingRsvps);
+        // Only for the "Meetings Attended" stat below.
+        const pastByChapter = await Promise.all(mine.map((c) => api.listPastMeetings(c.id)));
 
         const pastFlattened: Array<PastMeeting & { chapterName: string }> = [];
         mine.forEach((c, i) => {
           for (const m of pastByChapter[i]) pastFlattened.push({ ...m, chapterName: c.name });
         });
-        pastFlattened.sort((a, b) => b.date.localeCompare(a.date));
         setPast(pastFlattened);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not load your profile data");
@@ -129,7 +91,11 @@ export function Profile() {
     setProfileError(null);
     setProfileSaved(false);
     try {
-      await api.updateMyProfile(profileForm);
+      // Email is shown, not edited (see the form below) - only the name.
+      await api.updateMyProfile({
+        firstName: profileForm.firstName,
+        lastName: profileForm.lastName,
+      });
       setSavedProfileForm(profileForm);
       setProfileSaved(true);
       if (onboarding) {
@@ -160,28 +126,12 @@ export function Profile() {
     }
   }
 
-  async function handleRate(chapterId: string, date: string, rating: number, comment: string) {
-    const review = await api.submitReview(chapterId, date, rating, comment);
-    setPast(
-      (prev) =>
-        prev?.map((m) =>
-          m.chapterId === chapterId && m.date === date
-            ? { ...m, reviews: [...m.reviews.filter((r) => r.userId !== userId), review] }
-            : m,
-        ) ?? null,
-    );
-  }
-
   const ledChapters = myChapters?.filter((c) => leaderChapterIds.has(c.id)) ?? [];
-  const memberChapters = myChapters?.filter((c) => !leaderChapterIds.has(c.id)) ?? [];
-
-  const PAST_PREVIEW_COUNT = 3;
-  const filteredPast = (past ?? []).filter((m) => {
-    if (pastFrom && m.date < pastFrom) return false;
-    if (pastTo && m.date > pastTo) return false;
-    return true;
-  });
-  const visiblePast = pastExpanded ? filteredPast : filteredPast.slice(0, PAST_PREVIEW_COUNT);
+  // The right-hand column only has a job left for a Facilitator (the
+  // groups they lead), a first-sign-in welcome, or an error - a plain
+  // Member's groups live on ChapterDirectory.tsx, and their meetings on
+  // Home/My Meetings. Without it the card sits centered on its own.
+  const showContent = !onboarding && (showWelcome || Boolean(error) || ledChapters.length > 0);
 
   return (
     <>
@@ -193,7 +143,10 @@ export function Profile() {
           </p>
         </div>
       )}
-      <div className="profile-layout">
+      <div
+        className="profile-layout"
+        style={showContent ? undefined : { justifyContent: "center" }}
+      >
         <aside className="profile-card">
           <div className="profile-identity">
             <h3>{displayName || "Your Profile"}</h3>
@@ -238,25 +191,18 @@ export function Profile() {
                 className="profile-field-input"
               />
             </label>
-            <label className="profile-field-label">
-              Email
-              <input
-                type="email"
-                value={profileForm.email}
-                onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
-                required
-                className="profile-field-input"
-              />
-            </label>
+            {profileForm.email && (
+              <div className="profile-field-label">
+                Email
+                <span className="profile-field-value">{profileForm.email}</span>
+              </div>
+            )}
             {phone && (
               <label className="profile-field-label">
                 Phone
                 <input value={phone} disabled className="profile-field-input" />
               </label>
             )}
-            <p className="hint" style={{ margin: 0 }}>
-              Your e-mail and phone number won&rsquo;t be shown to other users.
-            </p>
             <div style={{ display: "flex", gap: 10 }}>
               <button className="btn" type="submit" disabled={savingProfile} style={{ flex: 1 }}>
                 {savingProfile ? "Saving…" : "Save"}
@@ -312,32 +258,18 @@ export function Profile() {
           )}
         </aside>
 
-        {!onboarding && (
+        {showContent && (
           <div className="profile-content">
             {showWelcome && (
               <div className="admin-panel">
                 <h3 style={{ marginTop: 0 }}>Welcome!</h3>
                 <p style={{ margin: 0 }}>
-                  Please enter your first name, last name, and email (and, if you&rsquo;d like, a
-                  photo) so other members can recognize you in chat and the roster.
+                  Please enter your first and last name (and, if you&rsquo;d like, a photo) so other
+                  members can recognize you in chat and the roster.
                 </p>
               </div>
             )}
             {error && <p className="error">{error}</p>}
-
-            {!myChapters && <p className="loading">Loading&hellip;</p>}
-            {myChapters && myChapters.length === 0 && (
-              <>
-                <h3>Your Groups</h3>
-                <ul className="chapter-list" style={{ marginBottom: 32 }}>
-                  <li className="link-row" style={{ borderStyle: "dashed" }}>
-                    <Link to="/chapters" style={{ textDecoration: "none" }}>
-                      Browse all groups to join one
-                    </Link>
-                  </li>
-                </ul>
-              </>
-            )}
 
             {ledChapters.length > 0 && (
               <>
@@ -355,194 +287,9 @@ export function Profile() {
                 </ul>
               </>
             )}
-
-            {memberChapters.length > 0 && (
-              <>
-                <h3>
-                  Member<span className="section-count">{memberChapters.length}</span>
-                </h3>
-                <ul className="chapter-list" style={{ marginBottom: 32 }}>
-                  {memberChapters.map((c) => (
-                    <li key={c.id} className="link-row">
-                      <Link to={`/chapters/${c.id}`}>
-                        {flagForCountryName(c.country)} {c.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-
-            <h3>Upcoming Meetings You&rsquo;re Attending</h3>
-            {!upcoming && <p className="loading">Loading&hellip;</p>}
-            {upcoming && (
-              <ul className="chapter-list" style={{ marginBottom: 32 }}>
-                {upcoming.map((m) => (
-                  <MeetingLinkRow
-                    key={`${m.chapterId}-${m.date}`}
-                    chapterId={m.chapterId}
-                    chapterName={m.chapterName}
-                    country={m.country}
-                    date={m.date}
-                    time={m.time}
-                    rsvpCount={m.rsvpCount}
-                  />
-                ))}
-                {upcoming.length === 0 && <li>No upcoming RSVPs.</li>}
-              </ul>
-            )}
-
-            <h3>Meeting History</h3>
-            {/* Labeled From/To fields in the shared .form-grid style - bare
-                date inputs render as blank, unlabeled boxes on iPhone.
-                Only shown once there's history to filter. */}
-            {past && past.length > 0 && (
-              <div className="form-grid" style={{ marginBottom: 16 }}>
-                <div className="form-pair">
-                  <label>
-                    From
-                    <input
-                      type="date"
-                      value={pastFrom}
-                      onChange={(e) => setPastFrom(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    To
-                    <input type="date" value={pastTo} onChange={(e) => setPastTo(e.target.value)} />
-                  </label>
-                </div>
-              </div>
-            )}
-            {past && past.length > 0 && (
-              <FilterSummary
-                shown={filteredPast.length}
-                total={past.length}
-                active={Boolean(pastFrom || pastTo)}
-                onClear={() => {
-                  setPastFrom("");
-                  setPastTo("");
-                }}
-                noun="meetings"
-              />
-            )}
-            {!past && <p className="loading">Loading&hellip;</p>}
-            {past && (
-              <>
-                <ul className="chapter-list">
-                  {visiblePast.map((m) => (
-                    <PastMeetingRow
-                      key={`${m.chapterId}-${m.date}`}
-                      meeting={m}
-                      userId={userId}
-                      onRate={handleRate}
-                    />
-                  ))}
-                  {past.length === 0 && (
-                    <li>No past meetings yet. They&rsquo;ll show up here after your first one.</li>
-                  )}
-                  {past.length > 0 && filteredPast.length === 0 && (
-                    <li>No past meetings between these dates.</li>
-                  )}
-                </ul>
-                {filteredPast.length > PAST_PREVIEW_COUNT && !pastExpanded && (
-                  <button
-                    className="mute-btn"
-                    onClick={() => setPastExpanded(true)}
-                    style={{ marginTop: 12 }}
-                  >
-                    +{filteredPast.length - PAST_PREVIEW_COUNT} more
-                  </button>
-                )}
-              </>
-            )}
           </div>
         )}
       </div>
     </>
-  );
-}
-
-function PastMeetingRow({
-  meeting,
-  userId,
-  onRate,
-}: {
-  meeting: PastMeeting & { chapterName: string };
-  userId: string;
-  onRate: (chapterId: string, date: string, rating: number, comment: string) => Promise<void>;
-}) {
-  const myReview = meeting.reviews.find((r) => r.userId === userId);
-  const [expanded, setExpanded] = useState(false);
-  const [rating, setRating] = useState(myReview?.rating ?? 0);
-  const [comment, setComment] = useState(myReview?.comment ?? "");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (rating === 0) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      await onRate(meeting.chapterId, meeting.date, rating, comment);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your review");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <li className="stack-row">
-      <div className="meeting-row-header">
-        <span>
-          {meeting.date} &mdash; {meeting.chapterName}
-          {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
-        </span>
-        <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "Hide" : myReview ? `Your review: ${myReview.rating}★` : "Rate this meeting"}
-        </button>
-      </div>
-      {expanded && (
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            fontSize: 13,
-            background: "var(--paper)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-sm)",
-            padding: 14,
-          }}
-        >
-          <StarRating value={rating} onChange={setRating} />
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="Share your thoughts (visible to the whole group)"
-            rows={2}
-            style={{
-              padding: "8px 10px",
-              border: "1px solid var(--line-strong)",
-              borderRadius: "var(--radius-sm)",
-              fontFamily: "inherit",
-              fontSize: "inherit",
-            }}
-          />
-          <button
-            className="btn outline"
-            type="submit"
-            disabled={submitting || rating === 0}
-            style={{ alignSelf: "flex-start" }}
-          >
-            {submitting ? "Saving…" : myReview ? "Update your review" : "Submit review"}
-          </button>
-          {error && <p className="error">{error}</p>}
-        </form>
-      )}
-    </li>
   );
 }

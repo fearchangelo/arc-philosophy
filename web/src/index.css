@@ -1689,6 +1689,17 @@ thead th {
   color: var(--muted);
 }
 
+/* A read-only value (Profile.tsx's email) - the field's text, minus the
+   input box around it. */
+.profile-field-value {
+  font-weight: 400;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .profile-stats {
   display: flex;
   gap: 20px;
