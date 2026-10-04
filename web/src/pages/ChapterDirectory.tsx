@@ -149,7 +149,10 @@ export function ChapterDirectory() {
 
   const visible = useMemo(() => {
     if (!sorted) return sorted;
-    if (!admin) return sorted.filter((c) => !memberChapterIds.has(c.id));
+    if (!admin)
+      return sorted.filter(
+        (c) => !memberChapterIds.has(c.id) && (!countryFilter || c.country === countryFilter),
+      );
     return sorted.filter((c) => {
       if (countryFilter && c.country !== countryFilter) return false;
       if (cityFilter && c.city !== cityFilter) return false;
@@ -158,6 +161,19 @@ export function ChapterDirectory() {
       return true;
     });
   }, [sorted, admin, memberChapterIds, countryFilter, cityFilter, nameFilter]);
+
+  // A Member's country dropdown under "Find a group near you" - only the
+  // countries that list actually has a group in (their own groups are
+  // already on top), so no choice ever comes up empty.
+  const findCountries = useMemo(
+    () =>
+      admin || !sorted
+        ? []
+        : [
+            ...new Set(sorted.filter((c) => !memberChapterIds.has(c.id)).map((c) => c.country)),
+          ].sort(),
+    [admin, sorted, memberChapterIds],
+  );
 
   const leaderChapters = useMemo(() => {
     if (!sorted || !leaderChapterIds || leaderChapterIds.size === 0) return [];
@@ -211,6 +227,27 @@ export function ChapterDirectory() {
           </ul>
           <h3>All Groups</h3>
         </>
+      )}
+
+      {!admin && findCountries.length > 0 && (
+        <div className="filter-bar">
+          <select
+            value={countryFilter}
+            onChange={(e) => setCountryFilter(e.target.value)}
+            aria-label="Filter by country"
+          >
+            <option value="">All Countries</option>
+            {findCountries.map((country) => {
+              const flag = flagForCountryName(country);
+              return (
+                <option key={country} value={country}>
+                  {country}
+                  {flag ? ` ${flag}` : ""}
+                </option>
+              );
+            })}
+          </select>
+        </div>
       )}
 
       {admin && (
