@@ -84,19 +84,14 @@ export function TopNav() {
   if (!token) {
     // A signed-out visitor still gets a minimal bar (public browsing -
     // see App.tsx's /chapters routes) - just the wordmark, a way back to
-    // the directory, and Sign In, none of the account-specific chrome
-    // below that assumes a real session.
+    // the directory, none of the account-specific chrome below that
+    // assumes a real session. No Sign In button: signed-out visitors land
+    // on the sign-in screen already (auth.ts's SIGN_IN_PATH).
     return (
       <header className="topnav">
         <Link to="/chapters" style={{ textDecoration: "none" }}>
           <Wordmark />
         </Link>
-        <div style={{ flex: 1 }} />
-        <div className="topnav-right">
-          <Link className="btn outline" to="/login">
-            Sign In
-          </Link>
-        </div>
       </header>
     );
   }
