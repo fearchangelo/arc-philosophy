@@ -102,6 +102,10 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
   return (await response.json()) as T;
 }
 
+// Fired after the signed-in user's own profile is saved, with the saved
+// UserProfile as `detail` - see updateMyProfile below and TopNav.tsx.
+export const PROFILE_UPDATED_EVENT = "philosophy:profile-updated";
+
 export const api = {
   listChapters: (near?: { lat: number; lng: number }) => {
     const q = near ? `?lat=${near.lat}&lng=${near.lng}` : "";
@@ -153,7 +157,16 @@ export const api = {
     lastName?: string;
     email?: string;
     profilePictureUrl?: string;
-  }) => request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }),
+  }) =>
+    request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }).then(
+      (profile) => {
+        // TopNav loads the profile once - this lets it pick up a new name/
+        // photo right away (e.g. a new account's first save, which would
+        // otherwise keep the email-derived "O" avatar until a reload).
+        window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, { detail: profile }));
+        return profile;
+      },
+    ),
   getMyProfilePhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/me/profile/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,

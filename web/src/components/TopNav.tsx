@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, PROFILE_UPDATED_EVENT } from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { Wordmark } from "./Wordmark";
@@ -20,6 +20,9 @@ export function TopNav() {
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
+  // A photo URL that fails to load falls back to the initials circle
+  // instead of a broken image. Reset whenever the URL changes.
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   // A Facilitator leads at least one chapter (independent of the Admin
   // tier) - same check AdminTopicCatalog.tsx uses to gate the full topic
@@ -38,7 +41,18 @@ export function TopNav() {
         setProfilePictureUrl(p.profilePictureUrl);
       })
       .catch(() => {});
+    // The avatar follows profile edits made after this loaded (api.ts's
+    // updateMyProfile) - the saved name is "First Last", so its initials.
+    function onProfileUpdated(e: Event) {
+      const p = (e as CustomEvent<{ displayName?: string; profilePictureUrl?: string }>).detail;
+      if (p?.displayName) setDisplayName(p.displayName);
+      if (p?.profilePictureUrl !== undefined) setProfilePictureUrl(p.profilePictureUrl || null);
+    }
+    window.addEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
   }, [token]);
+
+  useEffect(() => setPhotoFailed(false), [profilePictureUrl]);
 
   useEffect(() => {
     if (!token) return;
@@ -144,8 +158,13 @@ export function TopNav() {
             onClick={() => setOpen((v) => !v)}
             aria-label="Account menu"
           >
-            {profilePictureUrl ? (
-              <img className="topnav-avatar" src={profilePictureUrl} alt="" />
+            {profilePictureUrl && !photoFailed ? (
+              <img
+                className="topnav-avatar"
+                src={profilePictureUrl}
+                alt=""
+                onError={() => setPhotoFailed(true)}
+              />
             ) : (
               <span className="topnav-avatar-placeholder" aria-hidden="true">
                 {initials(displayName || "?")}
