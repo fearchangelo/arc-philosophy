@@ -359,6 +359,12 @@ export function Home() {
           </>
         )}
       </div>
+
+      {/* The Guide's only way in for a plain Member, whose BottomNav.tsx
+          has no Guide tab. */}
+      <Link className="btn outline" to="/guide" onClick={() => sub && markGuideRead(sub)}>
+        View the Meetup guide
+      </Link>
     </div>
   );
 }
