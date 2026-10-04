@@ -1,10 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { api, PROFILE_UPDATED_EVENT } from "../lib/api";
-import { getIdToken, decodeClaims, isAdmin, logoutUrl } from "../lib/auth";
+import { getIdToken, decodeClaims, isAdmin } from "../lib/auth";
 import { initials } from "../lib/initials";
-import { unregisterPush } from "../lib/native";
+import { signOut } from "../lib/signOut";
+import { BottomNav } from "./BottomNav";
 import { Wordmark } from "./Wordmark";
+
+// Remembered per user on this device, so a returning Facilitator doesn't
+// get a flash of the Member-only bottom bar (or a Member a flash of the
+// full top nav) while getMyLeaderships() loads. Only a hint - the fresh
+// answer always replaces it.
+function facilitatorKey(sub: string): string {
+  return `philosophy.is_facilitator.${sub}`;
+}
+
+function readCachedFacilitator(sub: string): boolean | null {
+  try {
+    const v = localStorage.getItem(facilitatorKey(sub));
+    return v === null ? null : v === "1";
+  } catch {
+    return null;
+  }
+}
+
+function cacheFacilitator(sub: string, value: boolean): void {
+  try {
+    localStorage.setItem(facilitatorKey(sub), value ? "1" : "0");
+  } catch {
+    // Not remembered - next load just waits for the API again.
+  }
+}
 
 // react-router-dom v6's NavLink doesn't apply an "active" class string on
 // its own - it hands back an isActive flag via a className function.
@@ -17,7 +43,9 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 // link that used to live in the sidebar, including the Admin section.
 export function TopNav() {
   const token = getIdToken();
-  const admin = token ? isAdmin(decodeClaims(token)) : false;
+  const claims = token ? decodeClaims(token) : null;
+  const admin = claims ? isAdmin(claims) : false;
+  const sub = claims?.sub ?? "";
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
@@ -29,8 +57,11 @@ export function TopNav() {
   // tier) - same check AdminTopicCatalog.tsx uses to gate the full topic
   // catalog server-side. Nav-level equivalent here: a plain Member (no
   // leadership anywhere) doesn't get a "Topics" link at all, rather than
-  // one that only ever shows them the last 5 entries.
-  const [isFacilitator, setIsFacilitator] = useState(false);
+  // one that only ever shows them the last 5 entries. null until known -
+  // it also decides between the two nav layouts below.
+  const [isFacilitator, setIsFacilitator] = useState<boolean | null>(() =>
+    sub ? readCachedFacilitator(sub) : null,
+  );
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,9 +100,14 @@ export function TopNav() {
     if (!token || admin) return;
     api
       .getMyLeaderships()
-      .then((ids) => setIsFacilitator(ids.length > 0))
-      .catch(() => {});
-  }, [token, admin]);
+      .then((ids) => {
+        setIsFacilitator(ids.length > 0);
+        cacheFacilitator(sub, ids.length > 0);
+      })
+      // Can't tell - fall back to the Member layout rather than leave
+      // the user with no navigation at all.
+      .catch(() => setIsFacilitator((v) => v ?? false));
+  }, [token, admin, sub]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -93,6 +129,36 @@ export function TopNav() {
           <Wordmark />
         </Link>
       </header>
+    );
+  }
+
+  const bell = (
+    <Link to="/notifications" className="topnav-bell" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4.28l1.7 2.55a1 1 0 0 1-.83 1.55H4.13a1 1 0 0 1-.83-1.55L5 15.28V11a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm0 20a2.5 2.5 0 0 1-2.45-2h4.9A2.5 2.5 0 0 1 12 22Z" />
+      </svg>
+      {unreadCount > 0 && (
+        <span className="topnav-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+      )}
+    </Link>
+  );
+
+  // A plain Member (not an Admin, leads no chapter): the top bar keeps
+  // only the wordmark and the bell, and BottomNav.tsx carries all the
+  // navigation. Sign out lives on Profile.tsx; the Guide is a button on
+  // Home.tsx. While the Facilitator check is still unknown (null) the
+  // bar shows just this much too, without the tab bar, until it lands.
+  if (!admin && isFacilitator !== true) {
+    return (
+      <>
+        <header className="topnav">
+          <Link to="/" style={{ textDecoration: "none" }}>
+            <Wordmark />
+          </Link>
+          <div className="topnav-right">{bell}</div>
+        </header>
+        {isFacilitator === false && <BottomNav />}
+      </>
     );
   }
 
@@ -140,14 +206,7 @@ export function TopNav() {
 
       <div className="topnav-right">
         {admin && <span className="admin-badge">Admin</span>}
-        <Link to="/notifications" className="topnav-bell" aria-label="Notifications">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4.28l1.7 2.55a1 1 0 0 1-.83 1.55H4.13a1 1 0 0 1-.83-1.55L5 15.28V11a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm0 20a2.5 2.5 0 0 1-2.45-2h4.9A2.5 2.5 0 0 1 12 22Z" />
-          </svg>
-          {unreadCount > 0 && (
-            <span className="topnav-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
-          )}
-        </Link>
+        {bell}
         <div className="topnav-menu" ref={menuRef}>
           <button
             className="topnav-avatar-btn"
@@ -244,16 +303,7 @@ export function TopNav() {
               {/* Above the Admin section rather than at the very bottom: an
                   Admin's full menu runs taller than a phone screen, and Sign
                   out shouldn't need a scroll to find. */}
-              <button
-                onClick={async () => {
-                  // In the app: this phone stops getting this user's pushes
-                  // (needs the session, so before logoutUrl clears it).
-                  await unregisterPush();
-                  window.location.href = logoutUrl();
-                }}
-              >
-                Sign out
-              </button>
+              <button onClick={() => void signOut()}>Sign out</button>
 
               {admin && (
                 <>
