@@ -11,6 +11,7 @@ import { PhoneLogin } from "./pages/PhoneLogin";
 import { EmailLogin } from "./pages/EmailLogin";
 import { PHONE_SIGNIN_ENABLED } from "./lib/phone-auth";
 import { Callback } from "./pages/Callback";
+import { LegalPlaceholder } from "./pages/LegalPlaceholder";
 import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
@@ -75,6 +76,12 @@ export function App() {
             />
             <Route path="/login/email" element={<EmailLogin />} />
             <Route path="/callback" element={<Callback />} />
+            <Route path="/terms" element={<LegalPlaceholder title="Terms of Service" />} />
+            <Route path="/privacy" element={<LegalPlaceholder title="Privacy Policy" />} />
+            <Route
+              path="/community-guidelines"
+              element={<LegalPlaceholder title="Community Guidelines" />}
+            />
             <Route
               path="/chapters"
               // Public - browsing groups works signed-out too (backend:

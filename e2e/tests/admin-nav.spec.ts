@@ -69,7 +69,7 @@ test.describe("Admin navigation", () => {
     await page.goto("/chapters");
     await page.locator(".topnav-avatar-btn").click();
     await page.locator(".topnav-dropdown").getByRole("button", { name: "Sign out" }).click();
-    await expect(page).toHaveURL(/\/login$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/login\/email$/, { timeout: 10_000 });
   });
 
   test("clicking Guide shows the meetup guide", async ({ page }) => {

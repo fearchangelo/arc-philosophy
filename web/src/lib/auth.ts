@@ -7,6 +7,10 @@ import { isNativeApp, NATIVE_CALLBACK_URL } from "./platform";
 // InitiateAuth (that flow needs 2 pre-created accounts; this product needs
 // open Google-only self-service signup).
 
+// Where a signed-out visitor lands: the email form, with Google sign-in
+// underneath (EmailLogin.tsx). Login.tsx's chooser still lives at /login.
+export const SIGN_IN_PATH = "/login/email";
+
 const VERIFIER_KEY = "philosophy.pkce_verifier";
 const ID_TOKEN_KEY = "philosophy.id_token";
 const ACCESS_TOKEN_KEY = "philosophy.access_token";
@@ -123,7 +127,7 @@ export function logoutUrl(): string {
   clearTokens();
   // The app just returns to its own sign-in screen - sending its web view
   // to Cognito's hosted /logout page would leave the app.
-  if (isNativeApp) return "/login";
+  if (isNativeApp) return SIGN_IN_PATH;
   const params = new URLSearchParams({
     client_id: config.userPoolClientId,
     logout_uri: redirectUri,
@@ -285,7 +289,7 @@ export function consumePostLoginChapter(): string | null {
 // survives a refresh attempt.
 export function handleSessionExpired(): void {
   clearTokens();
-  window.location.href = "/login?expired=1";
+  window.location.href = `${SIGN_IN_PATH}?expired=1`;
 }
 
 export interface Claims {

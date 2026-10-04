@@ -82,12 +82,12 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     // the time that response comes back getIdToken() is already null, so
     // this skips redirecting a second time and lets the real sign-out
     // navigation (already underway) finish undisturbed instead of
-    // clobbering it with /login?expired=1.
+    // clobbering it with /login/email?expired=1.
     if (getIdToken()) {
       // Redirect now and never resolve, rather than throw: every call
       // site's own .catch would otherwise render its own generic error
       // for the instant before the redirect lands - the "weird 401
-      // errors" this replaces with one clear message on /login.
+      // errors" this replaces with one clear message on /login/email.
       handleSessionExpired();
     }
     return new Promise<T>(() => {});

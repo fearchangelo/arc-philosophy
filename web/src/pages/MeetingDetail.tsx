@@ -6,6 +6,7 @@ import {
   getIdToken,
   isAdmin as isAdminClaim,
   setPostLoginChapter,
+  SIGN_IN_PATH,
 } from "../lib/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
@@ -142,7 +143,7 @@ export function MeetingDetail() {
 
   function handleSignUpToJoin() {
     if (chapterId) setPostLoginChapter(chapterId);
-    navigate("/login");
+    navigate(SIGN_IN_PATH);
   }
 
   async function handleCancel() {

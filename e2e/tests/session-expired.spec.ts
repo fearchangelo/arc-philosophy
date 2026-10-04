@@ -5,7 +5,7 @@ const ID_TOKEN_KEY = "philosophy.id_token";
 const ACCESS_TOKEN_KEY = "philosophy.access_token";
 
 async function expectSignedOutWithMessage(page: import("@playwright/test").Page) {
-  await expect(page).toHaveURL(/\/login\?expired=1$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/login\/email\?expired=1$/, { timeout: 10_000 });
   await expect(page.getByText("Your session expired. Please sign in again.")).toBeVisible();
   const remaining = await page.evaluate((key) => window.localStorage.getItem(key), ID_TOKEN_KEY);
   // The stale token must actually be cleared, not just ignored - a stray

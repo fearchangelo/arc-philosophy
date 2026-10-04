@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { consumePostLoginChapter, exchangeCodeForTokens, getIdToken } from "../lib/auth";
+import {
+  consumePostLoginChapter,
+  exchangeCodeForTokens,
+  getIdToken,
+  SIGN_IN_PATH,
+} from "../lib/auth";
 
 export function Callback() {
   const [params] = useSearchParams();
@@ -16,10 +21,10 @@ export function Callback() {
       // only one registered redirect URI, shared by login and logout) -
       // landing here with no code and no token is what a real sign-out
       // looks like, not a broken login, so this sends the user on to
-      // /login instead of showing a raw "no code" error. A callback that
+      // the sign-in screen instead of showing a raw "no code" error. A callback that
       // genuinely lost its `code` mid-login would look identical, but
       // that's not distinguishable from a plain logout bounce-back, and
-      // /login is the right landing spot either way.
+      // the sign-in screen is the right landing spot either way.
       setStatus("no-code");
       return;
     }
@@ -45,7 +50,7 @@ export function Callback() {
     // Runs once per mount - the authorization code is single-use.
   }, []);
 
-  if (status === "no-code") return <Navigate to="/login" replace />;
+  if (status === "no-code") return <Navigate to={SIGN_IN_PATH} replace />;
   if (status === "done" || getIdToken()) return <Navigate to={redirectTo} replace />;
 
   return (

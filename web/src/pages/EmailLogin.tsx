@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { RotatingTagline } from "../components/RotatingTagline";
 import { Wordmark } from "../components/Wordmark";
-import { getIdToken, navigateAfterSignIn } from "../lib/auth";
+import { buildLoginUrl, getIdToken, navigateAfterSignIn } from "../lib/auth";
 import {
   confirmForgotPassword,
   confirmSignUp,
@@ -10,6 +11,7 @@ import {
   signIn,
   signUp,
 } from "../lib/email-auth";
+import { openSignIn } from "../lib/native";
 import { useLockViewport } from "../lib/useLockViewport";
 
 type Mode =
@@ -23,9 +25,12 @@ type Mode =
 // sign-in") - a fully in-app form talking to Cognito's own unauthenticated
 // APIs (email-auth.ts), same pattern as PhoneLogin.tsx's CUSTOM_AUTH flow,
 // rather than a redirect through Cognito's generic Hosted UI page (which
-// stays Google-only - see auth.ts's buildLoginUrl).
+// stays Google-only - see auth.ts's buildLoginUrl). This is also the
+// signed-out landing screen (auth.ts's SIGN_IN_PATH), so Google sign-in
+// sits under the form too.
 export function EmailLogin() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   useLockViewport();
   const [mode, setMode] = useState<Mode>({ name: "signin" });
   const [email, setEmail] = useState("");
@@ -151,6 +156,15 @@ export function EmailLogin() {
     }
   }
 
+  async function handleGoogleSignIn() {
+    resetMessages();
+    try {
+      await openSignIn(await buildLoginUrl());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start sign-in");
+    }
+  }
+
   function switchTo(name: Mode["name"]) {
     resetMessages();
     setCode("");
@@ -164,6 +178,12 @@ export function EmailLogin() {
     <div className="auth-shell">
       <div className="auth-card">
         <Wordmark />
+        <RotatingTagline />
+        {searchParams.get("expired") === "1" && (
+          <p className="error" style={{ marginBottom: 16 }}>
+            Your session expired. Please sign in again.
+          </p>
+        )}
 
         {mode.name === "signin" && (
           <form className="form-grid" onSubmit={handleSignIn}>
@@ -198,6 +218,11 @@ export function EmailLogin() {
                 Forgot password?
               </button>
             </div>
+            <p className="hint" style={{ fontSize: 12, textAlign: "center" }}>
+              By creating an account, you agree to the <Link to="/terms">Terms of Service</Link>,{" "}
+              <Link to="/privacy">Privacy Policy</Link> and{" "}
+              <Link to="/community-guidelines">Community Guidelines</Link>.
+            </p>
           </form>
         )}
 
@@ -329,6 +354,14 @@ export function EmailLogin() {
               {submitting ? "Resetting…" : "Reset Password"}
             </button>
           </form>
+        )}
+
+        {(mode.name === "signin" || mode.name === "signup") && (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 16 }}>
+            <button className="btn outline" type="button" onClick={handleGoogleSignIn}>
+              Sign in with Google
+            </button>
+          </div>
         )}
 
         {info && <p className="hint">{info}</p>}

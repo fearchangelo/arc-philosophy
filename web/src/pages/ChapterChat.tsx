@@ -6,6 +6,7 @@ import {
   getIdToken,
   isAdmin as isAdminClaim,
   setPostLoginChapter,
+  SIGN_IN_PATH,
 } from "../lib/auth";
 import { firstNameLastInitial, initials } from "../lib/initials";
 import { shareLink } from "../lib/share";
@@ -184,7 +185,7 @@ export function ChapterChat() {
 
   function handleSignUpToJoin() {
     if (chapterId) setPostLoginChapter(chapterId);
-    navigate("/login");
+    navigate(SIGN_IN_PATH);
   }
 
   const leaveWarning =
