@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import * as route53 from "aws-cdk-lib/aws-route53";
 import type { Construct } from "constructs";
 import { PhilosophyTable } from "./constructs/table";
 import { PhilosophyBudget } from "./constructs/budget";
@@ -19,6 +20,13 @@ const NATIVE_APP_CALLBACK_URL = "club.practicalphilosophy.app://callback";
 
 const COGNITO_DOMAIN_PREFIX = "practical-philosophy";
 
+// The app's own subdomain. practicalphilosophy.club itself (registered at
+// Namecheap) stays on Cloudflare DNS with the WordPress site and Zoho
+// email; only this subdomain is delegated here, via NS records in
+// Cloudflare pointing at this hosted zone's nameservers (the
+// AppZoneNameServers output).
+const APP_DOMAIN = "app.practicalphilosophy.club";
+
 export class PhilosophyStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
@@ -37,6 +45,8 @@ export class PhilosophyStack extends cdk.Stack {
     const googleClientId =
       (this.node.tryGetContext("googleClientId") as string | undefined) ??
       "REPLACE_ME_GOOGLE_CLIENT_ID";
+
+    const appZone = new route53.PublicHostedZone(this, "AppZone", { zoneName: APP_DOMAIN });
 
     const { table } = new PhilosophyTable(this, "Table");
     const secrets = new PhilosophySecrets(this, "Secrets");
@@ -108,6 +118,9 @@ export class PhilosophyStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "MediaDomain", {
       value: media.distribution.distributionDomainName,
+    });
+    new cdk.CfnOutput(this, "AppZoneNameServers", {
+      value: cdk.Fn.join(" ", appZone.hostedZoneNameServers ?? []),
     });
   }
 }
