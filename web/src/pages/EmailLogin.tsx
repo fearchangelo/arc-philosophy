@@ -364,7 +364,7 @@ export function EmailLogin() {
         )}
 
         {(mode.name === "signin" || mode.name === "signup") && (
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 16 }}>
+          <div className="auth-alt-signin">
             <button className="btn outline" type="button" onClick={handleGoogleSignIn}>
               {t("auth.signInWithGoogle")}
             </button>

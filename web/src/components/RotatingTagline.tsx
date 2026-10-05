@@ -18,9 +18,5 @@ export function RotatingTagline() {
     return () => clearInterval(timer);
   }, []);
 
-  return (
-    <p style={{ color: "var(--muted)", marginBottom: 28, minHeight: "2.6em" }}>
-      {t(TAGLINES[index])}
-    </p>
-  );
+  return <p className="auth-tagline">{t(TAGLINES[index])}</p>;
 }

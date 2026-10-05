@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { api, PROFILE_UPDATED_EVENT } from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin } from "../lib/auth";
 import { initials } from "../lib/initials";
@@ -42,6 +42,7 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 // side column) - the account menu (avatar + dropdown) carries every nav
 // link that used to live in the sidebar, including the Admin section.
 export function TopNav() {
+  const { pathname } = useLocation();
   const token = getIdToken();
   const claims = token ? decodeClaims(token) : null;
   const admin = claims ? isAdmin(claims) : false;
@@ -113,6 +114,12 @@ export function TopNav() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // The sign-in screens (Login.tsx, EmailLogin.tsx, PhoneLogin.tsx,
+  // Callback.tsx) are a single full-screen card with its own wordmark - a
+  // bar on top would repeat the logo, cover the card's top edge and sit
+  // over the language sheet.
+  if (!token && (pathname.startsWith("/login") || pathname === "/callback")) return null;
 
   if (!token) {
     // A signed-out visitor still gets a minimal bar (public browsing -
