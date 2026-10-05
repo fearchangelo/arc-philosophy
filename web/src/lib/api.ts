@@ -165,6 +165,7 @@ export const api = {
     lastName?: string;
     email?: string;
     profilePictureUrl?: string;
+    language?: string;
   }) =>
     request<UserProfile>("/me/profile", { method: "PUT", body: JSON.stringify(edits) }).then(
       (profile) => {

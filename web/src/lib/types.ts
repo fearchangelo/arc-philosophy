@@ -32,6 +32,9 @@ export interface UserProfile {
   /** Home's "Get Started" checklist has already been seen with all four
    *  steps done - it doesn't show again. */
   onboardingDone: boolean;
+  /** The app language they picked (i18n), null until they choose one -
+   *  lib/languagePreference.ts applies it on every device. */
+  language: string | null;
 }
 
 // GET /admin/users (no email param) - the User Management screen's roster,

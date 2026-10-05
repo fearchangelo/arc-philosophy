@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "re
 import { getIdToken } from "./lib/auth";
 import { isLanguage, t } from "./i18n";
 import { registerPush, startNativeListeners } from "./lib/native";
+import { syncLanguageWithProfile } from "./lib/languagePreference";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { RequireFacilitator } from "./components/RequireFacilitator";
@@ -62,6 +63,11 @@ export function App() {
   }, [navigate]);
   useEffect(() => {
     if (signedIn) void registerPush();
+  }, [signedIn]);
+  // Just signed in (or opened signed in): the profile's language, or the
+  // one picked on the sign-in screen, which is then saved to the profile.
+  useEffect(() => {
+    if (signedIn) void syncLanguageWithProfile();
   }, [signedIn]);
   return (
     <div className="app-shell">

@@ -2,10 +2,10 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { en, type MessageKey, type Messages } from "./locales/en";
 
 // The app's UI language - one of the seven below, picked on the sign-in
-// screen or the Profile card (LanguagePicker.tsx). Remembered per device
-// (localStorage); without a choice it follows the browser's languages,
-// or a shared link's /<lang>/ prefix (see share.ts), falling back to
-// English. Plain module state rather than React context: changing it
+// screen or the Profile card (LanguagePicker.tsx). It's saved on the
+// user's profile, not on the device (lib/languagePreference.ts); before
+// they've picked one it follows a shared link's /<lang>/ prefix (see
+// share.ts) or the browser's languages, falling back to English. Plain module state rather than React context: changing it
 // remounts the whole app (LanguageRoot below), so every t() call - in a
 // component, a helper or a formatter - picks up the new language without
 // each needing a hook.
@@ -47,18 +47,30 @@ async function ensureLoaded(lang: Language): Promise<boolean> {
   }
 }
 
-const STORAGE_KEY = "philosophy.language";
+// A language picked while signed out - kept for this tab only, so it
+// survives the sign-in redirect and lands on the profile right after
+// (lib/languagePreference.ts). Not a lasting device setting.
+const PENDING_KEY = "philosophy.pending_language";
 
 export function isLanguage(value: string | null | undefined): value is Language {
   return LANGUAGES.some((l) => l.code === value);
 }
 
-function storedLanguage(): Language | null {
+export function pendingLanguage(): Language | null {
   try {
-    const v = localStorage.getItem(STORAGE_KEY);
+    const v = sessionStorage.getItem(PENDING_KEY);
     return isLanguage(v) ? v : null;
   } catch {
     return null;
+  }
+}
+
+export function setPendingLanguage(lang: Language | null): void {
+  try {
+    if (lang) sessionStorage.setItem(PENDING_KEY, lang);
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Not kept - the choice still applies for this page.
   }
 }
 
@@ -78,8 +90,8 @@ export function languageFromPath(pathname: string): Language | null {
 }
 
 function detectLanguage(): Language {
-  const stored = storedLanguage();
-  if (stored) return stored;
+  const pending = pendingLanguage();
+  if (pending) return pending;
   const fromLink = languageFromPath(window.location.pathname);
   if (fromLink) return fromLink;
   for (const tag of navigator.languages ?? [navigator.language]) {
@@ -92,10 +104,11 @@ function detectLanguage(): Language {
 let current: Language = "en";
 const listeners = new Set<(lang: Language) => void>();
 
-// Run once before the first render (main.tsx): picks the language and
-// loads its strings, falling back to English if they can't be fetched.
-export async function initLanguage(): Promise<void> {
-  const lang = detectLanguage();
+// Run once before the first render (main.tsx) with the profile's saved
+// language, if any: picks the language and loads its strings, falling
+// back to English if they can't be fetched.
+export async function initLanguage(preferred: Language | null): Promise<void> {
+  const lang = preferred ?? detectLanguage();
   if (await ensureLoaded(lang)) current = lang;
   document.documentElement.lang = current;
 }
@@ -109,12 +122,9 @@ export function locale(): string {
   return LANGUAGES.find((l) => l.code === current)!.locale;
 }
 
+// Switches the app's language - where it's saved is
+// lib/languagePreference.ts's job, not this one's.
 export async function setLanguage(lang: Language): Promise<void> {
-  try {
-    localStorage.setItem(STORAGE_KEY, lang);
-  } catch {
-    // Not remembered - still switches for this visit.
-  }
   if (lang === current || !(await ensureLoaded(lang))) return;
   current = lang;
   document.documentElement.lang = lang;

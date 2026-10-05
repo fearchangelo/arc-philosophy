@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { getLanguage, LANGUAGES, setLanguage, t, type Language } from "../i18n";
+import { getLanguage, LANGUAGES, t, type Language } from "../i18n";
+import { chooseLanguage } from "../lib/languagePreference";
 
 // The app language: a globe + current language button (below Sign in with
 // Google on the sign-in screen, and on the Profile card) that opens a
 // "Language" sheet - one card per language, Confirm to apply. Applying
-// remounts the app in the new language (i18n's LanguageRoot).
+// saves it to the profile (lib/languagePreference.ts) and remounts the
+// app in the new language (i18n's LanguageRoot).
 export function LanguagePicker() {
   const current = getLanguage();
   const [open, setOpen] = useState(false);
@@ -72,7 +74,7 @@ export function LanguagePicker() {
               className="btn"
               onClick={() => {
                 setOpen(false);
-                void setLanguage(choice);
+                void chooseLanguage(choice);
               }}
             >
               {t("common.confirm")}
