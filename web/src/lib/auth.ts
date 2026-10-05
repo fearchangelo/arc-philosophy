@@ -296,6 +296,14 @@ export interface Claims {
   sub: string;
   email?: string;
   "cognito:groups"?: string[];
+  /** Set for a federated sign-in - Google's shows providerName "Google". */
+  identities?: Array<{ providerName?: string }>;
+}
+
+// Signed in with Google: the account came with a name and photo from
+// Google, so Home's "Set up your profile" step is already done for it.
+export function isGoogleAccount(claims: Claims): boolean {
+  return Boolean(claims.identities?.some((i) => i.providerName === "Google"));
 }
 
 // Decoded for display/role-gating in the UI only - never trusted as

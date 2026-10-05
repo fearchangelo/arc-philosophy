@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim, isGoogleAccount } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import { formatMeetingDate } from "../lib/formatMeeting";
@@ -154,7 +154,10 @@ export function Home() {
 
   const visibleMeetings = meetingsExpanded ? meetings : meetings?.slice(0, MEETINGS_PREVIEW_COUNT);
 
-  const step1Done = hasCustomName;
+  // A Google account arrives with its name and photo already set, so
+  // there's nothing to set up - done from its very first sign-in, Save or
+  // not. Email/phone accounts are done once they've saved a name.
+  const step1Done = hasCustomName || (claims ? isGoogleAccount(claims) : false);
   const step2Done = Boolean(chapters && chapters.length > 0);
   const step3Done = Boolean(meetings?.some((m) => m.rsvped));
   const step4Done = guideRead;
