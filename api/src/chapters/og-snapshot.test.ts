@@ -6,7 +6,8 @@ import type { Chapter } from "../types.js";
 process.env.WEB_BUCKET_NAME = "web-bucket";
 process.env.WEB_URL = "https://d111111abcdef8.cloudfront.net";
 
-const { publishChapterOgSnapshot, withLiveAppBundle } = await import("./og-snapshot.js");
+const { publishChapterOgSnapshot, withLiveAppBundle, withoutSitePreviewTags } =
+  await import("./og-snapshot.js");
 
 const s3Mock = mockClient(S3Client);
 
@@ -216,6 +217,26 @@ describe("publishChapterOgSnapshot", () => {
   it("swallows S3 errors instead of throwing", async () => {
     s3Mock.on(GetObjectCommand).rejects(new Error("S3 is down"));
     await expect(publishChapterOgSnapshot(baseChapter())).resolves.toBeUndefined();
+  });
+});
+
+describe("withoutSitePreviewTags", () => {
+  it("drops the app's own preview tags, even when Prettier split them across lines", () => {
+    const template = `<head>
+    <title>Practical Philosophy</title>
+    <meta
+      name="description"
+      content="Site description"
+    />
+    <meta property="og:title" content="Practical Philosophy" />
+    <meta property="og:image" content="https://app/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta charset="UTF-8" />
+  </head>`;
+    const out = withoutSitePreviewTags(template);
+    expect(out).not.toMatch(/og:|twitter:|name="description"/);
+    expect(out).toContain('<meta charset="UTF-8" />');
+    expect(out).toContain("<title>Practical Philosophy</title>");
   });
 });
 

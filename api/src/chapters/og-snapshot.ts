@@ -139,6 +139,15 @@ export function withLiveAppBundle(template: string): string {
     .replace(/<\/head>/i, `  ${LIVE_BUNDLE_LOADER}\n  </head>`);
 }
 
+// index.html carries the app's own link preview (web/index.html) - a
+// group/meeting page replaces it entirely, not adds a second set that a
+// crawler might read first. Each tag may span several lines (Prettier).
+export function withoutSitePreviewTags(template: string): string {
+  return template
+    .replace(/<meta\s+(?:property|name)="(?:og:[^"]*|twitter:[^"]*|description)"[^>]*>\s*/gi, "")
+    .replace(/<!--[^>]*?link preview for the app itself[\s\S]*?-->\s*/i, "");
+}
+
 export function ogConfigured(): boolean {
   return Boolean(WEB_BUCKET && WEB_URL);
 }
@@ -171,7 +180,7 @@ export async function writeOgPage(
     .filter((tag): tag is string => tag !== null)
     .join("\n    ");
 
-  const html = withLiveAppBundle(template)
+  const html = withLiveAppBundle(withoutSitePreviewTags(template))
     .replace(/<html lang="[^"]*"/i, `<html lang="${lang}"`)
     .replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
     .replace(/<head>/i, `<head>\n    ${metaTags}`);
