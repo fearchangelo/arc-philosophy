@@ -1,24 +1,17 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { Meeting, RecurrenceRule } from "../lib/types";
+import { formatTime12h, weekdayName } from "../lib/formatMeeting";
+import { locale, t, tn } from "../i18n";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const INTERVAL_LABELS: Record<number, string> = {
-  1: "every week",
-  2: "every 2 weeks",
-  4: "every month",
-};
-
-function formatTime12h(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
-}
+const INTERVAL_KEYS = {
+  1: "schedule.weekly",
+  2: "schedule.biweekly",
+  4: "schedule.monthly",
+} as const;
 
 function formatPillDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -34,7 +27,10 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
   const [nextMeeting, setNextMeeting] = useState<Meeting | null | undefined>(undefined);
 
   useEffect(() => {
-    api.getRecurrence(chapterId).then(setRecurrence).catch(() => setRecurrence(null));
+    api
+      .getRecurrence(chapterId)
+      .then(setRecurrence)
+      .catch(() => setRecurrence(null));
     api
       .listMeetings(chapterId)
       .then((meetings) => setNextMeeting(meetings[0] ?? null))
@@ -48,23 +44,26 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
     <div className="muted" style={{ marginTop: 4 }}>
       {recurrence && (
         <div>
-          {recurrence.alternateDayOfWeek != null ? (
-            <>
-              Meets alternating {WEEKDAYS[recurrence.dayOfWeek]}s and{" "}
-              {WEEKDAYS[recurrence.alternateDayOfWeek]}s at {formatTime12h(recurrence.time)}
-            </>
-          ) : (
-            <>
-              Meets {INTERVAL_LABELS[recurrence.intervalWeeks ?? 1] ?? "every week"} on{" "}
-              {WEEKDAYS[recurrence.dayOfWeek]}s at {formatTime12h(recurrence.time)}
-            </>
-          )}
+          {recurrence.alternateDayOfWeek != null
+            ? t("schedule.alternating", {
+                day: weekdayName(recurrence.dayOfWeek),
+                day2: weekdayName(recurrence.alternateDayOfWeek),
+                time: formatTime12h(recurrence.time),
+              })
+            : t(
+                INTERVAL_KEYS[(recurrence.intervalWeeks ?? 1) as keyof typeof INTERVAL_KEYS] ??
+                  "schedule.weekly",
+                { day: weekdayName(recurrence.dayOfWeek), time: formatTime12h(recurrence.time) },
+              )}
         </div>
       )}
       {nextMeeting && (
         <div>
-          Next meeting: {formatPillDate(nextMeeting.date)} at {formatTime12h(nextMeeting.time)} &middot;{" "}
-          {nextMeeting.rsvpCount} RSVP{nextMeeting.rsvpCount === 1 ? "" : "s"}
+          {t("schedule.nextMeeting", {
+            date: formatPillDate(nextMeeting.date),
+            time: formatTime12h(nextMeeting.time),
+          })}{" "}
+          &middot; {tn("meeting.rsvps", nextMeeting.rsvpCount)}
         </div>
       )}
     </div>

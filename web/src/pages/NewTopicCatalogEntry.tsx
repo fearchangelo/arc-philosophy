@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
+import { t } from "../i18n";
 
 // Admin-only (see NewChapter.tsx's comment) - the API itself also enforces
 // this via requireAdmin, this page just avoids showing a form a non-Admin
@@ -27,7 +28,7 @@ export function NewTopicCatalogEntry() {
       await uploadPhoto(uploadUrl, file);
       setImageUrl(photoUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload image");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {
       setUploading(false);
     }
@@ -48,57 +49,54 @@ export function NewTopicCatalogEntry() {
       );
       navigate("/topic-catalog");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save topic");
+      setError(err instanceof Error ? err.message : t("topicForm.couldNotSave"));
       setSubmitting(false);
     }
   }
 
   return (
     <div className="page">
-      <h2>New Topic</h2>
-      <p className="hint">
-        Add a discussion topic to the shared catalog - pick from these (or add your own) when
-        setting the weekly topic or a group override.
-      </p>
+      <h2>{t("topicForm.newTitle")}</h2>
+      <p className="hint">{t("topicForm.newIntro")}</p>
 
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
-          Topic name
+          {t("topicForm.name")}
           <input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label>
-          Description
+          {t("topicForm.description")}
           <input value={description} onChange={(e) => setDescription(e.target.value)} required />
         </label>
         <label>
-          Jump-Off Questions (optional)
+          {t("topicForm.jumpOffOptional")}
           <textarea
             value={jumpOffQuestions}
             onChange={(e) => setJumpOffQuestions(e.target.value)}
-            placeholder="A few questions to get the discussion going, one per line"
+            placeholder={t("topicForm.jumpOffPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Jump-Off Questions in Spanish (optional)
+          {t("topicForm.jumpOffEs")}
           <textarea
             value={jumpOffQuestionsEs}
             onChange={(e) => setJumpOffQuestionsEs(e.target.value)}
-            placeholder="Translation of the questions above, if you have one"
+            placeholder={t("topicForm.translationPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Jump-Off Questions in French (optional)
+          {t("topicForm.jumpOffFr")}
           <textarea
             value={jumpOffQuestionsFr}
             onChange={(e) => setJumpOffQuestionsFr(e.target.value)}
-            placeholder="Translation of the questions above, if you have one"
+            placeholder={t("topicForm.translationPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Image (optional)
+          {t("topicForm.imageOptional")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -114,7 +112,7 @@ export function NewTopicCatalogEntry() {
           />
         )}
         <button className="btn" type="submit" disabled={submitting || uploading}>
-          {submitting ? "Saving…" : "Add to catalog"}
+          {submitting ? t("common.saving") : t("topicForm.addToCatalog")}
         </button>
       </form>
       {error && <p className="error">{error}</p>}

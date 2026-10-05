@@ -1,3 +1,5 @@
+import { t, Trans } from "../i18n";
+
 // Content from the org's own "Practical Philosophy Meetup Guide" graphics
 // (a 6-slide set shared for meetup hosts/attendees) - reproduced here as
 // real text rather than embedded images, so it's legible on a phone,
@@ -7,115 +9,96 @@
 export function MeetupGuide() {
   return (
     <div className="page">
-      <h2>Meetup Guide</h2>
+      <h2>{t("guide.title")}</h2>
       <p className="hint" style={{ marginTop: -8 }}>
-        What to expect at a Practical Philosophy meetup, and how it runs.
+        {t("guide.subtitle")}
       </p>
 
       <div className="admin-panel">
-        <h3>How Today Works</h3>
-        <p>
-          Practical Philosophy is a space for open, thoughtful, and respectful conversation about
-          real life.
-        </p>
+        <h3>{t("guide.howTodayWorks")}</h3>
+        <p>{t("guide.howToday1")}</p>
         <ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
-          <li>You don&rsquo;t need to be a philosopher.</li>
-          <li>You don&rsquo;t need to prepare anything.</li>
-          <li>You don&rsquo;t need to agree with everyone.</li>
+          <li>{t("guide.noPhilosopher")}</li>
+          <li>{t("guide.noPrepare")}</li>
+          <li>{t("guide.noAgree")}</li>
         </ul>
-        <p>
-          If this is your first time here &mdash; welcome. If there&rsquo;s no host today &mdash;
-          that&rsquo;s okay.
-        </p>
-        <p style={{ fontStyle: "italic" }}>
-          &ldquo;You can&rsquo;t go wrong with philosophy, because the goal is simply to
-          philosophize.&rdquo; That&rsquo;s our goal here.
-        </p>
+        <p>{t("guide.firstTime")}</p>
+        <p style={{ fontStyle: "italic" }}>{t("guide.quote")}</p>
       </div>
 
       <div className="admin-panel">
-        <h3>Introduction</h3>
-        <p>Practical Philosophy is a container to encourage a deep discussion.</p>
-        <p>No philosophical expertise is required.</p>
-        <p>
-          This is a space to explore thoughts and ideas. We encourage nuanced, non-dogmatic
-          discussion.
-        </p>
-        <p style={{ marginBottom: 0 }}>
-          Anyone willing to question their own assumptions and listen to new perspectives is
-          welcome.
-        </p>
+        <h3>{t("guide.introduction")}</h3>
+        <p>{t("guide.intro1")}</p>
+        <p>{t("guide.intro2")}</p>
+        <p>{t("guide.intro3")}</p>
+        <p style={{ marginBottom: 0 }}>{t("guide.intro4")}</p>
       </div>
 
       <div className="admin-panel">
-        <h3>Meetup Agenda</h3>
+        <h3>{t("guide.agenda")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
-          Each meetup follows this general timeline:
+          {t("guide.agendaIntro")}
         </p>
         <p>
-          <strong>First 15 minutes</strong> &mdash; We meet and get to know each other.
+          <strong>{t("guide.agendaFirst15")}</strong> &mdash; {t("guide.agendaFirst15Text")}
         </p>
         <p>
-          <strong>Introduction</strong> &mdash; Someone shares an introduction, the guidelines, the
-          topic, and the agenda. We split into groups for open discussion if we&rsquo;re more than
-          8&ndash;10 people.
+          <strong>{t("guide.introduction")}</strong> &mdash; {t("guide.agendaIntroText")}
         </p>
         <p>
-          <strong>Open discussion</strong> &mdash; We discuss the topic. Jump-off points are shared
-          in the group&rsquo;s chat if needed.
+          <strong>{t("guide.agendaOpen")}</strong> &mdash; {t("guide.agendaOpenText")}
         </p>
         <p style={{ marginBottom: 0 }}>
-          <strong>Conclusion</strong> &mdash; We bring the groups back together and share an
-          interesting point.
+          <strong>{t("guide.agendaConclusion")}</strong> &mdash; {t("guide.agendaConclusionText")}
         </p>
       </div>
 
       <div className="admin-panel">
-        <h3>Discussion Guidelines</h3>
-        <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+        <h3>{t("guide.guidelines")}</h3>
+        <ol
+          style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <li>
-            <strong>No side talk.</strong> Only 1 person speaking at a time.
+            <strong>{t("guide.rule1Bold")}</strong> {t("guide.rule1")}
           </li>
           <li>
-            Share your stories and perspectives &mdash; be as vulnerable as you&rsquo;re
-            comfortable with, but remember it&rsquo;s a <strong>group</strong> discussion.
+            <Trans k="guide.rule2" values={{ group: <strong>{t("guide.rule2Bold")}</strong> }} />
           </li>
           <li>
-            <strong>Make room for others to share</strong> who may not be as outgoing.
+            <strong>{t("guide.rule3Bold")}</strong> {t("guide.rule3")}
           </li>
           <li>
-            <strong>Go through the jump-off points, or don&rsquo;t.</strong> If you get off track,
-            that&rsquo;s fine &mdash; just try to stay Practical. Our goal is simply a deep
-            conversation.
+            <strong>{t("guide.rule4Bold")}</strong> {t("guide.rule4")}
           </li>
           <li>
-            Ask questions, offer opinions and critiques, but{" "}
-            <strong>don&rsquo;t be purposely inflammatory or attack others</strong>.
+            <Trans k="guide.rule5" values={{ dont: <strong>{t("guide.rule5Bold")}</strong> }} />
           </li>
         </ol>
       </div>
 
       <div className="admin-panel">
-        <h3>About Practical Philosophy</h3>
-        <p>Our mission is to make philosophy accessible to all.</p>
+        <h3>{t("guide.about")}</h3>
+        <p>{t("guide.mission")}</p>
         <p>
-          To learn more, visit{" "}
-          <a href="https://www.practicalphilosophy.club" target="_blank" rel="noreferrer">
-            practicalphilosophy.club
-          </a>
-          .
+          <Trans
+            k="guide.learnMore"
+            values={{
+              site: (
+                <a href="https://www.practicalphilosophy.club" target="_blank" rel="noreferrer">
+                  practicalphilosophy.club
+                </a>
+              ),
+            }}
+          />
         </p>
-        <p>
-          Practical Philosophy is a Canadian charity. If you&rsquo;d like to help bring the gift of
-          deep conversation to more people around the world, consider making a donation.
-        </p>
+        <p>{t("guide.charity")}</p>
         <a
           className="btn outline"
           href="https://www.practicalphilosophy.club/contribute"
           target="_blank"
           rel="noreferrer"
         >
-          Donate
+          {t("group.donate")}
         </a>
       </div>
     </div>

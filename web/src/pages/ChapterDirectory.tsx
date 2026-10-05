@@ -5,6 +5,7 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary } from "../lib/types";
+import { t, tn } from "../i18n";
 
 function ChapterRow({
   chapter,
@@ -23,15 +24,15 @@ function ChapterRow({
       <Link to={`/chapters/${chapter.id}`}>
         {flag ? `${flag} ` : ""}
         {chapter.name}
-        {isMember && <span className="member-badge">Member</span>}
-        {isFacilitator && <span className="member-badge">Facilitator</span>}
+        {isMember && <span className="member-badge">{t("roles.member")}</span>}
+        {isFacilitator && <span className="member-badge">{t("roles.facilitator")}</span>}
       </Link>
       <span className="distance">
-        {chapter.status === "inactive" && "Inactive · "}
+        {chapter.status === "inactive" && `${t("groups.inactive")} · `}
         {showDistance &&
           chapter.distanceKm !== undefined &&
-          `${Math.round(chapter.distanceKm)} km away · `}
-        {chapter.memberCount ?? 0} member{chapter.memberCount === 1 ? "" : "s"}
+          `${t("groups.kmAway", { km: Math.round(chapter.distanceKm) })} · `}
+        {tn("groups.members", chapter.memberCount ?? 0)}
       </span>
     </li>
   );
@@ -196,7 +197,7 @@ export function ChapterDirectory() {
     <div className="page">
       {myChapters.length > 0 && (
         <>
-          <h2>Groups I&rsquo;m a member of</h2>
+          <h2>{t("groups.mine")}</h2>
           <ul className="chapter-list" data-testid="my-chapters" style={{ marginBottom: 32 }}>
             {myChapters.map((chapter) => (
               <ChapterRow
@@ -215,7 +216,7 @@ export function ChapterDirectory() {
         {/* Admins manage the whole network alphabetically/filterably (see
             the distance-sorting comment below) - "Find a group near
             you" is a Member-facing framing that doesn't fit that job. */}
-        <h2>{admin ? "Groups" : "Find a group near you"}</h2>
+        <h2>{admin ? t("nav.groups") : t("groups.findNearYou")}</h2>
         {admin && (
           <Link className="btn" to="/chapters/new">
             + New Group
@@ -225,7 +226,7 @@ export function ChapterDirectory() {
 
       {leaderChapters.length > 0 && (
         <>
-          <h3>Your Groups</h3>
+          <h3>{t("groups.yourGroups")}</h3>
           <ul className="chapter-list" data-testid="leader-chapters" style={{ marginBottom: 32 }}>
             {leaderChapters.map((chapter) => (
               <ChapterRow
@@ -236,7 +237,7 @@ export function ChapterDirectory() {
               />
             ))}
           </ul>
-          <h3>All Groups</h3>
+          <h3>{t("groups.allGroups")}</h3>
         </>
       )}
 
@@ -245,9 +246,9 @@ export function ChapterDirectory() {
           <select
             value={countryFilter}
             onChange={(e) => setCountryFilter(e.target.value)}
-            aria-label="Filter by country"
+            aria-label={t("groups.filterByCountry")}
           >
-            <option value="">All Countries</option>
+            <option value="">{t("groups.allCountries")}</option>
             {findCountries.map((country) => {
               const flag = flagForCountryName(country);
               return (
@@ -264,12 +265,12 @@ export function ChapterDirectory() {
       {admin && (
         <div className="filter-bar">
           <input
-            placeholder="Filter by name"
+            placeholder={t("groups.filterByName")}
             value={nameFilter}
             onChange={(e) => setNameFilter(e.target.value)}
           />
           <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
-            <option value="">All Countries</option>
+            <option value="">{t("groups.allCountries")}</option>
             {countries.map((country) => (
               <option key={country} value={country}>
                 {country}
@@ -277,7 +278,7 @@ export function ChapterDirectory() {
             ))}
           </select>
           <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>
-            <option value="">All Cities</option>
+            <option value="">{t("groups.allCities")}</option>
             {cities.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -285,22 +286,22 @@ export function ChapterDirectory() {
             ))}
           </select>
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
-            <option value="name">Sort: A-Z</option>
-            <option value="members"># of Members</option>
-            <option value="created">Creation Date</option>
-            <option value="status">Status</option>
+            <option value="name">{t("groups.sortAZ")}</option>
+            <option value="members">{t("groups.sortMembers")}</option>
+            <option value="created">{t("groups.sortCreated")}</option>
+            <option value="status">{t("groups.sortStatus")}</option>
           </select>
         </div>
       )}
       {error && <p className="error">{error}</p>}
-      {!visible && !error && <p className="loading">Loading&hellip;</p>}
+      {!visible && !error && <p className="loading">{t("common.loading")}</p>}
       {visible && admin && (
         <FilterSummary
           shown={visible.length}
           total={chapters?.length ?? 0}
           active={filtersActive}
           onClear={clearFilters}
-          noun="groups"
+          noun={t("filter.groups")}
         />
       )}
       {visible && (
@@ -316,10 +317,10 @@ export function ChapterDirectory() {
           {visible.length === 0 && (
             <li>
               {admin && (nameFilter || countryFilter || cityFilter)
-                ? "No groups match."
+                ? t("groups.noMatch")
                 : myChapters.length > 0
-                  ? "You're already in every group."
-                  : "No groups yet."}
+                  ? t("groups.inEveryGroup")
+                  : t("groups.noGroupsYet")}
             </li>
           )}
         </ul>

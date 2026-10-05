@@ -1,31 +1,19 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type FeatureFlags } from "../lib/types";
+import type { MessageKey } from "../i18n/locales/en";
+import { t } from "../i18n";
 
-const FLAG_LABELS: Record<FeatureFlagKey, { title: string; description: string }> = {
-  donations: {
-    title: "Donations",
-    description:
-      "Shows a Donate link on a group's page when its Admin has set a Zeffy campaign URL.",
-  },
-  topicSuggestions: {
-    title: "Topic suggestion + approval workflow",
-    description:
-      "Lets any Member suggest a discussion topic for an Admin to approve into the shared catalog.",
-  },
+// Translation keys, resolved at render time.
+const FLAG_LABELS: Record<FeatureFlagKey, { title: MessageKey; description: MessageKey }> = {
+  donations: { title: "flags.donations", description: "flags.donationsDesc" },
+  topicSuggestions: { title: "flags.topicSuggestions", description: "flags.topicSuggestionsDesc" },
   meetingInstructions: {
-    title: "Meeting instructions",
-    description:
-      "Lets a Facilitator/Admin add richer per-meeting guidance beyond the group's address hint.",
+    title: "flags.meetingInstructions",
+    description: "flags.meetingInstructionsDesc",
   },
-  banishment: {
-    title: "Banishing users",
-    description: "Lets a Facilitator/Admin remove a member and block them from rejoining that group.",
-  },
-  reporting: {
-    title: "Reporting users",
-    description: "Lets any Member flag another member for Facilitator/Admin attention.",
-  },
+  banishment: { title: "flags.banishment", description: "flags.banishmentDesc" },
+  reporting: { title: "flags.reporting", description: "flags.reportingDesc" },
 };
 
 // Admin-only (see NewChapter.tsx's comment). Every backlog feature
@@ -51,7 +39,7 @@ export function AdminFeatureFlags() {
     try {
       setFlags(await api.setFeatureFlag(key, !flags[key]));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this flag");
+      setError(err instanceof Error ? err.message : t("flags.couldNotUpdate"));
     } finally {
       setPending(null);
     }
@@ -59,13 +47,12 @@ export function AdminFeatureFlags() {
 
   return (
     <div className="page">
-      <h2>Feature Flags</h2>
+      <h2>{t("nav.featureFlags")}</h2>
       <p className="muted" style={{ marginBottom: 20 }}>
-        Backlog features, built but off by default. Flipping one on takes effect immediately,
-        network-wide.
+        {t("flags.intro")}
       </p>
       {error && <p className="error">{error}</p>}
-      {!flags && !error && <p className="loading">Loading&hellip;</p>}
+      {!flags && !error && <p className="loading">{t("common.loading")}</p>}
       {flags && (
         <ul className="chapter-list">
           {FEATURE_FLAG_KEYS.map((key) => {
@@ -80,11 +67,11 @@ export function AdminFeatureFlags() {
                     gap: 12,
                   }}
                 >
-                  <strong>{title}</strong>
+                  <strong>{t(title)}</strong>
                   <label
                     style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}
                   >
-                    <span className="distance">{flags[key] ? "On" : "Off"}</span>
+                    <span className="distance">{flags[key] ? t("flags.on") : t("flags.off")}</span>
                     <input
                       type="checkbox"
                       checked={flags[key]}
@@ -94,7 +81,7 @@ export function AdminFeatureFlags() {
                   </label>
                 </div>
                 <p className="hint" style={{ margin: 0 }}>
-                  {description}
+                  {t(description)}
                 </p>
               </li>
             );

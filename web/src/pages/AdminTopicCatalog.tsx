@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { TopicCatalogEntry } from "../lib/types";
+import { t } from "../i18n";
 
 // A reusable library of discussion topics (name + description + an
 // optional image and "Jump-Off Questions" - a few discussion-starters as
@@ -15,10 +16,10 @@ import type { TopicCatalogEntry } from "../lib/types";
 // it (via NewTopicCatalogEntry.tsx).
 type Lang = "en" | "es" | "fr";
 
-function jumpOffFor(t: TopicCatalogEntry, lang: Lang): string | null {
-  if (lang === "es") return t.jumpOffQuestionsEs;
-  if (lang === "fr") return t.jumpOffQuestionsFr;
-  return t.jumpOffQuestions;
+function jumpOffFor(topic: TopicCatalogEntry, lang: Lang): string | null {
+  if (lang === "es") return topic.jumpOffQuestionsEs;
+  if (lang === "fr") return topic.jumpOffQuestionsFr;
+  return topic.jumpOffQuestions;
 }
 
 export function AdminTopicCatalog() {
@@ -65,7 +66,7 @@ export function AdminTopicCatalog() {
       setSuggestOpen(false);
       setSuggestDone(true);
     } catch (err) {
-      setSuggestError(err instanceof Error ? err.message : "Could not submit this suggestion");
+      setSuggestError(err instanceof Error ? err.message : t("catalog.couldNotSuggest"));
     } finally {
       setSuggestBusy(false);
     }
@@ -74,24 +75,22 @@ export function AdminTopicCatalog() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Topic Catalog</h2>
+        <h2>{t("catalog.title")}</h2>
         <div style={{ display: "flex", gap: 10 }}>
           {flags.topicSuggestions && !suggestOpen && (
             <button className="btn outline" onClick={() => setSuggestOpen(true)}>
-              + Suggest a Topic
+              {t("catalog.suggest")}
             </button>
           )}
           {admin && (
             <Link className="btn" to="/topic-catalog/new">
-              + New Topic
+              {t("catalog.newTopic")}
             </Link>
           )}
         </div>
       </div>
       <p className="hint">
-        {admin || isFacilitator
-          ? "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic or a group override."
-          : "Our 5 most recent topics, for inspiration. Facilitators can browse the full library."}
+        {admin || isFacilitator ? t("catalog.introFull") : t("catalog.introRecent")}
       </p>
 
       {flags.topicSuggestions && suggestOpen && (
@@ -101,27 +100,27 @@ export function AdminTopicCatalog() {
           style={{ flexDirection: "column", alignItems: "stretch", maxWidth: 420 }}
         >
           <input
-            placeholder="Topic name"
+            placeholder={t("topicForm.name")}
             value={suggestForm.name}
             onChange={(e) => setSuggestForm((f) => ({ ...f, name: e.target.value }))}
             required
           />
           <textarea
-            placeholder="Description"
+            placeholder={t("topicForm.description")}
             value={suggestForm.description}
             onChange={(e) => setSuggestForm((f) => ({ ...f, description: e.target.value }))}
             rows={3}
             required
           />
           <textarea
-            placeholder="Jump-off questions (optional)"
+            placeholder={t("topicForm.jumpOffOptional")}
             value={suggestForm.jumpOffQuestions}
             onChange={(e) => setSuggestForm((f) => ({ ...f, jumpOffQuestions: e.target.value }))}
             rows={2}
           />
           <div style={{ display: "flex", gap: 10 }}>
             <button className="btn" type="submit" disabled={suggestBusy}>
-              {suggestBusy ? "Submitting…" : "Submit Suggestion"}
+              {suggestBusy ? t("catalog.submitting") : t("catalog.submitSuggestion")}
             </button>
             <button
               className="mute-btn"
@@ -129,25 +128,28 @@ export function AdminTopicCatalog() {
               onClick={() => setSuggestOpen(false)}
               disabled={suggestBusy}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
           {suggestError && <p className="error">{suggestError}</p>}
         </form>
       )}
-      {suggestDone && <p className="hint">Thanks! An admin will review your suggestion.</p>}
+      {suggestDone && <p className="hint">{t("catalog.suggestThanks")}</p>}
 
       {error && <p className="error">{error}</p>}
 
-      {!topics && <p className="loading">Loading&hellip;</p>}
+      {!topics && <p className="loading">{t("common.loading")}</p>}
       {topics && (
         <ul className="chapter-list">
-          {topics.map((t) => (
-            <li key={t.slug} style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+          {topics.map((topic) => (
+            <li
+              key={topic.slug}
+              style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}
+            >
               <div style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%" }}>
-                {t.imageUrl && (
+                {topic.imageUrl && (
                   <img
-                    src={t.imageUrl}
+                    src={topic.imageUrl}
                     alt=""
                     style={{
                       width: 56,
@@ -160,56 +162,56 @@ export function AdminTopicCatalog() {
                 )}
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                    <strong>{t.name}</strong>
+                    <strong>{topic.name}</strong>
                     {admin && (
-                      <Link className="link-btn" to={`/topic-catalog/${t.slug}/edit`}>
-                        Edit
+                      <Link className="link-btn" to={`/topic-catalog/${topic.slug}/edit`}>
+                        {t("common.edit")}
                       </Link>
                     )}
                   </div>
-                  <div className="hint">{t.description}</div>
+                  <div className="hint">{topic.description}</div>
                 </div>
               </div>
-              {(t.jumpOffQuestionsEs || t.jumpOffQuestionsFr) && (
+              {(topic.jumpOffQuestionsEs || topic.jumpOffQuestionsFr) && (
                 <div className="pill-row" style={{ margin: 0, gap: 6 }}>
                   <button
                     type="button"
-                    className={`pill${(langBySlug[t.slug] ?? "en") === "en" ? " active" : ""}`}
+                    className={`pill${(langBySlug[topic.slug] ?? "en") === "en" ? " active" : ""}`}
                     style={{ padding: "3px 10px", fontSize: 12 }}
-                    onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "en" }))}
+                    onClick={() => setLangBySlug((s) => ({ ...s, [topic.slug]: "en" }))}
                   >
                     EN
                   </button>
-                  {t.jumpOffQuestionsEs && (
+                  {topic.jumpOffQuestionsEs && (
                     <button
                       type="button"
-                      className={`pill${langBySlug[t.slug] === "es" ? " active" : ""}`}
+                      className={`pill${langBySlug[topic.slug] === "es" ? " active" : ""}`}
                       style={{ padding: "3px 10px", fontSize: 12 }}
-                      onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "es" }))}
+                      onClick={() => setLangBySlug((s) => ({ ...s, [topic.slug]: "es" }))}
                     >
                       ES
                     </button>
                   )}
-                  {t.jumpOffQuestionsFr && (
+                  {topic.jumpOffQuestionsFr && (
                     <button
                       type="button"
-                      className={`pill${langBySlug[t.slug] === "fr" ? " active" : ""}`}
+                      className={`pill${langBySlug[topic.slug] === "fr" ? " active" : ""}`}
                       style={{ padding: "3px 10px", fontSize: 12 }}
-                      onClick={() => setLangBySlug((s) => ({ ...s, [t.slug]: "fr" }))}
+                      onClick={() => setLangBySlug((s) => ({ ...s, [topic.slug]: "fr" }))}
                     >
                       FR
                     </button>
                   )}
                 </div>
               )}
-              {jumpOffFor(t, langBySlug[t.slug] ?? "en") && (
+              {jumpOffFor(topic, langBySlug[topic.slug] ?? "en") && (
                 <p style={{ fontSize: 13, whiteSpace: "pre-line", margin: 0 }}>
-                  {jumpOffFor(t, langBySlug[t.slug] ?? "en")}
+                  {jumpOffFor(topic, langBySlug[topic.slug] ?? "en")}
                 </p>
               )}
             </li>
           ))}
-          {topics.length === 0 && <li>No topics in the catalog yet.</li>}
+          {topics.length === 0 && <li>{t("topic.noneInCatalog")}</li>}
         </ul>
       )}
     </div>

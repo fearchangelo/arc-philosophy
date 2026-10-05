@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
+import { t } from "../i18n";
 
 const emptyForm = {
   name: "",
@@ -34,7 +35,7 @@ export function NewChapter() {
 
   async function handleLocate() {
     if (!form.city || !form.country) {
-      setError("Enter a city and country first");
+      setError(t("newGroup.enterCityFirst"));
       return;
     }
     setLocating(true);
@@ -42,7 +43,7 @@ export function NewChapter() {
     try {
       setCoords(await api.geocode(form.city, form.country));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not locate that city");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotLocate"));
     } finally {
       setLocating(false);
     }
@@ -62,7 +63,7 @@ export function NewChapter() {
       await uploadPhoto(uploadUrl, file);
       setUrl(photoUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload image");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {
       setUploading(false);
     }
@@ -71,7 +72,7 @@ export function NewChapter() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!coords) {
-      setError('Click "Locate" to find this group\'s coordinates first');
+      setError(t("newGroup.locateFirst"));
       return;
     }
     setSubmitting(true);
@@ -90,39 +91,39 @@ export function NewChapter() {
       });
       navigate(`/chapters/${chapter.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create group");
+      setError(err instanceof Error ? err.message : t("newGroup.couldNotCreate"));
       setSubmitting(false);
     }
   }
 
   return (
     <div className="page">
-      <h2>New Group</h2>
+      <h2>{t("newGroup.title")}</h2>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
-          Name
+          {t("editGroup.name")}
           <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
         </label>
         <label>
-          City
+          {t("editGroup.city")}
           <input value={form.city} onChange={(e) => set("city", e.target.value)} required />
         </label>
         <label>
-          Country
+          {t("editGroup.country")}
           <input value={form.country} onChange={(e) => set("country", e.target.value)} required />
         </label>
         <div>
           <button type="button" className="btn outline" onClick={handleLocate} disabled={locating}>
-            {locating ? "Locating…" : "Locate"}
+            {locating ? t("editGroup.locating") : t("newGroup.locate")}
           </button>
           {coords && (
             <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 0" }}>
-              Located: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              {t("newGroup.located", { lat: coords.lat.toFixed(4), lng: coords.lng.toFixed(4) })}
             </p>
           )}
         </div>
         <label>
-          Language
+          {t("editGroup.language")}
           <select value={form.language} onChange={(e) => set("language", e.target.value)} required>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -132,10 +133,10 @@ export function NewChapter() {
           </select>
         </label>
         <label>
-          Timezone
+          {t("editGroup.timezone")}
           <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} required>
             <option value="" disabled>
-              — choose a timezone —
+              {t("newGroup.chooseTimezone")}
             </option>
             {TIMEZONES.map((tz) => (
               <option key={tz.value} value={tz.value}>
@@ -145,7 +146,7 @@ export function NewChapter() {
           </select>
         </label>
         <label>
-          Logo (optional)
+          {t("newGroup.logoOptional")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -153,12 +154,12 @@ export function NewChapter() {
             disabled={uploadingLogo}
           />
         </label>
-        {uploadingLogo && <p className="hint">Uploading…</p>}
+        {uploadingLogo && <p className="hint">{t("common.uploading")}</p>}
         {logoUrl && (
           <img src={logoUrl} alt="" style={{ maxWidth: 120, borderRadius: "var(--radius-sm)" }} />
         )}
         <label>
-          Group photo (optional)
+          {t("newGroup.groupPhotoOptional")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -166,7 +167,7 @@ export function NewChapter() {
             disabled={uploadingGroupPhoto}
           />
         </label>
-        {uploadingGroupPhoto && <p className="hint">Uploading…</p>}
+        {uploadingGroupPhoto && <p className="hint">{t("common.uploading")}</p>}
         {groupPhotoUrl && (
           <img
             src={groupPhotoUrl}
@@ -179,7 +180,7 @@ export function NewChapter() {
           type="submit"
           disabled={submitting || uploadingLogo || uploadingGroupPhoto}
         >
-          {submitting ? "Creating…" : "Create Group"}
+          {submitting ? t("newGroup.creating") : t("newGroup.create")}
         </button>
       </form>
       {error && <p className="error">{error}</p>}

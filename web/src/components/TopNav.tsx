@@ -6,6 +6,7 @@ import { initials } from "../lib/initials";
 import { signOut } from "../lib/signOut";
 import { BottomNav } from "./BottomNav";
 import { Wordmark } from "./Wordmark";
+import { t } from "../i18n";
 
 // Remembered per user on this device, so a returning Facilitator's
 // Topics tab doesn't pop in late while getMyLeaderships() loads. Only a hint - the fresh
@@ -129,7 +130,7 @@ export function TopNav() {
   }
 
   const bell = (
-    <Link to="/notifications" className="topnav-bell" aria-label="Notifications">
+    <Link to="/notifications" className="topnav-bell" aria-label={t("nav.notifications")}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4.28l1.7 2.55a1 1 0 0 1-.83 1.55H4.13a1 1 0 0 1-.83-1.55L5 15.28V11a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm0 20a2.5 2.5 0 0 1-2.45-2h4.9A2.5 2.5 0 0 1 12 22Z" />
       </svg>
@@ -165,34 +166,34 @@ export function TopNav() {
 
       <div className="topnav-links">
         <NavLink to="/chapters" end className={navLinkClass}>
-          Groups
+          {t("nav.groups")}
         </NavLink>
         {admin && (
           <NavLink to="/admin/meetings" end className={navLinkClass}>
-            Upcoming Meetings
+            {t("nav.upcomingMeetings")}
           </NavLink>
         )}
         {admin && (
           <NavLink to="/admin/meetings/past" className={navLinkClass}>
-            Past Meetings
+            {t("nav.pastMeetings")}
           </NavLink>
         )}
         {!admin && (
           <NavLink to="/meetings/mine" className={navLinkClass}>
-            My Meetings
+            {t("nav.myMeetings")}
           </NavLink>
         )}
         {(admin || isFacilitator) && (
           <NavLink to="/topic-catalog" className={navLinkClass}>
-            Topics
+            {t("nav.topics")}
           </NavLink>
         )}
         <NavLink to="/guide" className={navLinkClass}>
-          Guide
+          {t("nav.guide")}
         </NavLink>
         {admin && (
           <NavLink to="/admin/users" className={navLinkClass}>
-            Users
+            {t("nav.users")}
           </NavLink>
         )}
       </div>
@@ -200,13 +201,13 @@ export function TopNav() {
       <div style={{ flex: 1 }} />
 
       <div className="topnav-right">
-        {admin && <span className="admin-badge">Admin</span>}
+        {admin && <span className="admin-badge">{t("nav.adminBadge")}</span>}
         {bell}
         <div className="topnav-menu" ref={menuRef}>
           <button
             className="topnav-avatar-btn"
             onClick={() => setOpen((v) => !v)}
-            aria-label="Account menu"
+            aria-label={t("nav.accountMenu")}
           >
             {profilePictureUrl && !photoFailed ? (
               <img
@@ -228,14 +229,14 @@ export function TopNav() {
                   links home, but this menu needs its own explicit way
                   back rather than relying on someone spotting that. */}
               <NavLink to="/" end className={navLinkClass} onClick={() => setOpen(false)}>
-                Home
+                {t("nav.home")}
               </NavLink>
               {/* Only visible below the breakpoint where .topnav-links itself
                   is hidden (see index.css) - the top bar is the primary nav
                   on desktop, this is mobile's only way to reach it. */}
               <div className="mobile-nav-links">
                 <NavLink to="/chapters" end className={navLinkClass} onClick={() => setOpen(false)}>
-                  Groups
+                  {t("nav.groups")}
                 </NavLink>
                 {admin && (
                   <NavLink
@@ -244,7 +245,7 @@ export function TopNav() {
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Upcoming Meetings
+                    {t("nav.upcomingMeetings")}
                   </NavLink>
                 )}
                 {admin && (
@@ -253,7 +254,7 @@ export function TopNav() {
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Past Meetings
+                    {t("nav.pastMeetings")}
                   </NavLink>
                 )}
                 {!admin && (
@@ -262,7 +263,7 @@ export function TopNav() {
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    My Meetings
+                    {t("nav.myMeetings")}
                   </NavLink>
                 )}
                 {(admin || isFacilitator) && (
@@ -271,11 +272,11 @@ export function TopNav() {
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Topics
+                    {t("nav.topics")}
                   </NavLink>
                 )}
                 <NavLink to="/guide" className={navLinkClass} onClick={() => setOpen(false)}>
-                  Guide
+                  {t("nav.guide")}
                 </NavLink>
                 {admin && (
                   <NavLink
@@ -283,60 +284,60 @@ export function TopNav() {
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Users
+                    {t("nav.users")}
                   </NavLink>
                 )}
                 <span className="nav-section" />
               </div>
 
               <NavLink to="/profile" className={navLinkClass} onClick={() => setOpen(false)}>
-                Your Profile
+                {t("nav.yourProfile")}
               </NavLink>
               <NavLink to="/notifications" className={navLinkClass} onClick={() => setOpen(false)}>
-                Notifications
+                {t("nav.notifications")}
               </NavLink>
               {/* Above the Admin section rather than at the very bottom: an
                   Admin's full menu runs taller than a phone screen, and Sign
                   out shouldn't need a scroll to find. */}
-              <button onClick={() => void signOut()}>Sign out</button>
+              <button onClick={() => void signOut()}>{t("profile.signOut")}</button>
 
               {admin && (
                 <>
-                  <span className="nav-section">Admin</span>
+                  <span className="nav-section">{t("nav.adminSection")}</span>
                   <NavLink
                     to="/admin/analytics"
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Analytics
+                    {t("nav.analytics")}
                   </NavLink>
                   <NavLink
                     to="/admin/collation"
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Collation
+                    {t("nav.collation")}
                   </NavLink>
                   <NavLink
                     to="/admin/audit-log"
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Audit Log
+                    {t("nav.auditLog")}
                   </NavLink>
                   <NavLink
                     to="/admin/topic-suggestions"
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Topic Suggestions
+                    {t("nav.topicSuggestions")}
                   </NavLink>
                   <NavLink
                     to="/admin/feature-flags"
                     className={navLinkClass}
                     onClick={() => setOpen(false)}
                   >
-                    Feature Flags
+                    {t("nav.featureFlags")}
                   </NavLink>
                 </>
               )}

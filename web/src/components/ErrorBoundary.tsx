@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { t } from "../i18n";
 
 interface Props {
   children: ReactNode;
@@ -31,13 +32,11 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="auth-shell">
           <div className="auth-card">
-            <h3 style={{ marginTop: 0 }}>Something went wrong</h3>
-            <p className="muted">
-              This page hit an unexpected error. Reloading usually fixes it.
-            </p>
+            <h3 style={{ marginTop: 0 }}>{t("error.title")}</h3>
+            <p className="muted">{t("error.body")}</p>
             <p className="error">{this.state.error.message}</p>
             <button className="btn" onClick={() => window.location.reload()}>
-              Reload
+              {t("error.reload")}
             </button>
           </div>
         </div>

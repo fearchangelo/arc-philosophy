@@ -8,6 +8,7 @@ import { RecurrenceFields, type RecurrenceFormState } from "./RecurrenceFields";
 import { TopicCombobox } from "./TopicCombobox";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
 import type { Meeting } from "../lib/types";
+import { t } from "../i18n";
 
 export function MeetingsPanel({
   chapterId,
@@ -88,7 +89,7 @@ export function MeetingsPanel({
     try {
       setMeetings(await api.listMeetings(chapterId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load meetings");
+      setError(err instanceof Error ? err.message : t("meetings.couldNotLoad"));
     }
   }
 
@@ -113,7 +114,7 @@ export function MeetingsPanel({
       }
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update RSVP");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
     }
   }
 
@@ -133,7 +134,7 @@ export function MeetingsPanel({
       });
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not set recurring meeting");
+      setError(err instanceof Error ? err.message : t("meetings.couldNotSetRecurring"));
     }
   }
 
@@ -151,16 +152,16 @@ export function MeetingsPanel({
       setManualForm({ date: "", time: "19:00", address: "", topic: "", instructions: "" });
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create meeting");
+      setError(err instanceof Error ? err.message : t("meetings.couldNotCreate"));
     }
   }
 
   return (
     <div className="admin-panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <h3>Upcoming Meetings</h3>
+        <h3>{t("nav.upcomingMeetings")}</h3>
         <Link to="/guide" className="mute-btn">
-          New here? See the Meetup Guide
+          {t("meetings.newHere")}
         </Link>
       </div>
       {error && <p className="error">{error}</p>}
@@ -175,16 +176,16 @@ export function MeetingsPanel({
 
       {canModerate && !schedulingOpen && (
         <button className="mute-btn" onClick={() => setSchedulingOpen(true)}>
-          + Schedule a meeting
+          {t("meetings.schedule")}
         </button>
       )}
 
       {canModerate && schedulingOpen && (
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3>Recurring Meeting</h3>
+            <h3>{t("meetings.recurring")}</h3>
             <button className="mute-btn" onClick={() => setSchedulingOpen(false)}>
-              Hide
+              {t("common.hide")}
             </button>
           </div>
           <form className="form-grid" onSubmit={handleSetRecurrence}>
@@ -195,16 +196,16 @@ export function MeetingsPanel({
             />
             <div>
               <button className="btn" type="submit">
-                Save
+                {t("common.save")}
               </button>
             </div>
           </form>
 
-          <h3>One-off Meeting</h3>
+          <h3>{t("meetings.oneOff")}</h3>
           <form className="form-grid" onSubmit={handleCreateManual}>
             <div className="form-pair">
               <label>
-                Date
+                {t("form.date")}
                 <input
                   type="date"
                   value={manualForm.date}
@@ -213,7 +214,7 @@ export function MeetingsPanel({
                 />
               </label>
               <label>
-                Time
+                {t("form.time")}
                 <input
                   type="time"
                   value={manualForm.time}
@@ -223,28 +224,28 @@ export function MeetingsPanel({
               </label>
             </div>
             <label>
-              Address
+              {t("form.address")}
               <input
-                placeholder="123 Main St, Springfield"
+                placeholder={t("form.addressPlaceholder")}
                 value={manualForm.address}
                 onChange={(e) => setManualForm((f) => ({ ...f, address: e.target.value }))}
                 required
               />
             </label>
             <label>
-              Topic (optional)
+              {t("form.topicOptional")}
               <TopicCombobox
                 value={manualForm.topic}
                 onChange={(v) => setManualForm((f) => ({ ...f, topic: v }))}
                 topics={catalog}
-                placeholder="Pick from the catalog or type your own"
+                placeholder={t("form.topicPlaceholder")}
               />
             </label>
             {flags.meetingInstructions && (
               <label>
-                Meeting instructions (optional)
+                {t("form.instructionsOptional")}
                 <input
-                  placeholder="e.g. Ring unit 4B, enter through the back door"
+                  placeholder={t("form.instructionsPlaceholder")}
                   value={manualForm.instructions}
                   onChange={(e) => setManualForm((f) => ({ ...f, instructions: e.target.value }))}
                 />
@@ -252,7 +253,7 @@ export function MeetingsPanel({
             )}
             <div>
               <button className="btn" type="submit">
-                Add
+                {t("common.add")}
               </button>
             </div>
           </form>

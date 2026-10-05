@@ -2,6 +2,7 @@ import { useState } from "react";
 import { initials } from "../lib/initials";
 import { AdminMemberDetails } from "./AdminMemberDetails";
 import type { Membership } from "../lib/types";
+import { locale, t } from "../i18n";
 
 // Read-only profile view opened by clicking a member card in
 // ChapterMembersPanel.tsx - Admins also see the member's full profile,
@@ -38,7 +39,7 @@ export function MemberProfileModal({
       await onPromote();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not promote to Facilitator");
+      setError(err instanceof Error ? err.message : t("member.couldNotPromote"));
       setBusy(false);
     }
   }
@@ -50,7 +51,7 @@ export function MemberProfileModal({
       await onDemote();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove as Facilitator");
+      setError(err instanceof Error ? err.message : t("member.couldNotDemote"));
       setBusy(false);
     }
   }
@@ -63,7 +64,7 @@ export function MemberProfileModal({
       await onBan(banReason);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not ban this member");
+      setError(err instanceof Error ? err.message : t("member.couldNotBan"));
       setBusy(false);
     }
   }
@@ -100,16 +101,20 @@ export function MemberProfileModal({
               {initials(member.userName ?? "?")}
             </div>
           )}
-          <h3 style={{ margin: 0 }}>{member.userName ?? "Member"}</h3>
-          {member.role === "leader" && <span className="member-role">Facilitator</span>}
+          <h3 style={{ margin: 0 }}>{member.userName ?? t("roles.member")}</h3>
+          {member.role === "leader" && (
+            <span className="member-role">{t("roles.facilitator")}</span>
+          )}
         </div>
 
         <div
           className="hint"
           style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18 }}
         >
-          <span>Joined {new Date(member.joinedAt).toLocaleDateString()}</span>
-          <span>{member.meetingsAttended ?? 0} meeting(s) attended</span>
+          <span>
+            {t("member.joined", { date: new Date(member.joinedAt).toLocaleDateString(locale()) })}
+          </span>
+          <span>{t("member.meetingsAttended", { count: member.meetingsAttended ?? 0 })}</span>
         </div>
 
         {admin && <AdminMemberDetails sub={member.userId} onNavigate={onClose} />}
@@ -120,11 +125,11 @@ export function MemberProfileModal({
           {admin &&
             (member.role === "leader" ? (
               <button className="btn outline" onClick={handleDemote} disabled={busy}>
-                {busy ? "Removing…" : "Remove as Facilitator"}
+                {busy ? t("member.removing") : t("member.removeFacilitator")}
               </button>
             ) : (
               <button className="btn" onClick={handlePromote} disabled={busy}>
-                {busy ? "Promoting…" : "Promote to Facilitator"}
+                {busy ? t("member.promoting") : t("member.promote")}
               </button>
             ))}
           {canBan && onBan && !banning && (
@@ -134,13 +139,13 @@ export function MemberProfileModal({
               onClick={() => setBanning(true)}
               disabled={busy}
             >
-              Ban from group
+              {t("member.ban")}
             </button>
           )}
           {canBan && onBan && banning && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <textarea
-                placeholder="Reason (optional)"
+                placeholder={t("member.reasonOptional")}
                 value={banReason}
                 onChange={(e) => setBanReason(e.target.value)}
                 rows={2}
@@ -152,16 +157,16 @@ export function MemberProfileModal({
                   disabled={busy}
                   style={{ flex: 1 }}
                 >
-                  {busy ? "Banning…" : "Confirm Ban"}
+                  {busy ? t("member.banning") : t("member.confirmBan")}
                 </button>
                 <button className="btn outline" onClick={() => setBanning(false)} disabled={busy}>
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
             </div>
           )}
           <button className="btn outline" onClick={onClose} disabled={busy}>
-            Close
+            {t("common.close")}
           </button>
         </div>
       </div>

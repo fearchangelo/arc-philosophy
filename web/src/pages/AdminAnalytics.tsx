@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { AnalyticsSummary } from "../lib/types";
+import { t } from "../i18n";
 
 export function AdminAnalytics() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
@@ -15,43 +16,43 @@ export function AdminAnalytics() {
 
   return (
     <div className="page">
-      <h2>Analytics</h2>
+      <h2>{t("nav.analytics")}</h2>
       {error && <p className="error">{error}</p>}
-      {!summary && !error && <p className="loading">Loading&hellip;</p>}
+      {!summary && !error && <p className="loading">{t("common.loading")}</p>}
       {summary && (
         <>
           <p className="hint">
-            {summary.fromDate} to {summary.toDate}
+            {t("analytics.range", { from: summary.fromDate, to: summary.toDate })}
           </p>
           <div className="stats">
             <div className="stat">
               <div className="num">{summary.totalMeetings}</div>
-              <div className="label">meetings held</div>
+              <div className="label">{t("analytics.meetingsHeld")}</div>
             </div>
             <div className="stat">
               <div className="num">{summary.chaptersActive}</div>
-              <div className="label">groups active</div>
+              <div className="label">{t("analytics.groupsActive")}</div>
             </div>
             <div className="stat">
               <div className="num">{summary.totalAttendance}</div>
-              <div className="label">total attendance reported</div>
+              <div className="label">{t("analytics.totalAttendance")}</div>
             </div>
             <div className="stat">
               <div className="num">
                 {summary.averageAttendance !== null ? summary.averageAttendance.toFixed(1) : "—"}
               </div>
-              <div className="label">avg. attendance / meeting</div>
+              <div className="label">{t("adminMeetings.avgAttendance")}</div>
             </div>
           </div>
 
-          <h3 style={{ marginTop: 32 }}>By Week</h3>
+          <h3 style={{ marginTop: 32 }}>{t("analytics.byWeek")}</h3>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Week</th>
-                  <th>Meetings</th>
-                  <th>Attendance</th>
+                  <th>{t("analytics.week")}</th>
+                  <th>{t("nav.meetings")}</th>
+                  <th>{t("adminMeetings.attendance")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -64,7 +65,7 @@ export function AdminAnalytics() {
                 ))}
                 {summary.byWeek.length === 0 && (
                   <tr>
-                    <td colSpan={3}>No meetings in this window yet.</td>
+                    <td colSpan={3}>{t("analytics.none")}</td>
                   </tr>
                 )}
               </tbody>

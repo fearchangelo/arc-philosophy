@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FilterSummary } from "./FilterSummary";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
+import { t, tn } from "../i18n";
 
 function rowKey(m: HistoricalMeeting): string {
   return `${m.chapterId}-${m.date}`;
@@ -193,52 +194,55 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       load();
       if (failedMessage) setError(failedMessage);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete meetings");
+      setError(err instanceof Error ? err.message : t("adminMeetings.couldNotDelete"));
       setConfirmingDelete(false);
     } finally {
       setDeleting(false);
     }
   }
 
-  const heading = mode === "upcoming" ? "Upcoming Meetings" : "Past Meetings";
+  const heading = mode === "upcoming" ? t("nav.upcomingMeetings") : t("nav.pastMeetings");
   const rangeHint =
-    mode === "upcoming"
-      ? "Defaults to the next 90 days."
-      : "Defaults to the last 90 days — pick any range to see older history.";
-  const bulkActionLabel = mode === "upcoming" ? "Cancel Selected" : "Delete Selected";
+    mode === "upcoming" ? t("adminMeetings.rangeUpcoming") : t("adminMeetings.rangePast");
+  const bulkActionLabel =
+    mode === "upcoming" ? t("adminMeetings.cancelSelected") : t("adminMeetings.deleteSelected");
   // "Cancel" alone would collide with ConfirmDialog's own Cancel (abort)
   // button - Cancel Meetings/Delete disambiguate the two.
-  const confirmActionLabel = mode === "upcoming" ? "Cancel Meetings" : "Delete";
+  const confirmActionLabel =
+    mode === "upcoming" ? t("adminMeetings.cancelMeetings") : t("common.delete");
   const confirmMessage =
     mode === "upcoming"
-      ? `Cancel ${selected.size} meeting(s)? Members who RSVP'd will no longer see them.`
-      : `Delete ${selected.size} meeting(s)? This cannot be undone.`;
-  const countColumnLabel = mode === "upcoming" ? "RSVPs" : "Attendance";
-  const totalLabel = mode === "upcoming" ? "total RSVPs" : "total attendance";
-  const averageLabel = mode === "upcoming" ? "avg. RSVPs / meeting" : "avg. attendance / meeting";
+      ? t("adminMeetings.confirmCancel", { count: selected.size })
+      : t("adminMeetings.confirmDelete", { count: selected.size });
+  const countColumnLabel =
+    mode === "upcoming" ? t("adminMeetings.rsvps") : t("adminMeetings.attendance");
+  const totalLabel =
+    mode === "upcoming" ? t("adminMeetings.totalRsvps") : t("adminMeetings.totalAttendance");
+  const averageLabel =
+    mode === "upcoming" ? t("adminMeetings.avgRsvps") : t("adminMeetings.avgAttendance");
 
   return (
     <div className="page">
       <div className="page-header">
         <h2>{heading}</h2>
         <Link className="btn outline" to="/admin/weekly-topic">
-          Set Weekly Topic
+          {t("adminMeetings.setWeeklyTopic")}
         </Link>
       </div>
 
       <form className="inline-form" onSubmit={handleSubmit}>
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <span style={{ alignSelf: "center" }}>to</span>
+        <span style={{ alignSelf: "center" }}>{t("adminMeetings.to")}</span>
         <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         <button className="btn outline" type="submit">
-          Filter
+          {t("adminMeetings.filter")}
         </button>
       </form>
       <p style={{ color: "var(--muted)", fontSize: 13, marginTop: -8 }}>{rangeHint}</p>
 
       <div className="filter-bar">
         <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
-          <option value="">All Countries</option>
+          <option value="">{t("groups.allCountries")}</option>
           {countries.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -252,7 +256,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
             setChapterFilter("");
           }}
         >
-          <option value="">All Cities</option>
+          <option value="">{t("groups.allCities")}</option>
           {cities.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -260,7 +264,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           ))}
         </select>
         <select value={chapterFilter} onChange={(e) => setChapterFilter(e.target.value)}>
-          <option value="">All Groups</option>
+          <option value="">{t("groups.allGroups")}</option>
           {chapterOptions.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -268,7 +272,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           ))}
         </select>
         <input
-          placeholder="Filter by topic"
+          placeholder={t("adminMeetings.filterByTopic")}
           value={topicFilter}
           onChange={(e) => setTopicFilter(e.target.value)}
         />
@@ -280,14 +284,14 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           total={meetings.length}
           active={filtersActive}
           onClear={clearFilters}
-          noun="meetings"
+          noun={t("filter.meetings")}
         />
       )}
 
       <div className="stats">
         <div className="stat">
           <div className="num">{totals.meetings}</div>
-          <div className="label">meetings</div>
+          <div className="label">{t("filter.meetings")}</div>
         </div>
         <div className="stat">
           <div className="num">{totals.total}</div>
@@ -306,12 +310,12 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           onClick={() => setConfirmingDelete(true)}
           disabled={selected.size === 0 || deleting}
         >
-          {deleting ? "Working…" : `${bulkActionLabel} (${selected.size})`}
+          {deleting ? t("adminMeetings.working") : `${bulkActionLabel} (${selected.size})`}
         </button>
       </div>
 
       {error && <p className="error">{error}</p>}
-      {(!visible || !chapters) && !error && <p className="loading">Loading&hellip;</p>}
+      {(!visible || !chapters) && !error && <p className="loading">{t("common.loading")}</p>}
       {visible && chapters && (
         <div className="table-scroll">
           <table className="nowrap-rows">
@@ -322,14 +326,14 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={toggleAll}
-                    aria-label="Select all"
+                    aria-label={t("adminMeetings.selectAll")}
                   />
                 </th>
-                <th>Date</th>
-                <th>Group</th>
-                <th>Topic</th>
+                <th>{t("form.date")}</th>
+                <th>{t("group.group")}</th>
+                <th>{t("meeting.topic")}</th>
                 <th>{countColumnLabel}</th>
-                {mode === "past" && <th>Photo</th>}
+                {mode === "past" && <th>{t("adminMeetings.photo")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -348,7 +352,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                         checked={selected.has(key)}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => toggleOne(key)}
-                        aria-label={`Select meeting on ${m.date}`}
+                        aria-label={t("adminMeetings.selectMeeting", { date: m.date })}
                       />
                     </td>
                     <td>{m.date}</td>
@@ -360,8 +364,11 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                       ) : m.attendanceCount !== null ? (
                         m.attendanceCount
                       ) : (
-                        <span style={{ color: "var(--danger)" }} title="Not reported yet — showing RSVPs">
-                          {m.rsvpCount ?? 0} RSVP{m.rsvpCount === 1 ? "" : "s"}
+                        <span
+                          style={{ color: "var(--danger)" }}
+                          title={t("adminMeetings.notReported")}
+                        >
+                          {tn("meeting.rsvps", m.rsvpCount ?? 0)}
                         </span>
                       )}
                     </td>
@@ -383,7 +390,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
               })}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={mode === "past" ? 6 : 5}>No meetings match.</td>
+                  <td colSpan={mode === "past" ? 6 : 5}>{t("adminMeetings.noMatch")}</td>
                 </tr>
               )}
             </tbody>
@@ -394,7 +401,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       <ConfirmDialog
         open={confirmingDelete}
         message={confirmMessage}
-        confirmLabel={deleting ? "Working…" : confirmActionLabel}
+        confirmLabel={deleting ? t("adminMeetings.working") : confirmActionLabel}
         danger
         busy={deleting}
         onConfirm={confirmDeleteSelected}

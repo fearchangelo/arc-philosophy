@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { PastMeeting } from "../lib/types";
+import { locale, t } from "../i18n";
 
 type UpcomingRow = {
   chapterId: string;
@@ -22,7 +23,7 @@ type PastRow = PastMeeting & { chapterName: string };
 // already make, just fetched for every joined chapter and merged instead
 // of one.
 function formatPastDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -83,15 +84,13 @@ export function MyMeetings() {
 
   return (
     <div className="page">
-      <h2>My Meetings</h2>
+      <h2>{t("nav.myMeetings")}</h2>
       {error && <p className="error">{error}</p>}
 
       <div className="admin-panel">
-        <h3>Upcoming Meetings</h3>
-        {!upcoming && !error && <p className="loading">Loading&hellip;</p>}
-        {upcoming && upcoming.length === 0 && (
-          <p className="muted">You haven&rsquo;t RSVP&rsquo;d to any upcoming meetings.</p>
-        )}
+        <h3>{t("nav.upcomingMeetings")}</h3>
+        {!upcoming && !error && <p className="loading">{t("common.loading")}</p>}
+        {upcoming && upcoming.length === 0 && <p className="muted">{t("myMeetings.noUpcoming")}</p>}
         {upcoming && upcoming.length > 0 && (
           <ul className="chapter-list">
             {upcoming.map((m) => (
@@ -110,9 +109,9 @@ export function MyMeetings() {
       </div>
 
       <div className="admin-panel">
-        <h3>Past Meetings</h3>
-        {!past && !error && <p className="loading">Loading&hellip;</p>}
-        {past && past.length === 0 && <p className="muted">No past meetings yet.</p>}
+        <h3>{t("nav.pastMeetings")}</h3>
+        {!past && !error && <p className="loading">{t("common.loading")}</p>}
+        {past && past.length === 0 && <p className="muted">{t("pastMeetings.none")}</p>}
         {past && past.length > 0 && (
           <ul className="chapter-list">
             {past.map((m) => (
@@ -122,8 +121,8 @@ export function MyMeetings() {
                 </Link>
                 <span className="distance">
                   {m.attendanceCount !== null
-                    ? `${m.attendanceCount} attended`
-                    : "Attendance not reported"}
+                    ? t("meeting.attended", { count: m.attendanceCount })
+                    : t("meeting.attendanceNotReported")}
                 </span>
               </li>
             ))}

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // Shared by every filtered list screen (ChapterDirectory, AdminUsers,
 // AdminMeetings, AdminAuditLog, Profile's Meeting History) so the "how many
 // am I looking at, and how do I get back to everything" pattern stays
@@ -7,7 +8,7 @@ export function FilterSummary({
   total,
   active,
   onClear,
-  noun = "results",
+  noun = t("filter.results"),
 }: {
   shown: number;
   total: number;
@@ -17,13 +18,20 @@ export function FilterSummary({
   noun?: string;
 }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "-6px 0 14px" }}>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        margin: "-6px 0 14px",
+      }}
+    >
       <span className="muted">
-        {active ? `Showing ${shown} of ${total} ${noun}` : `${total} ${noun}`}
+        {active ? t("filter.showing", { shown, total, noun }) : t("filter.total", { total, noun })}
       </span>
       {active && (
         <button type="button" className="link-btn" onClick={onClear}>
-          Clear filters
+          {t("filter.clear")}
         </button>
       )}
     </div>

@@ -14,14 +14,15 @@ import { MeetingReportForm } from "../components/MeetingReportForm";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
-import { shareLink } from "../lib/share";
+import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, Membership, MeetingWithReviews } from "../lib/types";
+import { locale, t, tn } from "../i18n";
 
 function formatFullDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -61,7 +62,7 @@ export function MeetingDetail() {
     try {
       setMeeting(await api.getMeeting(chapterId, date));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load this meeting");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotLoad"));
     }
   }
 
@@ -106,7 +107,7 @@ export function MeetingDetail() {
       }
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update your RSVP");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
     } finally {
       setRsvpBusy(false);
     }
@@ -117,23 +118,23 @@ export function MeetingDetail() {
     if (!chapterId || !date || !meeting || !chapter) return;
     try {
       await addToCalendar({
-        title: `${chapter.name} meetup`,
+        title: t("meeting.calendarTitle", { name: chapter.name }),
         date: meeting.date,
         time: meeting.time,
         timeZone: chapter.timezone,
         location: meeting.address,
-        url: publicUrl(`/chapters/${chapterId}/meetings/${date}`),
+        url: publicUrl(localizedPath(`/chapters/${chapterId}/meetings/${date}`)),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add this meeting to your calendar");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotAddToCalendar"));
     }
   }
 
   async function handleShare() {
     if (!chapterId || !date) return;
     const result = await shareLink(
-      chapter ? `${chapter.name} meeting` : "Meetup",
-      publicUrl(`/chapters/${chapterId}/meetings/${date}`),
+      chapter ? t("meeting.shareTitle", { name: chapter.name }) : t("meeting.meetup"),
+      publicUrl(localizedPath(`/chapters/${chapterId}/meetings/${date}`)),
     );
     if (result === "copied") {
       setShareStatus("copied");
@@ -155,7 +156,7 @@ export function MeetingDetail() {
       setConfirmingCancel(false);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel this meeting");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotCancel"));
     } finally {
       setCanceling(false);
     }
@@ -174,7 +175,11 @@ export function MeetingDetail() {
   if (!meeting) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
@@ -198,20 +203,19 @@ export function MeetingDetail() {
     <div className="page">
       {chapterId && (
         <Link className="meeting-group-link" to={`/chapters/${chapterId}`}>
-          {chapter?.name ?? "Back to group"}
+          {chapter?.name ?? t("meeting.backToGroup")}
         </Link>
       )}
 
       <h2 className="meeting-date">{formatFullDate(meeting.date)}</h2>
       <p className="muted">
-        {formatTime12h(meeting.time)} &middot; {meeting.rsvpCount} RSVP
-        {meeting.rsvpCount === 1 ? "" : "s"}
+        {formatTime12h(meeting.time)} &middot; {tn("meeting.rsvps", meeting.rsvpCount)}
       </p>
 
       {meeting.status === "canceled" && (
         <div className="admin-panel" style={{ borderColor: "var(--danger)" }}>
           <p style={{ margin: 0, color: "var(--danger)", fontWeight: 700 }}>
-            {meeting.movedTo ? "This meeting has moved." : "This meeting has been canceled."}
+            {meeting.movedTo ? t("meeting.moved") : t("meeting.canceled")}
           </p>
           {meeting.movedTo && (
             <Link
@@ -219,7 +223,7 @@ export function MeetingDetail() {
               to={`/chapters/${chapterId}/meetings/${meeting.movedTo}`}
               style={{ marginTop: 12 }}
             >
-              Go to {formatFullDate(meeting.movedTo)}
+              {t("meeting.goTo", { date: formatFullDate(meeting.movedTo) })}
             </Link>
           )}
         </div>
@@ -228,7 +232,7 @@ export function MeetingDetail() {
       <div className="location-card">
         <div className="location-map">
           <iframe
-            title={`Map for ${meeting.address}`}
+            title={t("meeting.mapFor", { address: meeting.address })}
             src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -251,8 +255,8 @@ export function MeetingDetail() {
       </div>
 
       <div className="admin-panel">
-        <h3>Topic</h3>
-        <p>{displayTopicName ?? "TBD"}</p>
+        <h3>{t("meeting.topic")}</h3>
+        <p>{displayTopicName ?? t("meeting.tbd")}</p>
         {topic?.imageUrl && (
           <img
             src={topic.imageUrl}
@@ -268,7 +272,7 @@ export function MeetingDetail() {
         {topic?.description && <p>{topic.description}</p>}
         {topic?.jumpOffQuestions && (
           <div>
-            <strong>Jump-Off Questions</strong>
+            <strong>{t("topic.jumpOffQuestions")}</strong>
             <p style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>{topic.jumpOffQuestions}</p>
           </div>
         )}
@@ -277,27 +281,27 @@ export function MeetingDetail() {
       {!isPast && meeting.status !== "canceled" && (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           {token && meeting.facilitating ? (
-            <span className="pill">You&rsquo;re facilitating</span>
+            <span className="pill">{t("meeting.youreFacilitating")}</span>
           ) : token ? (
             <button className="btn" onClick={handleToggleRsvp} disabled={rsvpBusy}>
-              {meeting.rsvped ? "Leave" : "Join"}
+              {meeting.rsvped ? t("meeting.leave") : t("meeting.join")}
             </button>
           ) : (
             <button className="btn" onClick={handleSignUpToJoin}>
-              Sign up or log in to join
+              {t("group.signUpToJoin")}
             </button>
           )}
           <button className="btn outline" onClick={handleShare}>
-            {shareStatus === "copied" ? "Link copied!" : "Share"}
+            {shareStatus === "copied" ? t("common.linkCopied") : t("common.share")}
           </button>
           {chapter && (
             <button className="btn outline" onClick={handleAddToCalendar}>
-              Add to calendar
+              {t("meeting.addToCalendar")}
             </button>
           )}
           {canModerate && (
             <Link className="btn outline" to={`/chapters/${chapterId}/meetings/${date}/edit`}>
-              Edit meeting
+              {t("meeting.edit")}
             </Link>
           )}
           {canModerate && (
@@ -306,20 +310,20 @@ export function MeetingDetail() {
               style={{ color: "var(--danger)" }}
               onClick={() => setConfirmingCancel(true)}
             >
-              Cancel this meeting
+              {t("meeting.cancelThis")}
             </button>
           )}
         </div>
       )}
       {isPast && (
         <button className="btn outline" onClick={handleShare}>
-          {shareStatus === "copied" ? "Link copied!" : "Share"}
+          {shareStatus === "copied" ? t("common.linkCopied") : t("common.share")}
         </button>
       )}
 
       {isPast && meeting.status !== "canceled" && canModerate && (
         <div className="admin-panel">
-          <h3>Attendance &amp; Group Photo</h3>
+          <h3>{t("meeting.attendanceAndPhoto")}</h3>
           {/* Keyed by what's saved so a refresh after Save re-seeds the
               form from the server's copy. */}
           <MeetingReportForm
@@ -332,16 +336,16 @@ export function MeetingDetail() {
 
       {isPast && meeting.status !== "canceled" && (
         <div className="admin-panel">
-          <h3>Rate &amp; Review</h3>
+          <h3>{t("meeting.rateAndReview")}</h3>
           <p className="muted" style={{ marginTop: 0 }}>
             {meeting.materialized && meeting.attendanceCount !== null
-              ? `${meeting.attendanceCount} attended`
-              : "Attendance not reported"}
+              ? t("meeting.attended", { count: meeting.attendanceCount })
+              : t("meeting.attendanceNotReported")}
           </p>
           {meeting.materialized && meeting.photoUrl && (
             <img
               src={meeting.photoUrl}
-              alt="Meeting group photo"
+              alt={t("meeting.groupPhotoAlt")}
               style={{
                 maxWidth: "100%",
                 display: "block",
@@ -364,8 +368,8 @@ export function MeetingDetail() {
 
       <ConfirmDialog
         open={confirmingCancel}
-        message="Cancel this meeting? Everyone who RSVP'd will be notified."
-        confirmLabel={canceling ? "Canceling…" : "Cancel Meeting"}
+        message={t("meeting.cancelConfirm")}
+        confirmLabel={canceling ? t("meeting.canceling") : t("meeting.cancelMeeting")}
         danger
         busy={canceling}
         onConfirm={handleCancel}

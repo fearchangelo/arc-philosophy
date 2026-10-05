@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { isoWeekId } from "../lib/week";
 import type { Collation } from "../lib/types";
+import { locale, t } from "../i18n";
 
 // Runs automatically every Monday (infra/lib/constructs/collation-job.ts),
 // but an Admin can also regenerate the current week on demand here
@@ -20,7 +21,7 @@ export function AdminCollation() {
       .then(setCollation)
       .catch(() => {
         setCollation(null);
-        setError("No collation generated for that week yet.");
+        setError(t("collation.noneForWeek"));
       });
   }
 
@@ -38,7 +39,7 @@ export function AdminCollation() {
       setWeekId(result.weekId);
       setCollation(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not generate collation");
+      setError(err instanceof Error ? err.message : t("collation.couldNotGenerate"));
     } finally {
       setGenerating(false);
     }
@@ -46,7 +47,7 @@ export function AdminCollation() {
 
   return (
     <div className="page">
-      <h2>Weekly Photo Collation</h2>
+      <h2>{t("collation.title")}</h2>
       <div className="inline-form">
         <input
           value={weekId}
@@ -55,23 +56,25 @@ export function AdminCollation() {
           style={{ maxWidth: 140 }}
         />
         <button className="btn outline" onClick={() => load(weekId)}>
-          Load
+          {t("collation.load")}
         </button>
         <button className="btn" onClick={handleGenerate} disabled={generating}>
-          {generating ? "Generating…" : "Generate current week"}
+          {generating ? t("collation.generating") : t("collation.generate")}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       {collation && (
         <>
           <p className="hint">
-            {collation.photos.length} photo(s) &middot; generated{" "}
-            {new Date(collation.generatedAt).toLocaleString()}
+            {t("collation.summary", {
+              count: collation.photos.length,
+              date: new Date(collation.generatedAt).toLocaleString(locale()),
+            })}
           </p>
           <div className="photo-grid">
             {collation.photos.map((p, i) => (
               <figure key={`${p.chapterId}-${i}`}>
-                <img src={p.photoUrl} alt={`Meeting photo, group ${p.chapterId}`} />
+                <img src={p.photoUrl} alt={t("collation.photoAlt", { id: p.chapterId })} />
                 <figcaption>
                   {p.chapterId} &middot; {p.date}
                 </figcaption>

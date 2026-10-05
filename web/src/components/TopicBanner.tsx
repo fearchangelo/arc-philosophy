@@ -3,6 +3,7 @@ import { api, uploadPhoto } from "../lib/api";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicDetailModal } from "./TopicDetailModal";
 import type { EffectiveTopic } from "../lib/types";
+import { t } from "../i18n";
 
 // SPEC.md's Weekly Topic: shows the global directive, or a chapter's own
 // override if a Leader has set one for this week. The override form here
@@ -47,7 +48,7 @@ export function TopicBanner({
       await uploadPhoto(uploadUrl, file);
       setPhotoUrl(newUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload photo");
+      setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
     } finally {
       setUploading(false);
     }
@@ -56,7 +57,7 @@ export function TopicBanner({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const selectedEntry = catalog.find((t) => t.slug === selectedSlug);
+      const selectedEntry = catalog.find((entry) => entry.slug === selectedSlug);
       await api.setChapterTopic(
         chapterId,
         photoUrl ?? topic?.imageUrl ?? "",
@@ -68,7 +69,7 @@ export function TopicBanner({
       setSelectedSlug("");
       setTopic(await api.getChapterTopic(chapterId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not set topic");
+      setError(err instanceof Error ? err.message : t("topic.couldNotSet"));
     }
   }
 
@@ -93,13 +94,13 @@ export function TopicBanner({
           </div>
           {topic.jumpOffQuestions && (
             <div className="topic-banner-questions">
-              <h4 style={{ marginTop: 0, textAlign: "center" }}>Jump-Off Questions</h4>
+              <h4 style={{ marginTop: 0, textAlign: "center" }}>{t("topic.jumpOffQuestions")}</h4>
               <p style={{ whiteSpace: "pre-line", margin: 0 }}>{topic.jumpOffQuestions}</p>
             </div>
           )}
         </div>
       ) : (
-        <p className="muted">No topic published yet this week.</p>
+        <p className="muted">{t("topic.noneThisWeek")}</p>
       )}
 
       {topic && showDetail && (
@@ -108,7 +109,7 @@ export function TopicBanner({
 
       {canModerate && !editing && (
         <button className="mute-btn" onClick={() => setEditing(true)}>
-          Override for this group
+          {t("topic.override")}
         </button>
       )}
       {canModerate && editing && (
@@ -118,21 +119,21 @@ export function TopicBanner({
             onChange={(e) => {
               const slug = e.target.value;
               setSelectedSlug(slug);
-              const entry = catalog.find((t) => t.slug === slug);
+              const entry = catalog.find((e) => e.slug === slug);
               if (entry) setText(entry.name);
             }}
             style={{ marginBottom: 8, display: "block" }}
           >
-            <option value="">— choose an existing topic —</option>
-            {catalog.map((t) => (
-              <option key={t.slug} value={t.slug}>
-                {t.name}
+            <option value="">{t("topic.chooseExisting")}</option>
+            {catalog.map((entry) => (
+              <option key={entry.slug} value={entry.slug}>
+                {entry.name}
               </option>
             ))}
           </select>
           <div className="inline-form">
             <input
-              placeholder="This week's topic"
+              placeholder={t("topic.thisWeeksTopic")}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -147,7 +148,7 @@ export function TopicBanner({
               disabled={uploading}
             />
             <button className="btn" type="submit" disabled={uploading}>
-              Save
+              {t("common.save")}
             </button>
             <button
               type="button"
@@ -160,7 +161,7 @@ export function TopicBanner({
                 setError(null);
               }}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
         </form>

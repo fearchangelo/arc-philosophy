@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { LanguagePicker } from "../components/LanguagePicker";
 import { RotatingTagline } from "../components/RotatingTagline";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken, navigateAfterSignIn } from "../lib/auth";
@@ -13,6 +14,7 @@ import {
 } from "../lib/email-auth";
 import { openSignIn } from "../lib/native";
 import { useLockViewport } from "../lib/useLockViewport";
+import { t, Trans } from "../i18n";
 
 type Mode =
   | { name: "signin" }
@@ -57,14 +59,14 @@ export function EmailLogin() {
       await signIn(email, password);
       await navigateAfterSignIn(navigate);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Sign-in failed";
+      const message = err instanceof Error ? err.message : t("auth.signInFailed");
       // A confirmed-but-never-verified account (they closed the tab after
       // signing up, or the code expired) - send them back to the same
       // confirm step instead of a dead-end error.
       if (message.includes("UserNotConfirmedException")) {
         setMode({ name: "confirm", email, password });
       } else {
-        setError("Incorrect email or password.");
+        setError(t("auth.incorrectEmailOrPassword"));
       }
     } finally {
       setSubmitting(false);
@@ -74,7 +76,7 @@ export function EmailLogin() {
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t("auth.passwordsDontMatch"));
       return;
     }
     setSubmitting(true);
@@ -83,7 +85,7 @@ export function EmailLogin() {
       await signUp(email, password);
       setMode({ name: "confirm", email, password });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your account");
+      setError(err instanceof Error ? err.message : t("auth.couldNotCreateAccount"));
     } finally {
       setSubmitting(false);
     }
@@ -102,7 +104,7 @@ export function EmailLogin() {
       await signIn(mode.email, mode.password);
       await navigateAfterSignIn(navigate);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That code didn't work - try again.");
+      setError(err instanceof Error ? err.message : t("auth.codeDidntWork"));
     } finally {
       setSubmitting(false);
     }
@@ -114,9 +116,9 @@ export function EmailLogin() {
     resetMessages();
     try {
       await resendConfirmationCode(mode.email);
-      setInfo("Sent a new code.");
+      setInfo(t("auth.sentNewCode"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend the code");
+      setError(err instanceof Error ? err.message : t("auth.couldNotResendCode"));
     } finally {
       setSubmitting(false);
     }
@@ -130,7 +132,7 @@ export function EmailLogin() {
       await forgotPassword(email);
       setMode({ name: "reset", email });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send a reset code");
+      setError(err instanceof Error ? err.message : t("auth.couldNotSendResetCode"));
     } finally {
       setSubmitting(false);
     }
@@ -140,7 +142,7 @@ export function EmailLogin() {
     e.preventDefault();
     if (mode.name !== "reset") return;
     if (newPassword !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t("auth.passwordsDontMatch"));
       return;
     }
     setSubmitting(true);
@@ -150,7 +152,7 @@ export function EmailLogin() {
       await signIn(mode.email, newPassword);
       await navigateAfterSignIn(navigate);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset your password");
+      setError(err instanceof Error ? err.message : t("auth.couldNotResetPassword"));
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +163,7 @@ export function EmailLogin() {
     try {
       await openSignIn(await buildLoginUrl());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start sign-in");
+      setError(err instanceof Error ? err.message : t("auth.couldNotStartSignIn"));
     }
   }
 
@@ -181,14 +183,14 @@ export function EmailLogin() {
         <RotatingTagline />
         {searchParams.get("expired") === "1" && (
           <p className="error" style={{ marginBottom: 16 }}>
-            Your session expired. Please sign in again.
+            {t("auth.sessionExpired")}
           </p>
         )}
 
         {mode.name === "signin" && (
           <form className="form-grid" onSubmit={handleSignIn}>
             <label>
-              Email
+              {t("auth.email")}
               <input
                 type="email"
                 autoComplete="email"
@@ -198,7 +200,7 @@ export function EmailLogin() {
               />
             </label>
             <label>
-              Password
+              {t("auth.password")}
               <input
                 type="password"
                 autoComplete="current-password"
@@ -208,20 +210,25 @@ export function EmailLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign In"}
+              {submitting ? t("auth.signingIn") : t("auth.signIn")}
             </button>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <button className="mute-btn" type="button" onClick={() => switchTo("signup")}>
-                Create an account
+                {t("auth.createAnAccount")}
               </button>
               <button className="mute-btn" type="button" onClick={() => switchTo("forgot")}>
-                Forgot password?
+                {t("auth.forgotPassword")}
               </button>
             </div>
             <p className="hint" style={{ fontSize: 12, textAlign: "center" }}>
-              By creating an account, you agree to the <Link to="/terms">Terms of Service</Link>,{" "}
-              <Link to="/privacy">Privacy Policy</Link> and{" "}
-              <Link to="/community-guidelines">Community Guidelines</Link>.
+              <Trans
+                k="auth.termsNotice"
+                values={{
+                  terms: <Link to="/terms">{t("legal.terms")}</Link>,
+                  privacy: <Link to="/privacy">{t("legal.privacy")}</Link>,
+                  guidelines: <Link to="/community-guidelines">{t("legal.guidelines")}</Link>,
+                }}
+              />
             </p>
           </form>
         )}
@@ -229,7 +236,7 @@ export function EmailLogin() {
         {mode.name === "signup" && (
           <form className="form-grid" onSubmit={handleSignUp}>
             <label>
-              Email
+              {t("auth.email")}
               <input
                 type="email"
                 autoComplete="email"
@@ -239,7 +246,7 @@ export function EmailLogin() {
               />
             </label>
             <label>
-              Password
+              {t("auth.password")}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -250,7 +257,7 @@ export function EmailLogin() {
               />
             </label>
             <label>
-              Confirm password
+              {t("auth.confirmPassword")}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -261,19 +268,19 @@ export function EmailLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Creating account…" : "Create Account"}
+              {submitting ? t("auth.creatingAccount") : t("auth.createAccount")}
             </button>
             <button className="mute-btn" type="button" onClick={() => switchTo("signin")}>
-              Already have an account? Sign in
+              {t("auth.alreadyHaveAccount")}
             </button>
           </form>
         )}
 
         {mode.name === "confirm" && (
           <form className="form-grid" onSubmit={handleConfirm}>
-            <p className="hint">We emailed a code to {mode.email}.</p>
+            <p className="hint">{t("auth.emailedCode", { email: mode.email })}</p>
             <label>
-              Code
+              {t("auth.code")}
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -284,19 +291,19 @@ export function EmailLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Confirming…" : "Confirm"}
+              {submitting ? t("auth.confirming") : t("common.confirm")}
             </button>
             <button className="mute-btn" type="button" onClick={handleResend} disabled={submitting}>
-              Resend code
+              {t("auth.resendCode")}
             </button>
           </form>
         )}
 
         {mode.name === "forgot" && (
           <form className="form-grid" onSubmit={handleForgotPassword}>
-            <p className="hint">We&rsquo;ll email you a code to reset your password.</p>
+            <p className="hint">{t("auth.resetIntro")}</p>
             <label>
-              Email
+              {t("auth.email")}
               <input
                 type="email"
                 autoComplete="email"
@@ -306,19 +313,19 @@ export function EmailLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Sending…" : "Send reset code"}
+              {submitting ? t("common.sending") : t("auth.sendResetCode")}
             </button>
             <button className="mute-btn" type="button" onClick={() => switchTo("signin")}>
-              Back to sign in
+              {t("auth.backToSignIn")}
             </button>
           </form>
         )}
 
         {mode.name === "reset" && (
           <form className="form-grid" onSubmit={handleResetPassword}>
-            <p className="hint">We emailed a code to {mode.email}.</p>
+            <p className="hint">{t("auth.emailedCode", { email: mode.email })}</p>
             <label>
-              Code
+              {t("auth.code")}
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -329,7 +336,7 @@ export function EmailLogin() {
               />
             </label>
             <label>
-              New password
+              {t("auth.newPassword")}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -340,7 +347,7 @@ export function EmailLogin() {
               />
             </label>
             <label>
-              Confirm new password
+              {t("auth.confirmNewPassword")}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -351,7 +358,7 @@ export function EmailLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Resetting…" : "Reset Password"}
+              {submitting ? t("auth.resetting") : t("auth.resetPassword")}
             </button>
           </form>
         )}
@@ -359,10 +366,14 @@ export function EmailLogin() {
         {(mode.name === "signin" || mode.name === "signup") && (
           <div style={{ display: "flex", flexDirection: "column", marginTop: 16 }}>
             <button className="btn outline" type="button" onClick={handleGoogleSignIn}>
-              Sign in with Google
+              {t("auth.signInWithGoogle")}
             </button>
           </div>
         )}
+
+        <div className="language-divider">
+          <LanguagePicker />
+        </div>
 
         {info && <p className="hint">{info}</p>}
         {error && <p className="error">{error}</p>}

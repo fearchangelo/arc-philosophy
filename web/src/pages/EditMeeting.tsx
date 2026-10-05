@@ -5,9 +5,10 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicCombobox } from "../components/TopicCombobox";
 import type { Chapter, MeetingWithReviews } from "../lib/types";
+import { locale, t } from "../i18n";
 
 function formatFullDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -78,7 +79,11 @@ export function EditMeeting() {
   if (!meeting || allowed === null) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
@@ -89,11 +94,11 @@ export function EditMeeting() {
       <div className="page">
         <p className="muted">
           {meeting.status === "canceled"
-            ? "This meeting has been canceled, so it can't be edited."
-            : "This meeting has already happened, so it can't be edited."}
+            ? t("editMeeting.canceledCantEdit")
+            : t("editMeeting.pastCantEdit")}
         </p>
         <Link className="btn outline" to={meetingPath}>
-          Back to the meeting
+          {t("editMeeting.back")}
         </Link>
       </div>
     );
@@ -118,7 +123,7 @@ export function EditMeeting() {
       });
       navigate(`/chapters/${chapterId}/meetings/${saved.date}`, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this meeting");
+      setError(err instanceof Error ? err.message : t("editMeeting.couldNotSave"));
       setSaving(false);
     }
   }
@@ -130,7 +135,7 @@ export function EditMeeting() {
           {chapter.name}
         </Link>
       )}
-      <h2 className="meeting-date">Edit meeting</h2>
+      <h2 className="meeting-date">{t("meeting.edit")}</h2>
       <p className="hint" style={{ textAlign: "center", marginTop: -4 }}>
         {formatFullDate(meeting.date)}
       </p>
@@ -138,7 +143,7 @@ export function EditMeeting() {
       <form className="form-grid edit-meeting-form" onSubmit={handleSave}>
         <div className="form-pair">
           <label>
-            Date
+            {t("form.date")}
             <input
               type="date"
               min={today}
@@ -148,7 +153,7 @@ export function EditMeeting() {
             />
           </label>
           <label>
-            Time
+            {t("form.time")}
             <input
               type="time"
               value={form.time}
@@ -159,15 +164,14 @@ export function EditMeeting() {
         </div>
         {form.date !== meeting.date && (
           <p className="hint" style={{ margin: "-8px 0 0" }}>
-            Saving moves this meeting to the new date. Everyone who RSVP&rsquo;d comes along and
-            gets a notification.
+            {t("editMeeting.moveNotice")}
           </p>
         )}
 
         <label>
-          Location
+          {t("editMeeting.location")}
           <input
-            placeholder="123 Main St, Springfield"
+            placeholder={t("form.addressPlaceholder")}
             value={form.address}
             onChange={(e) => set("address", e.target.value)}
             required
@@ -175,22 +179,22 @@ export function EditMeeting() {
         </label>
 
         <label>
-          Special instructions (optional)
+          {t("editMeeting.specialInstructions")}
           <textarea
             rows={3}
-            placeholder="e.g. We're in the back room this week"
+            placeholder={t("editMeeting.instructionsPlaceholder")}
             value={form.instructions}
             onChange={(e) => set("instructions", e.target.value)}
           />
         </label>
 
         <label>
-          Topic (optional)
+          {t("form.topicOptional")}
           <TopicCombobox
             value={form.topic}
             onChange={(v) => set("topic", v)}
             topics={catalog}
-            placeholder="Pick a topic, or leave empty for this week's"
+            placeholder={t("editMeeting.topicPlaceholder")}
           />
         </label>
 
@@ -198,10 +202,10 @@ export function EditMeeting() {
 
         <div className="form-actions">
           <button className="btn" type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save Changes"}
+            {saving ? t("common.saving") : t("common.saveChanges")}
           </button>
           <Link className="btn outline" to={meetingPath}>
-            Discard Changes
+            {t("editMeeting.discard")}
           </Link>
         </div>
       </form>

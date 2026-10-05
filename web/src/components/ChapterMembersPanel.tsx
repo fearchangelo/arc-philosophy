@@ -5,6 +5,7 @@ import { MemberCard } from "./MemberCard";
 import { MemberProfileModal } from "./MemberProfileModal";
 import { RosterModal } from "./RosterModal";
 import type { BannedMember, Membership, Report } from "../lib/types";
+import { t } from "../i18n";
 
 // 9, not 10 - the 10th grid slot is the "+N more" tile itself, so a full
 // preview page (5 columns wide at this panel's usual width) reads as a
@@ -138,7 +139,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   if (!members) {
     return (
       <div className="admin-panel">
-        <p className="loading">Loading&hellip;</p>
+        <p className="loading">{t("common.loading")}</p>
       </div>
     );
   }
@@ -149,13 +150,13 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   return (
     <>
       <RosterSection
-        title="Facilitators"
+        title={t("group.facilitators")}
         members={leaders}
         onSelect={setSelected}
         onShowAll={() => setRosterModal("leaders")}
       />
       <RosterSection
-        title="Members"
+        title={t("group.members")}
         members={regularMembers}
         onSelect={setSelected}
         onShowAll={() => setRosterModal("members")}
@@ -163,7 +164,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
 
       {flags.banishment && banned && banned.length > 0 && (
         <div className="admin-panel">
-          <h3>Banned ({banned.length})</h3>
+          <h3>{t("group.bannedCount", { count: banned.length })}</h3>
           <ul className="chapter-list">
             {banned.map((b) => (
               <li
@@ -181,7 +182,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                   <strong>{b.userName}</strong>
                   {admin && (
                     <button className="mute-btn" onClick={() => handleUnban(b.userId)}>
-                      Unban
+                      {t("group.unban")}
                     </button>
                   )}
                 </div>
@@ -194,7 +195,9 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
 
       {flags.reporting && reports && reports.filter((r) => r.status === "open").length > 0 && (
         <div className="admin-panel">
-          <h3>Reports ({reports.filter((r) => r.status === "open").length} open)</h3>
+          <h3>
+            {t("group.reportsOpen", { count: reports.filter((r) => r.status === "open").length })}
+          </h3>
           <ul className="chapter-list">
             {reports
               .filter((r) => r.status === "open")
@@ -212,7 +215,9 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                     }}
                   >
                     <strong>{r.reportedUserName}</strong>
-                    <span className="distance">Reported by {r.reportedByName}</span>
+                    <span className="distance">
+                      {t("group.reportedBy", { name: r.reportedByName })}
+                    </span>
                   </div>
                   <span className="hint">{r.reason}</span>
                   <button
@@ -220,7 +225,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                     disabled={reportBusyId === r.id}
                     onClick={() => handleResolveReport(r.id)}
                   >
-                    Mark resolved
+                    {t("group.markResolved")}
                   </button>
                 </li>
               ))}
@@ -230,7 +235,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
 
       {rosterModal && (
         <RosterModal
-          title={rosterModal === "leaders" ? "Facilitators" : "Members"}
+          title={rosterModal === "leaders" ? t("group.facilitators") : t("group.members")}
           members={rosterModal === "leaders" ? leaders : regularMembers}
           onClose={() => setRosterModal(null)}
           onSelect={(m) => {

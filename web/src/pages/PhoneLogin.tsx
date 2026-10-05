@@ -5,10 +5,10 @@ import { getIdToken, navigateAfterSignIn } from "../lib/auth";
 import { initiateCustomAuth, requestOtp, verifyOtp } from "../lib/phone-auth";
 import { COUNTRY_CODES, DEFAULT_COUNTRY_ISO2, flagEmoji } from "../lib/countryCodes";
 import { useLockViewport } from "../lib/useLockViewport";
+import { t } from "../i18n";
 
 type Step =
-  | { name: "phone" }
-  | { name: "code"; session: string; username: string; displayNumber: string };
+  { name: "phone" } | { name: "code"; session: string; username: string; displayNumber: string };
 
 export function PhoneLogin() {
   const navigate = useNavigate();
@@ -34,7 +34,7 @@ export function PhoneLogin() {
       const { session } = await initiateCustomAuth(username);
       setStep({ name: "code", session, username, displayNumber: e164 });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send code");
+      setError(err instanceof Error ? err.message : t("auth.couldNotSendCode"));
     } finally {
       setSubmitting(false);
     }
@@ -52,12 +52,12 @@ export function PhoneLogin() {
       } else {
         setStep({ ...step, session: result.session });
         setCode("");
-        setError("That code didn't match - try again.");
+        setError(t("auth.codeDidntMatch"));
       }
     } catch (err) {
       // Attempts exhausted (Cognito's NotAuthorizedException) or the code
       // expired - start over rather than retrying against a dead session.
-      setError(err instanceof Error ? err.message : "Sign-in failed");
+      setError(err instanceof Error ? err.message : t("auth.signInFailed"));
       setStep({ name: "phone" });
       setCode("");
     } finally {
@@ -73,12 +73,12 @@ export function PhoneLogin() {
         {step.name === "phone" && (
           <form className="form-grid" onSubmit={handleSendCode}>
             <label>
-              Phone number
+              {t("auth.phoneNumber")}
               <div style={{ display: "flex", gap: 8 }}>
                 <select
                   value={countryIso2}
                   onChange={(e) => setCountryIso2(e.target.value)}
-                  aria-label="Country code"
+                  aria-label={t("auth.countryCode")}
                   style={{ flex: "0 0 auto", maxWidth: 130 }}
                 >
                   {COUNTRY_CODES.map((c) => (
@@ -98,16 +98,16 @@ export function PhoneLogin() {
               </div>
             </label>
             <button className="btn" type="submit" disabled={submitting || !localNumber.trim()}>
-              {submitting ? "Sending…" : "Send code"}
+              {submitting ? t("common.sending") : t("auth.sendCode")}
             </button>
           </form>
         )}
 
         {step.name === "code" && (
           <form className="form-grid" onSubmit={handleVerify}>
-            <p className="hint">We texted a code to {step.displayNumber}.</p>
+            <p className="hint">{t("auth.textedCode", { number: step.displayNumber })}</p>
             <label>
-              Code
+              {t("auth.code")}
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -118,7 +118,7 @@ export function PhoneLogin() {
               />
             </label>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? "Verifying…" : "Verify"}
+              {submitting ? t("auth.verifying") : t("auth.verify")}
             </button>
             <button
               className="mute-btn"
@@ -129,7 +129,7 @@ export function PhoneLogin() {
                 setError(null);
               }}
             >
-              Use a different number
+              {t("auth.useDifferentNumber")}
             </button>
           </form>
         )}

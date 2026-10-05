@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getIdToken } from "./lib/auth";
+import { isLanguage, t } from "./i18n";
 import { registerPush, startNativeListeners } from "./lib/native";
 import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
@@ -37,6 +38,16 @@ import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { NearbyMeetings } from "./pages/NearbyMeetings";
 import { MyMeetings } from "./pages/MyMeetings";
 import { Profile } from "./pages/Profile";
+
+// A shared link in the sharer's language - /pt/chapters/<id>[/meetings/<date>]
+// (lib/share.ts). i18n already picked that language up at startup (unless
+// this visitor chose their own); this just moves on to the plain path.
+function LocalizedLink() {
+  const { lang, "*": rest } = useParams();
+  const { search } = useLocation();
+  if (!isLanguage(lang)) return <Navigate to="/" replace />;
+  return <Navigate to={`/chapters/${rest ?? ""}${search}`} replace />;
+}
 
 export function App() {
   const location = useLocation();
@@ -76,11 +87,12 @@ export function App() {
             />
             <Route path="/login/email" element={<EmailLogin />} />
             <Route path="/callback" element={<Callback />} />
-            <Route path="/terms" element={<LegalPlaceholder title="Terms of Service" />} />
-            <Route path="/privacy" element={<LegalPlaceholder title="Privacy Policy" />} />
+            <Route path="/:lang/chapters/*" element={<LocalizedLink />} />
+            <Route path="/terms" element={<LegalPlaceholder title={t("legal.terms")} />} />
+            <Route path="/privacy" element={<LegalPlaceholder title={t("legal.privacy")} />} />
             <Route
               path="/community-guidelines"
-              element={<LegalPlaceholder title="Community Guidelines" />}
+              element={<LegalPlaceholder title={t("legal.guidelines")} />}
             />
             <Route
               path="/chapters"

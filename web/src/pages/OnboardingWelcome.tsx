@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import type { Chapter, Meeting } from "../lib/types";
+import { t } from "../i18n";
 
 // Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
 // the group's upcoming meetings and lets a brand-new member RSVP to one,
@@ -37,7 +38,7 @@ export function OnboardingWelcome() {
     try {
       setMeetings(await api.listMeetings(chapterId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load meetings");
+      setError(err instanceof Error ? err.message : t("meetings.couldNotLoad"));
     }
   }
 
@@ -60,50 +61,51 @@ export function OnboardingWelcome() {
       }
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update RSVP");
+      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
     }
   }
 
   if (!chapter) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="page">
-      <h2>You&rsquo;re in! 🎉</h2>
+      <h2>{t("onboarding.youreIn")}</h2>
       <p className="hint" style={{ marginTop: -8 }}>
-        Welcome to {chapter.name}.
+        {t("onboarding.welcomeTo", { name: chapter.name })}
       </p>
 
       <div className="admin-panel">
-        <h3 style={{ marginTop: 0 }}>Upcoming Meetings</h3>
+        <h3 style={{ marginTop: 0 }}>{t("nav.upcomingMeetings")}</h3>
         <UpcomingMeetingsList
           meetings={meetings}
           chapterId={chapterId!}
           canModerate={false}
           onRsvp={handleRsvp}
-          emptyMessage="No upcoming meetings scheduled yet - check back soon."
+          emptyMessage={t("onboarding.noMeetings")}
         />
         {error && <p className="error">{error}</p>}
       </div>
 
       <div className="admin-panel">
-        <h3 style={{ marginTop: 0 }}>Not sure what to expect?</h3>
-        <p style={{ margin: "0 0 12px" }}>
-          Read the Meetup Guide for how a meetup runs, what to expect, and our discussion
-          guidelines.
-        </p>
+        <h3 style={{ marginTop: 0 }}>{t("onboarding.notSure")}</h3>
+        <p style={{ margin: "0 0 12px" }}>{t("onboarding.guideIntro")}</p>
         <Link className="btn outline" to="/guide">
-          Read the Meetup Guide
+          {t("onboarding.readGuide")}
         </Link>
       </div>
 
       <Link className="btn" to={`/chapters/${chapterId}`}>
-        Continue to {chapter.name}
+        {t("onboarding.continueTo", { name: chapter.name })}
       </Link>
     </div>
   );

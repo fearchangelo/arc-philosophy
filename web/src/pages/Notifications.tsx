@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Notification } from "../lib/types";
+import { locale, t } from "../i18n";
 
 function formatWhen(createdAt: string): string {
-  return new Date(createdAt).toLocaleString(undefined, {
+  return new Date(createdAt).toLocaleString(locale(), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -38,7 +39,7 @@ export function Notifications() {
       await api.markNotificationRead(id);
       setItems((prev) => prev?.map((n) => (n.id === id ? { ...n, read: true } : n)) ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not mark this as read");
+      setError(err instanceof Error ? err.message : t("notifications.couldNotMarkRead"));
     } finally {
       setBusyId(null);
     }
@@ -50,7 +51,7 @@ export function Notifications() {
       await api.deleteNotification(id);
       setItems((prev) => prev?.filter((n) => n.id !== id) ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete this notification");
+      setError(err instanceof Error ? err.message : t("notifications.couldNotDelete"));
     } finally {
       setBusyId(null);
     }
@@ -58,10 +59,10 @@ export function Notifications() {
 
   return (
     <div className="page">
-      <h2>Notifications</h2>
+      <h2>{t("nav.notifications")}</h2>
       {error && <p className="error">{error}</p>}
-      {!items && !error && <p className="loading">Loading&hellip;</p>}
-      {items && items.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {!items && !error && <p className="loading">{t("common.loading")}</p>}
+      {items && items.length === 0 && <p className="muted">{t("notifications.empty")}</p>}
 
       {items && items.length > 0 && (
         <ul className="chapter-list">
@@ -95,7 +96,7 @@ export function Notifications() {
                     disabled={busyId === n.id}
                     onClick={() => handleMarkRead(n.id)}
                   >
-                    Mark read
+                    {t("notifications.markRead")}
                   </button>
                 )}
                 <button
@@ -104,7 +105,7 @@ export function Notifications() {
                   disabled={busyId === n.id}
                   onClick={() => handleDelete(n.id)}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               </div>
             </li>

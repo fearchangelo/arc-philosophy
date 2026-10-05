@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
+import { t } from "../i18n";
 
 // Route guard for pages only Facilitators (a Leader of any group) and
 // Admins use - the Topics catalog. `adminOnly` narrows it to Admins
@@ -34,7 +35,7 @@ export function RequireFacilitator({
   if (facilitator === null) {
     return (
       <div className="page">
-        <p className="loading">Loading&hellip;</p>
+        <p className="loading">{t("common.loading")}</p>
       </div>
     );
   }

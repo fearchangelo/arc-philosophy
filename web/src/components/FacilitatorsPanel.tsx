@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { initials } from "../lib/initials";
 import type { Facilitator } from "../lib/types";
+import { t } from "../i18n";
 
 // Who runs this group, for any signed-in visitor - joined or not
 // (ChapterChat.tsx renders it for everyone except Facilitators/Admins,
@@ -22,9 +23,9 @@ export function FacilitatorsPanel({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="admin-panel">
-      <h3>Facilitators ({facilitators.length})</h3>
+      <h3>{t("group.facilitatorsCount", { count: facilitators.length })}</h3>
       {facilitators.length === 0 ? (
-        <p className="muted">This group doesn&rsquo;t have a Facilitator yet.</p>
+        <p className="muted">{t("group.noFacilitator")}</p>
       ) : (
         <div className="member-grid">
           {facilitators.map((f) => (

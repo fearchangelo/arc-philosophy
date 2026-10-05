@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { FilterSummary } from "../components/FilterSummary";
 import type { AuditLogEntry } from "../lib/types";
+import { locale, t } from "../i18n";
 
 export function AdminAuditLog() {
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
@@ -20,7 +21,7 @@ export function AdminAuditLog() {
       setCursor(page.nextCursor);
       if (!page.nextCursor || page.entries.length === 0) setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load audit log");
+      setError(err instanceof Error ? err.message : t("audit.couldNotLoad"));
     } finally {
       setLoading(false);
     }
@@ -49,12 +50,10 @@ export function AdminAuditLog() {
 
   return (
     <div className="page">
-      <h2>Audit Log</h2>
-      <p className="hint">
-        Admin/Facilitator actions only &mdash; visible to Admins only (see docs/SPEC.md).
-      </p>
+      <h2>{t("nav.auditLog")}</h2>
+      <p className="hint">{t("audit.intro")}</p>
       <input
-        placeholder="Filter by action, actor, or target (loaded entries only)"
+        placeholder={t("audit.filterPlaceholder")}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         style={{
@@ -72,7 +71,7 @@ export function AdminAuditLog() {
         total={entries.length}
         active={filter.trim() !== ""}
         onClear={() => setFilter("")}
-        noun={done ? "entries" : "entries loaded so far"}
+        noun={done ? t("filter.entries") : t("audit.entriesSoFar")}
       />
       <ul className="chapter-list audit-list">
         {visible.map((entry) => (
@@ -80,22 +79,22 @@ export function AdminAuditLog() {
             <div className="audit-entry">
               <div className="audit-entry-head">
                 <strong>{entry.action}</strong>
-                <span className="distance">{new Date(entry.at).toLocaleString()}</span>
+                <span className="distance">{new Date(entry.at).toLocaleString(locale())}</span>
               </div>
               <div>
-                <span className="audit-label">Actor</span>
-                {entry.actor.name ?? "Unknown user"}
+                <span className="audit-label">{t("audit.actor")}</span>
+                {entry.actor.name ?? t("audit.unknownUser")}
                 {entry.actor.email && <> &lt;{entry.actor.email}&gt;</>}{" "}
                 <code className="audit-id">{entry.actorId}</code>
               </div>
               <div>
-                <span className="audit-label">Target</span>
+                <span className="audit-label">{t("audit.target")}</span>
                 {entry.targetParts.map((part, i) => (
                   <span key={i}>
                     {i > 0 && " · "}
                     {part.label && (
                       <>
-                        {part.kind === "chapter" ? "Group " : ""}
+                        {part.kind === "chapter" ? `${t("group.group")} ` : ""}
                         {part.label}{" "}
                       </>
                     )}
@@ -110,7 +109,7 @@ export function AdminAuditLog() {
             </div>
           </li>
         ))}
-        {visible.length === 0 && <li>{loading ? "Loading…" : "No matching audit entries."}</li>}
+        {visible.length === 0 && <li>{loading ? t("common.loading") : t("audit.noMatch")}</li>}
       </ul>
       {!done && (
         <button
@@ -119,7 +118,7 @@ export function AdminAuditLog() {
           disabled={loading}
           style={{ marginTop: 12 }}
         >
-          {loading ? "Loading…" : "Load more"}
+          {loading ? t("common.loading") : t("audit.loadMore")}
         </button>
       )}
     </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { EffectiveTopic } from "../lib/types";
+import { t } from "../i18n";
 
 function shareText(topic: EffectiveTopic): string {
   return [topic.text, topic.description, topic.jumpOffQuestions].filter(Boolean).join("\n\n");
@@ -56,8 +57,8 @@ export function TopicDetailModal({
       >
         <div className="topic-detail-header">
           <h3>{topic.text}</h3>
-          <button className="mute-btn" onClick={onClose} aria-label="Close">
-            Close
+          <button className="mute-btn" onClick={onClose} aria-label={t("common.close")}>
+            {t("common.close")}
           </button>
         </div>
 
@@ -77,21 +78,21 @@ export function TopicDetailModal({
           {topic.description && <p style={{ whiteSpace: "pre-line" }}>{topic.description}</p>}
           {topic.jumpOffQuestions && (
             <>
-              <h4 style={{ marginBottom: 6 }}>Jump-Off Questions</h4>
+              <h4 style={{ marginBottom: 6 }}>{t("topic.jumpOffQuestions")}</h4>
               <p style={{ whiteSpace: "pre-line", margin: 0 }}>{topic.jumpOffQuestions}</p>
             </>
           )}
           {!topic.description && !topic.jumpOffQuestions && (
-            <p className="muted">No description or jump-off questions were set for this topic.</p>
+            <p className="muted">{t("topic.noDetails")}</p>
           )}
         </div>
 
         <div className="topic-detail-footer">
           <button className="btn outline" onClick={() => window.print()}>
-            Print
+            {t("topic.print")}
           </button>
           <button className="btn outline" onClick={handleShare}>
-            {shared ? "Copied!" : "Share"}
+            {shared ? t("common.copied") : t("common.share")}
           </button>
         </div>
       </div>

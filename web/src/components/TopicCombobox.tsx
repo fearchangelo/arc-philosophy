@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { TopicCatalogEntry } from "../lib/types";
+import { t } from "../i18n";
 
 // A real combo box for picking a meeting's topic: type to filter the topic
 // catalog, or open the full list with the chevron, and still free to type
@@ -31,7 +32,9 @@ export function TopicCombobox({
 
   const needle = value.trim().toLowerCase();
   const options =
-    filtering && needle ? topics.filter((t) => t.name.toLowerCase().includes(needle)) : topics;
+    filtering && needle
+      ? topics.filter((topic) => topic.name.toLowerCase().includes(needle))
+      : topics;
 
   function choose(name: string) {
     onChange(name);
@@ -84,7 +87,7 @@ export function TopicCombobox({
         <button
           type="button"
           className="combobox-toggle"
-          aria-label={open ? "Hide topics" : "Show all topics"}
+          aria-label={open ? t("topic.hideTopics") : t("topic.showAllTopics")}
           tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
@@ -107,24 +110,24 @@ export function TopicCombobox({
       </div>
       {open && (
         <ul className="combobox-list" id={listId} role="listbox">
-          {options.map((t, i) => (
+          {options.map((topic, i) => (
             <li
-              key={t.slug}
+              key={topic.slug}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
               className={i === active ? "active" : undefined}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(t.name)}
+              onClick={() => choose(topic.name)}
             >
-              {t.name}
+              {topic.name}
             </li>
           ))}
           {options.length === 0 && (
             <li className="combobox-empty" role="presentation">
               {value.trim()
-                ? `Use "${value.trim()}" as a new topic`
-                : "No topics in the catalog yet"}
+                ? t("topic.useAsNew", { topic: value.trim() })
+                : t("topic.noneInCatalog")}
             </li>
           )}
         </ul>

@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { NearbyMeeting } from "../lib/types";
+import { t, tn } from "../i18n";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
 // meetings") - browses meetings happening soon in *other* groups near
@@ -31,7 +32,7 @@ export function NearbyMeetings() {
         const homeId = chapterIds[0];
 
         function useDeviceLocation(pos: GeolocationPosition) {
-          setOriginLabel("your current location");
+          setOriginLabel(t("nearby.yourLocation"));
           api
             .listNearbyMeetings(homeId, {
               lat: pos.coords.latitude,
@@ -66,22 +67,20 @@ export function NearbyMeetings() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Upcoming meetups in your area</h2>
+        <h2>{t("nearby.title")}</h2>
         <Link className="link-btn" to="/">
-          &larr; Back home
+          {t("nearby.backHome")}
         </Link>
       </div>
       {originLabel && (
         <p className="hint" style={{ marginTop: -8 }}>
-          Groups near {originLabel}.
+          {t("nearby.groupsNear", { place: originLabel })}
         </p>
       )}
 
       {error && <p className="error">{error}</p>}
-      {!meetings && !error && <p className="loading">Loading&hellip;</p>}
-      {meetings && meetings.length === 0 && (
-        <p className="muted">No upcoming meetups nearby right now - check back soon.</p>
-      )}
+      {!meetings && !error && <p className="loading">{t("common.loading")}</p>}
+      {meetings && meetings.length === 0 && <p className="muted">{t("nearby.none")}</p>}
 
       {meetings && meetings.length > 0 && (
         <ul className="nearby-meeting-list">
@@ -107,11 +106,12 @@ function NearbyMeetingCard({ meeting }: { meeting: NearbyMeeting }) {
           {meeting.chapterName}
         </Link>
         <span className="distance">
-          {meeting.city}, {meeting.country} &middot; {Math.round(meeting.distanceKm)} km away
+          {meeting.city}, {meeting.country} &middot;{" "}
+          {t("groups.kmAway", { km: Math.round(meeting.distanceKm) })}
         </span>
         <span className="distance">
           {formatMeetingDate(meeting.date)} &middot; {formatTime12h(meeting.time)} &middot;{" "}
-          {meeting.rsvpCount} RSVP{meeting.rsvpCount === 1 ? "" : "s"}
+          {tn("meeting.rsvps", meeting.rsvpCount)}
         </span>
         {meeting.topicText && <span className="nearby-meeting-topic">{meeting.topicText}</span>}
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 
 // A checkbox dropdown, not a native <select multiple> - that control's
 // UX (ctrl/cmd-click to select more than one) is unfamiliar enough that
@@ -40,7 +41,10 @@ export function MultiSelectFilter({
         {label}
         {/* Always rendered (just hidden at zero) so the count going from
             nothing to 1-2 digits never changes the button's width. */}
-        <span className="multiselect-count" style={{ visibility: selected.size > 0 ? "visible" : "hidden" }}>
+        <span
+          className="multiselect-count"
+          style={{ visibility: selected.size > 0 ? "visible" : "hidden" }}
+        >
           {" "}
           ({selected.size})
         </span>
@@ -53,12 +57,20 @@ export function MultiSelectFilter({
             onClick={() => onChange(new Set())}
             disabled={selected.size === 0}
           >
-            Clear all
+            {t("filter.clearAll")}
           </button>
-          {options.length === 0 && <p className="muted" style={{ padding: "8px 12px" }}>No options.</p>}
+          {options.length === 0 && (
+            <p className="muted" style={{ padding: "8px 12px" }}>
+              {t("filter.noOptions")}
+            </p>
+          )}
           {options.map((o) => (
             <label key={o.value} className="multiselect-option">
-              <input type="checkbox" checked={selected.has(o.value)} onChange={() => toggle(o.value)} />
+              <input
+                type="checkbox"
+                checked={selected.has(o.value)}
+                onChange={() => toggle(o.value)}
+              />
               {o.label}
             </label>
           ))}

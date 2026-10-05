@@ -5,6 +5,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AdminMemberDetails } from "./AdminMemberDetails";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
+import { locale, t } from "../i18n";
 
 // Opened by clicking a row on the User Management screen (AdminUsers.tsx).
 // Promote/demote-Admin lives here rather than as an inline row action -
@@ -38,7 +39,7 @@ export function AdminUserProfileModal({
       await onGrantAdmin();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not grant Admin");
+      setError(err instanceof Error ? err.message : t("adminUser.couldNotGrant"));
       setBusy(false);
     }
   }
@@ -50,7 +51,7 @@ export function AdminUserProfileModal({
       await onRevokeAdmin();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove Admin");
+      setError(err instanceof Error ? err.message : t("adminUser.couldNotRevoke"));
       setBusy(false);
     }
   }
@@ -63,7 +64,7 @@ export function AdminUserProfileModal({
       setConfirmingReset(false);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset this account");
+      setError(err instanceof Error ? err.message : t("adminUser.couldNotReset"));
     } finally {
       setBusy(false);
     }
@@ -76,7 +77,7 @@ export function AdminUserProfileModal({
       await onSetTestNewUser(false);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this account");
+      setError(err instanceof Error ? err.message : t("adminUser.couldNotUpdate"));
       setBusy(false);
     }
   }
@@ -121,8 +122,8 @@ export function AdminUserProfileModal({
               </div>
             )}
             <h3 style={{ margin: 0 }}>{user.displayName}</h3>
-            {user.isAdmin && <span className="admin-badge">Admin</span>}
-            {user.testNewUser && <span className="admin-badge">Test New User</span>}
+            {user.isAdmin && <span className="admin-badge">{t("roles.admin")}</span>}
+            {user.testNewUser && <span className="admin-badge">{t("users.testNewUser")}</span>}
           </div>
 
           <div
@@ -132,15 +133,17 @@ export function AdminUserProfileModal({
             {user.email && <span>{user.email}</span>}
             {user.phone && <span>{user.phone}</span>}
             <span>
-              Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}
+              {t("member.joined", {
+                date: user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale()) : "—",
+              })}
             </span>
-            <span>{user.meetingsAttended} meeting(s) attended</span>
+            <span>{t("member.meetingsAttended", { count: user.meetingsAttended })}</span>
           </div>
 
           {leaderChapters.length > 0 && (
             <>
               <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>
-                Facilitator ({leaderChapters.length})
+                {t("roles.facilitator")} ({leaderChapters.length})
               </p>
               <ul className="chapter-list" style={{ marginBottom: 18 }}>
                 {leaderChapters.map((c) => (
@@ -155,11 +158,11 @@ export function AdminUserProfileModal({
           )}
 
           <p style={{ fontWeight: 700, fontSize: 13, margin: "0 0 8px" }}>
-            Member ({memberChapters.length})
+            {t("roles.member")} ({memberChapters.length})
           </p>
           {memberChapters.length === 0 && (
             <p className="muted" style={{ marginBottom: 18 }}>
-              Not a plain member of any other group.
+              {t("adminUser.noOtherGroups")}
             </p>
           )}
           {memberChapters.length > 0 && (
@@ -191,13 +194,13 @@ export function AdminUserProfileModal({
                 className="btn outline"
                 onClick={handleRevoke}
                 disabled={busy || isSelf}
-                title={isSelf ? "You can't remove your own Admin access" : undefined}
+                title={isSelf ? t("adminUser.cantRevokeSelf") : undefined}
               >
-                {busy ? "Removing…" : "Remove Admin"}
+                {busy ? t("member.removing") : t("adminUser.removeAdmin")}
               </button>
             ) : (
               <button className="btn" onClick={handleGrant} disabled={busy}>
-                {busy ? "Saving…" : "Make Admin"}
+                {busy ? t("common.saving") : t("adminUser.makeAdmin")}
               </button>
             )}
             {user.testNewUser ? (
@@ -205,22 +208,22 @@ export function AdminUserProfileModal({
                 className="btn outline"
                 onClick={handleClearTestNewUser}
                 disabled={busy}
-                title="Clears the marker only - doesn't restore what was removed"
+                title={t("adminUser.clearTestHint")}
               >
-                {busy ? "Saving…" : "Clear Test New User"}
+                {busy ? t("common.saving") : t("adminUser.clearTest")}
               </button>
             ) : (
               <button
                 className="btn outline"
                 onClick={() => setConfirmingReset(true)}
                 disabled={busy || isSelf}
-                title={isSelf ? "You can't reset your own account" : undefined}
+                title={isSelf ? t("adminUser.cantResetSelf") : undefined}
               >
-                Set as Test New User
+                {t("adminUser.setTest")}
               </button>
             )}
             <button className="btn outline" onClick={onClose} disabled={busy}>
-              Close
+              {t("common.close")}
             </button>
           </div>
         </div>
@@ -228,8 +231,8 @@ export function AdminUserProfileModal({
 
       <ConfirmDialog
         open={confirmingReset}
-        message={`Reset ${user.displayName} to a new user? This removes them from every group they've joined and cancels their upcoming RSVPs - it can't be undone.`}
-        confirmLabel={busy ? "Resetting…" : "Reset Account"}
+        message={t("adminUser.resetConfirm", { name: user.displayName })}
+        confirmLabel={busy ? t("adminUser.resetting") : t("adminUser.reset")}
         danger
         busy={busy}
         onConfirm={handleConfirmReset}

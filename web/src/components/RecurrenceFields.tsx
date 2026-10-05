@@ -1,4 +1,7 @@
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+import { weekdayName } from "../lib/formatMeeting";
+import { t } from "../i18n";
+
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 export interface RecurrenceFormState {
   dayOfWeek: string;
@@ -33,17 +36,17 @@ export function RecurrenceFields({
     <>
       <div className="form-pair">
         <label>
-          Day
+          {t("recurrence.day")}
           <select value={form.dayOfWeek} onChange={(e) => onChange({ dayOfWeek: e.target.value })}>
-            {WEEKDAYS.map((day, i) => (
-              <option key={day} value={i}>
-                {day}
+            {WEEKDAYS.map((i) => (
+              <option key={i} value={i}>
+                {weekdayName(i)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Time
+          {t("form.time")}
           <input
             type="time"
             value={form.time}
@@ -55,20 +58,20 @@ export function RecurrenceFields({
 
       <div className="form-pair">
         <label>
-          Repeats
+          {t("recurrence.repeats")}
           <select
             value={form.intervalWeeks}
             onChange={(e) => onChange({ intervalWeeks: e.target.value })}
             disabled={form.alternates}
           >
-            <option value="1">Every week</option>
-            <option value="2">Every 2 weeks</option>
-            <option value="4">Every month</option>
+            <option value="1">{t("recurrence.everyWeek")}</option>
+            <option value="2">{t("recurrence.every2Weeks")}</option>
+            <option value="4">{t("recurrence.everyMonth")}</option>
           </select>
         </label>
         {needsStartDate && (
           <label>
-            Starting on
+            {t("recurrence.startingOn")}
             <input
               type="date"
               value={form.startDate}
@@ -91,18 +94,18 @@ export function RecurrenceFields({
             })
           }
         />
-        Alternates with another weekday every other week
+        {t("recurrence.alternates")}
       </label>
       {form.alternates && (
         <label>
-          Alternate day
+          {t("recurrence.alternateDay")}
           <select
             value={form.alternateDayOfWeek}
             onChange={(e) => onChange({ alternateDayOfWeek: e.target.value })}
           >
-            {WEEKDAYS.map((day, i) => (
-              <option key={day} value={i}>
-                {day}
+            {WEEKDAYS.map((i) => (
+              <option key={i} value={i}>
+                {weekdayName(i)}
               </option>
             ))}
           </select>
@@ -110,9 +113,9 @@ export function RecurrenceFields({
       )}
 
       <label>
-        Address
+        {t("form.address")}
         <input
-          placeholder="123 Main St, Springfield"
+          placeholder={t("form.addressPlaceholder")}
           value={form.address}
           onChange={(e) => onChange({ address: e.target.value })}
           required
@@ -120,9 +123,9 @@ export function RecurrenceFields({
       </label>
       {showInstructions && (
         <label>
-          Meeting instructions (optional)
+          {t("form.instructionsOptional")}
           <input
-            placeholder="e.g. Ring unit 4B, enter through the back door"
+            placeholder={t("form.instructionsPlaceholder")}
             value={form.instructions}
             onChange={(e) => onChange({ instructions: e.target.value })}
           />

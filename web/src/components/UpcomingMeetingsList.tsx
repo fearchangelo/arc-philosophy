@@ -5,9 +5,10 @@ import { MeetingReportForm } from "./MeetingReportForm";
 import { formatTime12h } from "../lib/formatMeeting";
 import { GoogleMapsLink } from "./GoogleMapsLink";
 import type { Meeting, RsvpEntry } from "../lib/types";
+import { locale, t, tn } from "../i18n";
 
 function formatPillDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -15,7 +16,7 @@ function formatPillDate(date: string): string {
 }
 
 function formatFullDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -39,7 +40,7 @@ export function UpcomingMeetingsList({
   onRsvp,
   onCancelled,
   instructions,
-  emptyMessage = "No upcoming meetings scheduled.",
+  emptyMessage,
 }: {
   meetings: Meeting[] | null;
   chapterId: string;
@@ -66,8 +67,10 @@ export function UpcomingMeetingsList({
 
   return (
     <>
-      {!meetings && <p className="loading">Loading&hellip;</p>}
-      {meetings && meetings.length === 0 && <p className="muted">{emptyMessage}</p>}
+      {!meetings && <p className="loading">{t("common.loading")}</p>}
+      {meetings && meetings.length === 0 && (
+        <p className="muted">{emptyMessage ?? t("meeting.noUpcomingScheduled")}</p>
+      )}
 
       {meetings && meetings.length > 0 && (
         <div className="meeting-pills">
@@ -121,7 +124,8 @@ function MeetingDetailCard({
   // A Leader's manual override for this specific meeting, if set, else
   // whatever topic is live for this meeting's own week (see
   // handler.ts's GET .../meetings) - "TBD" only once both are absent.
-  const topicName = (meeting.materialized ? meeting.topic : null) ?? meeting.effectiveTopic?.text ?? null;
+  const topicName =
+    (meeting.materialized ? meeting.topic : null) ?? meeting.effectiveTopic?.text ?? null;
 
   async function handleCancel() {
     setCanceling(true);
@@ -131,7 +135,7 @@ function MeetingDetailCard({
       setConfirmingCancel(false);
       onCancelled?.();
     } catch (err) {
-      setCancelError(err instanceof Error ? err.message : "Could not cancel this meeting");
+      setCancelError(err instanceof Error ? err.message : t("meeting.couldNotCancel"));
     } finally {
       setCanceling(false);
     }
@@ -143,21 +147,23 @@ function MeetingDetailCard({
         <div>
           <strong>{formatFullDate(meeting.date)}</strong>
           <span className="distance"> &middot; {formatTime12h(meeting.time)}</span>
-          <span className="distance">
-            {" "}
-            &middot; {meeting.rsvpCount} RSVP{meeting.rsvpCount === 1 ? "" : "s"}
-          </span>
+          <span className="distance"> &middot; {tn("meeting.rsvps", meeting.rsvpCount)}</span>
         </div>
-        {onRsvp && meeting.facilitating && <span className="pill">You&rsquo;re facilitating</span>}
+        {onRsvp && meeting.facilitating && (
+          <span className="pill">{t("meeting.youreFacilitating")}</span>
+        )}
         {onRsvp && !meeting.facilitating && (
-          <button className={meeting.rsvped ? "btn outline" : "btn"} onClick={() => onRsvp(meeting)}>
-            {meeting.rsvped ? "Withdraw from Meeting" : "Attend"}
+          <button
+            className={meeting.rsvped ? "btn outline" : "btn"}
+            onClick={() => onRsvp(meeting)}
+          >
+            {meeting.rsvped ? t("meeting.withdraw") : t("meeting.attend")}
           </button>
         )}
       </div>
 
       <p className="hint" style={{ margin: "4px 0 0" }}>
-        Topic: {topicName ?? "TBD"}
+        {t("meeting.topicLine", { topic: topicName ?? t("meeting.tbd") })}
       </p>
 
       {canModerate && (
@@ -167,7 +173,7 @@ function MeetingDetailCard({
       <div className="location-card">
         <div className="location-map">
           <iframe
-            title={`Map for ${meeting.address}`}
+            title={t("meeting.mapFor", { address: meeting.address })}
             src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -197,15 +203,15 @@ function MeetingDetailCard({
           style={{ color: "var(--danger)", marginTop: 10 }}
           onClick={() => setConfirmingCancel(true)}
         >
-          Cancel this meeting
+          {t("meeting.cancelThis")}
         </button>
       )}
       {cancelError && <p className="error">{cancelError}</p>}
 
       <ConfirmDialog
         open={confirmingCancel}
-        message="Cancel this meeting? Everyone who RSVP'd will be notified."
-        confirmLabel={canceling ? "Canceling…" : "Cancel Meeting"}
+        message={t("meeting.cancelConfirm")}
+        confirmLabel={canceling ? t("meeting.canceling") : t("meeting.cancelMeeting")}
         danger
         busy={canceling}
         onConfirm={handleCancel}
@@ -232,14 +238,16 @@ function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting
       api
         .listRsvps(chapterId, meeting.date)
         .then(setRsvps)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load RSVPs"));
+        .catch((err: unknown) =>
+          setError(err instanceof Error ? err.message : t("meeting.couldNotLoadRsvps")),
+        );
     }
   }
 
   return (
     <div style={{ marginTop: 10 }}>
       <button className="mute-btn" onClick={toggle}>
-        {open ? "Hide RSVPs" : "View RSVPs"}
+        {open ? t("meeting.hideRsvps") : t("meeting.viewRsvps")}
       </button>
       {open && (
         <div
@@ -253,14 +261,16 @@ function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting
           }}
         >
           {error && <p className="error">{error}</p>}
-          {!error && !rsvps && <p className="loading">Loading&hellip;</p>}
-          {!error && rsvps && rsvps.length === 0 && <p className="muted">No RSVPs yet.</p>}
+          {!error && !rsvps && <p className="loading">{t("common.loading")}</p>}
+          {!error && rsvps && rsvps.length === 0 && <p className="muted">{t("meeting.noRsvps")}</p>}
           {!error && rsvps && rsvps.length > 0 && (
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {rsvps.map((r) => (
                 <li key={r.userId}>
                   {r.userName}
-                  {r.facilitator && <span className="muted"> &middot; Facilitator</span>}
+                  {r.facilitator && (
+                    <span className="muted"> &middot; {t("roles.facilitator")}</span>
+                  )}
                 </li>
               ))}
             </ul>

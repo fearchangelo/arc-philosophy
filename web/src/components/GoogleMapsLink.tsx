@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // "View on Google Maps" - the one interaction point for an address
 // anywhere addresses are shown as plain text or as a non-interactive map
 // preview (.location-map has pointer-events: none - see index.css).
@@ -12,7 +13,7 @@ export function GoogleMapsLink({ address }: { address: string }) {
       target="_blank"
       rel="noreferrer"
     >
-      View on Google Maps
+      {t("meeting.viewOnMaps")}
     </a>
   );
 }

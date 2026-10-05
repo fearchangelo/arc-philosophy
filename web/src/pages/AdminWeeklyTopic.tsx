@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
+import { t } from "../i18n";
 
 // Admin-only (see NewChapter.tsx's comment). Publishing is an explicit
 // action, not a Sunday cron (docs/PLAN.md's Stack section) - an Admin
@@ -30,7 +31,7 @@ export function AdminWeeklyTopic() {
 
   function handlePickCatalogEntry(slug: string) {
     setSelectedSlug(slug);
-    const entry = catalog.find((t) => t.slug === slug);
+    const entry = catalog.find((e) => e.slug === slug);
     if (!entry) return;
     setText(entry.name);
     setDescription(entry.description ?? "");
@@ -48,7 +49,7 @@ export function AdminWeeklyTopic() {
       await uploadPhoto(uploadUrl, file);
       setPhotoUrl(newUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload photo");
+      setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
     } finally {
       setUploading(false);
     }
@@ -57,7 +58,7 @@ export function AdminWeeklyTopic() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!photoUrl) {
-      setError("Upload an image first, or pick a catalog topic that already has one");
+      setError(t("weeklyTopic.needImage"));
       return;
     }
     setSubmitting(true);
@@ -65,14 +66,14 @@ export function AdminWeeklyTopic() {
     setStatus(null);
     try {
       await api.publishWeeklyTopic(photoUrl, text, description || null, jumpOffQuestions || null);
-      setStatus("Published - posted to every group without its own override this week.");
+      setStatus(t("weeklyTopic.published"));
       setSelectedSlug("");
       setText("");
       setDescription("");
       setJumpOffQuestions("");
       setPhotoUrl(undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not publish topic");
+      setError(err instanceof Error ? err.message : t("weeklyTopic.couldNotPublish"));
     } finally {
       setSubmitting(false);
     }
@@ -80,34 +81,31 @@ export function AdminWeeklyTopic() {
 
   return (
     <div className="page">
-      <h2>Publish Weekly Topic</h2>
-      <p className="hint">
-        Posted to every group&rsquo;s chat, unless a Facilitator has already set their own override for
-        this week (see docs/SPEC.md&rsquo;s Weekly Topic section).
-      </p>
+      <h2>{t("weeklyTopic.title")}</h2>
+      <p className="hint">{t("weeklyTopic.intro")}</p>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
-          Pick from the topic catalog (optional)
+          {t("weeklyTopic.pickFromCatalog")}
           <select value={selectedSlug} onChange={(e) => handlePickCatalogEntry(e.target.value)}>
-            <option value="">— choose an existing topic —</option>
-            {catalog.map((t) => (
-              <option key={t.slug} value={t.slug}>
-                {t.name}
+            <option value="">{t("topic.chooseExisting")}</option>
+            {catalog.map((entry) => (
+              <option key={entry.slug} value={entry.slug}>
+                {entry.name}
               </option>
             ))}
           </select>
         </label>
         <p style={{ margin: "-8px 0 0" }}>
           <Link to="/topic-catalog" style={{ fontSize: 13 }}>
-            Manage the topic catalog
+            {t("weeklyTopic.manageCatalog")}
           </Link>
         </p>
         <label>
-          Topic title
+          {t("weeklyTopic.topicTitle")}
           <input value={text} onChange={(e) => setText(e.target.value)} required />
         </label>
         <label>
-          Description (optional)
+          {t("topicForm.descriptionOptional")}
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -116,7 +114,7 @@ export function AdminWeeklyTopic() {
           />
         </label>
         <label>
-          Jump-Off Questions (optional)
+          {t("topicForm.jumpOffOptional")}
           <textarea
             value={jumpOffQuestions}
             onChange={(e) => setJumpOffQuestions(e.target.value)}
@@ -125,7 +123,7 @@ export function AdminWeeklyTopic() {
           />
         </label>
         <label>
-          Image
+          {t("topicForm.image")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -135,7 +133,7 @@ export function AdminWeeklyTopic() {
         </label>
         {photoUrl && <img src={photoUrl} alt="" style={{ maxWidth: 240 }} />}
         <button className="btn" type="submit" disabled={submitting || uploading}>
-          {submitting ? "Publishing…" : "Publish"}
+          {submitting ? t("weeklyTopic.publishing") : t("weeklyTopic.publish")}
         </button>
       </form>
       {status && <p style={{ fontSize: 13 }}>{status}</p>}

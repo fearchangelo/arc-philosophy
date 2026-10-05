@@ -1,4 +1,15 @@
+import { getLanguage } from "../i18n";
 import { nativeShare } from "./native";
+
+// A group/meeting path as the sharer's language sees it: /pt/chapters/...
+// for anything but English. CloudFront serves that path's own link
+// preview, in that language (api/src/chapters/og-snapshot.ts), and the
+// app sends whoever opens it on to the plain path (App.tsx's
+// LocalizedLink), in that language unless they've picked their own.
+export function localizedPath(path: string): string {
+  const lang = getLanguage();
+  return lang === "en" ? path : `/${lang}${path}`;
+}
 
 // Shared by ChapterChat.tsx and MeetingDetail.tsx's Share buttons - same
 // share-sheet-or-clipboard fallback TopicDetailModal.tsx already uses for

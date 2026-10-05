@@ -9,6 +9,7 @@ import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter } from "../lib/types";
+import { t } from "../i18n";
 
 // Admins and the group's own Leaders ("Facilitators") - the API enforces
 // that (handler.ts's PUT /chapters/{chapterId}). The Active/Inactive
@@ -97,9 +98,9 @@ export function EditChapter() {
           : null,
         instructions: recurrenceForm.instructions || null,
       });
-      setRecurrenceStatus("Schedule saved.");
+      setRecurrenceStatus(t("editGroup.scheduleSaved"));
     } catch (err) {
-      setRecurrenceError(err instanceof Error ? err.message : "Could not save the schedule");
+      setRecurrenceError(err instanceof Error ? err.message : t("editGroup.couldNotSaveSchedule"));
     } finally {
       setSavingRecurrence(false);
     }
@@ -118,7 +119,7 @@ export function EditChapter() {
       set("lat", coords.lat);
       set("lng", coords.lng);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not locate that city");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotLocate"));
     } finally {
       setLocating(false);
     }
@@ -138,7 +139,7 @@ export function EditChapter() {
       await uploadPhoto(uploadUrl, file);
       set(field, photoUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload image");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {
       setUploading(false);
     }
@@ -175,7 +176,7 @@ export function EditChapter() {
       ]);
       navigate(`/chapters/${chapterId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update group");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotUpdate"));
       setSubmitting(false);
     }
   }
@@ -183,32 +184,36 @@ export function EditChapter() {
   if (!chapter) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="page">
-      <h2>Edit {chapter.name}</h2>
+      <h2>{t("editGroup.title", { name: chapter.name })}</h2>
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
-          Name
+          {t("editGroup.name")}
           <input value={chapter.name} onChange={(e) => set("name", e.target.value)} required />
         </label>
         <label>
-          City
+          {t("editGroup.city")}
           <input value={chapter.city} onChange={(e) => set("city", e.target.value)} required />
         </label>
         <label>
-          State/Province (optional)
+          {t("editGroup.stateProvince")}
           <input
             value={chapter.stateProvince ?? ""}
             onChange={(e) => set("stateProvince", e.target.value || null)}
           />
         </label>
         <label>
-          Country
+          {t("editGroup.country")}
           <input
             value={chapter.country}
             onChange={(e) => set("country", e.target.value)}
@@ -217,18 +222,18 @@ export function EditChapter() {
         </label>
         {admin && (
           <label>
-            Status
+            {t("groups.sortStatus")}
             <select
               value={chapter.status}
               onChange={(e) => set("status", e.target.value as Chapter["status"])}
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="active">{t("editGroup.active")}</option>
+              <option value="inactive">{t("groups.inactive")}</option>
             </select>
           </label>
         )}
         <label>
-          Language
+          {t("editGroup.language")}
           <select
             value={chapter.language}
             onChange={(e) => set("language", e.target.value)}
@@ -242,7 +247,7 @@ export function EditChapter() {
           </select>
         </label>
         <label>
-          Timezone
+          {t("editGroup.timezone")}
           <select
             value={chapter.timezone}
             onChange={(e) => set("timezone", e.target.value)}
@@ -257,18 +262,18 @@ export function EditChapter() {
         </label>
         <div>
           <p style={{ fontSize: 13, color: "var(--muted)", margin: "0 0 6px" }}>
-            Location: {chapter.lat.toFixed(4)}, {chapter.lng.toFixed(4)}
+            {t("editGroup.location", { lat: chapter.lat.toFixed(4), lng: chapter.lng.toFixed(4) })}
           </p>
           <button type="button" className="btn outline" onClick={handleLocate} disabled={locating}>
-            {locating ? "Locating…" : "Re-locate from City/Country"}
+            {locating ? t("editGroup.locating") : t("editGroup.relocate")}
           </button>
         </div>
         <label>
-          Description (optional, Markdown supported)
+          {t("editGroup.description")}
           <textarea
             value={chapter.description ?? ""}
             onChange={(e) => set("description", e.target.value || null)}
-            placeholder="What this group is about, shown to prospective members before they join"
+            placeholder={t("editGroup.descriptionPlaceholder")}
             rows={5}
             style={{
               padding: "11px 14px",
@@ -287,7 +292,7 @@ export function EditChapter() {
         {chapter.description && (
           <div>
             <p className="hint" style={{ margin: "-8px 0 6px" }}>
-              Preview
+              {t("editGroup.preview")}
             </p>
             <div
               className="chapter-description"
@@ -297,11 +302,11 @@ export function EditChapter() {
           </div>
         )}
         <label>
-          Default Meeting Address (optional)
+          {t("editGroup.defaultAddress")}
           <input
             value={chapter.defaultMeetingAddress ?? ""}
             onChange={(e) => set("defaultMeetingAddress", e.target.value || null)}
-            placeholder="123 Main St, Springfield"
+            placeholder={t("form.addressPlaceholder")}
           />
         </label>
         {chapter.defaultMeetingAddress && (
@@ -310,11 +315,11 @@ export function EditChapter() {
           </div>
         )}
         <label>
-          Instructions (optional)
+          {t("editGroup.instructions")}
           <textarea
             value={chapter.meetingInstructions ?? ""}
             onChange={(e) => set("meetingInstructions", e.target.value || null)}
-            placeholder="e.g. Ring unit 4B, enter through the back door"
+            placeholder={t("form.instructionsPlaceholder")}
             rows={3}
             style={{
               padding: "11px 14px",
@@ -332,7 +337,7 @@ export function EditChapter() {
         </label>
         {flags.donations && (
           <label>
-            Zeffy Donation URL (optional)
+            {t("editGroup.donationUrl")}
             <input
               value={chapter.donationUrl ?? ""}
               onChange={(e) => set("donationUrl", e.target.value || null)}
@@ -341,7 +346,7 @@ export function EditChapter() {
           </label>
         )}
         <label>
-          Logo
+          {t("editGroup.logo")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -349,7 +354,7 @@ export function EditChapter() {
             disabled={uploadingLogo}
           />
         </label>
-        {uploadingLogo && <p className="hint">Uploading…</p>}
+        {uploadingLogo && <p className="hint">{t("common.uploading")}</p>}
         {chapter.logoUrl && (
           <img
             src={chapter.logoUrl}
@@ -358,7 +363,7 @@ export function EditChapter() {
           />
         )}
         <label>
-          Group photo
+          {t("editGroup.groupPhoto")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -366,7 +371,7 @@ export function EditChapter() {
             disabled={uploadingGroupPhoto}
           />
         </label>
-        {uploadingGroupPhoto && <p className="hint">Uploading…</p>}
+        {uploadingGroupPhoto && <p className="hint">{t("common.uploading")}</p>}
         {chapter.groupPhotoUrl && (
           <img
             src={chapter.groupPhotoUrl}
@@ -380,24 +385,24 @@ export function EditChapter() {
             type="submit"
             disabled={submitting || uploadingLogo || uploadingGroupPhoto}
           >
-            {submitting ? "Saving…" : "Save Changes"}
+            {submitting ? t("common.saving") : t("common.saveChanges")}
           </button>
           <button
             type="button"
             className="link-btn"
             onClick={() => navigate(`/chapters/${chapterId}`)}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       </form>
       {error && <p className="error">{error}</p>}
 
       <div className="admin-panel" style={{ marginTop: 24 }}>
-        <h3>Meeting Schedule</h3>
+        <h3>{t("editGroup.meetingSchedule")}</h3>
         {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
         {!recurrenceLoaded ? (
-          <p className="loading">Loading&hellip;</p>
+          <p className="loading">{t("common.loading")}</p>
         ) : (
           <form onSubmit={handleSaveRecurrence} className="form-grid" style={{ marginTop: 12 }}>
             <RecurrenceFields
@@ -407,7 +412,7 @@ export function EditChapter() {
             />
             <div>
               <button className="btn" type="submit" disabled={savingRecurrence}>
-                {savingRecurrence ? "Saving…" : "Save Schedule"}
+                {savingRecurrence ? t("common.saving") : t("editGroup.saveSchedule")}
               </button>
             </div>
           </form>

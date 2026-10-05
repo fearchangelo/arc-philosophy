@@ -9,7 +9,7 @@ import {
   SIGN_IN_PATH,
 } from "../lib/auth";
 import { firstNameLastInitial, initials } from "../lib/initials";
-import { shareLink } from "../lib/share";
+import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { FacilitatorsPanel } from "../components/FacilitatorsPanel";
@@ -22,6 +22,7 @@ import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
+import { locale, roleLabel, t, tn } from "../i18n";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
 // docs/PLAN.md's Stack section). 5s keeps the chat feeling responsive
@@ -168,7 +169,7 @@ export function ChapterChat() {
         navigate("/");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join group");
+      setError(err instanceof Error ? err.message : t("group.couldNotJoin"));
     } finally {
       setJoining(false);
     }
@@ -176,7 +177,10 @@ export function ChapterChat() {
 
   async function handleShare() {
     if (!chapterId || !chapter) return;
-    const result = await shareLink(chapter.name, publicUrl(`/chapters/${chapterId}`));
+    const result = await shareLink(
+      chapter.name,
+      publicUrl(localizedPath(`/chapters/${chapterId}`)),
+    );
     if (result === "copied") {
       setShareStatus("copied");
       setTimeout(() => setShareStatus("idle"), 2000);
@@ -189,9 +193,7 @@ export function ChapterChat() {
   }
 
   const leaveWarning =
-    membership?.role === "leader"
-      ? "Leave this group? You're a leader here, so this also gives up your leadership."
-      : "Leave this group?";
+    membership?.role === "leader" ? t("group.leaveConfirmLeader") : t("group.leaveConfirm");
 
   async function confirmLeave() {
     if (!chapterId) return;
@@ -201,7 +203,7 @@ export function ChapterChat() {
       await api.leaveChapter(chapterId);
       navigate("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not leave group");
+      setError(err instanceof Error ? err.message : t("group.couldNotLeave"));
       setConfirmingLeave(false);
     } finally {
       setLeaving(false);
@@ -215,7 +217,7 @@ export function ChapterChat() {
       await api.postMessage(chapterId, draft);
       setDraft("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send message");
+      setError(err instanceof Error ? err.message : t("group.couldNotSend"));
     }
   }
 
@@ -228,7 +230,7 @@ export function ChapterChat() {
       setMessages([]);
       cursor.current = undefined;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update mute preference");
+      setError(err instanceof Error ? err.message : t("group.couldNotUpdateMutePref"));
     }
   }
 
@@ -239,7 +241,7 @@ export function ChapterChat() {
       await api.setChapterMode(chapterId, next);
       setChapter({ ...chapter, mode: next });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change group mode");
+      setError(err instanceof Error ? err.message : t("group.couldNotChangeMode"));
     }
   }
 
@@ -255,7 +257,7 @@ export function ChapterChat() {
         return next;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update mute");
+      setError(err instanceof Error ? err.message : t("group.couldNotUpdateMute"));
     }
   }
 
@@ -270,7 +272,7 @@ export function ChapterChat() {
       setReportReason("");
       setReportDone(true);
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : "Could not submit this report");
+      setReportError(err instanceof Error ? err.message : t("group.couldNotSubmitReport"));
     } finally {
       setReportBusy(false);
     }
@@ -287,7 +289,11 @@ export function ChapterChat() {
   if (!chapter || !membershipChecked) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
@@ -296,7 +302,7 @@ export function ChapterChat() {
     return (
       <div className="page">
         <div className="chapter-hero">
-          <h2>{chapter ? chapter.name : "Group"}</h2>
+          <h2>{chapter ? chapter.name : t("group.group")}</h2>
           {chapter && (
             <div className="chapter-hosted-by">
               {chapter.city}
@@ -305,7 +311,7 @@ export function ChapterChat() {
           )}
           {chapter && (
             <p className="muted">
-              {chapter.memberCount} member{chapter.memberCount === 1 ? "" : "s"}
+              {tn("groups.members", chapter.memberCount)}
               {chapter.defaultMeetingAddress && <> &middot; {chapter.defaultMeetingAddress}</>}
             </p>
           )}
@@ -314,7 +320,7 @@ export function ChapterChat() {
             <img
               className="group-photo"
               src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
-              alt={`${chapter!.name} logo`}
+              alt={t("group.logoAlt", { name: chapter!.name })}
             />
           )}
           {chapter?.description && (
@@ -326,15 +332,15 @@ export function ChapterChat() {
           <div className="chapter-hero-actions">
             {token ? (
               <button className="btn" onClick={handleJoin} disabled={joining}>
-                {joining ? "Joining…" : "Join Group"}
+                {joining ? t("group.joining") : t("group.join")}
               </button>
             ) : (
               <button className="btn" onClick={handleSignUpToJoin}>
-                Sign up or log in to join
+                {t("group.signUpToJoin")}
               </button>
             )}
             <button className="btn outline" onClick={handleShare}>
-              {shareStatus === "copied" ? "Link copied!" : "Share"}
+              {shareStatus === "copied" ? t("common.linkCopied") : t("common.share")}
             </button>
             {flags.donations && chapter?.donationUrl && (
               <a
@@ -343,13 +349,13 @@ export function ChapterChat() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Donate
+                {t("group.donate")}
               </a>
             )}
           </div>
           {!token && (
             <p className="muted" style={{ marginTop: 12 }}>
-              Sign up or log in to view more info and to join the meetings.
+              {t("group.signUpToView")}
             </p>
           )}
         </div>
@@ -357,7 +363,7 @@ export function ChapterChat() {
         {chapterId && <TopicBanner chapterId={chapterId} canModerate={false} />}
 
         <div className="admin-panel">
-          <h3>Upcoming Meetings</h3>
+          <h3>{t("nav.upcomingMeetings")}</h3>
           <UpcomingMeetingsList
             meetings={previewMeetings}
             chapterId={chapterId!}
@@ -376,7 +382,7 @@ export function ChapterChat() {
   return (
     <div className="page">
       <div className="chapter-hero">
-        <h2>{chapter ? chapter.name : "Group"}</h2>
+        <h2>{chapter ? chapter.name : t("group.group")}</h2>
         {chapter && (
           <div className="chapter-hosted-by">
             {chapter.city}
@@ -388,7 +394,7 @@ export function ChapterChat() {
           <img
             className="group-photo"
             src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
-            alt={`${chapter!.name} logo`}
+            alt={t("group.logoAlt", { name: chapter!.name })}
           />
         )}
         {chapter?.description && (
@@ -400,7 +406,7 @@ export function ChapterChat() {
         <div className="chapter-hero-actions">
           {membership && (
             <button className="btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
-              {leaving ? "Leaving…" : "Leave Group"}
+              {leaving ? t("group.leaving") : t("group.leave")}
             </button>
           )}
           {/* membershipChecked && !membership, not just !membership - before
@@ -413,20 +419,20 @@ export function ChapterChat() {
               further down that everyone else sees this same button in. */}
           {membershipChecked && !membership && (
             <button className="btn" onClick={handleJoin} disabled={joining}>
-              {joining ? "Joining…" : "Join Group"}
+              {joining ? t("group.joining") : t("group.join")}
             </button>
           )}
           {canModerate && chapterId && (
             <Link className="btn" to={`/chapters/${chapterId}/edit`}>
-              Edit Group
+              {t("group.edit")}
             </Link>
           )}
           <button className="btn outline" onClick={handleShare}>
-            {shareStatus === "copied" ? "Link copied!" : "Invite Friends"}
+            {shareStatus === "copied" ? t("common.linkCopied") : t("group.inviteFriends")}
           </button>
           {flags.donations && chapter?.donationUrl && (
             <a className="btn outline" href={chapter.donationUrl} target="_blank" rel="noreferrer">
-              Donate
+              {t("group.donate")}
             </a>
           )}
         </div>
@@ -449,25 +455,23 @@ export function ChapterChat() {
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
 
       <div className="admin-panel">
-        <h3>Chat</h3>
+        <h3>{t("chat.title")}</h3>
 
         {canModerate && chapter && (
           <p className="muted-toggle">
-            {chapter.mode === "open"
-              ? "Chat is enabled for all members."
-              : "Chat is limited to Facilitators and Admins."}{" "}
+            {chapter.mode === "open" ? t("chat.enabledForAll") : t("chat.limited")}{" "}
             <button className="mute-btn" onClick={toggleChapterMode}>
-              Switch to {chapter.mode === "open" ? "announcement-only" : "open"}
+              {chapter.mode === "open" ? t("chat.switchToAnnouncement") : t("chat.switchToOpen")}
             </button>
           </p>
         )}
         {!canModerate && chapter?.mode === "announcement-only" && (
-          <p className="muted-toggle">Chat is limited to Facilitators and Admins right now.</p>
+          <p className="muted-toggle">{t("chat.limitedNow")}</p>
         )}
 
         <label className="muted-toggle">
-          <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} /> Only show
-          Facilitator/Admin messages
+          <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} />{" "}
+          {t("chat.onlyLeaderMessages")}
         </label>
 
         <div className="chat-log" ref={logRef}>
@@ -480,8 +484,7 @@ export function ChapterChat() {
             // "undefined is not an object", taking down everything since
             // there was no per-message error isolation) - falling back to
             // the sender's role keeps old messages displayable.
-            const senderName =
-              m.senderName || (m.senderRole === "member" ? "Member" : m.senderRole);
+            const senderName = m.senderName || roleLabel(m.senderRole);
             return (
               <div className="chat-message" key={m.id}>
                 {m.senderProfilePictureUrl ? (
@@ -504,11 +507,11 @@ export function ChapterChat() {
                         Admin reviewing a report still knows exactly who
                         was reported. */}
                     <strong>{firstNameLastInitial(senderName)}</strong>
-                    {m.senderRole !== "member" && ` · ${m.senderRole}`} &middot;{" "}
-                    {new Date(m.sentAt).toLocaleTimeString()}
+                    {m.senderRole !== "member" && ` · ${roleLabel(m.senderRole)}`} &middot;{" "}
+                    {new Date(m.sentAt).toLocaleTimeString(locale())}
                     {canModerate && m.senderRole === "member" && (
                       <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
-                        {mutedSenders.has(m.senderId) ? "Unmute" : "Mute"}
+                        {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
                       </button>
                     )}
                     {flags.reporting && m.senderId !== userId && (
@@ -519,7 +522,7 @@ export function ChapterChat() {
                           setReportError(null);
                         }}
                       >
-                        Report
+                        {t("chat.report")}
                       </button>
                     )}
                   </div>
@@ -528,30 +531,28 @@ export function ChapterChat() {
               </div>
             );
           })}
-          {messages.length === 0 && <p className="muted">No messages yet.</p>}
+          {messages.length === 0 && <p className="muted">{t("chat.noMessages")}</p>}
         </div>
 
         <form className="chat-form" onSubmit={handleSend}>
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Message (text and emoji only)"
+            placeholder={t("chat.placeholder")}
             maxLength={2000}
           />
           <button className="btn" type="submit">
-            Send
+            {t("chat.send")}
           </button>
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      {reportDone && (
-        <p className="hint">Thanks - your report was sent to the group's Facilitators.</p>
-      )}
+      {reportDone && <p className="hint">{t("chat.reportSent")}</p>}
 
       <ConfirmDialog
         open={confirmingLeave}
         message={leaveWarning}
-        confirmLabel={leaving ? "Leaving…" : "Leave Group"}
+        confirmLabel={leaving ? t("group.leaving") : t("group.leave")}
         danger
         busy={leaving}
         onConfirm={confirmLeave}
@@ -566,13 +567,13 @@ export function ChapterChat() {
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ marginTop: 0 }}>Report {reportTarget.name}</h3>
+            <h3 style={{ marginTop: 0 }}>{t("chat.reportName", { name: reportTarget.name })}</h3>
             <form
               onSubmit={handleSubmitReport}
               style={{ display: "flex", flexDirection: "column", gap: 10 }}
             >
               <textarea
-                placeholder="What happened?"
+                placeholder={t("chat.whatHappened")}
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
                 rows={4}
@@ -581,7 +582,7 @@ export function ChapterChat() {
               {reportError && <p className="error">{reportError}</p>}
               <div style={{ display: "flex", gap: 10 }}>
                 <button className="btn danger" type="submit" disabled={reportBusy}>
-                  {reportBusy ? "Sending…" : "Send Report"}
+                  {reportBusy ? t("common.sending") : t("chat.sendReport")}
                 </button>
                 <button
                   className="btn outline"
@@ -589,7 +590,7 @@ export function ChapterChat() {
                   onClick={() => setReportTarget(null)}
                   disabled={reportBusy}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
             </form>

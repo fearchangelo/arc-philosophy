@@ -6,6 +6,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import { formatMeetingDate } from "../lib/formatMeeting";
 import type { Chapter, Meeting, PendingReport } from "../lib/types";
+import { t } from "../i18n";
 
 const MEETINGS_PREVIEW_COUNT = 3;
 
@@ -171,12 +172,12 @@ export function Home() {
 
   return (
     <div className="page">
-      <h2>Hello{greetingName ? `, ${greetingName}` : ""}!</h2>
+      <h2>{greetingName ? t("home.helloName", { name: greetingName }) : t("home.hello")}</h2>
       {error && <p className="error">{error}</p>}
 
       {showOnboarding && (
         <div className="admin-panel">
-          <h3 style={{ marginTop: 0 }}>Get Started</h3>
+          <h3 style={{ marginTop: 0 }}>{t("home.getStarted")}</h3>
           <ol
             style={{
               margin: 0,
@@ -188,35 +189,35 @@ export function Home() {
           >
             <li>
               <StepText done={step1Done}>
-                Set up your profile &mdash; add your name and photo so others recognize you.
+                {t("home.step1")}
                 {!step1Done && (
                   <>
                     {" "}
-                    <Link to="/profile?onboarding=1">Go to your profile</Link>
+                    <Link to="/profile?onboarding=1">{t("home.step1Link")}</Link>
                   </>
                 )}
               </StepText>
             </li>
             <li>
               <StepText done={step2Done}>
-                Find a group near you and join it.
+                {t("home.step2")}
                 {!step2Done && (
                   <>
                     {" "}
-                    <Link to="/chapters">Find a group</Link>
+                    <Link to="/chapters">{t("home.step2Link")}</Link>
                   </>
                 )}
               </StepText>
             </li>
             <li>
-              {!step2Done && "Once you join, we'll walk you through your first meeting."}
+              {!step2Done && t("home.step3Locked")}
               {step2Done && (
                 <StepText done={step3Done}>
-                  Join a meeting and see what it&rsquo;s about.
+                  {t("home.step3")}
                   {!step3Done && chapters && (
                     <>
                       {" "}
-                      <Link to={`/chapters/${chapters[0].id}/welcome`}>Join a meeting</Link>
+                      <Link to={`/chapters/${chapters[0].id}/welcome`}>{t("home.step3Link")}</Link>
                     </>
                   )}
                 </StepText>
@@ -224,37 +225,37 @@ export function Home() {
             </li>
             <li>
               <StepText done={step4Done}>
-                Get to know what our meetings are like.
+                {t("home.step4")}
                 {!step4Done && (
                   <>
                     {" "}
                     <Link to="/guide" onClick={() => sub && markGuideRead(sub)}>
-                      Read the meeting instructions
+                      {t("home.step4Link")}
                     </Link>
                   </>
                 )}
               </StepText>
             </li>
           </ol>
-          {allStepsDone && (
-            <p style={{ margin: "14px 0 0" }}>You&rsquo;re set! Enjoy your meeting.</p>
-          )}
+          {allStepsDone && <p style={{ margin: "14px 0 0" }}>{t("home.allSet")}</p>}
         </div>
       )}
 
       {pendingReports.length > 0 && (
         <div className="admin-panel">
-          <h3>Pending meeting reports</h3>
+          <h3>{t("home.pendingReports")}</h3>
           <p className="hint" style={{ marginTop: -4 }}>
-            Report attendance and upload the group photo for these recent meetings.
+            {t("home.pendingReportsHint")}
           </p>
           <ul className="chapter-list">
             {pendingReports.map((r) => {
               const flag = flagForCountryName(r.country);
-              const missing = [
-                !r.attendanceReported && "attendance",
-                !r.photoUploaded && "photo",
-              ].filter(Boolean);
+              const needs =
+                !r.attendanceReported && !r.photoUploaded
+                  ? t("home.needsBoth")
+                  : !r.attendanceReported
+                    ? t("home.needsAttendance")
+                    : t("home.needsPhoto");
               return (
                 <li key={`${r.chapterId}:${r.date}`} className="link-row">
                   <Link to={`/chapters/${r.chapterId}/meetings/${r.date}`}>
@@ -262,7 +263,7 @@ export function Home() {
                     {r.chapterName}
                   </Link>
                   <span className="distance">
-                    {formatMeetingDate(r.date)} &middot; Needs {missing.join(" & ")}
+                    {formatMeetingDate(r.date)} &middot; {needs}
                   </span>
                 </li>
               );
@@ -272,15 +273,13 @@ export function Home() {
       )}
 
       <div className="admin-panel">
-        <h3>Your upcoming meetings</h3>
-        {!meetings && !error && <p className="loading">Loading&hellip;</p>}
+        <h3>{t("home.yourUpcomingMeetings")}</h3>
+        {!meetings && !error && <p className="loading">{t("common.loading")}</p>}
         {meetings && meetings.length === 0 && showOnboarding && (
-          <p className="muted">
-            You haven&rsquo;t joined a meeting yet &mdash; see &ldquo;Get Started&rdquo; above.
-          </p>
+          <p className="muted">{t("home.noMeetingSeeGetStarted")}</p>
         )}
         {meetings && meetings.length === 0 && !showOnboarding && (
-          <p className="muted">No upcoming meetings.</p>
+          <p className="muted">{t("home.noUpcomingMeetings")}</p>
         )}
         {meetings && meetings.length > 0 && (
           <ul className="chapter-list">
@@ -299,8 +298,8 @@ export function Home() {
               <li className="stack-row">
                 <button className="mute-btn" onClick={() => setMeetingsExpanded((v) => !v)}>
                   {meetingsExpanded
-                    ? "Show fewer"
-                    : `+${meetings.length - MEETINGS_PREVIEW_COUNT} more…`}
+                    ? t("common.showFewer")
+                    : t("common.nMore", { count: meetings.length - MEETINGS_PREVIEW_COUNT })}
                 </button>
               </li>
             )}
@@ -312,26 +311,24 @@ export function Home() {
             to="/meetings/nearby"
             style={{ display: "inline-block", marginTop: 12 }}
           >
-            Find more meetings
+            {t("home.findMoreMeetings")}
           </Link>
         )}
       </div>
 
       <div className="admin-panel">
-        <h3>Your groups</h3>
-        {!chapters && !error && <p className="loading">Loading&hellip;</p>}
+        <h3>{t("home.yourGroups")}</h3>
+        {!chapters && !error && <p className="loading">{t("common.loading")}</p>}
         {chapters && chapters.length === 0 && admin && (
           <>
-            <p className="muted">You haven&rsquo;t joined a group yet.</p>
+            <p className="muted">{t("home.noGroupYet")}</p>
             <Link className="btn" to="/chapters">
-              Find a group near you
+              {t("groups.findNearYou")}
             </Link>
           </>
         )}
         {chapters && chapters.length === 0 && !admin && (
-          <p className="muted">
-            You haven&rsquo;t joined a group yet &mdash; see &ldquo;Get Started&rdquo; above.
-          </p>
+          <p className="muted">{t("home.noGroupSeeGetStarted")}</p>
         )}
         {chapters && chapters.length > 0 && (
           <>
@@ -354,7 +351,7 @@ export function Home() {
               to="/chapters"
               style={{ display: "inline-block", marginTop: 12 }}
             >
-              View more groups
+              {t("home.viewMoreGroups")}
             </Link>
           </>
         )}
@@ -363,7 +360,7 @@ export function Home() {
       {/* The Guide's only way in for a plain Member, whose BottomNav.tsx
           has no Guide tab. */}
       <Link className="btn outline" to="/guide" onClick={() => sub && markGuideRead(sub)}>
-        View the Meetup guide
+        {t("home.viewMeetupGuide")}
       </Link>
     </div>
   );

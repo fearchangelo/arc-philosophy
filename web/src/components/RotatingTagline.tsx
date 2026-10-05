@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 
 // App Notes' sign-in page: a rotating set of taglines instead of one
 // static line - cycled on a plain interval, not tied to any user action.
 // Shared by Login.tsx and EmailLogin.tsx so both screens rotate the same
 // lines.
-const TAGLINES = [
-  "In-person meetups around the globe.",
-  "Bringing philosophy back to its roots.",
-  "Share your wisdom and grow with other deep thinkers.",
-  "Meet people in-person to discuss ideas that matter.",
-];
+const TAGLINES = ["auth.tagline1", "auth.tagline2", "auth.tagline3", "auth.tagline4"] as const;
 const TAGLINE_INTERVAL_MS = 4000;
 
 export function RotatingTagline() {
@@ -23,6 +19,8 @@ export function RotatingTagline() {
   }, []);
 
   return (
-    <p style={{ color: "var(--muted)", marginBottom: 28, minHeight: "2.6em" }}>{TAGLINES[index]}</p>
+    <p style={{ color: "var(--muted)", marginBottom: 28, minHeight: "2.6em" }}>
+      {t(TAGLINES[index])}
+    </p>
   );
 }

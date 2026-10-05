@@ -1,5 +1,6 @@
 import { initials } from "../lib/initials";
 import type { Membership } from "../lib/types";
+import { t } from "../i18n";
 
 // Shared by ChapterMembersPanel.tsx's preview grid and RosterModal.tsx's
 // full grid, so a member always looks and behaves the same regardless of
@@ -14,7 +15,7 @@ export function MemberCard({ member, onClick }: { member: Membership; onClick: (
           {initials(member.userName ?? "?")}
         </div>
       )}
-      <span className="member-name">{member.userName ?? "Member"}</span>
+      <span className="member-name">{member.userName ?? t("roles.member")}</span>
     </button>
   );
 }

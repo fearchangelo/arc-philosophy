@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { PastMeeting } from "../lib/types";
+import { locale, t } from "../i18n";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
 // meaningful after the fact (unlike an upcoming one, where it tells you
 // when to show up).
 function formatPastDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -42,9 +43,9 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="admin-panel">
-      <h3>Past Meetings ({meetings.length})</h3>
+      <h3>{t("pastMeetings.titleCount", { count: meetings.length })}</h3>
       {error && <p className="error">{error}</p>}
-      {meetings.length === 0 && <p className="muted">No past meetings yet.</p>}
+      {meetings.length === 0 && <p className="muted">{t("pastMeetings.none")}</p>}
       {meetings.length > 0 && (
         <ul className="chapter-list">
           {visible!.map((m) => (
@@ -53,7 +54,9 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
           {meetings.length > PREVIEW_COUNT && (
             <li className="stack-row">
               <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
-                {expanded ? "Show fewer" : `+${meetings.length - PREVIEW_COUNT} more…`}
+                {expanded
+                  ? t("common.showFewer")
+                  : t("common.nMore", { count: meetings.length - PREVIEW_COUNT })}
               </button>
             </li>
           )}
@@ -73,12 +76,17 @@ function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: Pa
     <li className="link-row">
       <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
         {formatPastDate(meeting.date)}
-        {meeting.topic && <span className="distance"> &mdash; topic: {meeting.topic}</span>}
+        {meeting.topic && (
+          <span className="distance">
+            {" "}
+            &mdash; {t("pastMeetings.topic", { topic: meeting.topic })}
+          </span>
+        )}
       </Link>
       <span className="distance">
         {meeting.attendanceCount !== null
-          ? `${meeting.attendanceCount} attended`
-          : "Attendance not reported"}
+          ? t("meeting.attended", { count: meeting.attendanceCount })
+          : t("meeting.attendanceNotReported")}
         {avgRating !== null && ` · ${avgRating.toFixed(1)}★ (${meeting.reviews.length})`}
       </span>
     </li>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import type { TopicCatalogEntry } from "../lib/types";
+import { t } from "../i18n";
 
 // Admin-only (see NewChapter.tsx's comment) - mirrors NewTopicCatalogEntry.tsx's
 // form. No GET /topic-catalog/{slug} endpoint exists, so this loads the
@@ -19,15 +20,15 @@ export function EditTopicCatalogEntry() {
     api
       .listTopicCatalog()
       .then((topics) => {
-        const found = topics.find((t) => t.slug === slug);
-        if (!found) throw new Error("Topic not found");
+        const found = topics.find((entry) => entry.slug === slug);
+        if (!found) throw new Error(t("topicForm.notFound"));
         setTopic(found);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, [slug]);
 
   function set<K extends keyof TopicCatalogEntry>(key: K, value: TopicCatalogEntry[K]) {
-    setTopic((t) => (t ? { ...t, [key]: value } : t));
+    setTopic((prev) => (prev ? { ...prev, [key]: value } : prev));
   }
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -40,7 +41,7 @@ export function EditTopicCatalogEntry() {
       await uploadPhoto(uploadUrl, file);
       set("imageUrl", photoUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload image");
+      setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {
       setUploading(false);
     }
@@ -62,7 +63,7 @@ export function EditTopicCatalogEntry() {
       });
       navigate("/topic-catalog");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save topic");
+      setError(err instanceof Error ? err.message : t("topicForm.couldNotSave"));
       setSubmitting(false);
     }
   }
@@ -70,22 +71,26 @@ export function EditTopicCatalogEntry() {
   if (!topic) {
     return (
       <div className="page">
-        {error ? <p className="error">{error}</p> : <p className="loading">Loading&hellip;</p>}
+        {error ? (
+          <p className="error">{error}</p>
+        ) : (
+          <p className="loading">{t("common.loading")}</p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="page">
-      <h2>Edit Topic</h2>
+      <h2>{t("topicForm.editTitle")}</h2>
 
       <form onSubmit={handleSubmit} className="form-grid">
         <label>
-          Topic name
+          {t("topicForm.name")}
           <input value={topic.name} onChange={(e) => set("name", e.target.value)} required />
         </label>
         <label>
-          Description
+          {t("topicForm.description")}
           <input
             value={topic.description}
             onChange={(e) => set("description", e.target.value)}
@@ -93,34 +98,34 @@ export function EditTopicCatalogEntry() {
           />
         </label>
         <label>
-          Jump-Off Questions (optional)
+          {t("topicForm.jumpOffOptional")}
           <textarea
             value={topic.jumpOffQuestions ?? ""}
             onChange={(e) => set("jumpOffQuestions", e.target.value || null)}
-            placeholder="A few questions to get the discussion going, one per line"
+            placeholder={t("topicForm.jumpOffPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Jump-Off Questions in Spanish (optional)
+          {t("topicForm.jumpOffEs")}
           <textarea
             value={topic.jumpOffQuestionsEs ?? ""}
             onChange={(e) => set("jumpOffQuestionsEs", e.target.value || null)}
-            placeholder="Translation of the questions above, if you have one"
+            placeholder={t("topicForm.translationPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Jump-Off Questions in French (optional)
+          {t("topicForm.jumpOffFr")}
           <textarea
             value={topic.jumpOffQuestionsFr ?? ""}
             onChange={(e) => set("jumpOffQuestionsFr", e.target.value || null)}
-            placeholder="Translation of the questions above, if you have one"
+            placeholder={t("topicForm.translationPlaceholder")}
             rows={4}
           />
         </label>
         <label>
-          Image (optional)
+          {t("topicForm.imageOptional")}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -137,10 +142,10 @@ export function EditTopicCatalogEntry() {
         )}
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
           <button className="btn" type="submit" disabled={submitting || uploading}>
-            {submitting ? "Saving…" : "Save Changes"}
+            {submitting ? t("common.saving") : t("common.saveChanges")}
           </button>
           <button type="button" className="link-btn" onClick={() => navigate("/topic-catalog")}>
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       </form>

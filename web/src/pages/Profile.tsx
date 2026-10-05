@@ -3,9 +3,11 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
+import { LanguagePicker } from "../components/LanguagePicker";
 import { signOut } from "../lib/signOut";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, PastMeeting } from "../lib/types";
+import { t } from "../i18n";
 
 export function Profile() {
   const token = getIdToken();
@@ -79,7 +81,7 @@ export function Profile() {
         });
         setPast(pastFlattened);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load your profile data");
+        setError(err instanceof Error ? err.message : t("profile.couldNotLoad"));
       }
     }
     load();
@@ -103,7 +105,7 @@ export function Profile() {
         return;
       }
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : "Could not save your profile");
+      setProfileError(err instanceof Error ? err.message : t("profile.couldNotSave"));
     } finally {
       setSavingProfile(false);
     }
@@ -120,7 +122,7 @@ export function Profile() {
       await api.updateMyProfile({ profilePictureUrl: photoUrl });
       setProfilePictureUrl(photoUrl);
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : "Could not upload photo");
+      setProfileError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
     } finally {
       setUploading(false);
     }
@@ -137,9 +139,9 @@ export function Profile() {
     <>
       {onboarding && (
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "32px 28px 0" }}>
-          <h2>Welcome to Practical Philosophy!</h2>
+          <h2>{t("profile.onboardingTitle")}</h2>
           <p className="hint" style={{ marginTop: -8 }}>
-            Let&rsquo;s begin by setting up your profile information:
+            {t("profile.onboardingIntro")}
           </p>
         </div>
       )}
@@ -149,7 +151,7 @@ export function Profile() {
       >
         <aside className="profile-card">
           <div className="profile-identity">
-            <h3>{displayName || "Your Profile"}</h3>
+            <h3>{displayName || t("nav.yourProfile")}</h3>
             {profilePictureUrl ? (
               <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
             ) : (
@@ -158,7 +160,7 @@ export function Profile() {
               </div>
             )}
             <label className="change-photo" style={{ cursor: "pointer" }}>
-              {uploading ? "Uploading…" : "Change photo"}
+              {uploading ? t("common.uploading") : t("profile.changePhoto")}
               <input
                 type="file"
                 accept="image/jpeg,image/png"
@@ -174,7 +176,7 @@ export function Profile() {
             style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 12 }}
           >
             <label className="profile-field-label">
-              First Name
+              {t("profile.firstName")}
               <input
                 value={profileForm.firstName}
                 onChange={(e) => setProfileForm((f) => ({ ...f, firstName: e.target.value }))}
@@ -183,7 +185,7 @@ export function Profile() {
               />
             </label>
             <label className="profile-field-label">
-              Last Name
+              {t("profile.lastName")}
               <input
                 value={profileForm.lastName}
                 onChange={(e) => setProfileForm((f) => ({ ...f, lastName: e.target.value }))}
@@ -193,19 +195,19 @@ export function Profile() {
             </label>
             {profileForm.email && (
               <div className="profile-field-label">
-                Email
+                {t("auth.email")}
                 <span className="profile-field-value">{profileForm.email}</span>
               </div>
             )}
             {phone && (
               <label className="profile-field-label">
-                Phone
+                {t("profile.phone")}
                 <input value={phone} disabled className="profile-field-input" />
               </label>
             )}
             <div style={{ display: "flex", gap: 10 }}>
               <button className="btn" type="submit" disabled={savingProfile} style={{ flex: 1 }}>
-                {savingProfile ? "Saving…" : "Save"}
+                {savingProfile ? t("common.saving") : t("common.save")}
               </button>
               {profileDirty && (
                 <button
@@ -216,12 +218,12 @@ export function Profile() {
                     setProfileError(null);
                   }}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               )}
             </div>
             {profileSaved && (
-              <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>Saved.</p>
+              <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{t("common.saved")}</p>
             )}
             {profileError && <p className="error">{profileError}</p>}
           </form>
@@ -230,7 +232,7 @@ export function Profile() {
             <div className="profile-stats">
               <div>
                 <div className="num">{myChapters?.length ?? "—"}</div>
-                <div className="label">Groups</div>
+                <div className="label">{t("nav.groups")}</div>
               </div>
               <div>
                 {/* A review is this app's only per-user attendance signal (see
@@ -241,10 +243,14 @@ export function Profile() {
                 <div className="num">
                   {past?.filter((m) => m.reviews.some((r) => r.userId === userId)).length ?? "—"}
                 </div>
-                <div className="label">Meetings Attended</div>
+                <div className="label">{t("profile.meetingsAttended")}</div>
               </div>
             </div>
           )}
+
+          <div className="language-divider">
+            <LanguagePicker />
+          </div>
 
           {!onboarding && (
             <button
@@ -253,7 +259,7 @@ export function Profile() {
               style={{ width: "100%", marginTop: 18 }}
               onClick={() => void signOut()}
             >
-              Sign out
+              {t("profile.signOut")}
             </button>
           )}
         </aside>
@@ -262,11 +268,8 @@ export function Profile() {
           <div className="profile-content">
             {showWelcome && (
               <div className="admin-panel">
-                <h3 style={{ marginTop: 0 }}>Welcome!</h3>
-                <p style={{ margin: 0 }}>
-                  Please enter your first and last name (and, if you&rsquo;d like, a photo) so other
-                  members can recognize you in chat and the roster.
-                </p>
+                <h3 style={{ marginTop: 0 }}>{t("profile.welcome")}</h3>
+                <p style={{ margin: 0 }}>{t("profile.welcomeText")}</p>
               </div>
             )}
             {error && <p className="error">{error}</p>}
@@ -274,7 +277,8 @@ export function Profile() {
             {ledChapters.length > 0 && (
               <>
                 <h3>
-                  Facilitator<span className="section-count">{ledChapters.length}</span>
+                  {t("roles.facilitator")}
+                  <span className="section-count">{ledChapters.length}</span>
                 </h3>
                 <ul className="chapter-list" style={{ marginBottom: 32 }}>
                   {ledChapters.map((c) => (

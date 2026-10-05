@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, uploadPhoto } from "../lib/api";
 import type { Meeting } from "../lib/types";
+import { t } from "../i18n";
 
 // Leader/Admin "report actual attendance + upload the group photo" form -
 // shared by UpcomingMeetingsList.tsx's detail card and MeetingDetail.tsx
@@ -41,7 +42,7 @@ export function MeetingReportForm({
       await uploadPhoto(uploadUrl, file);
       setPhotoUrl(newUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload photo");
+      setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
     } finally {
       setUploading(false);
     }
@@ -61,7 +62,7 @@ export function MeetingReportForm({
       setSaved(true);
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save attendance");
+      setError(err instanceof Error ? err.message : t("report.couldNotSave"));
     } finally {
       setSaving(false);
     }
@@ -79,14 +80,14 @@ export function MeetingReportForm({
       }}
     >
       <p className="hint" style={{ margin: "0 0 8px" }}>
-        Facilitator only: Report actual attendance and upload the group picture below.
+        {t("report.intro")}
       </p>
       <form className="inline-form" onSubmit={handleSave}>
         <input
           type="number"
           min={0}
           required
-          placeholder="Attendance count"
+          placeholder={t("report.attendanceCount")}
           value={attendanceCount}
           onChange={(e) => {
             setAttendanceCount(e.target.value);
@@ -100,14 +101,14 @@ export function MeetingReportForm({
           disabled={uploading}
         />
         <button className="btn" type="submit" disabled={uploading || saving}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("common.saving") : t("common.save")}
         </button>
       </form>
-      {saved && <p className="hint">Saved.</p>}
+      {saved && <p className="hint">{t("common.saved")}</p>}
       {photoUrl && (
         <img
           src={photoUrl}
-          alt="Meeting group photo"
+          alt={t("meeting.groupPhotoAlt")}
           style={{
             maxWidth: 200,
             marginTop: 10,

@@ -6,6 +6,7 @@ import { FilterSummary } from "../components/FilterSummary";
 import { MultiSelectFilter } from "../components/MultiSelectFilter";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
+import { locale, t } from "../i18n";
 
 // Admin-only (see NewChapter.tsx's comment) - the API itself also enforces
 // this via requireAdmin. Every account in the pool, Google federation and
@@ -61,8 +62,8 @@ export function AdminUsers() {
     [chapters],
   );
   const roleOptions = [
-    { value: "admin", label: "Admin" },
-    { value: "leader", label: "Facilitator" },
+    { value: "admin", label: t("roles.admin") },
+    { value: "leader", label: t("roles.facilitator") },
   ];
 
   async function handleGrantAdmin(sub: string) {
@@ -111,29 +112,29 @@ export function AdminUsers() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Users</h2>
+        <h2>{t("nav.users")}</h2>
       </div>
 
       <div className="filter-bar">
         <input
-          placeholder="Filter by name or email"
+          placeholder={t("users.filterByNameOrEmail")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
         <MultiSelectFilter
-          label="Country"
+          label={t("editGroup.country")}
           options={countryOptions}
           selected={countryFilter}
           onChange={setCountryFilter}
         />
         <MultiSelectFilter
-          label="Group"
+          label={t("group.group")}
           options={chapterOptions}
           selected={chapterFilter}
           onChange={setChapterFilter}
         />
         <MultiSelectFilter
-          label="Role"
+          label={t("users.role")}
           options={roleOptions}
           selected={roleFilter}
           onChange={setRoleFilter}
@@ -141,14 +142,14 @@ export function AdminUsers() {
       </div>
 
       {error && <p className="error">{error}</p>}
-      {!visible && !error && <p className="loading">Loading&hellip;</p>}
+      {!visible && !error && <p className="loading">{t("common.loading")}</p>}
       {visible && users && (
         <FilterSummary
           shown={visible.length}
           total={users.length}
           active={filtersActive}
           onClear={clearFilters}
-          noun="users"
+          noun={t("filter.users")}
         />
       )}
       {visible && (
@@ -156,11 +157,11 @@ export function AdminUsers() {
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Joined</th>
-                <th>Meetings Attended</th>
+                <th>{t("editGroup.name")}</th>
+                <th>{t("auth.email")}</th>
+                <th>{t("profile.phone")}</th>
+                <th>{t("users.joined")}</th>
+                <th>{t("profile.meetingsAttended")}</th>
               </tr>
             </thead>
             <tbody>
@@ -170,24 +171,24 @@ export function AdminUsers() {
                     {u.displayName}
                     {u.isAdmin && (
                       <span className="admin-badge" style={{ marginLeft: 8 }}>
-                        Admin
+                        {t("roles.admin")}
                       </span>
                     )}
                     {u.testNewUser && (
                       <span className="admin-badge" style={{ marginLeft: 8 }}>
-                        Test New User
+                        {t("users.testNewUser")}
                       </span>
                     )}
                   </td>
                   <td>{u.email || "—"}</td>
                   <td>{u.phone || "—"}</td>
-                  <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
+                  <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString(locale()) : "—"}</td>
                   <td>{u.meetingsAttended}</td>
                 </tr>
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={5}>No users match.</td>
+                  <td colSpan={5}>{t("users.noMatch")}</td>
                 </tr>
               )}
             </tbody>

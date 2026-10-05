@@ -7,6 +7,7 @@ import {
   getIdToken,
   SIGN_IN_PATH,
 } from "../lib/auth";
+import { t } from "../i18n";
 
 export function Callback() {
   const [params] = useSearchParams();
@@ -45,7 +46,7 @@ export function Callback() {
       })
       .catch((err: unknown) => {
         setStatus("error");
-        setError(err instanceof Error ? err.message : "Sign-in failed");
+        setError(err instanceof Error ? err.message : t("auth.signInFailed"));
       });
     // Runs once per mount - the authorization code is single-use.
   }, []);
@@ -56,7 +57,7 @@ export function Callback() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        {status === "pending" && <p className="muted">Signing you in&hellip;</p>}
+        {status === "pending" && <p className="muted">{t("auth.signingYouIn")}</p>}
         {status === "error" && <p className="error">{error}</p>}
       </div>
     </div>

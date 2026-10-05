@@ -444,6 +444,98 @@ a {
   box-shadow: 0 10px 24px rgba(220, 38, 38, 0.22);
 }
 
+/* LanguagePicker.tsx - the globe button and its "Language" sheet */
+
+.language-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 4px;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.language-button svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.language-globe {
+  width: 24px;
+  height: 24px;
+}
+
+.language-name {
+  flex: 1;
+}
+
+.language-chevron {
+  width: 20px;
+  height: 20px;
+}
+
+/* The separator line above the button, on the sign-in card and the
+   Profile card alike */
+.language-divider {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 8px;
+}
+
+.language-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 90dvh;
+}
+
+.language-sheet h3 {
+  margin: 0;
+  text-align: center;
+}
+
+.language-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-option.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.language-option input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* Confirm dialog - a branded stand-in for window.confirm() */
 
 .modal-backdrop {

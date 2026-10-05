@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // A branded stand-in for window.confirm() - the OS's plain native dialog
 // was the one remaining spot where a destructive action broke out of the
 // app's own visual design entirely. Callers own their own "is this open"
@@ -7,7 +8,7 @@
 export function ConfirmDialog({
   open,
   message,
-  confirmLabel = "Confirm",
+  confirmLabel = t("common.confirm"),
   danger = false,
   busy = false,
   onConfirm,
@@ -35,7 +36,7 @@ export function ConfirmDialog({
         <p className="modal-message">{message}</p>
         <div className="modal-actions">
           <button className="btn outline" type="button" onClick={onCancel} disabled={busy}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             className={danger ? "btn danger" : "btn"}

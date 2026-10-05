@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { AdminMemberDetail } from "../lib/types";
+import { locale, roleLabel, t } from "../i18n";
 
 const PAST_PREVIEW_COUNT = 5;
 
@@ -33,12 +34,12 @@ export function AdminMemberDetails({
       .getAdminMemberDetail(sub)
       .then(setDetail)
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "Could not load this member's details"),
+        setError(err instanceof Error ? err.message : t("memberDetails.couldNotLoad")),
       );
   }, [sub]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!detail) return <p className="loading">Loading member details&hellip;</p>;
+  if (!detail) return <p className="loading">{t("memberDetails.loading")}</p>;
 
   const { user, groups, upcoming, past } = detail;
   const visiblePast = pastExpanded ? past : past.slice(0, PAST_PREVIEW_COUNT);
@@ -47,24 +48,24 @@ export function AdminMemberDetails({
     <div className="member-details">
       {showProfile && (
         <section>
-          <h4>Profile</h4>
+          <h4>{t("nav.profile")}</h4>
           <dl className="member-facts">
-            <dt>Name</dt>
+            <dt>{t("editGroup.name")}</dt>
             <dd>{user.displayName}</dd>
-            <dt>Email</dt>
+            <dt>{t("auth.email")}</dt>
             <dd>{user.email || "—"}</dd>
             {user.phone && (
               <>
-                <dt>Phone</dt>
+                <dt>{t("profile.phone")}</dt>
                 <dd>{user.phone}</dd>
               </>
             )}
-            <dt>Signed up</dt>
-            <dd>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}</dd>
+            <dt>{t("memberDetails.signedUp")}</dt>
+            <dd>{user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale()) : "—"}</dd>
             {user.isAdmin && (
               <>
-                <dt>Role</dt>
-                <dd>Admin</dd>
+                <dt>{t("users.role")}</dt>
+                <dd>{t("roles.admin")}</dd>
               </>
             )}
           </dl>
@@ -73,9 +74,11 @@ export function AdminMemberDetails({
 
       {showGroups && (
         <section>
-          <h4>Groups ({groups.length})</h4>
+          <h4>
+            {t("nav.groups")} ({groups.length})
+          </h4>
           {groups.length === 0 ? (
-            <p className="muted">Not a member of any group.</p>
+            <p className="muted">{t("memberDetails.noGroups")}</p>
           ) : (
             <ul className="member-detail-list">
               {groups.map((g) => (
@@ -84,8 +87,10 @@ export function AdminMemberDetails({
                     {flagForCountryName(g.country)} {g.chapterName}
                   </Link>
                   <span className="distance">
-                    {g.role === "leader" ? "Facilitator" : "Member"} &middot; joined{" "}
-                    {new Date(g.joinedAt).toLocaleDateString()}
+                    {roleLabel(g.role)} &middot;{" "}
+                    {t("memberDetails.joined", {
+                      date: new Date(g.joinedAt).toLocaleDateString(locale()),
+                    })}
                   </span>
                 </li>
               ))}
@@ -95,9 +100,9 @@ export function AdminMemberDetails({
       )}
 
       <section>
-        <h4>Upcoming meetings ({upcoming.length})</h4>
+        <h4>{t("memberDetails.upcoming", { count: upcoming.length })}</h4>
         {upcoming.length === 0 ? (
-          <p className="muted">Not attending any upcoming meetings.</p>
+          <p className="muted">{t("memberDetails.noUpcoming")}</p>
         ) : (
           <ul className="member-detail-list">
             {upcoming.map((m) => (
@@ -107,7 +112,7 @@ export function AdminMemberDetails({
                 </Link>
                 <span className="distance">
                   {formatMeetingDate(m.date)} &middot; {formatTime12h(m.time)}
-                  {m.facilitating && <> &middot; Facilitating</>}
+                  {m.facilitating && <> &middot; {t("memberDetails.facilitating")}</>}
                 </span>
               </li>
             ))}
@@ -116,9 +121,9 @@ export function AdminMemberDetails({
       </section>
 
       <section>
-        <h4>Past meetings ({past.length})</h4>
+        <h4>{t("memberDetails.past", { count: past.length })}</h4>
         {past.length === 0 ? (
-          <p className="muted">No past meetings yet.</p>
+          <p className="muted">{t("pastMeetings.none")}</p>
         ) : (
           <>
             <ul className="member-detail-list">
@@ -129,14 +134,18 @@ export function AdminMemberDetails({
                   </Link>
                   <span className="distance">
                     {formatMeetingDate(m.date)}
-                    {m.attendanceCount !== null && <> &middot; {m.attendanceCount} attended</>}
+                    {m.attendanceCount !== null && (
+                      <> &middot; {t("meeting.attended", { count: m.attendanceCount })}</>
+                    )}
                   </span>
                 </li>
               ))}
             </ul>
             {past.length > PAST_PREVIEW_COUNT && (
               <button className="mute-btn" onClick={() => setPastExpanded((v) => !v)}>
-                {pastExpanded ? "Show fewer" : `+${past.length - PAST_PREVIEW_COUNT} more…`}
+                {pastExpanded
+                  ? t("common.showFewer")
+                  : t("common.nMore", { count: past.length - PAST_PREVIEW_COUNT })}
               </button>
             )}
           </>

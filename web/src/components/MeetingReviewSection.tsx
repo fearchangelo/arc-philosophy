@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StarRating } from "./StarRating";
 import type { MeetingReview } from "../lib/types";
+import { t } from "../i18n";
 
 // The review form (+ everyone else's reviews) for one past meeting - shared
 // between PastMeetingsPanel.tsx (the chapter page's collapsed list) and
@@ -43,7 +44,7 @@ export function MeetingReviewSection({
     try {
       await onRate(rating, comment);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your review");
+      setError(err instanceof Error ? err.message : t("review.couldNotSave"));
     } finally {
       setSubmitting(false);
     }
@@ -68,7 +69,7 @@ export function MeetingReviewSection({
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Share your thoughts (visible to the whole group)"
+            placeholder={t("review.placeholder")}
             rows={2}
             style={{
               padding: "8px 10px",
@@ -84,14 +85,14 @@ export function MeetingReviewSection({
             disabled={submitting || rating === 0}
             style={{ alignSelf: "flex-start" }}
           >
-            {submitting ? "Saving…" : myReview ? "Update your review" : "Submit review"}
+            {submitting ? t("common.saving") : myReview ? t("review.update") : t("review.submit")}
           </button>
           {error && <p className="error">{error}</p>}
         </form>
       ) : (
         !myReview && (
           <p className="muted" style={{ margin: 0 }}>
-            Only members who RSVP&rsquo;d can rate and review this meeting.
+            {t("review.onlyRsvped")}
           </p>
         )
       )}
@@ -111,12 +112,9 @@ export function MeetingReviewSection({
 
       {myReview && donationUrl && (
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-          <p style={{ margin: "0 0 8px" }}>
-            Glad you enjoyed it! If you&rsquo;d like to help keep these meetups going, consider
-            making a donation.
-          </p>
+          <p style={{ margin: "0 0 8px" }}>{t("review.donatePrompt")}</p>
           <a className="btn outline" href={donationUrl} target="_blank" rel="noreferrer">
-            Donate
+            {t("group.donate")}
           </a>
         </div>
       )}

@@ -1,4 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
+import type { MessageKey } from "../i18n/locales/en";
+import { t } from "../i18n";
 
 // Every non-Admin's only navigation - a fixed tab bar along the bottom,
 // on every screen size. A Facilitator gets one more tab, Topics (the
@@ -66,7 +68,8 @@ function TabIcon({ name, active }: { name: Tab["icon"]; active: boolean }) {
 
 interface Tab {
   to: string;
-  label: string;
+  // A translation key - resolved at render time, not module load.
+  label: MessageKey;
   icon: "home" | "groups" | "meetings" | "topics" | "profile";
   // Which paths count as "on this tab" - wider than `to` itself where a
   // tab owns more than one page (Meetings: mine and nearby).
@@ -74,28 +77,33 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
-  { to: "/", label: "Home", icon: "home", matches: (p) => p === "/" || p === "/guide" },
-  { to: "/chapters", label: "Groups", icon: "groups", matches: (p) => p.startsWith("/chapters") },
+  { to: "/", label: "nav.home", icon: "home", matches: (p) => p === "/" || p === "/guide" },
+  {
+    to: "/chapters",
+    label: "nav.groups",
+    icon: "groups",
+    matches: (p) => p.startsWith("/chapters"),
+  },
   {
     to: "/meetings/mine",
-    label: "Meetings",
+    label: "nav.meetings",
     icon: "meetings",
     matches: (p) => p.startsWith("/meetings"),
   },
   {
     to: "/topic-catalog",
-    label: "Topics",
+    label: "nav.topics",
     icon: "topics",
     matches: (p) => p.startsWith("/topic-catalog"),
   },
-  { to: "/profile", label: "Profile", icon: "profile", matches: (p) => p === "/profile" },
+  { to: "/profile", label: "nav.profile", icon: "profile", matches: (p) => p === "/profile" },
 ];
 
 export function BottomNav({ showTopics }: { showTopics: boolean }) {
   const { pathname } = useLocation();
-  const tabs = showTopics ? TABS : TABS.filter((t) => t.icon !== "topics");
+  const tabs = showTopics ? TABS : TABS.filter((tab) => tab.icon !== "topics");
   return (
-    <nav className="bottomnav" aria-label="Main">
+    <nav className="bottomnav" aria-label={t("nav.main")}>
       {tabs.map((tab) => {
         const active = tab.matches(pathname);
         return (
@@ -106,7 +114,7 @@ export function BottomNav({ showTopics }: { showTopics: boolean }) {
             aria-current={active ? "page" : undefined}
           >
             <TabIcon name={tab.icon} active={active} />
-            <span>{tab.label}</span>
+            <span>{t(tab.label)}</span>
           </Link>
         );
       })}

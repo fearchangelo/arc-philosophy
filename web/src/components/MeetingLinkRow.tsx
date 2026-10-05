@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
+import { tn } from "../i18n";
 
 // A "your upcoming meeting" card - the whole card links to the meeting's
 // own page (MeetingDetail.tsx), same clickable-anywhere UX as a chapter
@@ -31,8 +32,8 @@ export function MeetingLinkRow({
         {chapterName}
       </Link>
       <span className="distance">
-        {formatMeetingDate(date)} &middot; {formatTime12h(time)} &middot; {rsvpCount} RSVP
-        {rsvpCount === 1 ? "" : "s"}
+        {formatMeetingDate(date)} &middot; {formatTime12h(time)} &middot;{" "}
+        {tn("meeting.rsvps", rsvpCount)}
       </span>
     </li>
   );

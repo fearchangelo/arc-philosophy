@@ -6,6 +6,7 @@ import { buildLoginUrl, getIdToken } from "../lib/auth";
 import { openSignIn } from "../lib/native";
 import { PHONE_SIGNIN_ENABLED } from "../lib/phone-auth";
 import { useLockViewport } from "../lib/useLockViewport";
+import { t } from "../i18n";
 
 export function Login() {
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function Login() {
     try {
       await openSignIn(await buildLoginUrl());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start sign-in");
+      setError(err instanceof Error ? err.message : t("auth.couldNotStartSignIn"));
     }
   }
 
@@ -29,19 +30,19 @@ export function Login() {
         <RotatingTagline />
         {searchParams.get("expired") === "1" && (
           <p className="error" style={{ marginBottom: 16 }}>
-            Your session expired. Please sign in again.
+            {t("auth.sessionExpired")}
           </p>
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <button className="btn" onClick={handleSignIn}>
-            Sign in with Google
+            {t("auth.signInWithGoogle")}
           </button>
           <Link to="/login/email" className="btn outline">
-            Sign in with email
+            {t("auth.signInWithEmail")}
           </Link>
           {PHONE_SIGNIN_ENABLED && (
             <Link to="/login/phone" className="btn outline">
-              Sign in with phone number
+              {t("auth.signInWithPhone")}
             </Link>
           )}
         </div>
