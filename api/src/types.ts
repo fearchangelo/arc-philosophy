@@ -59,6 +59,10 @@ export interface UserProfile {
    *  completed checklist that one time and never again after. Cleared by
    *  the Admin "test as new user" reset. */
   onboardingCompletedAt?: string;
+  /** The app's UI language this user picked (web/src/i18n - one of
+   *  i18n/og.ts's OG_LANGUAGES), so it follows them to every device.
+   *  Unset until they first choose one. */
+  language?: string;
 }
 
 export interface Chapter {

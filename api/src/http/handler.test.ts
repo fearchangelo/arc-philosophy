@@ -1507,6 +1507,7 @@ describe("GET /me/profile", () => {
       profilePictureUrl: null,
       hasCustomDisplayName: false,
       onboardingDone: false,
+      language: null,
     });
   });
 
@@ -1569,6 +1570,7 @@ describe("GET /me/profile", () => {
       profilePictureUrl: "https://x/a.jpg",
       hasCustomDisplayName: true,
       onboardingDone: false,
+      language: null,
     });
   });
 });
@@ -1618,6 +1620,40 @@ describe("PUT /me/profile", () => {
       userName: "Phil Sopher",
       profilePictureUrl: "https://x/a.jpg",
     });
+  });
+});
+
+describe("the app language on the profile", () => {
+  it("returns the saved language", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue({ userId: "u1", language: "pt" });
+
+    const res = await handler(makeEvent({ routeKey: "GET /me/profile", claims: { sub: "u1" } }));
+
+    expect(JSON.parse(res.body ?? "{}")).toMatchObject({ language: "pt" });
+  });
+
+  it("saves a supported language without rewriting the user's memberships", async () => {
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", language: "ja" });
+
+    const res = await handler(
+      makeEvent({ routeKey: "PUT /me/profile", claims: { sub: "u1" }, body: { language: "ja" } }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(profile.setProfile).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ language: "ja" }),
+    );
+    expect(membership.syncProfileToMemberships).not.toHaveBeenCalled();
+  });
+
+  it("rejects a language the app doesn't offer", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: "PUT /me/profile", claims: { sub: "u1" }, body: { language: "xx" } }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(profile.setProfile).not.toHaveBeenCalled();
   });
 });
 

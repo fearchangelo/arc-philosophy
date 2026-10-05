@@ -31,6 +31,7 @@ import { publishMeetingOgSnapshots } from "../meetings/og-snapshot.js";
 import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
+import { OG_LANGUAGES, type OgLanguage } from "../i18n/og.js";
 
 // Routed by `event.routeKey` (each route below is registered against this
 // same Lambda in infra/lib/constructs/api.ts - see that file for the exact
@@ -487,6 +488,9 @@ export async function handler(
           // Home.tsx's "Get Started" has already been seen completed once
           // - it doesn't show again (see UserProfile.onboardingCompletedAt).
           onboardingDone: Boolean(saved?.onboardingCompletedAt),
+          // The app language they picked (web/src/i18n), null until they
+          // choose one - the web app applies it on every device.
+          language: saved?.language ?? null,
         });
       }
 
@@ -501,12 +505,22 @@ export async function handler(
         const lastName = b.lastName as string | undefined;
         const email = b.email as string | undefined;
         const profilePictureUrl = b.profilePictureUrl as string | undefined;
+        const language = b.language as string | undefined;
+        if (language !== undefined && !OG_LANGUAGES.includes(language as OgLanguage)) {
+          throw new HttpError(400, `language must be one of ${OG_LANGUAGES.join(", ")}`);
+        }
         const result = await profile.setProfile(userId, {
           firstName,
           lastName,
           email,
           profilePictureUrl,
+          language,
         });
+        // A language-only change (LanguagePicker.tsx) touches nothing the
+        // memberships show - skip rewriting every one of them.
+        if (firstName === undefined && lastName === undefined && profilePictureUrl === undefined) {
+          return json(200, result);
+        }
         // Keeps the member list (ChapterMembersPanel.tsx) showing this
         // person's current name/photo everywhere they're already a
         // member, not just on messages/reviews sent after this edit.

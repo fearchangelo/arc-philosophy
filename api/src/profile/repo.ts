@@ -18,6 +18,7 @@ export interface ProfileEdits {
   lastName?: string;
   email?: string;
   profilePictureUrl?: string;
+  language?: string;
 }
 
 // Plain UpdateCommand with no ConditionExpression - creates the profile
@@ -52,6 +53,10 @@ export async function setProfile(userId: string, edits: ProfileEdits): Promise<U
     sets.push("profilePictureUrl = :profilePictureUrl");
     values[":profilePictureUrl"] = edits.profilePictureUrl;
   }
+  if (edits.language !== undefined) {
+    sets.push("#language = :language");
+    values[":language"] = edits.language;
+  }
   if (sets.length === 0) return (await getProfile(userId)) ?? { userId };
 
   const result = await ddb.send(
@@ -60,6 +65,10 @@ export async function setProfile(userId: string, edits: ProfileEdits): Promise<U
       Key: key(userId),
       UpdateExpression: `SET ${sets.join(", ")}`,
       ExpressionAttributeValues: values,
+      // "language" is a DynamoDB reserved word.
+      ...(edits.language !== undefined
+        ? { ExpressionAttributeNames: { "#language": "language" } }
+        : {}),
       ReturnValues: "ALL_NEW",
     }),
   );

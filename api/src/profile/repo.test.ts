@@ -70,6 +70,17 @@ describe("setProfile", () => {
     });
   });
 
+  it("saves the app language, naming the attribute since language is a reserved word", async () => {
+    ddbMock.on(UpdateCommand).resolves({ Attributes: {} });
+
+    await setProfile("u1", { language: "pt" });
+
+    const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
+    expect(call?.UpdateExpression).toBe("SET #language = :language");
+    expect(call?.ExpressionAttributeNames).toEqual({ "#language": "language" });
+    expect(call?.ExpressionAttributeValues).toEqual({ ":language": "pt" });
+  });
+
   it("does not write anything when no fields are given", async () => {
     ddbMock.on(GetCommand).resolves({});
 
