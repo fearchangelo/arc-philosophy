@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
+import type * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
@@ -12,6 +13,10 @@ export interface WebFrontendProps {
   userPoolClientId: string;
   cognitoDomain: string;
   region: string;
+  // The site's public domain; the distribution's own *.cloudfront.net
+  // domain keeps working alongside it.
+  domainName: string;
+  certificate: acm.ICertificate;
 }
 
 // React/Vite SPA on S3 + CloudFront (Origin Access Control). Unlike
@@ -42,6 +47,8 @@ export class WebFrontend extends Construct {
     this.bucket = bucket;
 
     this.distribution = new cloudfront.Distribution(this, "Distribution", {
+      domainNames: [props.domainName],
+      certificate: props.certificate,
       defaultRootObject: "index.html",
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
@@ -118,7 +125,7 @@ export class WebFrontend extends Construct {
             // run this same bundle from an app-local origin, so links
             // meant for other people (Share, Invite Friends) can't be built
             // from window.location there.
-            webUrl: `https://${this.distribution.distributionDomainName}`,
+            webUrl: `https://${props.domainName}`,
           })};`,
         ),
       ],

@@ -1,5 +1,7 @@
 import * as cdk from "aws-cdk-lib";
+import type * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as route53 from "aws-cdk-lib/aws-route53";
+import * as route53Targets from "aws-cdk-lib/aws-route53-targets";
 import type { Construct } from "constructs";
 import { PhilosophyTable } from "./constructs/table";
 import { PhilosophyBudget } from "./constructs/budget";
@@ -10,6 +12,7 @@ import { MediaBucket } from "./constructs/media-bucket";
 import { CollationJob } from "./constructs/collation-job";
 import { MeetingReminderJob } from "./constructs/meeting-reminder-job";
 import { WebFrontend } from "./constructs/web-frontend";
+import { APP_DOMAIN } from "./cert-stack";
 
 const NOTIFICATION_EMAIL = "you@example.com";
 
@@ -20,15 +23,15 @@ const NATIVE_APP_CALLBACK_URL = "club.practicalphilosophy.app://callback";
 
 const COGNITO_DOMAIN_PREFIX = "practical-philosophy";
 
-// The app's own subdomain. practicalphilosophy.club itself (registered at
-// Namecheap) stays on Cloudflare DNS with the WordPress site and Zoho
-// email; only this subdomain is delegated here, via NS records in
-// Cloudflare pointing at this hosted zone's nameservers (the
-// AppZoneNameServers output).
-const APP_DOMAIN = "app.practicalphilosophy.club";
+const APP_URL = `https://${APP_DOMAIN}`;
+
+export interface PhilosophyStackProps extends cdk.StackProps {
+  // For APP_DOMAIN, from CertStack (us-east-1, as CloudFront requires).
+  appCertificate: acm.ICertificate;
+}
 
 export class PhilosophyStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+  constructor(scope: Construct, id: string, props: PhilosophyStackProps) {
     super(scope, id, props);
 
     cdk.Tags.of(this).add("Project", "arc-philosophy");
@@ -59,8 +62,20 @@ export class PhilosophyStack extends cdk.Stack {
       // NATIVE_APP_CALLBACK_URL: the iOS/Android apps (mobile/) sign in to
       // Google in the system browser - Google refuses embedded web views -
       // which hands the result back to the app through this URL scheme.
-      callbackUrls: [webCallbackUrl, "http://localhost:5173/callback", NATIVE_APP_CALLBACK_URL],
-      logoutUrls: [webCallbackUrl, "http://localhost:5173/callback", NATIVE_APP_CALLBACK_URL],
+      // webCallbackUrl (the bare CloudFront domain) stays registered so
+      // old links and bookmarks to it can still sign in.
+      callbackUrls: [
+        `${APP_URL}/callback`,
+        webCallbackUrl,
+        "http://localhost:5173/callback",
+        NATIVE_APP_CALLBACK_URL,
+      ],
+      logoutUrls: [
+        `${APP_URL}/callback`,
+        webCallbackUrl,
+        "http://localhost:5173/callback",
+        NATIVE_APP_CALLBACK_URL,
+      ],
     });
 
     const media = new MediaBucket(this, "Media");
@@ -83,6 +98,15 @@ export class PhilosophyStack extends cdk.Stack {
       userPoolClientId: auth.userPoolClient.userPoolClientId,
       cognitoDomain: `${COGNITO_DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
       region: this.region,
+      domainName: APP_DOMAIN,
+      certificate: props.appCertificate,
+    });
+
+    // Alias (not CNAME) record: Route 53 doesn't charge for alias queries
+    // to CloudFront.
+    new route53.ARecord(this, "AppAliasRecord", {
+      zone: appZone,
+      target: route53.RecordTarget.fromAlias(new route53Targets.CloudFrontTarget(web.distribution)),
     });
 
     // Lets api/src/chapters/og-snapshot.ts read WebFrontend's index.html
@@ -91,7 +115,7 @@ export class PhilosophyStack extends cdk.Stack {
     // title/description/photo preview - see that file's header comment.
     web.bucket.grantReadWrite(api.handlerFn);
     api.handlerFn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
-    api.handlerFn.addEnvironment("WEB_URL", `https://${web.distribution.distributionDomainName}`);
+    api.handlerFn.addEnvironment("WEB_URL", APP_URL);
     // Mobile push notifications (api/src/push/send.ts) - both Lambdas that
     // create notifications push them to the recipient's phones.
     for (const fn of [api.handlerFn, reminderJob.fn]) {
@@ -103,11 +127,12 @@ export class PhilosophyStack extends cdk.Stack {
     // which the reminder job also refreshes daily and Sunday evening.
     web.bucket.grantReadWrite(reminderJob.fn);
     reminderJob.fn.addEnvironment("WEB_BUCKET_NAME", web.bucket.bucketName);
-    reminderJob.fn.addEnvironment("WEB_URL", `https://${web.distribution.distributionDomainName}`);
+    reminderJob.fn.addEnvironment("WEB_URL", APP_URL);
 
     new cdk.CfnOutput(this, "ApiUrl", { value: api.api.apiEndpoint });
     new cdk.CfnOutput(this, "TableName", { value: table.tableName });
-    new cdk.CfnOutput(this, "WebUrl", {
+    new cdk.CfnOutput(this, "WebUrl", { value: APP_URL });
+    new cdk.CfnOutput(this, "CloudFrontUrl", {
       value: `https://${web.distribution.distributionDomainName}`,
     });
     new cdk.CfnOutput(this, "UserPoolId", { value: auth.userPool.userPoolId });
