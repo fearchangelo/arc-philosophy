@@ -48,9 +48,11 @@ function baseChapter(overrides: Partial<Chapter> = {}): Chapter {
   } as Chapter;
 }
 
-function putBody(): string {
-  const call = s3Mock.commandCalls(PutObjectCommand)[0];
-  return call.args[0].input.Body as string;
+// The English snapshot by default - every chapter also gets one per other
+// app language, written alongside it.
+function putBody(key = "chapters/c1"): string {
+  const call = s3Mock.commandCalls(PutObjectCommand).find((c) => c.args[0].input.Key === key);
+  return call!.args[0].input.Body as string;
 }
 
 beforeEach(() => {
@@ -66,10 +68,46 @@ beforeEach(() => {
 describe("publishChapterOgSnapshot", () => {
   it("writes a snapshot keyed by chapters/<id> with no file extension", async () => {
     await publishChapterOgSnapshot(baseChapter());
-    const call = s3Mock.commandCalls(PutObjectCommand)[0];
+    const call = s3Mock
+      .commandCalls(PutObjectCommand)
+      .find((c) => c.args[0].input.Key === "chapters/c1")!;
     expect(call.args[0].input.Key).toBe("chapters/c1");
     expect(call.args[0].input.Bucket).toBe("web-bucket");
     expect(call.args[0].input.ContentType).toContain("text/html");
+  });
+
+  it("writes one snapshot per app language, prefixed by language except English", async () => {
+    await publishChapterOgSnapshot(baseChapter());
+    const keys = s3Mock.commandCalls(PutObjectCommand).map((c) => c.args[0].input.Key);
+    expect(keys.sort()).toEqual(
+      [
+        "chapters/c1",
+        "de/chapters/c1",
+        "es/chapters/c1",
+        "fr/chapters/c1",
+        "ja/chapters/c1",
+        "pt/chapters/c1",
+        "zh-Hant/chapters/c1",
+      ].sort(),
+    );
+  });
+
+  it("localizes a non-English snapshot's fallback text, og:locale, og:url and html lang", async () => {
+    await publishChapterOgSnapshot(baseChapter());
+    const html = putBody("pt/chapters/c1");
+    expect(html).toContain('<html lang="pt"');
+    expect(html).toContain('<meta property="og:locale" content="pt_BR">');
+    expect(html).toContain(
+      '<meta property="og:url" content="https://d111111abcdef8.cloudfront.net/pt/chapters/c1">',
+    );
+    expect(html).toContain("Participe do nosso grupo de Practical Philosophy");
+  });
+
+  it("keeps the group's own description as written in every language", async () => {
+    await publishChapterOgSnapshot(baseChapter({ description: "Weekly meetups downtown" }));
+    expect(putBody("ja/chapters/c1")).toContain(
+      '<meta property="og:description" content="Weekly meetups downtown">',
+    );
   });
 
   it("injects og:title, og:description and og:url from the chapter", async () => {

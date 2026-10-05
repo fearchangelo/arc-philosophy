@@ -10,6 +10,7 @@ import { getEffectiveTopic } from "../topics/repo.js";
 import { isoWeekId } from "../topics/week.js";
 import { listUpcomingMeetings } from "./repo.js";
 import type { Chapter, MeetingOrVirtual, TopicCatalogEntry } from "../types.js";
+import { localizedKey, OG_LANGUAGES, OG_STRINGS, type OgLanguage } from "../i18n/og.js";
 
 // The meeting-link counterpart of chapters/og-snapshot.ts: a shared
 // /chapters/<id>/meetings/<date> link (MeetingDetail.tsx's Share button,
@@ -28,17 +29,21 @@ import type { Chapter, MeetingOrVirtual, TopicCatalogEntry } from "../types.js";
 // refreshing all ~100 chapters doesn't fit inside the publish request's
 // 10s API timeout). Past meetings keep their last snapshot.
 
-function formatTime12h(time: string): string {
+// "6:30 PM" in English, "18:30" in German - the meeting's own wall-clock
+// time, formatted as UTC so it never shifts.
+function formatTime(time: string, locale: string): string {
   const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
+  return new Date(Date.UTC(1970, 0, 1, h, m)).toLocaleTimeString(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 // "Thu, Oct 8" - the date is a plain YYYY-MM-DD in the chapter's own local
 // calendar, so it's formatted as UTC to avoid shifting a day.
-function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+function formatDate(date: string, locale: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -50,16 +55,18 @@ export function meetingOgPage(
   chapter: Pick<Chapter, "name" | "logoUrl" | "groupPhotoUrl">,
   meeting: Pick<MeetingOrVirtual, "date" | "time" | "address" | "status">,
   topic: { name: string; imageUrl: string | null } | null,
+  lang: OgLanguage = "en",
 ): { title: string; description: string; image: string | null } {
-  const when = `${formatDate(meeting.date)} · ${formatTime12h(meeting.time)}`;
+  const s = OG_STRINGS[lang];
+  const when = `${formatDate(meeting.date, s.locale)} · ${formatTime(meeting.time, s.locale)}`;
   const canceled = meeting.status === "canceled";
-  const title = `${canceled ? "Canceled: " : ""}${chapter.name} · ${when}`;
+  const title = `${canceled ? s.canceledPrefix : ""}${chapter.name} · ${when}`;
   const parts = canceled
-    ? ["This meeting has been canceled."]
+    ? [s.canceledDescription]
     : [
-        topic ? `Topic: ${topic.name}.` : "This week's topic is announced on Sunday.",
+        topic ? s.topic(topic.name) : s.topicOnSunday,
         meeting.address ? `📍 ${meeting.address}.` : null,
-        "Tap to see details and RSVP.",
+        s.tapToRsvp,
       ];
   return {
     title,
@@ -93,9 +100,14 @@ async function writeMeeting(
   catalog: TopicCatalogEntry[],
 ): Promise<void> {
   const topic = await topicFor(chapter.id, meeting, catalog);
-  await writeOgPage(
-    `chapters/${chapter.id}/meetings/${meeting.date}`,
-    meetingOgPage(chapter, meeting, topic),
+  await Promise.all(
+    OG_LANGUAGES.map((lang) =>
+      writeOgPage(
+        localizedKey(`chapters/${chapter.id}/meetings/${meeting.date}`, lang),
+        meetingOgPage(chapter, meeting, topic, lang),
+        lang,
+      ),
+    ),
   );
 }
 

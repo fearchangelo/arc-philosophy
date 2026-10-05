@@ -1,5 +1,6 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { Chapter } from "../types.js";
+import { localizedKey, OG_LANGUAGES, OG_STRINGS, type OgLanguage } from "../i18n/og.js";
 
 const s3 = new S3Client({});
 const WEB_BUCKET = process.env.WEB_BUCKET_NAME;
@@ -46,8 +47,7 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-const DEFAULT_DESCRIPTION =
-  "Join our Practical Philosophy group for open discussions and real community.";
+const DEFAULT_DESCRIPTION = OG_STRINGS.en.defaultDescription;
 
 const DESCRIPTION_MAX_LENGTH = 200;
 
@@ -61,12 +61,12 @@ const DESCRIPTION_MAX_LENGTH = 200;
 // spaces, and truncates - most crawlers do their own truncation anyway,
 // but only after fetching the whole thing, and a multi-paragraph blurb is
 // more than any preview card actually shows.
-export function cleanDescription(raw: string): string {
+export function cleanDescription(raw: string, fallback = DEFAULT_DESCRIPTION): string {
   const plain = raw
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
-  if (!plain) return DEFAULT_DESCRIPTION;
+  if (!plain) return fallback;
   return plain.length > DESCRIPTION_MAX_LENGTH
     ? `${plain.slice(0, DESCRIPTION_MAX_LENGTH - 1).trimEnd()}…`
     : plain;
@@ -87,15 +87,27 @@ export async function publishChapterOgSnapshot(chapter: Chapter): Promise<void> 
   }
 }
 
+// One snapshot per app language (i18n/og.ts) - the group's own
+// description is the Facilitator's text and stays as written; only the
+// fallback line is translated.
 async function writeSnapshot(chapter: Chapter): Promise<void> {
-  const description = chapter.description?.trim()
-    ? cleanDescription(chapter.description)
-    : DEFAULT_DESCRIPTION;
-  await writeOgPage(`chapters/${chapter.id}`, {
-    title: `${chapter.name} — Practical Philosophy Network`,
-    description,
-    image: chapter.logoUrl ?? chapter.groupPhotoUrl ?? null,
-  });
+  await Promise.all(
+    OG_LANGUAGES.map((lang) => {
+      const fallback = OG_STRINGS[lang].defaultDescription;
+      const description = chapter.description?.trim()
+        ? cleanDescription(chapter.description, fallback)
+        : fallback;
+      return writeOgPage(
+        localizedKey(`chapters/${chapter.id}`, lang),
+        {
+          title: `${chapter.name} — Practical Philosophy Network`,
+          description,
+          image: chapter.logoUrl ?? chapter.groupPhotoUrl ?? null,
+        },
+        lang,
+      );
+    }),
+  );
 }
 
 // A snapshot outlives the frontend deploy it was copied from, so it must
@@ -137,6 +149,7 @@ export function ogConfigured(): boolean {
 export async function writeOgPage(
   key: string,
   page: { title: string; description: string; image: string | null },
+  lang: OgLanguage = "en",
 ): Promise<void> {
   const template = await getIndexHtmlTemplate();
   const { title, description, image } = page;
@@ -145,6 +158,7 @@ export async function writeOgPage(
   const metaTags = [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Practical Philosophy Network">`,
+    `<meta property="og:locale" content="${OG_STRINGS[lang].ogLocale}">`,
     `<meta property="og:title" content="${escapeHtml(title)}">`,
     `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${escapeHtml(url)}">`,
@@ -158,6 +172,7 @@ export async function writeOgPage(
     .join("\n    ");
 
   const html = withLiveAppBundle(template)
+    .replace(/<html lang="[^"]*"/i, `<html lang="${lang}"`)
     .replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
     .replace(/<head>/i, `<head>\n    ${metaTags}`);
 

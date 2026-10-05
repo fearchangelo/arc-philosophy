@@ -37,6 +37,20 @@ describe("meetingOgPage", () => {
     );
   });
 
+  it("writes the preview in the sharer's language, with that language's date and clock", () => {
+    const page = meetingOgPage(chapter, meeting, { name: "Livre-arbítrio", imageUrl: null }, "pt");
+
+    expect(page.title).toContain("Practical Philosophy Vancouver · ");
+    expect(page.title).toContain("18:30");
+    expect(page.title).not.toContain("PM");
+    expect(page.description).toBe(
+      "Tema: Livre-arbítrio. 📍 Waterfront Centre Food Court. Toque para ver os detalhes e confirmar presença.",
+    );
+    expect(meetingOgPage(chapter, { ...meeting, status: "canceled" }, null, "de")).toMatchObject({
+      description: "Dieses Treffen wurde abgesagt.",
+    });
+  });
+
   it("marks a canceled meeting as canceled", () => {
     const page = meetingOgPage(chapter, { ...meeting, status: "canceled" }, null);
 
