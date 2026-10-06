@@ -18,6 +18,7 @@ import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
+import { LineIcon } from "../components/LineIcon";
 import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
@@ -286,6 +287,151 @@ export function ChapterChat() {
   // Both fetches already run in parallel (the effect above), so this
   // gate adds no extra round trip - it just holds the first paint until
   // they're both back.
+  // The group's header - same visual identity as MeetingDetail.tsx's
+  // (md-* classes): photo card, big title, icon rows for where / when /
+  // who, the main action, icon action tiles, then the description.
+  // "preview" is a not-yet-member's view (Join/sign up), "member" the
+  // full page (Leave, Edit for Facilitators).
+  function renderHero(mode: "preview" | "member") {
+    if (!chapter) return null;
+    const heroImage = chapter.groupPhotoUrl ?? chapter.logoUrl;
+    const place = [chapter.city, chapter.stateProvince, chapter.country].filter(Boolean).join(", ");
+    const mapsUrl = chapter.defaultMeetingAddress
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(chapter.defaultMeetingAddress)}`
+      : null;
+    const share = (
+      <button type="button" className="md-tile" onClick={handleShare}>
+        <LineIcon name="share" />
+        <span>
+          {shareStatus === "copied"
+            ? t("common.linkCopied")
+            : mode === "member"
+              ? t("group.inviteFriends")
+              : t("common.share")}
+        </span>
+      </button>
+    );
+    const donate = flags.donations && chapter.donationUrl && (
+      <a className="md-tile" href={chapter.donationUrl} target="_blank" rel="noreferrer">
+        <LineIcon name="heart" />
+        <span>{t("group.donate")}</span>
+      </a>
+    );
+    return (
+      <>
+        {heroImage && (
+          <div className="md-hero">
+            <img src={heroImage} alt={t("group.logoAlt", { name: chapter.name })} />
+          </div>
+        )}
+        <h2 className="md-title">{chapter.name}</h2>
+
+        <div className="md-rows">
+          {mapsUrl ? (
+            <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
+              <span className="md-row-icon">
+                <LineIcon name="pin" />
+              </span>
+              <div className="md-row-text">
+                <strong>{chapter.defaultMeetingAddress}</strong>
+                <span>{place}</span>
+              </div>
+            </a>
+          ) : (
+            <div className="md-row">
+              <span className="md-row-icon">
+                <LineIcon name="pin" />
+              </span>
+              <div className="md-row-text">
+                <strong>{place}</strong>
+              </div>
+            </div>
+          )}
+          {chapterId && (
+            <div className="md-row">
+              <span className="md-row-icon">
+                <LineIcon name="calendar" />
+              </span>
+              <div className="md-row-text md-schedule">
+                <MeetingScheduleSummary chapterId={chapterId} />
+              </div>
+            </div>
+          )}
+          <div className="md-row">
+            <span className="md-row-icon">
+              <LineIcon name="people" />
+            </span>
+            <div className="md-row-text">
+              <strong>{tn("groups.members", chapter.memberCount)}</strong>
+            </div>
+          </div>
+        </div>
+
+        {mode === "preview" ? (
+          <div className="md-primary">
+            {token ? (
+              <button className="btn" onClick={handleJoin} disabled={joining}>
+                {joining ? t("group.joining") : t("group.join")}
+              </button>
+            ) : (
+              <button className="btn" onClick={handleSignUpToJoin}>
+                {t("group.signUpToJoin")}
+              </button>
+            )}
+          </div>
+        ) : (
+          // membershipChecked && !membership, not just !membership - before
+          // the check resolves this would otherwise flash "Join Group" for
+          // every member for a moment. Shown regardless of canView (i.e.
+          // even to Admins, who can view/moderate without being a member):
+          // an Admin who leaves a group is otherwise stuck with no way back
+          // in, since canView never gates them into the preview everyone
+          // else sees this same button in.
+          membershipChecked &&
+          !membership && (
+            <div className="md-primary">
+              <button className="btn" onClick={handleJoin} disabled={joining}>
+                {joining ? t("group.joining") : t("group.join")}
+              </button>
+            </div>
+          )
+        )}
+
+        <div className="md-tiles">
+          {mode === "member" && canModerate && chapterId && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/edit`}>
+              <LineIcon name="edit" />
+              <span>{t("group.edit")}</span>
+            </Link>
+          )}
+          {share}
+          {donate}
+          {mode === "member" && membership && (
+            <button
+              type="button"
+              className="md-tile danger"
+              onClick={() => setConfirmingLeave(true)}
+              disabled={leaving}
+            >
+              <LineIcon name="leave" />
+              <span>{leaving ? t("group.leaving") : t("group.leave")}</span>
+            </button>
+          )}
+        </div>
+
+        {chapter.description && (
+          <section className="md-section">
+            <div
+              className="chapter-description md-group-description"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+            />
+          </section>
+        )}
+        {mode === "preview" && !token && <p className="muted">{t("group.signUpToView")}</p>}
+      </>
+    );
+  }
+
   if (!chapter || !membershipChecked) {
     return (
       <div className="page">
@@ -300,65 +446,8 @@ export function ChapterChat() {
 
   if (chapterId && membershipChecked && !canView) {
     return (
-      <div className="page">
-        <div className="chapter-hero">
-          <h2>{chapter ? chapter.name : t("group.group")}</h2>
-          {chapter && (
-            <div className="chapter-hosted-by">
-              {chapter.city}
-              {chapter.stateProvince && `, ${chapter.stateProvince}`}, {chapter.country}
-            </div>
-          )}
-          {chapter && (
-            <p className="muted">
-              {tn("groups.members", chapter.memberCount)}
-              {chapter.defaultMeetingAddress && <> &middot; {chapter.defaultMeetingAddress}</>}
-            </p>
-          )}
-          <MeetingScheduleSummary chapterId={chapterId} />
-          {(chapter?.logoUrl ?? chapter?.groupPhotoUrl) && (
-            <img
-              className="group-photo"
-              src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
-              alt={t("group.logoAlt", { name: chapter!.name })}
-            />
-          )}
-          {chapter?.description && (
-            <div
-              className="chapter-description"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
-            />
-          )}
-          <div className="chapter-hero-actions">
-            {token ? (
-              <button className="btn" onClick={handleJoin} disabled={joining}>
-                {joining ? t("group.joining") : t("group.join")}
-              </button>
-            ) : (
-              <button className="btn" onClick={handleSignUpToJoin}>
-                {t("group.signUpToJoin")}
-              </button>
-            )}
-            <button className="btn outline" onClick={handleShare}>
-              {shareStatus === "copied" ? t("common.linkCopied") : t("common.share")}
-            </button>
-            {flags.donations && chapter?.donationUrl && (
-              <a
-                className="btn outline"
-                href={chapter.donationUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("group.donate")}
-              </a>
-            )}
-          </div>
-          {!token && (
-            <p className="muted" style={{ marginTop: 12 }}>
-              {t("group.signUpToView")}
-            </p>
-          )}
-        </div>
+      <div className="page md-page">
+        {renderHero("preview")}
 
         {chapterId && <TopicBanner chapterId={chapterId} canModerate={false} />}
 
@@ -380,63 +469,8 @@ export function ChapterChat() {
   }
 
   return (
-    <div className="page">
-      <div className="chapter-hero">
-        <h2>{chapter ? chapter.name : t("group.group")}</h2>
-        {chapter && (
-          <div className="chapter-hosted-by">
-            {chapter.city}
-            {chapter.stateProvince && `, ${chapter.stateProvince}`}, {chapter.country}
-          </div>
-        )}
-        {chapterId && <MeetingScheduleSummary chapterId={chapterId} />}
-        {(chapter?.logoUrl ?? chapter?.groupPhotoUrl) && (
-          <img
-            className="group-photo"
-            src={chapter!.logoUrl ?? chapter!.groupPhotoUrl!}
-            alt={t("group.logoAlt", { name: chapter!.name })}
-          />
-        )}
-        {chapter?.description && (
-          <div
-            className="chapter-description"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
-          />
-        )}
-        <div className="chapter-hero-actions">
-          {membership && (
-            <button className="btn" onClick={() => setConfirmingLeave(true)} disabled={leaving}>
-              {leaving ? t("group.leaving") : t("group.leave")}
-            </button>
-          )}
-          {/* membershipChecked && !membership, not just !membership - before
-              the check resolves this would otherwise flash "Join Group"
-              for every member for a moment. Shown regardless of canView
-              (i.e. even to Admins, who can already view/moderate without
-              being a member - see canView below): an Admin who leaves a
-              group is otherwise stuck with no way back in, since canView
-              never gates them into the "not a member yet" early return
-              further down that everyone else sees this same button in. */}
-          {membershipChecked && !membership && (
-            <button className="btn" onClick={handleJoin} disabled={joining}>
-              {joining ? t("group.joining") : t("group.join")}
-            </button>
-          )}
-          {canModerate && chapterId && (
-            <Link className="btn" to={`/chapters/${chapterId}/edit`}>
-              {t("group.edit")}
-            </Link>
-          )}
-          <button className="btn outline" onClick={handleShare}>
-            {shareStatus === "copied" ? t("common.linkCopied") : t("group.inviteFriends")}
-          </button>
-          {flags.donations && chapter?.donationUrl && (
-            <a className="btn outline" href={chapter.donationUrl} target="_blank" rel="noreferrer">
-              {t("group.donate")}
-            </a>
-          )}
-        </div>
-      </div>
+    <div className="page md-page">
+      {renderHero("member")}
 
       {/* App Notes: lead with the meeting itself (topic, jump-off points,
           next session date/time/location) above the fold, not the

@@ -1544,37 +1544,6 @@ thead th {
   }
 }
 
-/* Chapter chat hero - a centered "profile" layout (title, subtitle, photo,
-   description, schedule, actions), not the old text-left/photo-right row:
-   a chapter page reads as one thing you're looking at, not a two-column
-   split. */
-
-.chapter-hero {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-.chapter-hero h2 {
-  margin-bottom: 4px;
-}
-
-.chapter-hosted-by {
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 20px;
-}
-
-.group-photo {
-  display: block;
-  width: 100%;
-  max-width: 560px;
-  max-height: 320px;
-  object-fit: cover;
-  margin: 0 auto 20px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
 /* Chapter.description is rendered Markdown (renderMarkdown.ts), not plain
    text - these are the compiled HTML's own tags, not a class name we
    control, so they're styled directly rather than via a child class. */
@@ -1636,18 +1605,6 @@ thead th {
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 0.9em;
-}
-
-.chapter-hero .muted {
-  text-align: center;
-}
-
-.chapter-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 20px;
 }
 
 /* Star ratings */
@@ -2683,4 +2640,39 @@ h2.meeting-date {
     margin: 0 -18px 8px;
     padding: 2px 18px 6px;
   }
+}
+
+/* ChapterChat.tsx's schedule row - MeetingScheduleSummary.tsx's two
+   lines (the recurring schedule, then the next meeting) styled like the
+   other rows' title and subtitle. */
+.md-schedule > .muted {
+  margin: 0 !important;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.md-schedule > .muted > div:first-child {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.md-schedule > .muted > div + div {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The group's description as plain page text on the meeting and group
+   pages, like Meetup's "About" - not .chapter-description's card box. */
+.md-group-description {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  text-align: left;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 1.6;
 }
