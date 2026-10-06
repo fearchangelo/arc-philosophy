@@ -119,6 +119,7 @@ async function putMeeting(
   fields: Pick<Meeting, "time" | "address" | "source"> & {
     topic?: string | null;
     instructions?: string | null;
+    imageUrl?: string | null;
   },
   options: {
     /** Overwrite whatever's already there instead of the default
@@ -142,6 +143,7 @@ async function putMeeting(
     attendanceCount: null,
     photoUrl: null,
     status: "scheduled",
+    ...(fields.imageUrl ? { imageUrl: fields.imageUrl } : {}),
     createdAt: new Date().toISOString(),
   };
   try {
@@ -289,6 +291,8 @@ export interface MeetingEdits {
   address?: string;
   instructions?: string | null;
   topic?: string | null;
+  /** null removes the meeting's own image (back to the group photo). */
+  imageUrl?: string | null;
 }
 
 export async function updateMeetingDetails(
@@ -364,6 +368,7 @@ export async function moveMeeting(
       source: "manual",
       topic: edits.topic !== undefined ? edits.topic : current.topic,
       instructions: edits.instructions !== undefined ? edits.instructions : current.instructions,
+      imageUrl: edits.imageUrl !== undefined ? edits.imageUrl : current.imageUrl,
     },
     { replace: Boolean(atTarget) },
   );

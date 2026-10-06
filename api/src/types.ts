@@ -249,6 +249,9 @@ export interface Meeting {
    *  date (meetings/repo.ts's moveMeeting) - status is then "canceled",
    *  and its page links on to this date. */
   movedTo?: string;
+  /** This one meeting's own picture (EditMeeting.tsx), shown instead of
+   *  the group photo on its page and link preview. Unset for most. */
+  imageUrl?: string | null;
   createdAt: string;
 }
 

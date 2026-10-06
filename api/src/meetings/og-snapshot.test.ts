@@ -37,6 +37,16 @@ describe("meetingOgPage", () => {
     );
   });
 
+  it("uses the meeting's own image ahead of the topic's and the group's", () => {
+    const page = meetingOgPage(
+      chapter,
+      { ...meeting, imageUrl: "https://media/meeting.jpg" },
+      { name: "Free Will", imageUrl: "https://media/free-will.png" },
+    );
+
+    expect(page.image).toBe("https://media/meeting.jpg");
+  });
+
   it("writes the preview in the sharer's language, with that language's date and clock", () => {
     const page = meetingOgPage(chapter, meeting, { name: "Livre-arbítrio", imageUrl: null }, "pt");
 

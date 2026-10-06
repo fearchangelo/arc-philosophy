@@ -2213,6 +2213,41 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
     expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
   });
 
+  it("sets and clears the meeting's own image", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      status: "scheduled",
+    } as never);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      for (const [imageUrl, saved] of [
+        ["https://media/m.jpg", "https://media/m.jpg"],
+        [null, null],
+      ] as const) {
+        const res = await handler(
+          makeEvent({
+            routeKey: route,
+            claims: asMember,
+            pathParameters: { chapterId: "c1", date: "2026-02-05" },
+            body: { imageUrl },
+          }),
+        );
+        expect(res.statusCode).toBe(200);
+        expect(meetings.updateMeetingDetails).toHaveBeenLastCalledWith("c1", "2026-02-05", {
+          imageUrl: saved,
+        });
+      }
+      // A new picture isn't news to the people attending.
+      expect(notifications.createNotification).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("moves the meeting to a new date, with topic, and tells RSVP'd members where it went", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.moveMeeting).mockResolvedValue({

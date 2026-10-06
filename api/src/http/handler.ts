@@ -948,6 +948,9 @@ export async function handler(
         if (b.instructions !== undefined) {
           edits.instructions = (b.instructions as string | undefined) || null;
         }
+        if (b.imageUrl !== undefined) {
+          edits.imageUrl = (b.imageUrl as string | null) || null;
+        }
         const newDate = typeof b.date === "string" && b.date !== p.date ? b.date : null;
         if (newDate && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
           throw new HttpError(400, "Date must be YYYY-MM-DD");
@@ -972,7 +975,10 @@ export async function handler(
           oldItem ? { ...oldItem, materialized: true } : undefined,
         );
         // Everyone who'd RSVP'd (their RSVPs moved with it) hears about it,
-        // with a link to the meeting where it now is.
+        // with a link to the meeting where it now is - except for a new
+        // picture alone, which changes nothing about attending.
+        const imageOnly = !newDate && Object.keys(edits).every((k) => k === "imageUrl");
+        if (imageOnly) return json(200, meeting);
         await notifyRsvpdMembers(meeting.chapterId, meeting.date, userId, (chapterName) => ({
           type: "meeting_changed",
           title: newDate

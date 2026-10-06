@@ -53,7 +53,9 @@ function formatDate(date: string, locale: string): string {
 
 export function meetingOgPage(
   chapter: Pick<Chapter, "name" | "logoUrl" | "groupPhotoUrl">,
-  meeting: Pick<MeetingOrVirtual, "date" | "time" | "address" | "status">,
+  meeting: Pick<MeetingOrVirtual, "date" | "time" | "address" | "status"> & {
+    imageUrl?: string | null;
+  },
   topic: { name: string; imageUrl: string | null } | null,
   lang: OgLanguage = "en",
 ): { title: string; description: string; image: string | null } {
@@ -71,7 +73,9 @@ export function meetingOgPage(
   return {
     title,
     description: cleanDescription(parts.filter(Boolean).join(" ")),
-    image: topic?.imageUrl ?? chapter.groupPhotoUrl ?? chapter.logoUrl ?? null,
+    // The meeting's own picture if it has one, else the topic's, else the
+    // group photo (the members' picture), else the logo.
+    image: meeting.imageUrl ?? topic?.imageUrl ?? chapter.groupPhotoUrl ?? chapter.logoUrl ?? null,
   };
 }
 
