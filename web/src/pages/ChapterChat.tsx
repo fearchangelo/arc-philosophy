@@ -451,7 +451,7 @@ export function ChapterChat() {
       <div className="page md-page">
         {renderHero("preview")}
 
-        {chapterId && <TopicBanner chapterId={chapterId} canModerate={false} />}
+        {chapterId && <TopicBanner chapterId={chapterId} />}
 
         <div className="admin-panel">
           <h3>{t("nav.upcomingMeetings")}</h3>
@@ -477,7 +477,7 @@ export function ChapterChat() {
       {/* App Notes: lead with the meeting itself (topic, jump-off points,
           next session date/time/location) above the fold, not the
           Leaders/Members roster - moved below both panels now. */}
-      {chapterId && <TopicBanner chapterId={chapterId} canModerate={canModerate} />}
+      {chapterId && <TopicBanner chapterId={chapterId} />}
       {chapterId && (
         <MeetingsPanel
           chapterId={chapterId}
