@@ -450,6 +450,8 @@ export const en = {
   "nav.auditLog": "Audit Log",
   "nav.collation": "Collation",
   "nav.featureFlags": "Feature Flags",
+  "nav.backToGroups": "Back to Groups",
+  "nav.backToMeetings": "Back to Meetings",
   "nav.groups": "Groups",
   "nav.guide": "Guide",
   "nav.home": "Home",

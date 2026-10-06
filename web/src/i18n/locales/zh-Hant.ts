@@ -430,6 +430,8 @@ export const zhHant: Messages = {
   "nav.auditLog": "稽核紀錄",
   "nav.collation": "照片彙整",
   "nav.featureFlags": "功能開關",
+  "nav.backToGroups": "返回小組",
+  "nav.backToMeetings": "返回聚會",
   "nav.groups": "小組",
   "nav.guide": "指南",
   "nav.home": "首頁",

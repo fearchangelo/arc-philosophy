@@ -451,6 +451,8 @@ export const ja: Messages = {
   "nav.auditLog": "監査ログ",
   "nav.collation": "写真まとめ",
   "nav.featureFlags": "機能設定",
+  "nav.backToGroups": "グループに戻る",
+  "nav.backToMeetings": "ミートアップに戻る",
   "nav.groups": "グループ",
   "nav.guide": "ガイド",
   "nav.home": "ホーム",

@@ -321,6 +321,9 @@ export function ChapterChat() {
     );
     return (
       <>
+        <Link className="md-back" to="/chapters">
+          ← {t("nav.backToGroups")}
+        </Link>
         {heroImage && (
           <div className="md-hero">
             <img src={heroImage} alt={t("group.logoAlt", { name: chapter.name })} />

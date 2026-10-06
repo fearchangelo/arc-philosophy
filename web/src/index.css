@@ -2251,6 +2251,15 @@ h2.meeting-date {
    a status strip, big title, date pills, icon rows, action tiles, group
    card, topic, Hosting/Going, then the map. */
 
+/* "← Back to Groups / Meetings" above the hero photo. */
+.md-back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .md-hero {
   border-radius: var(--radius-lg);
   overflow: hidden;

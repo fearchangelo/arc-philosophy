@@ -271,6 +271,13 @@ export function MeetingDetail() {
   // tiles, the group card, the topic, Hosting/Going, then the map.
   return (
     <div className="page md-page">
+      {/* /meetings/mine needs sign-in - a signed-out visitor from a shared
+          link has nowhere to go back to. */}
+      {token && (
+        <Link className="md-back" to="/meetings/mine">
+          ← {t("nav.backToMeetings")}
+        </Link>
+      )}
       {(heroImage || canceled || (token && meeting.facilitating)) && (
         <div className="md-hero">
           {heroImage && <img src={heroImage} alt={t("meeting.groupPhotoAlt")} />}

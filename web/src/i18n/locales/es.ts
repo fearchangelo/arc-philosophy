@@ -454,6 +454,8 @@ export const es: Messages = {
   "nav.auditLog": "Registro de auditoría",
   "nav.collation": "Recopilación",
   "nav.featureFlags": "Funciones",
+  "nav.backToGroups": "Volver a grupos",
+  "nav.backToMeetings": "Volver a encuentros",
   "nav.groups": "Grupos",
   "nav.guide": "Guía",
   "nav.home": "Inicio",
