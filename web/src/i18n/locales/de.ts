@@ -606,4 +606,9 @@ export const de: Messages = {
   "weeklyTopic.publishing": "Wird veröffentlicht…",
   "weeklyTopic.title": "Wochenthema veröffentlichen",
   "weeklyTopic.topicTitle": "Titel des Themas",
+  "editGroup.logoHint": "Wird auf der Gruppenseite angezeigt.",
+  "editGroup.groupPhotoHint": "Wird bei den Treffen der Gruppe angezeigt.",
+  "editMeeting.image": "Bild für das Treffen (optional)",
+  "editMeeting.imageHint": "Wird statt des Gruppenfotos angezeigt, nur für dieses Treffen.",
+  "editMeeting.removeImage": "Gruppenfoto verwenden",
 };

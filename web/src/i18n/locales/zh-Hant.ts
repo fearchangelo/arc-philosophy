@@ -569,4 +569,9 @@ export const zhHant: Messages = {
   "weeklyTopic.publishing": "發布中…",
   "weeklyTopic.title": "發布本週主題",
   "weeklyTopic.topicTitle": "主題標題",
+  "editGroup.logoHint": "顯示在小組頁面上。",
+  "editGroup.groupPhotoHint": "顯示在小組的聚會上。",
+  "editMeeting.image": "聚會圖片（選填）",
+  "editMeeting.imageHint": "僅在這場聚會中取代團體照顯示。",
+  "editMeeting.removeImage": "使用團體照",
 };

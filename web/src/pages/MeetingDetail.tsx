@@ -258,7 +258,10 @@ export function MeetingDetail() {
     : meeting.effectiveTopic;
   const displayTopicName = topicName ?? meeting.effectiveTopic?.text ?? null;
 
-  const heroImage = chapter?.groupPhotoUrl ?? chapter?.logoUrl ?? topic?.imageUrl ?? null;
+  // The meeting's own picture if a Facilitator set one (EditMeeting.tsx),
+  // else the group photo - the members' picture - else the logo.
+  const heroImage =
+    meeting.imageUrl ?? chapter?.groupPhotoUrl ?? chapter?.logoUrl ?? topic?.imageUrl ?? null;
   const canceled = meeting.status === "canceled";
   const instructions = [chapter?.meetingInstructions, meeting.instructions].filter(Boolean);
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meeting.address)}`;

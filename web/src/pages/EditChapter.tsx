@@ -354,6 +354,9 @@ export function EditChapter() {
             disabled={uploadingLogo}
           />
         </label>
+        <p className="hint" style={{ margin: "-8px 0 0" }}>
+          {t("editGroup.logoHint")}
+        </p>
         {uploadingLogo && <p className="hint">{t("common.uploading")}</p>}
         {chapter.logoUrl && (
           <img
@@ -371,6 +374,9 @@ export function EditChapter() {
             disabled={uploadingGroupPhoto}
           />
         </label>
+        <p className="hint" style={{ margin: "-8px 0 0" }}>
+          {t("editGroup.groupPhotoHint")}
+        </p>
         {uploadingGroupPhoto && <p className="hint">{t("common.uploading")}</p>}
         {chapter.groupPhotoUrl && (
           <img

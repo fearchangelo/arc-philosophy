@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, uploadPhoto } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicCombobox } from "../components/TopicCombobox";
@@ -35,13 +35,19 @@ export function EditMeeting() {
   // null while checking - the API enforces this too (requireLeaderOrAdmin).
   const [allowed, setAllowed] = useState<boolean | null>(admin ? true : null);
   const catalog = useTopicCatalog(allowed === true);
-  const [form, setForm] = useState({
+  const emptyForm = {
     date: "",
     time: "",
     address: "",
     topic: "",
     instructions: "",
-  });
+    imageUrl: null as string | null,
+  };
+  const [form, setForm] = useState(emptyForm);
+  // What was loaded - Save sends only what changed, so e.g. a new picture
+  // alone doesn't notify everyone who RSVP'd that the meeting changed.
+  const [initial, setInitial] = useState(emptyForm);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,13 +61,16 @@ export function EditMeeting() {
       .getMeeting(chapterId, date)
       .then((m) => {
         setMeeting(m);
-        setForm({
+        const loaded = {
           date: m.date,
           time: m.time,
           address: m.address,
           topic: (m.materialized ? m.topic : null) ?? "",
           instructions: m.instructions ?? "",
-        });
+          imageUrl: m.imageUrl ?? null,
+        };
+        setForm(loaded);
+        setInitial(loaded);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
     if (!admin) {
@@ -108,19 +117,38 @@ export function EditMeeting() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !chapterId || !date) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadUrl, photoUrl } = await api.getPhotoUploadUrl(chapterId, date, file.type);
+      await uploadPhoto(uploadUrl, file);
+      set("imageUrl", photoUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!chapterId || !date) return;
     setSaving(true);
     setError(null);
     try {
-      const saved = await api.updateMeeting(chapterId, date, {
-        date: form.date,
-        time: form.time,
-        address: form.address,
-        topic: form.topic.trim() || null,
-        instructions: form.instructions || null,
-      });
+      const edits: Parameters<typeof api.updateMeeting>[2] = {};
+      if (form.date !== initial.date) edits.date = form.date;
+      if (form.time !== initial.time) edits.time = form.time;
+      if (form.address !== initial.address) edits.address = form.address;
+      if (form.topic.trim() !== initial.topic.trim()) edits.topic = form.topic.trim() || null;
+      if (form.instructions !== initial.instructions) {
+        edits.instructions = form.instructions || null;
+      }
+      if (form.imageUrl !== initial.imageUrl) edits.imageUrl = form.imageUrl;
+      const saved = await api.updateMeeting(chapterId, date, edits);
       navigate(`/chapters/${chapterId}/meetings/${saved.date}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("editMeeting.couldNotSave"));
@@ -189,6 +217,33 @@ export function EditMeeting() {
         </label>
 
         <label>
+          {t("editMeeting.image")}
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={handleImageChange}
+            disabled={uploading}
+          />
+        </label>
+        <p className="hint" style={{ margin: "-8px 0 0" }}>
+          {uploading ? t("common.uploading") : t("editMeeting.imageHint")}
+        </p>
+        {(form.imageUrl ?? chapter?.groupPhotoUrl) && (
+          <div>
+            <img
+              src={form.imageUrl ?? chapter!.groupPhotoUrl!}
+              alt=""
+              style={{ maxWidth: 240, borderRadius: "var(--radius-sm)", display: "block" }}
+            />
+            {form.imageUrl && (
+              <button type="button" className="mute-btn" onClick={() => set("imageUrl", null)}>
+                {t("editMeeting.removeImage")}
+              </button>
+            )}
+          </div>
+        )}
+
+        <label>
           {t("form.topicOptional")}
           <TopicCombobox
             value={form.topic}
@@ -201,7 +256,7 @@ export function EditMeeting() {
         {error && <p className="error">{error}</p>}
 
         <div className="form-actions">
-          <button className="btn" type="submit" disabled={saving}>
+          <button className="btn" type="submit" disabled={saving || uploading}>
             {saving ? t("common.saving") : t("common.saveChanges")}
           </button>
           <Link className="btn outline" to={meetingPath}>

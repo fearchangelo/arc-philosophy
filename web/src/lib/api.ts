@@ -311,6 +311,8 @@ export const api = {
       address?: string;
       topic?: string | null;
       instructions?: string | null;
+      /** null goes back to the group photo. */
+      imageUrl?: string | null;
     },
   ) =>
     request<Meeting>(`/chapters/${chapterId}/meetings/${date}`, {

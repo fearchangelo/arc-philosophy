@@ -596,4 +596,9 @@ export const ja: Messages = {
   "weeklyTopic.publishing": "公開中…",
   "weeklyTopic.title": "今週のテーマを公開",
   "weeklyTopic.topicTitle": "テーマのタイトル",
+  "editGroup.logoHint": "グループページに表示されます。",
+  "editGroup.groupPhotoHint": "グループのミートアップに表示されます。",
+  "editMeeting.image": "ミートアップの画像（任意）",
+  "editMeeting.imageHint": "このミートアップに限り、グループ写真の代わりに表示されます。",
+  "editMeeting.removeImage": "グループ写真を使う",
 };

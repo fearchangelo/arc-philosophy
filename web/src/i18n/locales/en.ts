@@ -593,6 +593,11 @@ export const en = {
   "weeklyTopic.publishing": "Publishing…",
   "weeklyTopic.title": "Publish Weekly Topic",
   "weeklyTopic.topicTitle": "Topic title",
+  "editGroup.logoHint": "Shown on the group page.",
+  "editGroup.groupPhotoHint": "Shown on the group's meetings.",
+  "editMeeting.image": "Meeting picture (optional)",
+  "editMeeting.imageHint": "Shown instead of the group photo, for this meeting only.",
+  "editMeeting.removeImage": "Use the group photo",
 };
 
 export type MessageKey = keyof typeof en;

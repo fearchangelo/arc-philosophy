@@ -294,7 +294,9 @@ export function ChapterChat() {
   // full page (Leave, Edit for Facilitators).
   function renderHero(mode: "preview" | "member") {
     if (!chapter) return null;
-    const heroImage = chapter.groupPhotoUrl ?? chapter.logoUrl;
+    // The group page shows the logo; the group photo (the members'
+    // picture) belongs to its meetings (MeetingDetail.tsx).
+    const heroImage = chapter.logoUrl ?? chapter.groupPhotoUrl;
     const place = [chapter.city, chapter.stateProvince, chapter.country].filter(Boolean).join(", ");
     const mapsUrl = chapter.defaultMeetingAddress
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(chapter.defaultMeetingAddress)}`

@@ -600,4 +600,9 @@ export const pt: Messages = {
   "weeklyTopic.publishing": "Publicando…",
   "weeklyTopic.title": "Publicar tema da semana",
   "weeklyTopic.topicTitle": "Título do tema",
+  "editGroup.logoHint": "Aparece na página do grupo.",
+  "editGroup.groupPhotoHint": "Aparece nos encontros do grupo.",
+  "editMeeting.image": "Imagem do encontro (opcional)",
+  "editMeeting.imageHint": "Aparece no lugar da foto do grupo, só neste encontro.",
+  "editMeeting.removeImage": "Usar a foto do grupo",
 };

@@ -243,6 +243,9 @@ export interface MeetingBase {
   /** Set when a Facilitator moved this meeting to another date - this
    *  date is then canceled and its page links on (EditMeeting.tsx). */
   movedTo?: string;
+  /** This meeting's own picture (EditMeeting.tsx) - shown instead of the
+   *  group photo on its page. Unset for most meetings. */
+  imageUrl?: string | null;
   rsvped: boolean;
   /** The caller facilitates this meeting's group, so they always count as
    *  attending (api/src/meetings/repo.ts) - shown instead of Attend/
