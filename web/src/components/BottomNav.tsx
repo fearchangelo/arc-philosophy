@@ -76,19 +76,23 @@ interface Tab {
   matches: (pathname: string) => boolean;
 }
 
+const isMeetingPath = (p: string) => /^\/chapters\/[^/]+\/meetings\//.test(p);
+
 const TABS: Tab[] = [
   { to: "/", label: "nav.home", icon: "home", matches: (p) => p === "/" || p === "/guide" },
   {
     to: "/chapters",
     label: "nav.groups",
     icon: "groups",
-    matches: (p) => p.startsWith("/chapters"),
+    // A meeting's page lives under its group's URL
+    // (/chapters/:id/meetings/:date) but belongs to the Meetings tab.
+    matches: (p) => p.startsWith("/chapters") && !isMeetingPath(p),
   },
   {
     to: "/meetings/mine",
     label: "nav.meetings",
     icon: "meetings",
-    matches: (p) => p.startsWith("/meetings"),
+    matches: (p) => p.startsWith("/meetings") || isMeetingPath(p),
   },
   {
     to: "/topic-catalog",
