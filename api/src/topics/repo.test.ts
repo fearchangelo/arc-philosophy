@@ -13,7 +13,12 @@ beforeEach(() => {
 describe("getEffectiveTopic", () => {
   it("prefers the chapter override when one exists", async () => {
     ddbMock.on(GetCommand).resolvesOnce({
-      Item: { chapterId: "c1", weekId: "2026-W08", imageUrl: "override.jpg", text: "Override topic" },
+      Item: {
+        chapterId: "c1",
+        weekId: "2026-W08",
+        imageUrl: "override.jpg",
+        text: "Override topic",
+      },
     });
 
     const topic = await getEffectiveTopic("c1", "2026-W08");
@@ -37,46 +42,48 @@ describe("getEffectiveTopic", () => {
     expect(await getEffectiveTopic("c1", "2026-W08")).toBeUndefined();
   });
 
-  it("carries description and jumpOffQuestions through from an override", async () => {
+  it("carries jumpOffQuestions through from an override", async () => {
     ddbMock.on(GetCommand).resolvesOnce({
       Item: {
         chapterId: "c1",
         weekId: "2026-W08",
         imageUrl: "override.jpg",
         text: "Override topic",
-        description: "A deep dive",
         jumpOffQuestions: "What is time?",
       },
     });
 
     const topic = await getEffectiveTopic("c1", "2026-W08");
 
-    expect(topic).toMatchObject({ description: "A deep dive", jumpOffQuestions: "What is time?" });
+    expect(topic).toMatchObject({ jumpOffQuestions: "What is time?" });
   });
 
-  it("defaults description/jumpOffQuestions to null for a topic published before those fields existed", async () => {
+  it("defaults jumpOffQuestions to null for a topic published before that field existed", async () => {
     ddbMock.on(GetCommand).resolvesOnce({
-      Item: { chapterId: "c1", weekId: "2026-W08", imageUrl: "override.jpg", text: "Override topic" },
+      Item: {
+        chapterId: "c1",
+        weekId: "2026-W08",
+        imageUrl: "override.jpg",
+        text: "Override topic",
+      },
     });
 
     const topic = await getEffectiveTopic("c1", "2026-W08");
 
-    expect(topic?.description).toBeNull();
     expect(topic?.jumpOffQuestions).toBeNull();
   });
 });
 
 describe("publishGlobalTopic", () => {
-  it("defaults description and jumpOffQuestions to null when not given", async () => {
+  it("defaults jumpOffQuestions to null when not given", async () => {
     ddbMock.on(PutCommand).resolves({});
 
     const topic = await publishGlobalTopic("2026-W08", "x.jpg", "Free Will", "admin1");
 
-    expect(topic.description).toBeNull();
     expect(topic.jumpOffQuestions).toBeNull();
   });
 
-  it("stores description and jumpOffQuestions when given (snapshotted from a catalog entry)", async () => {
+  it("stores jumpOffQuestions when given (snapshotted from a catalog entry)", async () => {
     ddbMock.on(PutCommand).resolves({});
 
     const topic = await publishGlobalTopic(
@@ -84,19 +91,17 @@ describe("publishGlobalTopic", () => {
       "x.jpg",
       "Free Will",
       "admin1",
-      "A deep dive",
       "What is time?",
     );
 
-    expect(topic.description).toBe("A deep dive");
     expect(topic.jumpOffQuestions).toBe("What is time?");
     const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
-    expect(put?.Item).toMatchObject({ description: "A deep dive", jumpOffQuestions: "What is time?" });
+    expect(put?.Item).toMatchObject({ jumpOffQuestions: "What is time?" });
   });
 });
 
 describe("setChapterOverride", () => {
-  it("stores description and jumpOffQuestions when given", async () => {
+  it("stores jumpOffQuestions when given", async () => {
     ddbMock.on(PutCommand).resolves({});
 
     const override = await setChapterOverride(
@@ -105,11 +110,9 @@ describe("setChapterOverride", () => {
       "x.jpg",
       "Override topic",
       "leader1",
-      "A deep dive",
       "What is time?",
     );
 
-    expect(override.description).toBe("A deep dive");
     expect(override.jumpOffQuestions).toBe("What is time?");
   });
 });

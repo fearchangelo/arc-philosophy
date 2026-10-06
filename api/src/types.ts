@@ -267,18 +267,16 @@ export type VirtualMeeting = Pick<
 
 export type MeetingOrVirtual = (Meeting & { materialized: true }) | VirtualMeeting;
 
-// A reusable library of discussion topics (name + description), separate
+// A reusable library of discussion topics (name, image, questions), separate
 // from WeeklyTopic/TopicOverride above (which are about what's live *this*
 // week). Lets an Admin/Leader pick from - or grow - an established set of
 // topics instead of typing one from scratch every time.
 export interface TopicCatalogEntry {
   slug: string;
   name: string;
-  description: string;
   imageUrl: string | null;
   /** A handful of discussion-starter questions as free text (one long
-   *  field, not a structured list - matches how description is already a
-   *  single free-text field) - shown alongside the topic to help a
+   *  field, not a structured list) - shown alongside the topic to help a
    *  chapter's discussion get going. English/default - see
    *  jumpOffQuestionsEs/Fr for translations of this same list, not a
    *  separate catalog entry, so a topic with 1+ translations is still one
@@ -327,7 +325,6 @@ export interface WeeklyTopic {
    *  (null for a free-typed topic with no catalog entry) - see
    *  EffectiveTopic below for why this is captured here rather than
    *  looked up by name at read time. */
-  description: string | null;
   jumpOffQuestions: string | null;
   publishedBy: string;
   publishedAt: string;
@@ -338,7 +335,6 @@ export interface TopicOverride {
   weekId: string;
   imageUrl: string;
   text: string;
-  description: string | null;
   jumpOffQuestions: string | null;
   setBy: string;
   setAt: string;
@@ -346,7 +342,7 @@ export interface TopicOverride {
 
 /** What a chapter's chat actually shows for the current week - a Leader's
  *  override if they set one, otherwise the global directive.
- *  description/jumpOffQuestions are snapshotted onto WeeklyTopic/
+ *  jumpOffQuestions are snapshotted onto WeeklyTopic/
  *  TopicOverride at publish time (topic-catalog.ts's TopicCatalogEntry is
  *  the only other place they live) rather than looked up by matching
  *  `text` against the catalog here - that would silently break for any
@@ -356,7 +352,6 @@ export interface EffectiveTopic {
   weekId: string;
   imageUrl: string;
   text: string;
-  description: string | null;
   jumpOffQuestions: string | null;
   source: "override" | "global";
 }
@@ -370,7 +365,6 @@ export type TopicSuggestionStatus = "pending" | "approved" | "rejected";
 export interface TopicSuggestion {
   id: string;
   name: string;
-  description: string;
   jumpOffQuestions: string | null;
   suggestedBy: string;
   suggestedByName: string;

@@ -66,7 +66,9 @@ async function downloadAndRehost(driveUrl: string): Promise<string | null> {
     const buf = Buffer.from(await res.arrayBuffer());
     const sniffed = sniffImageType(buf);
     if (!sniffed) {
-      console.warn(`  ! ${driveUrl} isn't a JPEG/PNG (likely a .psd) - leaving this topic imageless`);
+      console.warn(
+        `  ! ${driveUrl} isn't a JPEG/PNG (likely a .psd) - leaving this topic imageless`,
+      );
       imageCache.set(driveUrl, null);
       return null;
     }
@@ -108,7 +110,6 @@ async function main() {
       // own EN/ES/FR toggle in the UI), not as separate catalog entries.
       await createTopic(
         entry.name,
-        "",
         imageUrl,
         entry.jumpOffQuestions || null,
         entry.jumpOffQuestionsEs || null,

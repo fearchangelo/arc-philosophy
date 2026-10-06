@@ -12,7 +12,6 @@ function key(id: string) {
 
 export async function createSuggestion(input: {
   name: string;
-  description: string;
   jumpOffQuestions: string | null;
   suggestedBy: string;
   suggestedByName: string;
@@ -20,7 +19,6 @@ export async function createSuggestion(input: {
   const suggestion: TopicSuggestion = {
     id: randomUUID(),
     name: input.name,
-    description: input.description,
     jumpOffQuestions: input.jumpOffQuestions,
     suggestedBy: input.suggestedBy,
     suggestedByName: input.suggestedByName,
@@ -30,7 +28,9 @@ export async function createSuggestion(input: {
     decidedAt: null,
     decidedBy: null,
   };
-  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...suggestion, ...key(suggestion.id) } }));
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...suggestion, ...key(suggestion.id) } }),
+  );
   return suggestion;
 }
 
@@ -49,7 +49,9 @@ export async function listSuggestions(): Promise<TopicSuggestion[]> {
       ExpressionAttributeValues: { ":pk": "TOPIC_SUGGESTIONS" },
     }),
   );
-  return ((result.Items ?? []) as TopicSuggestion[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return ((result.Items ?? []) as TopicSuggestion[]).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
 }
 
 export async function decideSuggestion(
@@ -62,7 +64,8 @@ export async function decideSuggestion(
     new UpdateCommand({
       TableName: TABLE_NAME,
       Key: key(id),
-      UpdateExpression: "SET #status = :status, decidedAt = :decidedAt, decidedBy = :decidedBy, approvedSlug = :slug",
+      UpdateExpression:
+        "SET #status = :status, decidedAt = :decidedAt, decidedBy = :decidedBy, approvedSlug = :slug",
       ExpressionAttributeNames: { "#status": "status" },
       ExpressionAttributeValues: {
         ":status": status,

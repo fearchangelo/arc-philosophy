@@ -21,7 +21,6 @@ export function slugify(name: string): string {
 
 export async function createTopic(
   name: string,
-  description: string,
   imageUrl: string | null = null,
   jumpOffQuestions: string | null = null,
   jumpOffQuestionsEs: string | null = null,
@@ -33,7 +32,6 @@ export async function createTopic(
   const entry: TopicCatalogEntry = {
     slug,
     name,
-    description,
     imageUrl,
     jumpOffQuestions,
     jumpOffQuestionsEs,
@@ -47,19 +45,14 @@ export async function createTopic(
 export type TopicEdits = Partial<
   Pick<
     TopicCatalogEntry,
-    | "name"
-    | "description"
-    | "imageUrl"
-    | "jumpOffQuestions"
-    | "jumpOffQuestionsEs"
-    | "jumpOffQuestionsFr"
+    "name" | "imageUrl" | "jumpOffQuestions" | "jumpOffQuestionsEs" | "jumpOffQuestionsFr"
   >
 >;
 
 // The slug (this item's key) is fixed at creation and never re-derived
 // from an edited name - same reasoning as a URL slug that outlives a
 // renamed page. Every chapter/global topic that was ever published from
-// this entry already has its own independent snapshot of description/
+// this entry already has its own independent snapshot of its
 // jumpOffQuestions (see types.ts's WeeklyTopic), so editing the catalog
 // entry afterward can't retroactively change history.
 export async function updateTopic(slug: string, edits: TopicEdits): Promise<TopicCatalogEntry> {

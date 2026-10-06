@@ -973,7 +973,6 @@ describe("GET /chapters/{chapterId}/topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x",
       text: "Free Will",
-      description: null,
       jumpOffQuestions: "Do you feel free?",
       source: "global",
     });
@@ -996,7 +995,6 @@ describe("GET /chapters/{chapterId}/topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x",
       text: "Free Will",
-      description: "A short blurb",
       jumpOffQuestions: "Do you feel free?",
       source: "global",
     });
@@ -1012,7 +1010,6 @@ describe("GET /chapters/{chapterId}/topic", () => {
     expect(res.statusCode).toBe(200);
     const parsed = JSON.parse(res.body ?? "{}");
     expect(parsed.text).toBe("Free Will");
-    expect(parsed.description).toBe("A short blurb");
     expect(parsed.jumpOffQuestions).toBeNull();
   });
 
@@ -1036,7 +1033,6 @@ describe("GET /chapters/{chapterId}/topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x",
       text: "Free Will",
-      description: null,
       jumpOffQuestions: null,
       source: "global",
     });
@@ -1384,7 +1380,6 @@ describe("GET /chapters/{chapterId}/meetings", () => {
       weekId: "2026-W52",
       imageUrl: "https://media.example/topic.jpg",
       text: "Stoicism",
-      description: null,
       jumpOffQuestions: null,
       source: "global",
     });
@@ -1942,7 +1937,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
         weekId: "2026-W06",
         imageUrl: "https://x",
         text: "Free Will",
-        description: "A short blurb",
         jumpOffQuestions: "Do you feel free?",
         source: "global",
       });
@@ -1951,7 +1945,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
 
       const body = JSON.parse(res.body ?? "{}");
       expect(body.effectiveTopic.text).toBe("Free Will");
-      expect(body.effectiveTopic.description).toBe("A short blurb");
       expect(body.effectiveTopic.jumpOffQuestions).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -2023,7 +2016,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       {
         slug: "free-will",
         name: "Free Will",
-        description: "Are our choices our own?",
         imageUrl: "https://img/fw.png",
         jumpOffQuestions: "What would change your mind?",
       } as never,
@@ -2035,7 +2027,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
     );
     expect(member.topicDetail).toEqual({
       imageUrl: "https://img/fw.png",
-      description: "Are our choices our own?",
       jumpOffQuestions: "What would change your mind?",
     });
 
@@ -2064,7 +2055,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       weekId: "2026-W06",
       imageUrl: "https://example.com/topic.jpg",
       text: "Boundaries in Relationships",
-      description: null,
       jumpOffQuestions: "1. What is a boundary?",
       source: "global",
     });
@@ -2077,7 +2067,6 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       weekId: "2026-W06",
       imageUrl: "https://example.com/topic.jpg",
       text: "Boundaries in Relationships",
-      description: null,
       jumpOffQuestions: "1. What is a boundary?",
       source: "global",
     });
@@ -2475,7 +2464,6 @@ describe("POST /admin/weekly-topic", () => {
       weekId: "2026-W06",
       imageUrl: "https://x/topic.jpg",
       text: "Free will",
-      description: null,
       jumpOffQuestions: null,
       publishedBy: "admin1",
       publishedAt: "2026-02-05T00:00:00.000Z",
@@ -2585,7 +2573,6 @@ describe("GET /topic-catalog", () => {
     Array.from({ length: count }, (_, i) => ({
       slug: `topic-${i}`,
       name: `Topic ${i}`,
-      description: "x",
       imageUrl: null,
       jumpOffQuestions: null,
       jumpOffQuestionsEs: null,
@@ -2647,7 +2634,7 @@ describe("POST /topic-catalog", () => {
       makeEvent({
         routeKey: "POST /topic-catalog",
         claims: asMember,
-        body: { name: "Free Will", description: "x" },
+        body: { name: "Free Will" },
       }),
     );
 
@@ -2659,7 +2646,6 @@ describe("POST /topic-catalog", () => {
     vi.mocked(topicCatalog.createTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
-      description: "x",
       imageUrl: null,
       jumpOffQuestions: null,
       jumpOffQuestionsEs: null,
@@ -2671,20 +2657,19 @@ describe("POST /topic-catalog", () => {
       makeEvent({
         routeKey: "POST /topic-catalog",
         claims: asAdmin,
-        body: { name: "Free Will", description: "x" },
+        body: { name: "Free Will" },
       }),
     );
 
     expect(res.statusCode).toBe(201);
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.create", "free-will");
-    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", "x", null, null, null, null);
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", null, null, null, null);
   });
 
   it("passes imageUrl, jumpOffQuestions, and their Spanish/French translations through when given", async () => {
     vi.mocked(topicCatalog.createTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
-      description: "x",
       imageUrl: "https://x/free-will.jpg",
       jumpOffQuestions: "Do you feel free?",
       jumpOffQuestionsEs: "¿Te sientes libre?",
@@ -2698,7 +2683,6 @@ describe("POST /topic-catalog", () => {
         claims: asAdmin,
         body: {
           name: "Free Will",
-          description: "x",
           imageUrl: "https://x/free-will.jpg",
           jumpOffQuestions: "Do you feel free?",
           jumpOffQuestionsEs: "¿Te sientes libre?",
@@ -2709,7 +2693,6 @@ describe("POST /topic-catalog", () => {
 
     expect(topicCatalog.createTopic).toHaveBeenCalledWith(
       "Free Will",
-      "x",
       "https://x/free-will.jpg",
       "Do you feel free?",
       "¿Te sientes libre?",
@@ -2726,7 +2709,7 @@ describe("POST /topic-catalog", () => {
       makeEvent({
         routeKey: "POST /topic-catalog",
         claims: asAdmin,
-        body: { name: "&&&", description: "x" },
+        body: { name: "&&&" },
       }),
     );
 
@@ -2741,7 +2724,7 @@ describe("PUT /topic-catalog/{slug}", () => {
         routeKey: "PUT /topic-catalog/{slug}",
         claims: asMember,
         pathParameters: { slug: "free-will" },
-        body: { description: "New description" },
+        body: { jumpOffQuestions: "New questions" },
       }),
     );
 
@@ -2753,7 +2736,6 @@ describe("PUT /topic-catalog/{slug}", () => {
     vi.mocked(topicCatalog.updateTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
-      description: "New description",
       imageUrl: null,
       jumpOffQuestions: null,
       jumpOffQuestionsEs: null,
@@ -2766,13 +2748,13 @@ describe("PUT /topic-catalog/{slug}", () => {
         routeKey: "PUT /topic-catalog/{slug}",
         claims: asAdmin,
         pathParameters: { slug: "free-will" },
-        body: { description: "New description" },
+        body: { jumpOffQuestions: "New questions" },
       }),
     );
 
     expect(res.statusCode).toBe(200);
     expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", {
-      description: "New description",
+      jumpOffQuestions: "New questions",
     });
     expect(audit.record).toHaveBeenCalledWith("admin1", "topic-catalog.update", "free-will");
   });
@@ -2781,7 +2763,6 @@ describe("PUT /topic-catalog/{slug}", () => {
     vi.mocked(topicCatalog.updateTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
-      description: "x",
       imageUrl: null,
       jumpOffQuestions: null,
       jumpOffQuestionsEs: "¿Te sientes libre?",
@@ -2811,7 +2792,7 @@ describe("PUT /topic-catalog/{slug}", () => {
         routeKey: "PUT /topic-catalog/{slug}",
         claims: asAdmin,
         pathParameters: { slug: "missing" },
-        body: { description: "x" },
+        body: { jumpOffQuestions: "x" },
       }),
     );
 
@@ -3362,7 +3343,7 @@ describe("POST /topic-suggestions", () => {
       makeEvent({
         routeKey: "POST /topic-suggestions",
         claims: asMember,
-        body: { name: "Free Will", description: "Do we have it?" },
+        body: { name: "Free Will" },
       }),
     );
 
@@ -3375,7 +3356,6 @@ describe("POST /topic-suggestions", () => {
     vi.mocked(topicSuggestions.createSuggestion).mockResolvedValue({
       id: "s1",
       name: "Free Will",
-      description: "Do we have it?",
       jumpOffQuestions: null,
       suggestedBy: "member1",
       suggestedByName: "Member",
@@ -3390,7 +3370,7 @@ describe("POST /topic-suggestions", () => {
       makeEvent({
         routeKey: "POST /topic-suggestions",
         claims: asMember,
-        body: { name: "Free Will", description: "Do we have it?" },
+        body: { name: "Free Will" },
       }),
     );
 
@@ -3427,7 +3407,6 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
     vi.mocked(topicSuggestions.getSuggestion).mockResolvedValue({
       id: "s1",
       name: "Free Will",
-      description: "Do we have it?",
       jumpOffQuestions: null,
       suggestedBy: "member1",
       suggestedByName: "Member",
@@ -3440,7 +3419,6 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
     vi.mocked(topicCatalog.createTopic).mockResolvedValue({
       slug: "free-will",
       name: "Free Will",
-      description: "Do we have it?",
       imageUrl: null,
       jumpOffQuestions: null,
       jumpOffQuestionsEs: null,
@@ -3450,7 +3428,6 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
     vi.mocked(topicSuggestions.decideSuggestion).mockResolvedValue({
       id: "s1",
       name: "Free Will",
-      description: "Do we have it?",
       jumpOffQuestions: null,
       suggestedBy: "member1",
       suggestedByName: "Member",
@@ -3470,12 +3447,7 @@ describe("PUT /admin/topic-suggestions/{id}/approve", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(topicCatalog.createTopic).toHaveBeenCalledWith(
-      "Free Will",
-      "Do we have it?",
-      null,
-      null,
-    );
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", null, null);
     expect(topicSuggestions.decideSuggestion).toHaveBeenCalledWith(
       "s1",
       "approved",
@@ -3508,7 +3480,6 @@ describe("PUT /admin/topic-suggestions/{id}/reject", () => {
     vi.mocked(topicSuggestions.decideSuggestion).mockResolvedValue({
       id: "s1",
       name: "Free Will",
-      description: "x",
       jumpOffQuestions: null,
       suggestedBy: "member1",
       suggestedByName: "Member",

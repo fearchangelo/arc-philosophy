@@ -20,14 +20,14 @@ describe("slugify", () => {
 
 describe("createTopic", () => {
   it("rejects a name with no letters or numbers", async () => {
-    await expect(createTopic("&&&", "x")).rejects.toThrow(/must contain/);
+    await expect(createTopic("&&&")).rejects.toThrow(/must contain/);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
   });
 
   it("stores the entry keyed by its slug", async () => {
     ddbMock.on(PutCommand).resolves({});
 
-    const entry = await createTopic("Free Will", "Do we really choose, or only feel like we do?");
+    const entry = await createTopic("Free Will");
 
     expect(entry.slug).toBe("free-will");
     expect(entry.imageUrl).toBeNull();
@@ -41,7 +41,6 @@ describe("createTopic", () => {
 
     const entry = await createTopic(
       "Free Will",
-      "Do we really choose?",
       "https://x/free-will.jpg",
       "Do you feel free? What would change your mind?",
     );
@@ -55,7 +54,6 @@ describe("createTopic", () => {
 
     const entry = await createTopic(
       "Free Will",
-      "Do we really choose?",
       null,
       "Do you feel free?",
       "¿Te sientes libre?",
@@ -88,7 +86,6 @@ describe("updateTopic", () => {
       Item: {
         slug: "free-will",
         name: "Free Will",
-        description: "Old description",
         imageUrl: null,
         jumpOffQuestions: null,
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -96,13 +93,17 @@ describe("updateTopic", () => {
     });
     ddbMock.on(PutCommand).resolves({});
 
-    const updated = await updateTopic("free-will", { description: "New description" });
+    const updated = await updateTopic("free-will", { jumpOffQuestions: "New questions" });
 
     expect(updated.slug).toBe("free-will");
     expect(updated.name).toBe("Free Will");
-    expect(updated.description).toBe("New description");
+    expect(updated.jumpOffQuestions).toBe("New questions");
     const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
-    expect(item).toMatchObject({ PK: "TOPIC_CATALOG", SK: "free-will", description: "New description" });
+    expect(item).toMatchObject({
+      PK: "TOPIC_CATALOG",
+      SK: "free-will",
+      jumpOffQuestions: "New questions",
+    });
   });
 });
 

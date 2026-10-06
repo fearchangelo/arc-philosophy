@@ -151,7 +151,6 @@ describe("listNearbyMeetings", () => {
       weekId: "2026-W52",
       imageUrl: "https://media.example/topic.jpg",
       text: "Stoicism",
-      description: null,
       jumpOffQuestions: null,
       source: "global",
     } satisfies EffectiveTopic);
@@ -190,7 +189,9 @@ describe("listNearbyMeetings", () => {
       summary({ id: "sooner", distanceKm: 200 }),
     ]);
     vi.mocked(meetings.listUpcomingMeetings).mockImplementation(async (chapterId) =>
-      chapterId === "later" ? [meeting({ chapterId, date: "2026-10-15" })] : [meeting({ chapterId, date: "2026-10-02" })],
+      chapterId === "later"
+        ? [meeting({ chapterId, date: "2026-10-15" })]
+        : [meeting({ chapterId, date: "2026-10-02" })],
     );
 
     const result = await listNearbyMeetings("home");

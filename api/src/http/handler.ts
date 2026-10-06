@@ -878,12 +878,11 @@ export async function handler(
           effectiveTopic = { ...effectiveTopic, jumpOffQuestions: null };
         }
         // A meeting tagged with its own topic shows that topic's catalog
-        // image/description/questions, matched by name - looked up here
+        // image/questions, matched by name - looked up here
         // rather than by the page fetching the whole catalog, which plain
         // Members can't (GET /topic-catalog). Same anonymous redaction.
         let topicDetail: {
           imageUrl: string | null;
-          description: string | null;
           jumpOffQuestions: string | null;
         } | null = null;
         if (hasOwnTopic && meeting.materialized && meeting.topic) {
@@ -894,7 +893,6 @@ export async function handler(
           if (entry) {
             topicDetail = {
               imageUrl: entry.imageUrl,
-              description: entry.description,
               jumpOffQuestions: userId ? entry.jumpOffQuestions : null,
             };
           }
@@ -1107,7 +1105,6 @@ export async function handler(
           b.imageUrl as string,
           b.text as string,
           userId,
-          (b.description as string | undefined) ?? null,
           (b.jumpOffQuestions as string | undefined) ?? null,
         );
         // Announce to every chapter that hasn't set its own override for
@@ -1143,7 +1140,7 @@ export async function handler(
         // meetings list/recurrence rule above. jumpOffQuestions is the one
         // field held back from a fully anonymous caller (infra/lib/
         // constructs/api.ts's publicRoutes) - everything else (text,
-        // image, description) is what the pasted "browse while logged
+        // image) is what the pasted "browse while logged
         // out" spec calls out as visible.
         const topic = await topics.getEffectiveTopic(p.chapterId!, isoWeekId());
         if (!topic) throw new HttpError(404, "No topic published yet this week");
@@ -1160,7 +1157,6 @@ export async function handler(
           b.imageUrl as string,
           b.text as string,
           userId,
-          (b.description as string | undefined) ?? null,
           (b.jumpOffQuestions as string | undefined) ?? null,
         );
         const { role } = await senderRoleFor(claims, p.chapterId!, userId);
@@ -1204,7 +1200,6 @@ export async function handler(
           () =>
             topicCatalog.createTopic(
               b.name as string,
-              b.description as string,
               (b.imageUrl as string | undefined) ?? null,
               (b.jumpOffQuestions as string | undefined) ?? null,
               (b.jumpOffQuestionsEs as string | undefined) ?? null,
@@ -1221,7 +1216,6 @@ export async function handler(
         const b = body(event);
         const edits = {
           ...(b.name !== undefined ? { name: b.name as string } : {}),
-          ...(b.description !== undefined ? { description: b.description as string } : {}),
           ...(b.imageUrl !== undefined ? { imageUrl: b.imageUrl as string | null } : {}),
           ...(b.jumpOffQuestions !== undefined
             ? { jumpOffQuestions: b.jumpOffQuestions as string | null }
@@ -1243,7 +1237,6 @@ export async function handler(
         const b = body(event);
         const suggestion = await topicSuggestions.createSuggestion({
           name: b.name as string,
-          description: b.description as string,
           jumpOffQuestions: (b.jumpOffQuestions as string | undefined) ?? null,
           suggestedBy: userId,
           suggestedByName: userName,
@@ -1264,12 +1257,7 @@ export async function handler(
           const found = await topicSuggestions.getSuggestion(p.id!);
           if (!found) throw new HttpError(404, "Suggestion not found");
           if (found.status !== "pending") throw new HttpError(400, "Already decided");
-          const entry = await topicCatalog.createTopic(
-            found.name,
-            found.description,
-            null,
-            found.jumpOffQuestions,
-          );
+          const entry = await topicCatalog.createTopic(found.name, null, found.jumpOffQuestions);
           return topicSuggestions.decideSuggestion(p.id!, "approved", userId, entry.slug);
         }, 400);
         await audit.record(userId, "topic-suggestion.approve", p.id!);

@@ -22,19 +22,19 @@ export async function publishGlobalTopic(
   imageUrl: string,
   text: string,
   publishedBy: string,
-  description: string | null = null,
   jumpOffQuestions: string | null = null,
 ): Promise<WeeklyTopic> {
   const topic: WeeklyTopic = {
     weekId,
     imageUrl,
     text,
-    description,
     jumpOffQuestions,
     publishedBy,
     publishedAt: new Date().toISOString(),
   };
-  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...topic, ...globalKey(weekId) } }));
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...topic, ...globalKey(weekId) } }),
+  );
   return topic;
 }
 
@@ -49,7 +49,6 @@ export async function setChapterOverride(
   imageUrl: string,
   text: string,
   setBy: string,
-  description: string | null = null,
   jumpOffQuestions: string | null = null,
 ): Promise<TopicOverride> {
   const override: TopicOverride = {
@@ -57,13 +56,15 @@ export async function setChapterOverride(
     weekId,
     imageUrl,
     text,
-    description,
     jumpOffQuestions,
     setBy,
     setAt: new Date().toISOString(),
   };
   await ddb.send(
-    new PutCommand({ TableName: TABLE_NAME, Item: { ...override, ...overrideKey(chapterId, weekId) } }),
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...override, ...overrideKey(chapterId, weekId) },
+    }),
   );
   return override;
 }
@@ -88,7 +89,6 @@ export async function getEffectiveTopic(
       weekId,
       imageUrl: override.imageUrl,
       text: override.text,
-      description: override.description ?? null,
       jumpOffQuestions: override.jumpOffQuestions ?? null,
       source: "override",
     };
@@ -99,7 +99,6 @@ export async function getEffectiveTopic(
       weekId,
       imageUrl: global.imageUrl,
       text: global.text,
-      description: global.description ?? null,
       jumpOffQuestions: global.jumpOffQuestions ?? null,
       source: "global",
     };

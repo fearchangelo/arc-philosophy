@@ -16,7 +16,6 @@ describe("createSuggestion", () => {
 
     const suggestion = await createSuggestion({
       name: "Free Will",
-      description: "Do we have it?",
       jumpOffQuestions: null,
       suggestedBy: "u1",
       suggestedByName: "Alice",
@@ -55,7 +54,9 @@ describe("listSuggestions", () => {
 describe("decideSuggestion", () => {
   it("throws when the suggestion doesn't exist", async () => {
     const { ConditionalCheckFailedException } = await import("@aws-sdk/client-dynamodb");
-    ddbMock.on(UpdateCommand).rejects(new ConditionalCheckFailedException({ message: "x", $metadata: {} }));
+    ddbMock
+      .on(UpdateCommand)
+      .rejects(new ConditionalCheckFailedException({ message: "x", $metadata: {} }));
 
     await expect(decideSuggestion("nope", "rejected", "admin1")).rejects.toThrow();
   });
