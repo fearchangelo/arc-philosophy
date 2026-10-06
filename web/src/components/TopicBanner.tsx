@@ -62,7 +62,6 @@ export function TopicBanner({
         chapterId,
         photoUrl ?? topic?.imageUrl ?? "",
         text,
-        selectedEntry?.description ?? null,
         selectedEntry?.jumpOffQuestions ?? null,
       );
       setEditing(false);

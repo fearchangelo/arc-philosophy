@@ -256,7 +256,6 @@ export const api = {
   listTopicCatalog: () => request<TopicCatalogEntry[]>("/topic-catalog"),
   createTopicCatalogEntry: (
     name: string,
-    description: string,
     imageUrl?: string | null,
     jumpOffQuestions?: string | null,
     jumpOffQuestionsEs?: string | null,
@@ -266,7 +265,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify({
         name,
-        description,
         imageUrl,
         jumpOffQuestions,
         jumpOffQuestionsEs,
@@ -277,7 +275,6 @@ export const api = {
     slug: string,
     edits: {
       name?: string;
-      description?: string;
       imageUrl?: string | null;
       jumpOffQuestions?: string | null;
       jumpOffQuestionsEs?: string | null;
@@ -364,26 +361,20 @@ export const api = {
     chapterId: string,
     imageUrl: string,
     text: string,
-    description: string | null = null,
     jumpOffQuestions: string | null = null,
   ) =>
     request(`/chapters/${chapterId}/topic`, {
       method: "PUT",
-      body: JSON.stringify({ imageUrl, text, description, jumpOffQuestions }),
+      body: JSON.stringify({ imageUrl, text, jumpOffQuestions }),
     }),
   getChapterTopicPhotoUploadUrl: (chapterId: string, contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
       `/chapters/${chapterId}/topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
     ),
-  publishWeeklyTopic: (
-    imageUrl: string,
-    text: string,
-    description: string | null = null,
-    jumpOffQuestions: string | null = null,
-  ) =>
+  publishWeeklyTopic: (imageUrl: string, text: string, jumpOffQuestions: string | null = null) =>
     request("/admin/weekly-topic", {
       method: "POST",
-      body: JSON.stringify({ imageUrl, text, description, jumpOffQuestions }),
+      body: JSON.stringify({ imageUrl, text, jumpOffQuestions }),
     }),
   getWeeklyTopicPhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(
@@ -399,10 +390,10 @@ export const api = {
       body: JSON.stringify({ key, enabled }),
     }),
 
-  suggestTopic: (name: string, description: string, jumpOffQuestions?: string | null) =>
+  suggestTopic: (name: string, jumpOffQuestions?: string | null) =>
     request<TopicSuggestion>("/topic-suggestions", {
       method: "POST",
-      body: JSON.stringify({ name, description, jumpOffQuestions }),
+      body: JSON.stringify({ name, jumpOffQuestions }),
     }),
   listTopicSuggestions: () => request<TopicSuggestion[]>("/admin/topic-suggestions"),
   approveTopicSuggestion: (id: string) =>

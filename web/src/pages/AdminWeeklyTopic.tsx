@@ -21,7 +21,6 @@ export function AdminWeeklyTopic() {
   const catalog = useTopicCatalog();
   const [selectedSlug, setSelectedSlug] = useState("");
   const [text, setText] = useState("");
-  const [description, setDescription] = useState("");
   const [jumpOffQuestions, setJumpOffQuestions] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
@@ -34,7 +33,6 @@ export function AdminWeeklyTopic() {
     const entry = catalog.find((e) => e.slug === slug);
     if (!entry) return;
     setText(entry.name);
-    setDescription(entry.description ?? "");
     setJumpOffQuestions(entry.jumpOffQuestions ?? "");
     setPhotoUrl(entry.imageUrl ?? undefined);
   }
@@ -65,11 +63,10 @@ export function AdminWeeklyTopic() {
     setError(null);
     setStatus(null);
     try {
-      await api.publishWeeklyTopic(photoUrl, text, description || null, jumpOffQuestions || null);
+      await api.publishWeeklyTopic(photoUrl, text, jumpOffQuestions || null);
       setStatus(t("weeklyTopic.published"));
       setSelectedSlug("");
       setText("");
-      setDescription("");
       setJumpOffQuestions("");
       setPhotoUrl(undefined);
     } catch (err) {
@@ -103,15 +100,6 @@ export function AdminWeeklyTopic() {
         <label>
           {t("weeklyTopic.topicTitle")}
           <input value={text} onChange={(e) => setText(e.target.value)} required />
-        </label>
-        <label>
-          {t("topicForm.descriptionOptional")}
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            style={{ resize: "vertical" }}
-          />
         </label>
         <label>
           {t("topicForm.jumpOffOptional")}

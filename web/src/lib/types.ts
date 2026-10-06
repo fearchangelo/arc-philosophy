@@ -309,7 +309,6 @@ export type MeetingWithReviews = Meeting & {
    *  any (jumpOffQuestions null for a signed-out viewer). */
   topicDetail: {
     imageUrl: string | null;
-    description: string | null;
     jumpOffQuestions: string | null;
   } | null;
 };
@@ -318,7 +317,6 @@ export interface EffectiveTopic {
   weekId: string;
   imageUrl: string;
   text: string;
-  description: string | null;
   jumpOffQuestions: string | null;
   source: "override" | "global";
 }
@@ -370,7 +368,6 @@ export interface Collation {
 export interface TopicCatalogEntry {
   slug: string;
   name: string;
-  description: string;
   imageUrl: string | null;
   jumpOffQuestions: string | null;
   jumpOffQuestionsEs: string | null;
@@ -383,7 +380,6 @@ export type TopicSuggestionStatus = "pending" | "approved" | "rejected";
 export interface TopicSuggestion {
   id: string;
   name: string;
-  description: string;
   jumpOffQuestions: string | null;
   suggestedBy: string;
   suggestedByName: string;

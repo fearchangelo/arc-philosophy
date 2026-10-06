@@ -95,7 +95,6 @@ export function AdminTopicSuggestions() {
                       {t("suggestions.suggestedBy", { name: s.suggestedByName })}
                     </span>
                   </div>
-                  <p style={{ margin: 0 }}>{s.description}</p>
                   {s.jumpOffQuestions && (
                     <p className="hint" style={{ whiteSpace: "pre-line", margin: 0 }}>
                       {s.jumpOffQuestions}

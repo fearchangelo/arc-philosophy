@@ -8,7 +8,6 @@ import { t } from "../i18n";
 // can't submit.
 export function NewTopicCatalogEntry() {
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
   const [jumpOffQuestions, setJumpOffQuestions] = useState("");
   const [jumpOffQuestionsEs, setJumpOffQuestionsEs] = useState("");
   const [jumpOffQuestionsFr, setJumpOffQuestionsFr] = useState("");
@@ -41,7 +40,6 @@ export function NewTopicCatalogEntry() {
     try {
       await api.createTopicCatalogEntry(
         name,
-        description,
         imageUrl,
         jumpOffQuestions || null,
         jumpOffQuestionsEs || null,
@@ -63,10 +61,6 @@ export function NewTopicCatalogEntry() {
         <label>
           {t("topicForm.name")}
           <input value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label>
-          {t("topicForm.description")}
-          <input value={description} onChange={(e) => setDescription(e.target.value)} required />
         </label>
         <label>
           {t("topicForm.jumpOffOptional")}

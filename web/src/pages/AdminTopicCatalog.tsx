@@ -6,7 +6,7 @@ import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { TopicCatalogEntry } from "../lib/types";
 import { t } from "../i18n";
 
-// A reusable library of discussion topics (name + description + an
+// A reusable library of discussion topics (name + an
 // optional image and "Jump-Off Questions" - a few discussion-starters as
 // free text) - distinct from the live weekly-topic publish/override flow
 // (AdminWeeklyTopic.tsx, TopicBanner.tsx), which is about what's live
@@ -34,7 +34,6 @@ export function AdminTopicCatalog() {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestForm, setSuggestForm] = useState({
     name: "",
-    description: "",
     jumpOffQuestions: "",
   });
   const [suggestBusy, setSuggestBusy] = useState(false);
@@ -57,12 +56,8 @@ export function AdminTopicCatalog() {
     setSuggestBusy(true);
     setSuggestError(null);
     try {
-      await api.suggestTopic(
-        suggestForm.name,
-        suggestForm.description,
-        suggestForm.jumpOffQuestions || undefined,
-      );
-      setSuggestForm({ name: "", description: "", jumpOffQuestions: "" });
+      await api.suggestTopic(suggestForm.name, suggestForm.jumpOffQuestions || undefined);
+      setSuggestForm({ name: "", jumpOffQuestions: "" });
       setSuggestOpen(false);
       setSuggestDone(true);
     } catch (err) {
@@ -103,13 +98,6 @@ export function AdminTopicCatalog() {
             placeholder={t("topicForm.name")}
             value={suggestForm.name}
             onChange={(e) => setSuggestForm((f) => ({ ...f, name: e.target.value }))}
-            required
-          />
-          <textarea
-            placeholder={t("topicForm.description")}
-            value={suggestForm.description}
-            onChange={(e) => setSuggestForm((f) => ({ ...f, description: e.target.value }))}
-            rows={3}
             required
           />
           <textarea
@@ -169,7 +157,6 @@ export function AdminTopicCatalog() {
                       </Link>
                     )}
                   </div>
-                  <div className="hint">{topic.description}</div>
                 </div>
               </div>
               {(topic.jumpOffQuestionsEs || topic.jumpOffQuestionsFr) && (

@@ -4,14 +4,14 @@ import type { EffectiveTopic } from "../lib/types";
 import { t } from "../i18n";
 
 function shareText(topic: EffectiveTopic): string {
-  return [topic.text, topic.description, topic.jumpOffQuestions].filter(Boolean).join("\n\n");
+  return [topic.text, topic.jumpOffQuestions].filter(Boolean).join("\n\n");
 }
 
 // Opened by clicking the topic title in TopicBanner.tsx - the banner only
-// ever shows the topic's name, not its description/jump-off questions
+// ever shows the topic's name, not its jump-off questions
 // (both snapshotted onto EffectiveTopic at publish time - see
 // api/src/types.ts's WeeklyTopic comment for why that's a snapshot rather
-// than a live catalog lookup). A long topic (image + description + a
+// than a live catalog lookup). A long topic (image + a
 // dozen jump-off questions) can easily outgrow a phone screen - header
 // and footer are outside the scrolling body (not just sticky within it)
 // so Close and Print/Share stay reachable no matter how far down the
@@ -75,16 +75,13 @@ export function TopicDetailModal({
               }}
             />
           )}
-          {topic.description && <p style={{ whiteSpace: "pre-line" }}>{topic.description}</p>}
           {topic.jumpOffQuestions && (
             <>
               <h4 style={{ marginBottom: 6 }}>{t("topic.jumpOffQuestions")}</h4>
               <p style={{ whiteSpace: "pre-line", margin: 0 }}>{topic.jumpOffQuestions}</p>
             </>
           )}
-          {!topic.description && !topic.jumpOffQuestions && (
-            <p className="muted">{t("topic.noDetails")}</p>
-          )}
+          {!topic.jumpOffQuestions && <p className="muted">{t("topic.noDetails")}</p>}
         </div>
 
         <div className="topic-detail-footer">
@@ -106,8 +103,7 @@ export function TopicDetailModal({
           the printed page's height is exactly this content's height, no
           more. Screen-only, never rendered visibly (index.css keeps it
           display:none outside @media print) - title + jump-off questions
-          only, no image (ink, and rarely useful once printed) and no
-          description (redundant with the title for a printed reference). */}
+          only, no image (ink, and rarely useful once printed). */}
       {createPortal(
         <div id="topic-print-portal">
           <h1>{topic.text}</h1>

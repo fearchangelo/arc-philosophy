@@ -55,7 +55,6 @@ export function EditTopicCatalogEntry() {
     try {
       await api.updateTopicCatalogEntry(slug, {
         name: topic.name,
-        description: topic.description,
         imageUrl: topic.imageUrl,
         jumpOffQuestions: topic.jumpOffQuestions,
         jumpOffQuestionsEs: topic.jumpOffQuestionsEs,
@@ -88,14 +87,6 @@ export function EditTopicCatalogEntry() {
         <label>
           {t("topicForm.name")}
           <input value={topic.name} onChange={(e) => set("name", e.target.value)} required />
-        </label>
-        <label>
-          {t("topicForm.description")}
-          <input
-            value={topic.description}
-            onChange={(e) => set("description", e.target.value)}
-            required
-          />
         </label>
         <label>
           {t("topicForm.jumpOffOptional")}
