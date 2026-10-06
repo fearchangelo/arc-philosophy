@@ -253,7 +253,6 @@ export function MeetingDetail() {
   const topic = topicName
     ? {
         imageUrl: meeting.topicDetail?.imageUrl ?? null,
-        description: meeting.topicDetail?.description ?? null,
         jumpOffQuestions: meeting.topicDetail?.jumpOffQuestions ?? null,
       }
     : meeting.effectiveTopic;
@@ -447,14 +446,13 @@ export function MeetingDetail() {
         {topic?.imageUrl && topic.imageUrl !== heroImage && (
           <img className="md-topic-image" src={topic.imageUrl} alt="" />
         )}
-        {topic?.description && <p>{topic.description}</p>}
         {topic?.jumpOffQuestions && (
           <>
             <h4>{t("topic.jumpOffQuestions")}</h4>
             <p style={{ whiteSpace: "pre-line" }}>{topic.jumpOffQuestions}</p>
           </>
         )}
-        {!topic?.description && !topic?.jumpOffQuestions && chapter?.description && (
+        {!topic?.jumpOffQuestions && chapter?.description && (
           <div
             className="chapter-description md-group-description"
             dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}

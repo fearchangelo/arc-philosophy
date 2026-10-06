@@ -2556,7 +2556,7 @@ h2.meeting-date {
   width: 100%;
   max-width: 420px;
   border-radius: var(--radius-md);
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
 }
 
 .md-people {
