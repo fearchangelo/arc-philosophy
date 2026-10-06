@@ -286,7 +286,9 @@ export function MeetingDetail() {
       )}
 
       <h2 className="md-title">
-        {chapter ? t("meeting.calendarTitle", { name: chapter.name }) : t("meeting.meetup")}
+        {chapter
+          ? `${flagForCountryName(chapter.country)} ${chapter.name}`.trim()
+          : t("meeting.meetup")}
       </h2>
 
       {canceled && meeting.movedTo && (
