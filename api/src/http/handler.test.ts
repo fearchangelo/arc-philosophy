@@ -3241,6 +3241,86 @@ describe("GET /admin/meetings", () => {
       vi.useRealTimers();
     }
   });
+
+  describe("weeklyTopic (the global topic, for a meeting with none of its own)", () => {
+    it("fills it in for a meeting with no topic of its own, in the current ISO week", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-10T12:00:00Z")); // Tuesday, 2026-W07
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-12", topic: null } as never, // same week
+        ]);
+        vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+        vi.mocked(topics.getGlobalTopic).mockResolvedValue({
+          weekId: "2026-W07",
+          imageUrl: "https://x",
+          text: "Free Will",
+          jumpOffQuestions: null,
+          publishedBy: "admin1",
+          publishedAt: "x",
+        });
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        expect(topics.getGlobalTopic).toHaveBeenCalledWith("2026-W07");
+        expect(JSON.parse(res.body ?? "[]")[0].weeklyTopic).toBe("Free Will");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("leaves it null for a meeting further out, whose week has no published topic yet", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-20", topic: null } as never, // a later week
+        ]);
+        vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+        vi.mocked(topics.getGlobalTopic).mockResolvedValue({
+          weekId: "2026-W07",
+          imageUrl: "https://x",
+          text: "Free Will",
+          jumpOffQuestions: null,
+          publishedBy: "admin1",
+          publishedAt: "x",
+        });
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        expect(JSON.parse(res.body ?? "[]")[0].weeklyTopic).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("leaves it null for a meeting that already has its own topic - that's what it overrides", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-12", topic: "Determinism" } as never,
+        ]);
+        vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+        vi.mocked(topics.getGlobalTopic).mockResolvedValue({
+          weekId: "2026-W07",
+          imageUrl: "https://x",
+          text: "Free Will",
+          jumpOffQuestions: null,
+          publishedBy: "admin1",
+          publishedAt: "x",
+        });
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        const body = JSON.parse(res.body ?? "[]")[0];
+        expect(body.topic).toBe("Determinism");
+        expect(body.weeklyTopic).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
 
 describe("POST /admin/meetings/cancel", () => {

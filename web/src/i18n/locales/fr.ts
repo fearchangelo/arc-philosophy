@@ -16,6 +16,7 @@ export const fr: Messages = {
   "adminMeetings.filterByTopic": "Filtrer par sujet",
   "adminMeetings.noMatch": "Aucune rencontre ne correspond.",
   "adminMeetings.notReported": "Pas encore déclarée — inscriptions affichées",
+  "adminMeetings.overridesWeeklyTopic": "Remplace le sujet de la semaine",
   "adminMeetings.photo": "Photo",
   "adminMeetings.rangePast":
     "Par défaut, les 90 derniers jours — choisissez une période pour voir l'historique plus ancien.",
@@ -27,6 +28,8 @@ export const fr: Messages = {
   "adminMeetings.to": "au",
   "adminMeetings.totalAttendance": "présence totale",
   "adminMeetings.totalRsvps": "inscriptions totales",
+  "adminMeetings.weeklyTopicHint":
+    "Sujet de la semaine – non défini spécifiquement pour cette rencontre",
   "adminMeetings.working": "En cours…",
   "adminUser.cantResetSelf": "Vous ne pouvez pas réinitialiser votre propre compte",
   "adminUser.cantRevokeSelf": "Vous ne pouvez pas retirer votre propre accès Admin",

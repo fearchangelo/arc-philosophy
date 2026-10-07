@@ -1339,9 +1339,27 @@ export async function handler(
         // DynamoDB query per one of those, unconditionally, blew straight
         // through this Lambda's 10s timeout on a real range that swept in
         // the seeded dataset's 1,600+ meetings.
+        // A meeting with no topic of its own shows the global weekly
+        // topic instead of a bare "—" (AdminMeetingsView.tsx), but only
+        // for the current ISO week - the only week that can possibly have
+        // one published, since the Sunday publish for any later week
+        // hasn't happened yet (topics/week.ts). One lookup total, not per
+        // meeting or per chapter: with a wide historical range covering
+        // 1,600+ meetings (see the rsvpCount comment above), anything
+        // per-row risks the same timeout.
+        const currentWeekId = isoWeekId();
+        const currentWeekTopic = (await topics.getGlobalTopic(currentWeekId))?.text ?? null;
+        function weeklyTopicFor(m: { date: string; topic: string | null }): string | null {
+          if (m.topic || !currentWeekTopic) return null;
+          return isoWeekId(new Date(`${m.date}T00:00:00Z`)) === currentWeekId
+            ? currentWeekTopic
+            : null;
+        }
+
         const withRsvpCounts = await Promise.all(
           stored.map(async (m) => ({
             ...m,
+            weeklyTopic: weeklyTopicFor(m),
             rsvpCount:
               m.date >= today || m.attendanceCount === null
                 ? await meetings.countRsvps(m.chapterId, m.date)
@@ -1353,6 +1371,7 @@ export async function handler(
           attendanceCount: null,
           photoUrl: null,
           topic: null,
+          weeklyTopic: weeklyTopicFor({ date: m.date, topic: null }),
           rsvpCount: 0,
         }));
         return json(

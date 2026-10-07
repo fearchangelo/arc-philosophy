@@ -16,6 +16,7 @@ export const ja: Messages = {
   "adminMeetings.filterByTopic": "テーマで絞り込む",
   "adminMeetings.noMatch": "該当するミートアップはありません。",
   "adminMeetings.notReported": "未報告 — 参加表明数を表示中",
+  "adminMeetings.overridesWeeklyTopic": "今週のテーマを上書き",
   "adminMeetings.photo": "写真",
   "adminMeetings.rangePast":
     "初期設定は過去90日間です。それより前の記録は期間を選んで表示できます。",
@@ -27,6 +28,7 @@ export const ja: Messages = {
   "adminMeetings.to": "〜",
   "adminMeetings.totalAttendance": "参加者数の合計",
   "adminMeetings.totalRsvps": "参加表明の合計",
+  "adminMeetings.weeklyTopicHint": "今週のテーマです。このミートアップ専用には設定されていません",
   "adminMeetings.working": "処理中…",
   "adminUser.cantResetSelf": "自分のアカウントはリセットできません",
   "adminUser.cantRevokeSelf": "自分の管理者権限は削除できません",

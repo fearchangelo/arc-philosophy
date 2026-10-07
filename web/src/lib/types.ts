@@ -217,6 +217,11 @@ export interface HistoricalMeeting {
    *  for a PastMeeting (GET /chapters/{chapterId}/meetings/past), which
    *  doesn't compute it. */
   rsvpCount?: number;
+  /** The global weekly topic's text, but only when this meeting has no
+   *  topic of its own *and* falls in the current ISO week - the one week
+   *  that can have a published topic to show. Also only set by GET
+   *  /admin/meetings; null (not just absent) when it doesn't apply. */
+  weeklyTopic?: string | null;
 }
 
 // GET /me/pending-reports - a recent past meeting in a chapter the caller

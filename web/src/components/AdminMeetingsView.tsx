@@ -41,6 +41,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
   const [countryFilter, setCountryFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
+  const [overriddenOnly, setOverriddenOnly] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -111,10 +112,22 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         ) {
           return false;
         }
+        // A meeting with its own topic set overrides whatever the weekly
+        // topic would otherwise show that week - distinct from topicFilter
+        // above, which matches text regardless of whose topic it is.
+        if (overriddenOnly && !m.topic) return false;
         return true;
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [meetings, chapterById, chapterFilter, countryFilter, cityFilter, topicFilter]);
+  }, [
+    meetings,
+    chapterById,
+    chapterFilter,
+    countryFilter,
+    cityFilter,
+    topicFilter,
+    overriddenOnly,
+  ]);
 
   // Upcoming meetings never have a reported attendanceCount yet (nobody
   // can report on something that hasn't happened) - RSVPs are the number
@@ -139,13 +152,16 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     };
   }, [visible, mode]);
 
-  const filtersActive = Boolean(chapterFilter || countryFilter || cityFilter || topicFilter.trim());
+  const filtersActive = Boolean(
+    chapterFilter || countryFilter || cityFilter || topicFilter.trim() || overriddenOnly,
+  );
 
   function clearFilters() {
     setChapterFilter("");
     setCountryFilter("");
     setCityFilter("");
     setTopicFilter("");
+    setOverriddenOnly(false);
   }
 
   const allVisibleSelected =
@@ -279,6 +295,15 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         />
       </div>
 
+      <label className="muted-toggle">
+        <input
+          type="checkbox"
+          checked={overriddenOnly}
+          onChange={(e) => setOverriddenOnly(e.target.checked)}
+        />{" "}
+        {t("adminMeetings.overridesWeeklyTopic")}
+      </label>
+
       {meetings && (
         <FilterSummary
           shown={visible?.length ?? 0}
@@ -363,7 +388,16 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                           ? `${flagForCountryName(chapter.country)} ${chapter.name}`.trim()
                           : m.chapterId}
                       </td>
-                      <td>{m.topic ?? "—"}</td>
+                      <td>
+                        {m.topic ??
+                          (m.weeklyTopic ? (
+                            <span className="muted" title={t("adminMeetings.weeklyTopicHint")}>
+                              {m.weeklyTopic}
+                            </span>
+                          ) : (
+                            "—"
+                          ))}
+                      </td>
                       <td>
                         {mode === "upcoming" ? (
                           (m.rsvpCount ?? "—")
