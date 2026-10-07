@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FilterSummary } from "./FilterSummary";
+import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 import { t, tn } from "../i18n";
 
@@ -288,114 +289,120 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         />
       )}
 
-      <div className="stats">
-        <div className="stat">
-          <div className="num">{totals.meetings}</div>
-          <div className="label">{t("filter.meetings")}</div>
-        </div>
-        <div className="stat">
-          <div className="num">{totals.total}</div>
-          <div className="label">{totalLabel}</div>
-        </div>
-        <div className="stat">
-          <div className="num">{totals.average !== null ? totals.average.toFixed(1) : "—"}</div>
-          <div className="label">{averageLabel}</div>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-        <button
-          className="btn outline"
-          type="button"
-          onClick={() => setConfirmingDelete(true)}
-          disabled={selected.size === 0 || deleting}
-        >
-          {deleting ? t("adminMeetings.working") : `${bulkActionLabel} (${selected.size})`}
-        </button>
-      </div>
-
       {error && <p className="error">{error}</p>}
       {(!visible || !chapters) && !error && <p className="loading">{t("common.loading")}</p>}
       {visible && chapters && (
-        <div className="table-scroll">
-          <table className="nowrap-rows">
-            <thead>
-              <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleAll}
-                    aria-label={t("adminMeetings.selectAll")}
-                  />
-                </th>
-                <th>{t("form.date")}</th>
-                <th>{t("group.group")}</th>
-                <th>{t("meeting.topic")}</th>
-                <th>{countColumnLabel}</th>
-                {mode === "past" && <th>{t("adminMeetings.photo")}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((m) => {
-                const chapter = chapterById.get(m.chapterId);
-                const key = rowKey(m);
-                return (
-                  <tr
-                    key={key}
-                    onClick={() => navigate(`/chapters/${m.chapterId}/meetings/${m.date}`)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(key)}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={() => toggleOne(key)}
-                        aria-label={t("adminMeetings.selectMeeting", { date: m.date })}
-                      />
-                    </td>
-                    <td>{m.date}</td>
-                    <td>{chapter ? `${chapter.name}, ${chapter.city}` : m.chapterId}</td>
-                    <td>{m.topic ?? "—"}</td>
-                    <td>
-                      {mode === "upcoming" ? (
-                        (m.rsvpCount ?? "—")
-                      ) : m.attendanceCount !== null ? (
-                        m.attendanceCount
-                      ) : (
-                        <span
-                          style={{ color: "var(--danger)" }}
-                          title={t("adminMeetings.notReported")}
-                        >
-                          {tn("meeting.rsvps", m.rsvpCount ?? 0)}
-                        </span>
-                      )}
-                    </td>
-                    {mode === "past" && (
+        <>
+          <div className="stats">
+            <div className="stat">
+              <div className="num">{totals.meetings}</div>
+              <div className="label">{t("filter.meetings")}</div>
+            </div>
+            <div className="stat">
+              <div className="num">{totals.total}</div>
+              <div className="label">{totalLabel}</div>
+            </div>
+            <div className="stat">
+              <div className="num">{totals.average !== null ? totals.average.toFixed(1) : "—"}</div>
+              <div className="label">{averageLabel}</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <button
+              className="btn outline"
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              disabled={selected.size === 0 || deleting}
+            >
+              {deleting ? t("adminMeetings.working") : `${bulkActionLabel} (${selected.size})`}
+            </button>
+          </div>
+
+          <div className="table-scroll">
+            <table className="nowrap-rows">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleAll}
+                      aria-label={t("adminMeetings.selectAll")}
+                    />
+                  </th>
+                  <th>{t("form.date")}</th>
+                  <th>{t("group.group")}</th>
+                  <th>{t("meeting.topic")}</th>
+                  <th>{countColumnLabel}</th>
+                  {mode === "past" && <th>{t("adminMeetings.photo")}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((m) => {
+                  const chapter = chapterById.get(m.chapterId);
+                  const key = rowKey(m);
+                  return (
+                    <tr
+                      key={key}
+                      onClick={() => navigate(`/chapters/${m.chapterId}/meetings/${m.date}`)}
+                      style={{ cursor: "pointer" }}
+                    >
                       <td>
-                        {m.photoUrl ? (
-                          <img
-                            src={m.photoUrl}
-                            alt=""
-                            style={{ width: 40, height: 40, objectFit: "cover" }}
-                          />
+                        <input
+                          type="checkbox"
+                          checked={selected.has(key)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleOne(key)}
+                          aria-label={t("adminMeetings.selectMeeting", { date: m.date })}
+                        />
+                      </td>
+                      <td>{m.date}</td>
+                      <td>
+                        {chapter
+                          ? `${flagForCountryName(chapter.country)} ${chapter.name}`.trim()
+                          : m.chapterId}
+                      </td>
+                      <td>{m.topic ?? "—"}</td>
+                      <td>
+                        {mode === "upcoming" ? (
+                          (m.rsvpCount ?? "—")
+                        ) : m.attendanceCount !== null ? (
+                          m.attendanceCount
                         ) : (
-                          "—"
+                          <span
+                            style={{ color: "var(--danger)" }}
+                            title={t("adminMeetings.notReported")}
+                          >
+                            {tn("meeting.rsvps", m.rsvpCount ?? 0)}
+                          </span>
                         )}
                       </td>
-                    )}
+                      {mode === "past" && (
+                        <td>
+                          {m.photoUrl ? (
+                            <img
+                              src={m.photoUrl}
+                              alt=""
+                              style={{ width: 40, height: 40, objectFit: "cover" }}
+                            />
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+                {visible.length === 0 && (
+                  <tr>
+                    <td colSpan={mode === "past" ? 6 : 5}>{t("adminMeetings.noMatch")}</td>
                   </tr>
-                );
-              })}
-              {visible.length === 0 && (
-                <tr>
-                  <td colSpan={mode === "past" ? 6 : 5}>{t("adminMeetings.noMatch")}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <ConfirmDialog
