@@ -27,13 +27,14 @@ admin oversight) across ~100 chapters in 30 countries.
 - **Member** — signs in via Google SSO or phone+SMS-OTP, joins a chapter,
   can chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
-  chat, meetings, and weekly topic override.
+  chat and meetings.
 - **Admin** — single global tier; manages chapters, Leaders, other Admins,
   the audit log, analytics, and the weekly photo collation.
 - **RSVP** — a Member's stated intent to attend a Meeting (known to be
   unreliable; Leaders separately report actual attendance).
 - **Weekly Topic** — the global image+text published every Sunday and
-  auto-posted to every chapter, unless a Leader overrides it.
+  auto-posted to every chapter. No per-chapter override exists (removed
+  2026-10) — every chapter gets the same weekly topic.
 - **Announcement-only** — a per-chapter chat mode where only
   Leaders/Admins can post.
 - **Audit Log** — a record of every admin/leader action, visible only to
