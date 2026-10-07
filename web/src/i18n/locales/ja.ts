@@ -113,7 +113,7 @@ export const ja: Messages = {
   "auth.verifying": "確認中…",
   "catalog.couldNotSuggest": "提案を送信できませんでした",
   "catalog.introFull":
-    "みんなで使える対話テーマのライブラリです。今週のテーマやグループ独自のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
+    "みんなで使える対話テーマのライブラリです。今週のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
   "catalog.introRecent":
     "参考までに、最新の5つのテーマです。ファシリテーターはライブラリ全体を閲覧できます。",
   "catalog.newTopic": "+ 新しいテーマ",
@@ -574,7 +574,7 @@ export const ja: Messages = {
   "topicForm.jumpOffPlaceholder": "対話のきっかけになる問いを、1行に1つずつ",
   "topicForm.name": "テーマ名",
   "topicForm.newIntro":
-    "共有カタログに対話テーマを追加します。今週のテーマやグループ独自のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
+    "共有カタログに対話テーマを追加します。今週のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
   "topicForm.newTitle": "新しいテーマ",
   "topicForm.notFound": "テーマが見つかりません",
   "topicForm.translationPlaceholder": "上の問いの翻訳があれば",

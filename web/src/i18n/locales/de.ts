@@ -114,7 +114,7 @@ export const de: Messages = {
   "auth.verifying": "Wird überprüft…",
   "catalog.couldNotSuggest": "Dein Vorschlag konnte nicht gesendet werden",
   "catalog.introFull":
-    "Eine gemeinsame Sammlung von Gesprächsthemen – wähle daraus (oder gib ein eigenes ein), wenn du das Wochenthema oder ein Thema für deine Gruppe festlegst.",
+    "Eine gemeinsame Sammlung von Gesprächsthemen – wähle daraus (oder gib ein eigenes ein), wenn du das Wochenthema festlegst.",
   "catalog.introRecent":
     "Unsere 5 neuesten Themen zur Inspiration. Moderatoren sehen die ganze Sammlung.",
   "catalog.newTopic": "+ Neues Thema",
@@ -584,7 +584,7 @@ export const de: Messages = {
   "topicForm.jumpOffPlaceholder": "Ein paar Fragen, um das Gespräch anzustoßen – eine pro Zeile",
   "topicForm.name": "Name des Themas",
   "topicForm.newIntro":
-    "Füge dem gemeinsamen Katalog ein Gesprächsthema hinzu – daraus wird gewählt (oder ein eigenes eingegeben), wenn das Wochenthema oder ein Gruppenthema festgelegt wird.",
+    "Füge dem gemeinsamen Katalog ein Gesprächsthema hinzu – daraus wird gewählt (oder ein eigenes eingegeben), wenn das Wochenthema festgelegt wird.",
   "topicForm.newTitle": "Neues Thema",
   "topicForm.notFound": "Thema nicht gefunden",
   "topicForm.translationPlaceholder": "Übersetzung der Fragen oben, falls vorhanden",

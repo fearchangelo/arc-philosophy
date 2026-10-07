@@ -113,7 +113,7 @@ export const pt: Messages = {
   "auth.verifying": "Verificando…",
   "catalog.couldNotSuggest": "Não foi possível enviar esta sugestão",
   "catalog.introFull":
-    "Uma biblioteca compartilhada de temas de conversa — escolha um (ou escreva o seu) ao definir o tema da semana ou o do seu grupo.",
+    "Uma biblioteca compartilhada de temas de conversa — escolha um (ou escreva o seu) ao definir o tema da semana.",
   "catalog.introRecent":
     "Nossos 5 temas mais recentes, para inspirar. Facilitadores podem ver a biblioteca completa.",
   "catalog.newTopic": "+ Novo tema",
@@ -579,7 +579,7 @@ export const pt: Messages = {
   "topicForm.jumpOffPlaceholder": "Algumas perguntas para começar a conversa, uma por linha",
   "topicForm.name": "Nome do tema",
   "topicForm.newIntro":
-    "Adicione um tema de conversa ao catálogo compartilhado — ele é escolhido daqui (ou escrito na hora) ao definir o tema da semana ou o de um grupo.",
+    "Adicione um tema de conversa ao catálogo compartilhado — ele é escolhido daqui (ou escrito na hora) ao definir o tema da semana.",
   "topicForm.newTitle": "Novo tema",
   "topicForm.notFound": "Tema não encontrado",
   "topicForm.translationPlaceholder": "Tradução das perguntas acima, se tiver",

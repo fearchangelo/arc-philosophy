@@ -59,8 +59,6 @@ Everything a Member can do in their own group, plus:
   toggle the whole group to announcement-only.
 - Create and edit meetings, including recurring ones (e.g. "every
   Thursday").
-- Override the weekly global topic with their own topic for their
-  group.
 - After a meeting: post the group photo and report the actual attendance
   count (RSVP is known to be unreliable, so this is a separate figure).
 
@@ -97,9 +95,8 @@ Everything a Member can do in their own group, plus:
 ## Weekly Topic
 
 - An image + text description, published globally every Sunday and
-  auto-posted to every group's chat.
-- A Leader can override it with their own topic for their group,
-  instead of the global default.
+  auto-posted to every group's chat. There is no per-group override —
+  every group gets the same weekly topic.
 
 ## Topic Catalog
 
@@ -116,7 +113,7 @@ Everything a Member can do in their own group, plus:
 ## Audit Log
 
 - Every Admin and Leader action is logged (e.g. group edits, Leader/Admin
-  appointments, mutes, chat-mode toggles, topic overrides).
+  appointments, mutes, chat-mode toggles).
 - Visible only to Admins.
 
 ## Web Frontend
@@ -139,8 +136,7 @@ Everything a Member can do in their own group, plus:
 - **Meeting** — id, chapter id, date, time, address, recurrence rule.
 - **RSVP** — meeting id, member id.
 - **ChatMessage** — chapter id, sender id, text, timestamp.
-- **WeeklyTopic** — week id, image, text, and (optionally) a chapter id
-  for an override.
+- **WeeklyTopic** — week id, image, text.
 - **AuditLogEntry** — actor id, action, target, timestamp.
 
 ## Non-Functional Requirements

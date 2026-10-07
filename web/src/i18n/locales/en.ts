@@ -112,7 +112,7 @@ export const en = {
   "auth.verifying": "Verifying…",
   "catalog.couldNotSuggest": "Could not submit this suggestion",
   "catalog.introFull":
-    "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic or a group override.",
+    "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic.",
   "catalog.introRecent":
     "Our 5 most recent topics, for inspiration. Facilitators can browse the full library.",
   "catalog.newTopic": "+ New Topic",
@@ -573,7 +573,7 @@ export const en = {
   "topicForm.jumpOffPlaceholder": "A few questions to get the discussion going, one per line",
   "topicForm.name": "Topic name",
   "topicForm.newIntro":
-    "Add a discussion topic to the shared catalog - pick from these (or add your own) when setting the weekly topic or a group override.",
+    "Add a discussion topic to the shared catalog - pick from these (or add your own) when setting the weekly topic.",
   "topicForm.newTitle": "New Topic",
   "topicForm.notFound": "Topic not found",
   "topicForm.translationPlaceholder": "Translation of the questions above, if you have one",

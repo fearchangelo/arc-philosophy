@@ -114,7 +114,7 @@ export const fr: Messages = {
   "auth.verifying": "Vérification…",
   "catalog.couldNotSuggest": "Impossible d'envoyer cette suggestion",
   "catalog.introFull":
-    "Une bibliothèque commune de sujets de discussion — choisissez-en un (ou proposez le vôtre) pour le sujet de la semaine ou celui de votre groupe.",
+    "Une bibliothèque commune de sujets de discussion — choisissez-en un (ou proposez le vôtre) pour le sujet de la semaine.",
   "catalog.introRecent":
     "Nos 5 sujets les plus récents, pour vous inspirer. Les Animateurs ont accès à toute la bibliothèque.",
   "catalog.newTopic": "+ Nouveau sujet",
@@ -586,7 +586,7 @@ export const fr: Messages = {
   "topicForm.jumpOffPlaceholder": "Quelques questions pour lancer la discussion, une par ligne",
   "topicForm.name": "Nom du sujet",
   "topicForm.newIntro":
-    "Ajoutez un sujet de discussion au catalogue commun — on y choisit (ou on saisit le sien) pour définir le sujet de la semaine ou celui d'un groupe.",
+    "Ajoutez un sujet de discussion au catalogue commun — on y choisit (ou on saisit le sien) pour définir le sujet de la semaine.",
   "topicForm.newTitle": "Nouveau sujet",
   "topicForm.notFound": "Sujet introuvable",
   "topicForm.translationPlaceholder": "Traduction des questions ci-dessus, si vous en avez une",

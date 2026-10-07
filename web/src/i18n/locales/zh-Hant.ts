@@ -110,7 +110,7 @@ export const zhHant: Messages = {
   "auth.verifying": "驗證中…",
   "catalog.couldNotSuggest": "無法送出這個建議",
   "catalog.introFull":
-    "共享的討論主題庫 — 設定本週主題或小組專屬主題時，可以從這裡挑選（或自行輸入）。",
+    "共享的討論主題庫 — 設定本週主題時，可以從這裡挑選（或自行輸入）。",
   "catalog.introRecent": "最近的 5 個主題，提供你一些靈感。引導者可以瀏覽完整主題庫。",
   "catalog.newTopic": "+ 新增主題",
   "catalog.submitSuggestion": "送出建議",
@@ -550,7 +550,7 @@ export const zhHant: Messages = {
   "topicForm.jumpOffPlaceholder": "幾個開啟討論的問題，每行一個",
   "topicForm.name": "主題名稱",
   "topicForm.newIntro":
-    "將討論主題加入共享目錄 — 設定本週主題或小組專屬主題時，可以從這裡挑選（或自行輸入）。",
+    "將討論主題加入共享目錄 — 設定本週主題時，可以從這裡挑選（或自行輸入）。",
   "topicForm.newTitle": "新增主題",
   "topicForm.notFound": "找不到主題",
   "topicForm.translationPlaceholder": "上方問題的翻譯（如果有的話）",
