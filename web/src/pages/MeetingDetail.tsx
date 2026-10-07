@@ -259,7 +259,11 @@ export function MeetingDetail() {
   const displayTopicName = topicName ?? meeting.effectiveTopic?.text ?? null;
 
   // The meeting's own picture if a Facilitator set one (EditMeeting.tsx),
-  // else the group photo - the members' picture - else the logo.
+  // else the group photo - the members' picture - else the logo, else the
+  // topic's (shown again in its own section below regardless, so it's the
+  // least-preferred hero rather than not a candidate at all). Same order
+  // as og-snapshot.ts's meetingOgPage, so a shared link's preview matches
+  // this page once you tap through.
   const heroImage =
     meeting.imageUrl ?? chapter?.groupPhotoUrl ?? chapter?.logoUrl ?? topic?.imageUrl ?? null;
   const canceled = meeting.status === "canceled";
@@ -274,8 +278,12 @@ export function MeetingDetail() {
       {/* /meetings/mine needs sign-in - a signed-out visitor from a shared
           link has nowhere to go back to. */}
       {token && (
-        <Link className="md-back" to="/meetings/mine">
-          ← {t("nav.backToMeetings")}
+        <Link
+          className="link-btn"
+          style={{ display: "inline-block", marginBottom: 12 }}
+          to="/meetings/mine"
+        >
+          {t("nav.backToMeetings")}
         </Link>
       )}
       {(heroImage || canceled || (token && meeting.facilitating)) && (

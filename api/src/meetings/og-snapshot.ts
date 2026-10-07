@@ -73,9 +73,11 @@ export function meetingOgPage(
   return {
     title,
     description: cleanDescription(parts.filter(Boolean).join(" ")),
-    // The meeting's own picture if it has one, else the topic's, else the
-    // group photo (the members' picture), else the logo.
-    image: meeting.imageUrl ?? topic?.imageUrl ?? chapter.groupPhotoUrl ?? chapter.logoUrl ?? null,
+    // The meeting's own picture if a Leader set one, else the group photo
+    // (the members' picture), else the logo, else the topic's - same
+    // priority as MeetingDetail.tsx's heroImage, so a shared link's
+    // preview matches what the page itself shows once you tap through.
+    image: meeting.imageUrl ?? chapter.groupPhotoUrl ?? chapter.logoUrl ?? topic?.imageUrl ?? null,
   };
 }
 

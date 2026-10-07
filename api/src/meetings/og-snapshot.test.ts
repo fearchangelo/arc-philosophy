@@ -24,7 +24,6 @@ describe("meetingOgPage", () => {
     expect(page.description).toBe(
       "Topic: Free Will. 📍 Waterfront Centre Food Court. Tap to see details and RSVP.",
     );
-    expect(page.image).toBe("https://media/free-will.png");
   });
 
   it("says the topic comes on Sunday and falls back to the group photo, then the logo", () => {
@@ -37,7 +36,7 @@ describe("meetingOgPage", () => {
     );
   });
 
-  it("uses the meeting's own image ahead of the topic's and the group's", () => {
+  it("uses the meeting's own image ahead of the group's and the topic's", () => {
     const page = meetingOgPage(
       chapter,
       { ...meeting, imageUrl: "https://media/meeting.jpg" },
@@ -45,6 +44,25 @@ describe("meetingOgPage", () => {
     );
 
     expect(page.image).toBe("https://media/meeting.jpg");
+  });
+
+  it("prefers the group photo over the topic's image - same priority as MeetingDetail.tsx's hero", () => {
+    const page = meetingOgPage(chapter, meeting, {
+      name: "Free Will",
+      imageUrl: "https://media/free-will.png",
+    });
+
+    expect(page.image).toBe("https://media/group.jpg");
+  });
+
+  it("falls back to the topic's image only once the group has neither a photo nor a logo", () => {
+    const bareChapter = { ...chapter, groupPhotoUrl: null, logoUrl: null };
+    const page = meetingOgPage(bareChapter, meeting, {
+      name: "Free Will",
+      imageUrl: "https://media/free-will.png",
+    });
+
+    expect(page.image).toBe("https://media/free-will.png");
   });
 
   it("writes the preview in the sharer's language, with that language's date and clock", () => {
