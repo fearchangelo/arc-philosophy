@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { LanguagePicker } from "../components/LanguagePicker";
+import { LegalModal, type LegalDoc } from "../components/LegalModal";
 import { RotatingTagline } from "../components/RotatingTagline";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken, navigateAfterSignIn } from "../lib/auth";
@@ -35,6 +36,7 @@ export function EmailLogin() {
   const [searchParams] = useSearchParams();
   useLockViewport();
   const [mode, setMode] = useState<Mode>({ name: "signin" });
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -224,9 +226,29 @@ export function EmailLogin() {
               <Trans
                 k="auth.termsNotice"
                 values={{
-                  terms: <Link to="/terms">{t("legal.terms")}</Link>,
-                  privacy: <Link to="/privacy">{t("legal.privacy")}</Link>,
-                  guidelines: <Link to="/community-guidelines">{t("legal.guidelines")}</Link>,
+                  terms: (
+                    <button type="button" className="link-btn" onClick={() => setLegalDoc("terms")}>
+                      {t("legal.terms")}
+                    </button>
+                  ),
+                  privacy: (
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setLegalDoc("privacy")}
+                    >
+                      {t("legal.privacy")}
+                    </button>
+                  ),
+                  guidelines: (
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setLegalDoc("guidelines")}
+                    >
+                      {t("legal.guidelines")}
+                    </button>
+                  ),
                 }}
               />
             </p>
@@ -378,6 +400,8 @@ export function EmailLogin() {
         {info && <p className="hint">{info}</p>}
         {error && <p className="error">{error}</p>}
       </div>
+
+      {legalDoc && <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />}
     </div>
   );
 }

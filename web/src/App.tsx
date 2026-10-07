@@ -13,7 +13,7 @@ import { PhoneLogin } from "./pages/PhoneLogin";
 import { EmailLogin } from "./pages/EmailLogin";
 import { PHONE_SIGNIN_ENABLED } from "./lib/phone-auth";
 import { Callback } from "./pages/Callback";
-import { LegalPlaceholder } from "./pages/LegalPlaceholder";
+import { LegalPage } from "./pages/LegalPage";
 import { Home } from "./pages/Home";
 import { ChapterDirectory } from "./pages/ChapterDirectory";
 import { ChapterChat } from "./pages/ChapterChat";
@@ -94,11 +94,14 @@ export function App() {
             <Route path="/login/email" element={<EmailLogin />} />
             <Route path="/callback" element={<Callback />} />
             <Route path="/:lang/chapters/*" element={<LocalizedLink />} />
-            <Route path="/terms" element={<LegalPlaceholder title={t("legal.terms")} />} />
-            <Route path="/privacy" element={<LegalPlaceholder title={t("legal.privacy")} />} />
+            <Route path="/terms" element={<LegalPage doc="terms" title={t("legal.terms")} />} />
+            <Route
+              path="/privacy"
+              element={<LegalPage doc="privacy" title={t("legal.privacy")} />}
+            />
             <Route
               path="/community-guidelines"
-              element={<LegalPlaceholder title={t("legal.guidelines")} />}
+              element={<LegalPage doc="guidelines" title={t("legal.guidelines")} />}
             />
             <Route
               path="/chapters"
