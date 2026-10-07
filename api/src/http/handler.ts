@@ -992,10 +992,24 @@ export async function handler(
           oldItem ? { ...oldItem, materialized: true } : undefined,
         );
         // Everyone who'd RSVP'd (their RSVPs moved with it) hears about it,
-        // with a link to the meeting where it now is - except for a new
-        // picture alone, which changes nothing about attending.
-        const imageOnly = !newDate && Object.keys(edits).every((k) => k === "imageUrl");
-        if (imageOnly) return json(200, meeting);
+        // with a link to the meeting where it now is - except when nothing
+        // that actually affects attending changed (e.g. a new picture
+        // alone). A whitelist, not a blacklist of cosmetic fields: a new
+        // MeetingEdits field added above defaults to *not* notifying until
+        // it's deliberately added here, so forgetting to update this set
+        // fails quiet (no spurious push/SMS) rather than failing loud.
+        const NOTIFIABLE_EDIT_FIELDS: ReadonlySet<keyof meetings.MeetingEdits> = new Set([
+          "time",
+          "address",
+          "topic",
+          "instructions",
+        ]);
+        const notifiable =
+          newDate ||
+          Object.keys(edits).some((k) =>
+            NOTIFIABLE_EDIT_FIELDS.has(k as keyof meetings.MeetingEdits),
+          );
+        if (!notifiable) return json(200, meeting);
         await notifyRsvpdMembers(meeting.chapterId, meeting.date, userId, (chapterName) => ({
           type: "meeting_changed",
           title: newDate

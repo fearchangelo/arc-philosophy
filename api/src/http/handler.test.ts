@@ -2333,6 +2333,42 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
     }
   });
 
+  it("notifies RSVP'd members for a topic-only or instructions-only edit, not just time/address", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.updateMeetingDetails).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      status: "scheduled",
+    } as never);
+    vi.mocked(meetings.listRsvps).mockResolvedValue([
+      { chapterId: "c1", date: "2026-02-05", userId: "member2", rsvpAt: "x" },
+    ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue({
+      name: "Vancouver",
+    } as Awaited<ReturnType<typeof chapters.getChapter>>);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      for (const body of [{ topic: "Free Will" }, { instructions: "Ring the bell" }]) {
+        vi.mocked(notifications.createNotification).mockClear();
+        await handler(
+          makeEvent({
+            routeKey: route,
+            claims: asMember,
+            pathParameters: { chapterId: "c1", date: "2026-02-05" },
+            body,
+          }),
+        );
+        expect(notifications.createNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ userId: "member2" }),
+        );
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("moves the meeting to a new date, with topic, and tells RSVP'd members where it went", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.moveMeeting).mockResolvedValue({
