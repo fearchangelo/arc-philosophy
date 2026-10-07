@@ -112,16 +112,9 @@ export const fr: Messages = {
   "auth.useDifferentNumber": "Utiliser un autre numéro",
   "auth.verify": "Vérifier",
   "auth.verifying": "Vérification…",
-  "catalog.couldNotSuggest": "Impossible d'envoyer cette suggestion",
   "catalog.introFull":
     "Une bibliothèque commune de sujets de discussion — choisissez-en un (ou proposez le vôtre) pour le sujet de la semaine.",
-  "catalog.introRecent":
-    "Nos 5 sujets les plus récents, pour vous inspirer. Les Animateurs ont accès à toute la bibliothèque.",
   "catalog.newTopic": "+ Nouveau sujet",
-  "catalog.submitSuggestion": "Envoyer la suggestion",
-  "catalog.submitting": "Envoi…",
-  "catalog.suggest": "+ Suggérer un sujet",
-  "catalog.suggestThanks": "Merci ! Un admin examinera votre suggestion.",
   "catalog.title": "Catalogue de sujets",
   "chat.enabledForAll": "Le chat est ouvert à tous les membres.",
   "chat.limited": "Le chat est réservé aux Animateurs et aux Admins.",

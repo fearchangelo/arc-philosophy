@@ -110,16 +110,9 @@ export const es: Messages = {
   "auth.useDifferentNumber": "Usar otro número",
   "auth.verify": "Verificar",
   "auth.verifying": "Verificando…",
-  "catalog.couldNotSuggest": "No se pudo enviar esta sugerencia",
   "catalog.introFull":
     "Una biblioteca compartida de temas de conversación — elige uno (o escribe el tuyo) al definir el tema semanal.",
-  "catalog.introRecent":
-    "Nuestros 5 temas más recientes, como inspiración. Los Facilitadores pueden ver la biblioteca completa.",
   "catalog.newTopic": "+ Nuevo tema",
-  "catalog.submitSuggestion": "Enviar sugerencia",
-  "catalog.submitting": "Enviando…",
-  "catalog.suggest": "+ Sugerir un tema",
-  "catalog.suggestThanks": "¡Gracias! Un admin revisará tu sugerencia.",
   "catalog.title": "Catálogo de temas",
   "chat.enabledForAll": "El chat está abierto a todos los miembros.",
   "chat.limited": "El chat está limitado a Facilitadores y Admins.",

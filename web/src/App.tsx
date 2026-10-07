@@ -263,7 +263,7 @@ export function App() {
               path="/topic-catalog/new"
               element={
                 <RequireAuth>
-                  <RequireFacilitator adminOnly>
+                  <RequireFacilitator>
                     <NewTopicCatalogEntry />
                   </RequireFacilitator>
                 </RequireAuth>
@@ -273,7 +273,7 @@ export function App() {
               path="/topic-catalog/:slug/edit"
               element={
                 <RequireAuth>
-                  <RequireFacilitator adminOnly>
+                  <RequireFacilitator>
                     <EditTopicCatalogEntry />
                   </RequireFacilitator>
                 </RequireAuth>

@@ -2785,7 +2785,9 @@ describe("GET /topic-catalog", () => {
 });
 
 describe("POST /topic-catalog", () => {
-  it("rejects a non-Admin with 403", async () => {
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
     const res = await handler(
       makeEvent({
         routeKey: "POST /topic-catalog",
@@ -2796,6 +2798,39 @@ describe("POST /topic-catalog", () => {
 
     expect(res.statusCode).toBe(403);
     expect(topicCatalog.createTopic).not.toHaveBeenCalled();
+  });
+
+  it("creates the entry for a Facilitator (a Leader of any chapter), not just an Admin", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
+    ]);
+    vi.mocked(topicCatalog.createTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      imageUrl: null,
+      jumpOffQuestions: null,
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /topic-catalog",
+        claims: asMember,
+        body: { name: "Free Will" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(topicCatalog.createTopic).toHaveBeenCalledWith("Free Will", null, null, null, null);
   });
 
   it("creates the entry and records an audit entry for an Admin", async () => {
@@ -2874,7 +2909,9 @@ describe("POST /topic-catalog", () => {
 });
 
 describe("PUT /topic-catalog/{slug}", () => {
-  it("rejects a non-Admin with 403", async () => {
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
     const res = await handler(
       makeEvent({
         routeKey: "PUT /topic-catalog/{slug}",
@@ -2886,6 +2923,42 @@ describe("PUT /topic-catalog/{slug}", () => {
 
     expect(res.statusCode).toBe(403);
     expect(topicCatalog.updateTopic).not.toHaveBeenCalled();
+  });
+
+  it("updates for a Facilitator (a Leader of any chapter), not just an Admin", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      {
+        chapterId: "c1",
+        userId: "member1",
+        role: "leader",
+        mutedByLeader: false,
+        selfMuted: false,
+        joinedAt: "x",
+      },
+    ]);
+    vi.mocked(topicCatalog.updateTopic).mockResolvedValue({
+      slug: "free-will",
+      name: "Free Will",
+      imageUrl: null,
+      jumpOffQuestions: "New questions",
+      jumpOffQuestionsEs: null,
+      jumpOffQuestionsFr: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /topic-catalog/{slug}",
+        claims: asMember,
+        pathParameters: { slug: "free-will" },
+        body: { jumpOffQuestions: "New questions" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(topicCatalog.updateTopic).toHaveBeenCalledWith("free-will", {
+      jumpOffQuestions: "New questions",
+    });
   });
 
   it("updates only the given fields for an Admin", async () => {
@@ -2961,7 +3034,9 @@ describe("GET /topic-catalog/photo-upload-url", () => {
   // url route in this file - actually presigning (media/presign.ts) needs
   // real AWS credentials to compute a SigV4 signature, which this test
   // environment doesn't have.
-  it("rejects a non-Admin with 403", async () => {
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
     const res = await handler(
       makeEvent({ routeKey: "GET /topic-catalog/photo-upload-url", claims: asMember }),
     );

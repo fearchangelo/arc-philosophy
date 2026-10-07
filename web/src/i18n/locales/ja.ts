@@ -111,16 +111,9 @@ export const ja: Messages = {
   "auth.useDifferentNumber": "別の番号を使う",
   "auth.verify": "確認",
   "auth.verifying": "確認中…",
-  "catalog.couldNotSuggest": "提案を送信できませんでした",
   "catalog.introFull":
     "みんなで使える対話テーマのライブラリです。今週のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
-  "catalog.introRecent":
-    "参考までに、最新の5つのテーマです。ファシリテーターはライブラリ全体を閲覧できます。",
   "catalog.newTopic": "+ 新しいテーマ",
-  "catalog.submitSuggestion": "提案を送信",
-  "catalog.submitting": "送信中…",
-  "catalog.suggest": "+ テーマを提案",
-  "catalog.suggestThanks": "ありがとうございます！管理者が提案を確認します。",
   "catalog.title": "テーマカタログ",
   "chat.enabledForAll": "チャットはすべてのメンバーに開放されています。",
   "chat.limited": "チャットはファシリテーターと管理者に限定されています。",

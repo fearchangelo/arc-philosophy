@@ -110,16 +110,9 @@ export const en = {
   "auth.useDifferentNumber": "Use a different number",
   "auth.verify": "Verify",
   "auth.verifying": "Verifying…",
-  "catalog.couldNotSuggest": "Could not submit this suggestion",
   "catalog.introFull":
     "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic.",
-  "catalog.introRecent":
-    "Our 5 most recent topics, for inspiration. Facilitators can browse the full library.",
   "catalog.newTopic": "+ New Topic",
-  "catalog.submitSuggestion": "Submit Suggestion",
-  "catalog.submitting": "Submitting…",
-  "catalog.suggest": "+ Suggest a Topic",
-  "catalog.suggestThanks": "Thanks! An admin will review your suggestion.",
   "catalog.title": "Topic Catalog",
   "chat.enabledForAll": "Chat is enabled for all members.",
   "chat.limited": "Chat is limited to Facilitators and Admins.",

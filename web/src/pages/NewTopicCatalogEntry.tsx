@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { t } from "../i18n";
 
-// Admin-only (see NewChapter.tsx's comment) - the API itself also enforces
-// this via requireAdmin, this page just avoids showing a form a non-Admin
+// Admins and Facilitators (a Leader of any group) - the API itself also
+// enforces this, this page just avoids showing a form a plain Member
 // can't submit.
 export function NewTopicCatalogEntry() {
   const [name, setName] = useState("");

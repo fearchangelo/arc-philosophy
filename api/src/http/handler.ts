@@ -108,6 +108,21 @@ async function requireMember(
   if (!m) throw new HttpError(403, "Join the chapter first");
 }
 
+// Network-wide version of requireLeaderOrAdmin: a Facilitator (a Leader
+// of *any* chapter, not one specific one) or an Admin - the Topic
+// Catalog isn't scoped to a chapter, so there's no single chapterId to
+// check membership against the way requireLeaderOrAdmin does.
+async function requireFacilitatorOrAdmin(
+  claims: Record<string, unknown>,
+  userId: string,
+): Promise<void> {
+  if (isAdmin(claims)) return;
+  const myMemberships = await membership.listMemberships(userId);
+  if (!myMemberships.some((m) => m.role === "leader")) {
+    throw new HttpError(403, "Facilitator or Admin only");
+  }
+}
+
 async function senderRoleFor(
   claims: Record<string, unknown>,
   chapterId: string,
@@ -1188,17 +1203,12 @@ export async function handler(
         // Admins and Facilitators (a Leader of any chapter) only - a plain
         // Member doesn't browse Topics at all. A meeting's own topic details
         // reach them through GET .../meetings/{date}'s topicDetail instead.
-        if (!isAdmin(claims)) {
-          const myMemberships = await membership.listMemberships(userId);
-          if (!myMemberships.some((m) => m.role === "leader")) {
-            throw new HttpError(403, "Topics are only available to Facilitators and Admins");
-          }
-        }
+        await requireFacilitatorOrAdmin(claims, userId);
         return json(200, await topicCatalog.listTopics());
       }
 
       case "POST /topic-catalog": {
-        requireAdmin(claims);
+        await requireFacilitatorOrAdmin(claims, userId);
         const b = body(event);
         const entry = await toHttpError(
           () =>
@@ -1216,7 +1226,7 @@ export async function handler(
       }
 
       case "PUT /topic-catalog/{slug}": {
-        requireAdmin(claims);
+        await requireFacilitatorOrAdmin(claims, userId);
         const b = body(event);
         const edits = {
           ...(b.name !== undefined ? { name: b.name as string } : {}),
@@ -1280,7 +1290,7 @@ export async function handler(
       }
 
       case "GET /topic-catalog/photo-upload-url": {
-        requireAdmin(claims);
+        await requireFacilitatorOrAdmin(claims, userId);
         const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
         return json(200, await createUploadUrl("topic-catalog", contentType));
       }

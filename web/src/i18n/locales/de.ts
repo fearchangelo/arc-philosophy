@@ -112,16 +112,9 @@ export const de: Messages = {
   "auth.useDifferentNumber": "Andere Nummer verwenden",
   "auth.verify": "Bestätigen",
   "auth.verifying": "Wird überprüft…",
-  "catalog.couldNotSuggest": "Dein Vorschlag konnte nicht gesendet werden",
   "catalog.introFull":
     "Eine gemeinsame Sammlung von Gesprächsthemen – wähle daraus (oder gib ein eigenes ein), wenn du das Wochenthema festlegst.",
-  "catalog.introRecent":
-    "Unsere 5 neuesten Themen zur Inspiration. Moderatoren sehen die ganze Sammlung.",
   "catalog.newTopic": "+ Neues Thema",
-  "catalog.submitSuggestion": "Vorschlag senden",
-  "catalog.submitting": "Wird gesendet…",
-  "catalog.suggest": "+ Thema vorschlagen",
-  "catalog.suggestThanks": "Danke! Ein Admin prüft deinen Vorschlag.",
   "catalog.title": "Themenkatalog",
   "chat.enabledForAll": "Der Chat ist für alle Mitglieder offen.",
   "chat.limited": "Der Chat ist auf Moderatoren und Admins beschränkt.",

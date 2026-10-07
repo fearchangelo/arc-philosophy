@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
-import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { TopicCatalogEntry } from "../lib/types";
 import { t } from "../i18n";
 
@@ -12,8 +11,10 @@ import { t } from "../i18n";
 // (AdminWeeklyTopic.tsx, TopicBanner.tsx), which is about what's live
 // *this* week. Admins and Facilitators only - App.tsx's
 // RequireFacilitator keeps plain Members out, and the API refuses them
-// (api/src/http/handler.ts's GET /topic-catalog). Only Admins can add to
-// it (via NewTopicCatalogEntry.tsx).
+// (api/src/http/handler.ts's GET /topic-catalog). Both can add to it
+// directly (via NewTopicCatalogEntry.tsx) - nobody who ever sees this
+// page needs the suggest-and-get-approved flow that used to sit here, so
+// there isn't one.
 type Lang = "en" | "es" | "fr";
 
 function jumpOffFor(topic: TopicCatalogEntry, lang: Lang): string | null {
@@ -25,20 +26,11 @@ function jumpOffFor(topic: TopicCatalogEntry, lang: Lang): string | null {
 export function AdminTopicCatalog() {
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
-  const flags = useFeatureFlags();
 
   const [isFacilitator, setIsFacilitator] = useState(false);
   const [topics, setTopics] = useState<TopicCatalogEntry[] | null>(null);
   const [langBySlug, setLangBySlug] = useState<Record<string, Lang>>({});
   const [error, setError] = useState<string | null>(null);
-  const [suggestOpen, setSuggestOpen] = useState(false);
-  const [suggestForm, setSuggestForm] = useState({
-    name: "",
-    jumpOffQuestions: "",
-  });
-  const [suggestBusy, setSuggestBusy] = useState(false);
-  const [suggestDone, setSuggestDone] = useState(false);
-  const [suggestError, setSuggestError] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -51,78 +43,19 @@ export function AdminTopicCatalog() {
       .catch(() => {});
   }, []);
 
-  async function handleSuggest(e: React.FormEvent) {
-    e.preventDefault();
-    setSuggestBusy(true);
-    setSuggestError(null);
-    try {
-      await api.suggestTopic(suggestForm.name, suggestForm.jumpOffQuestions || undefined);
-      setSuggestForm({ name: "", jumpOffQuestions: "" });
-      setSuggestOpen(false);
-      setSuggestDone(true);
-    } catch (err) {
-      setSuggestError(err instanceof Error ? err.message : t("catalog.couldNotSuggest"));
-    } finally {
-      setSuggestBusy(false);
-    }
-  }
+  const canEdit = admin || isFacilitator;
 
   return (
     <div className="page">
       <div className="page-header">
         <h2>{t("catalog.title")}</h2>
-        <div style={{ display: "flex", gap: 10 }}>
-          {flags.topicSuggestions && !suggestOpen && (
-            <button className="btn outline" onClick={() => setSuggestOpen(true)}>
-              {t("catalog.suggest")}
-            </button>
-          )}
-          {admin && (
-            <Link className="btn" to="/topic-catalog/new">
-              {t("catalog.newTopic")}
-            </Link>
-          )}
-        </div>
+        {canEdit && (
+          <Link className="btn" to="/topic-catalog/new">
+            {t("catalog.newTopic")}
+          </Link>
+        )}
       </div>
-      <p className="hint">
-        {admin || isFacilitator ? t("catalog.introFull") : t("catalog.introRecent")}
-      </p>
-
-      {flags.topicSuggestions && suggestOpen && (
-        <form
-          className="inline-form"
-          onSubmit={handleSuggest}
-          style={{ flexDirection: "column", alignItems: "stretch", maxWidth: 420 }}
-        >
-          <input
-            placeholder={t("topicForm.name")}
-            value={suggestForm.name}
-            onChange={(e) => setSuggestForm((f) => ({ ...f, name: e.target.value }))}
-            required
-          />
-          <textarea
-            placeholder={t("topicForm.jumpOffOptional")}
-            value={suggestForm.jumpOffQuestions}
-            onChange={(e) => setSuggestForm((f) => ({ ...f, jumpOffQuestions: e.target.value }))}
-            rows={2}
-          />
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn" type="submit" disabled={suggestBusy}>
-              {suggestBusy ? t("catalog.submitting") : t("catalog.submitSuggestion")}
-            </button>
-            <button
-              className="mute-btn"
-              type="button"
-              onClick={() => setSuggestOpen(false)}
-              disabled={suggestBusy}
-            >
-              {t("common.cancel")}
-            </button>
-          </div>
-          {suggestError && <p className="error">{suggestError}</p>}
-        </form>
-      )}
-      {suggestDone && <p className="hint">{t("catalog.suggestThanks")}</p>}
+      <p className="hint">{t("catalog.introFull")}</p>
 
       {error && <p className="error">{error}</p>}
 
@@ -151,7 +84,7 @@ export function AdminTopicCatalog() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                     <strong>{topic.name}</strong>
-                    {admin && (
+                    {canEdit && (
                       <Link className="link-btn" to={`/topic-catalog/${topic.slug}/edit`}>
                         {t("common.edit")}
                       </Link>

@@ -4,9 +4,10 @@ import { api, uploadPhoto } from "../lib/api";
 import type { TopicCatalogEntry } from "../lib/types";
 import { t } from "../i18n";
 
-// Admin-only (see NewChapter.tsx's comment) - mirrors NewTopicCatalogEntry.tsx's
-// form. No GET /topic-catalog/{slug} endpoint exists, so this loads the
-// entry out of the same list the catalog page already fetches.
+// Admins and Facilitators (a Leader of any group) - mirrors
+// NewTopicCatalogEntry.tsx's form. No GET /topic-catalog/{slug} endpoint
+// exists, so this loads the entry out of the same list the catalog page
+// already fetches.
 export function EditTopicCatalogEntry() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
