@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { api, uploadPhoto } from "../lib/api";
+import { api, uploadImage } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
@@ -135,9 +135,7 @@ export function EditChapter() {
     setUploading(true);
     setError(null);
     try {
-      const { uploadUrl, photoUrl } = await api.getChapterPhotoUploadUrl(chapterId, file.type);
-      await uploadPhoto(uploadUrl, file);
-      set(field, photoUrl);
+      set(field, await uploadImage(file, (contentType) => api.getChapterPhotoUploadUrl(chapterId, contentType)));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {

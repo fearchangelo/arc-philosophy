@@ -439,3 +439,16 @@ export async function uploadPhoto(uploadUrl: string, file: File): Promise<void> 
   });
   if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
 }
+
+// Shared "ask for a presigned URL, then upload to it" step behind every
+// image-upload input in the app (EditChapter.tsx's logo/group photo,
+// EditMeeting.tsx's meeting picture) - callers differ only in which
+// getUploadUrl endpoint they hit and which field they store the result in.
+export async function uploadImage(
+  file: File,
+  getUploadUrl: (contentType: string) => Promise<{ uploadUrl: string; photoUrl: string }>,
+): Promise<string> {
+  const { uploadUrl, photoUrl } = await getUploadUrl(file.type);
+  await uploadPhoto(uploadUrl, file);
+  return photoUrl;
+}

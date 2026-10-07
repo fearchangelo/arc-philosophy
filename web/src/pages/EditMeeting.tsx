@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { api, uploadPhoto } from "../lib/api";
+import { api, uploadImage } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicCombobox } from "../components/TopicCombobox";
@@ -123,9 +123,10 @@ export function EditMeeting() {
     setUploading(true);
     setError(null);
     try {
-      const { uploadUrl, photoUrl } = await api.getPhotoUploadUrl(chapterId, date, file.type);
-      await uploadPhoto(uploadUrl, file);
-      set("imageUrl", photoUrl);
+      set(
+        "imageUrl",
+        await uploadImage(file, (contentType) => api.getPhotoUploadUrl(chapterId, date, contentType)),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));
     } finally {
