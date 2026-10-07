@@ -66,50 +66,53 @@ function TabIcon({ name, active }: { name: Tab["icon"]; active: boolean }) {
   );
 }
 
+type TabIconName = "home" | "groups" | "meetings" | "topics" | "profile";
+
 interface Tab {
   to: string;
   // A translation key - resolved at render time, not module load.
   label: MessageKey;
-  icon: "home" | "groups" | "meetings" | "topics" | "profile";
-  // Which paths count as "on this tab" - wider than `to` itself where a
-  // tab owns more than one page (Meetings: mine and nearby).
-  matches: (pathname: string) => boolean;
+  icon: TabIconName;
 }
 
-const isMeetingPath = (p: string) => /^\/chapters\/[^/]+\/meetings\//.test(p);
-
 const TABS: Tab[] = [
-  { to: "/", label: "nav.home", icon: "home", matches: (p) => p === "/" || p === "/guide" },
-  {
-    to: "/chapters",
-    label: "nav.groups",
-    icon: "groups",
-    // A meeting's page lives under its group's URL
-    // (/chapters/:id/meetings/:date) but belongs to the Meetings tab.
-    matches: (p) => p.startsWith("/chapters") && !isMeetingPath(p),
-  },
-  {
-    to: "/meetings/mine",
-    label: "nav.meetings",
-    icon: "meetings",
-    matches: (p) => p.startsWith("/meetings") || isMeetingPath(p),
-  },
-  {
-    to: "/topic-catalog",
-    label: "nav.topics",
-    icon: "topics",
-    matches: (p) => p.startsWith("/topic-catalog"),
-  },
-  { to: "/profile", label: "nav.profile", icon: "profile", matches: (p) => p === "/profile" },
+  { to: "/", label: "nav.home", icon: "home" },
+  { to: "/chapters", label: "nav.groups", icon: "groups" },
+  { to: "/meetings/mine", label: "nav.meetings", icon: "meetings" },
+  { to: "/topic-catalog", label: "nav.topics", icon: "topics" },
+  { to: "/profile", label: "nav.profile", icon: "profile" },
 ];
+
+// One ordered list decides which tab owns a given path, instead of each
+// tab guessing independently with its own regex (the old shape needed
+// Groups to explicitly carve out Meetings' territory, since a meeting's
+// page lives under its group's URL - /chapters/:id/meetings/:date - and
+// every future route nested the same way would need its own exclusion
+// added to every *other* tab's matcher). Here a route just needs its own
+// rule added once, before the broader prefix it's nested under.
+const ROUTE_OWNERS: Array<{ icon: TabIconName; test: (p: string) => boolean }> = [
+  { icon: "home", test: (p) => p === "/" || p === "/guide" },
+  {
+    icon: "meetings",
+    test: (p) => p.startsWith("/meetings") || /^\/chapters\/[^/]+\/meetings\//.test(p),
+  },
+  { icon: "groups", test: (p) => p.startsWith("/chapters") },
+  { icon: "topics", test: (p) => p.startsWith("/topic-catalog") },
+  { icon: "profile", test: (p) => p === "/profile" },
+];
+
+function ownerTab(pathname: string): TabIconName | null {
+  return ROUTE_OWNERS.find((owner) => owner.test(pathname))?.icon ?? null;
+}
 
 export function BottomNav({ showTopics }: { showTopics: boolean }) {
   const { pathname } = useLocation();
   const tabs = showTopics ? TABS : TABS.filter((tab) => tab.icon !== "topics");
+  const activeIcon = ownerTab(pathname);
   return (
     <nav className="bottomnav" aria-label={t("nav.main")}>
       {tabs.map((tab) => {
-        const active = tab.matches(pathname);
+        const active = tab.icon === activeIcon;
         return (
           <Link
             key={tab.to}
