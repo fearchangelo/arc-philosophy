@@ -359,20 +359,6 @@ export const api = {
     ),
 
   getChapterTopic: (chapterId: string) => request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
-  setChapterTopic: (
-    chapterId: string,
-    imageUrl: string,
-    text: string,
-    jumpOffQuestions: string | null = null,
-  ) =>
-    request(`/chapters/${chapterId}/topic`, {
-      method: "PUT",
-      body: JSON.stringify({ imageUrl, text, jumpOffQuestions }),
-    }),
-  getChapterTopicPhotoUploadUrl: (chapterId: string, contentType: string) =>
-    request<{ uploadUrl: string; photoUrl: string }>(
-      `/chapters/${chapterId}/topic/photo-upload-url?contentType=${encodeURIComponent(contentType)}`,
-    ),
   publishWeeklyTopic: (imageUrl: string, text: string, jumpOffQuestions: string | null = null) =>
     request("/admin/weekly-topic", {
       method: "POST",

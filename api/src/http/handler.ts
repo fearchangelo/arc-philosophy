@@ -1153,39 +1153,6 @@ export async function handler(
         return json(200, userId ? topic : { ...topic, jumpOffQuestions: null });
       }
 
-      case "PUT /chapters/{chapterId}/topic": {
-        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        const b = body(event);
-        const weekId = isoWeekId();
-        const override = await topics.setChapterOverride(
-          p.chapterId!,
-          weekId,
-          b.imageUrl as string,
-          b.text as string,
-          userId,
-          (b.jumpOffQuestions as string | undefined) ?? null,
-        );
-        const { role } = await senderRoleFor(claims, p.chapterId!, userId);
-        await chat.postMessage(
-          p.chapterId!,
-          userId,
-          userName,
-          myProfilePictureUrl,
-          role,
-          `This week's topic (set by your chapter): ${override.text}`,
-        );
-        await audit.record(userId, "topic.override.set", `${p.chapterId}:${weekId}`);
-        // The override is the topic this week's meeting previews show.
-        await publishMeetingOgSnapshots(p.chapterId!);
-        return json(200, override);
-      }
-
-      case "GET /chapters/{chapterId}/topic/photo-upload-url": {
-        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        const contentType = q.contentType === "image/png" ? "image/png" : "image/jpeg";
-        return json(200, await createUploadUrl(`chapters/${p.chapterId}/topics`, contentType));
-      }
-
       case "GET /topic-catalog": {
         // Admins and Facilitators (a Leader of any chapter) only - a plain
         // Member doesn't browse Topics at all. A meeting's own topic details

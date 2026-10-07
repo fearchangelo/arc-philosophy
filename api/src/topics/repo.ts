@@ -43,32 +43,6 @@ export async function getGlobalTopic(weekId: string): Promise<WeeklyTopic | unde
   return result.Item as WeeklyTopic | undefined;
 }
 
-export async function setChapterOverride(
-  chapterId: string,
-  weekId: string,
-  imageUrl: string,
-  text: string,
-  setBy: string,
-  jumpOffQuestions: string | null = null,
-): Promise<TopicOverride> {
-  const override: TopicOverride = {
-    chapterId,
-    weekId,
-    imageUrl,
-    text,
-    jumpOffQuestions,
-    setBy,
-    setAt: new Date().toISOString(),
-  };
-  await ddb.send(
-    new PutCommand({
-      TableName: TABLE_NAME,
-      Item: { ...override, ...overrideKey(chapterId, weekId) },
-    }),
-  );
-  return override;
-}
-
 export async function getChapterOverride(
   chapterId: string,
   weekId: string,

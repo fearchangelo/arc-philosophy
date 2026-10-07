@@ -222,14 +222,6 @@ export class PhilosophyApi extends Construct {
         path: "/chapters/{chapterId}/meetings/{date}/photo-upload-url",
         methods: [apigwv2.HttpMethod.GET],
       },
-      {
-        path: "/chapters/{chapterId}/topic",
-        methods: [apigwv2.HttpMethod.PUT],
-      },
-      {
-        path: "/chapters/{chapterId}/topic/photo-upload-url",
-        methods: [apigwv2.HttpMethod.GET],
-      },
       { path: "/admin/weekly-topic", methods: [apigwv2.HttpMethod.POST] },
       {
         path: "/admin/weekly-topic/photo-upload-url",

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getEffectiveTopic, publishGlobalTopic, setChapterOverride } from "./repo.js";
+import { getEffectiveTopic, publishGlobalTopic } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -97,22 +97,5 @@ describe("publishGlobalTopic", () => {
     expect(topic.jumpOffQuestions).toBe("What is time?");
     const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
     expect(put?.Item).toMatchObject({ jumpOffQuestions: "What is time?" });
-  });
-});
-
-describe("setChapterOverride", () => {
-  it("stores jumpOffQuestions when given", async () => {
-    ddbMock.on(PutCommand).resolves({});
-
-    const override = await setChapterOverride(
-      "c1",
-      "2026-W08",
-      "x.jpg",
-      "Override topic",
-      "leader1",
-      "What is time?",
-    );
-
-    expect(override.jumpOffQuestions).toBe("What is time?");
   });
 });
