@@ -297,7 +297,7 @@ export const es: Messages = {
   "guide.agendaFirst15Text": "Nos reunimos y nos conocemos.",
   "guide.agendaIntro": "Cada encuentro sigue, en general, este orden:",
   "guide.agendaIntroText":
-    "Alguien hace una introducción y presenta las pautas, el tema y la agenda. Si somos más de 8–10 personas, nos dividimos en grupos para la conversación abierta.",
+    "Alguien hace una introducción y presenta las pautas, el tema y la agenda. Si somos más de 5–7 personas, nos dividimos en grupos para la conversación abierta.",
   "guide.agendaOpen": "Conversación abierta",
   "guide.agendaOpenText":
     "Conversamos sobre el tema. Si hace falta, se comparten preguntas disparadoras en el chat del grupo.",
@@ -367,7 +367,6 @@ export const es: Messages = {
   "home.yourGroups": "Tus grupos",
   "home.yourUpcomingMeetings": "Tus próximos encuentros",
   "language.title": "Idioma",
-  "legal.comingSoon": "Próximamente.",
   "legal.guidelines": "Normas de la comunidad",
   "legal.privacy": "Política de privacidad",
   "legal.terms": "Términos del servicio",

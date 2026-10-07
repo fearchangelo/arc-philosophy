@@ -283,7 +283,7 @@ export const zhHant: Messages = {
   "guide.agendaFirst15Text": "我們碰面並互相認識。",
   "guide.agendaIntro": "每場聚會大致依照以下流程進行：",
   "guide.agendaIntroText":
-    "由一位成員開場，介紹規則、主題與流程。若人數超過 8–10 人，我們會分組進行開放討論。",
+    "由一位成員開場，介紹規則、主題與流程。若人數超過 5–7 人，我們會分組進行開放討論。",
   "guide.agendaOpen": "開放討論",
   "guide.agendaOpenText": "我們討論主題。需要時，會在小組聊天室分享引導問題。",
   "guide.charity":
@@ -343,7 +343,6 @@ export const zhHant: Messages = {
   "home.yourGroups": "你的小組",
   "home.yourUpcomingMeetings": "你即將參加的聚會",
   "language.title": "語言",
-  "legal.comingSoon": "即將推出。",
   "legal.guidelines": "社群守則",
   "legal.privacy": "隱私權政策",
   "legal.terms": "服務條款",

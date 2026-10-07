@@ -295,7 +295,7 @@ export const ja: Messages = {
   "guide.agendaFirst15Text": "集まって、お互いを知り合います。",
   "guide.agendaIntro": "ミートアップはおおむね次の流れで進みます：",
   "guide.agendaIntroText":
-    "誰かが導入として、ルール・テーマ・流れを紹介します。8〜10人以上いる場合は、グループに分かれて自由に話し合います。",
+    "誰かが導入として、ルール・テーマ・流れを紹介します。5〜7人以上いる場合は、グループに分かれて自由に話し合います。",
   "guide.agendaOpen": "自由な対話",
   "guide.agendaOpenText":
     "テーマについて話し合います。必要に応じて、問いかけをグループのチャットで共有します。",
@@ -364,7 +364,6 @@ export const ja: Messages = {
   "home.yourGroups": "あなたのグループ",
   "home.yourUpcomingMeetings": "あなたの今後のミートアップ",
   "language.title": "言語",
-  "legal.comingSoon": "準備中です。",
   "legal.guidelines": "コミュニティガイドライン",
   "legal.privacy": "プライバシーポリシー",
   "legal.terms": "利用規約",
