@@ -304,7 +304,7 @@ export const pt: Messages = {
   "guide.agendaFirst15Text": "Nos encontramos e nos conhecemos.",
   "guide.agendaIntro": "Todo encontro segue, em geral, este roteiro:",
   "guide.agendaIntroText":
-    "Alguém faz uma introdução e apresenta as diretrizes, o tema e o roteiro. Se formos mais de 5–7 pessoas, nos dividimos em grupos para a conversa aberta.",
+    "Alguém faz uma introdução e apresenta as diretrizes, o tema e o roteiro. Se formos mais de 8–10 pessoas, nos dividimos em grupos para a conversa aberta (idealmente grupos de 5 a 7 pessoas).",
   "guide.agendaOpen": "Conversa aberta",
   "guide.agendaOpenText":
     "Conversamos sobre o tema. Se precisar, perguntas norteadoras são compartilhadas no chat do grupo.",

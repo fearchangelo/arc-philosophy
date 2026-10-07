@@ -300,7 +300,7 @@ export const en = {
   "guide.agendaFirst15Text": "We meet and get to know each other.",
   "guide.agendaIntro": "Each meetup follows this general timeline:",
   "guide.agendaIntroText":
-    "Someone shares an introduction, the guidelines, the topic, and the agenda. We split into groups for open discussion if we're more than 5–7 people.",
+    "Someone shares an introduction, the guidelines, the topic, and the agenda. We split into groups for open discussion if we're more than 8–10 people (ideally groups ranging from 5 to 7 people).",
   "guide.agendaOpen": "Open discussion",
   "guide.agendaOpenText":
     "We discuss the topic. Jump-off points are shared in the group's chat if needed.",

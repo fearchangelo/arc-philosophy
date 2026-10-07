@@ -306,7 +306,7 @@ export const de: Messages = {
   "guide.agendaFirst15Text": "Wir treffen uns und lernen uns kennen.",
   "guide.agendaIntro": "Jedes Treffen folgt ungefähr diesem Ablauf:",
   "guide.agendaIntroText":
-    "Jemand gibt eine Einführung und stellt die Regeln, das Thema und den Ablauf vor. Bei mehr als 5–7 Personen teilen wir uns für die offene Diskussion in Gruppen auf.",
+    "Jemand gibt eine Einführung und stellt die Regeln, das Thema und den Ablauf vor. Bei mehr als 8–10 Personen teilen wir uns für die offene Diskussion in Gruppen auf (idealerweise Gruppen von 5 bis 7 Personen).",
   "guide.agendaOpen": "Offene Diskussion",
   "guide.agendaOpenText":
     "Wir diskutieren das Thema. Bei Bedarf werden Impulsfragen im Chat der Gruppe geteilt.",
