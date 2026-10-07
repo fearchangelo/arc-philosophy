@@ -898,8 +898,25 @@ export async function handler(
           }
         }
         const rsvp = await meetings.getRsvp(p.chapterId!, p.date!, userId);
+        // The post-meeting attendance photo (photoUrl, set via
+        // MeetingReportForm after the meeting's over) is narrower than the
+        // rest of this page: only this chapter's Admins/Leaders and
+        // whoever RSVP'd to this specific meeting get to see it - everyone
+        // else (a non-member, or a member who just didn't RSVP) falls back
+        // to the hero image chain instead (MeetingDetail.tsx's heroImage).
+        // Only looks up membership when it might actually change the
+        // answer - most requests are either already privileged (rsvp'd/
+        // Admin) or have no photo to redact in the first place.
+        let canSeeAttendancePhoto = Boolean(rsvp) || isAdmin(claims);
+        if (!canSeeAttendancePhoto && userId && meeting.materialized && meeting.photoUrl) {
+          const viewerMembership = await membership.getMembership(p.chapterId!, userId);
+          canSeeAttendancePhoto = viewerMembership?.role === "leader";
+        }
         return json(200, {
           ...meeting,
+          ...(meeting.materialized && meeting.photoUrl && !canSeeAttendancePhoto
+            ? { photoUrl: null }
+            : {}),
           rsvped: Boolean(rsvp),
           facilitating: Boolean(rsvp?.facilitator),
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),

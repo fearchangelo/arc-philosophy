@@ -2101,6 +2101,91 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
     const body = JSON.parse(res.body ?? "{}");
     expect(body.effectiveTopic).toBeNull();
   });
+
+  describe("photoUrl (the post-meeting attendance photo)", () => {
+    function meetingWithPhoto() {
+      return {
+        chapterId: "c1",
+        date: "2026-02-05",
+        time: "19:00",
+        address: "123 Main St",
+        source: "manual" as const,
+        materialized: true as const,
+        attendanceCount: 12,
+        photoUrl: "https://photos/attendance.jpg",
+        topic: null,
+        instructions: null,
+        status: "scheduled" as const,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      };
+    }
+
+    beforeEach(() => {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meetingWithPhoto());
+      vi.mocked(meetings.countRsvps).mockResolvedValue(1);
+      vi.mocked(reviews.listReviewsForMeeting).mockResolvedValue([]);
+    });
+
+    it("redacts it from a Member who didn't RSVP", async () => {
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+      vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
+
+      const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+      expect(JSON.parse(res.body ?? "{}").photoUrl).toBeNull();
+    });
+
+    it("keeps it for a Member who RSVP'd, without needing a membership lookup", async () => {
+      vi.mocked(meetings.getRsvp).mockResolvedValue({
+        chapterId: "c1",
+        date: "2026-02-05",
+        userId: "member1",
+        rsvpAt: "x",
+      });
+
+      const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+      expect(JSON.parse(res.body ?? "{}").photoUrl).toBe("https://photos/attendance.jpg");
+      expect(membership.getMembership).not.toHaveBeenCalled();
+    });
+
+    it("keeps it for a Leader of this chapter, even without an RSVP", async () => {
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+      vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+      const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+      expect(JSON.parse(res.body ?? "{}").photoUrl).toBe("https://photos/attendance.jpg");
+    });
+
+    it("keeps it for an Admin, without needing a membership lookup", async () => {
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+
+      const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+      expect(JSON.parse(res.body ?? "{}").photoUrl).toBe("https://photos/attendance.jpg");
+      expect(membership.getMembership).not.toHaveBeenCalled();
+    });
+
+    it("redacts it from a fully anonymous caller browsing a future meeting's shared link", async () => {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+        ...meetingWithPhoto(),
+        date: "2099-02-05",
+      });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(undefined);
+      vi.mocked(membership.getMembership).mockResolvedValue(undefined);
+
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: {},
+          pathParameters: { chapterId: "c1", date: "2099-02-05" },
+        }),
+      );
+
+      expect(JSON.parse(res.body ?? "{}").photoUrl).toBeNull();
+    });
+  });
 });
 
 describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
