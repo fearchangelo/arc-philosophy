@@ -115,9 +115,13 @@ export const fr: Messages = {
   "auth.useDifferentNumber": "Utiliser un autre numéro",
   "auth.verify": "Vérifier",
   "auth.verifying": "Vérification…",
+  "catalog.filterByName": "Filtrer par nom",
   "catalog.introFull":
     "Une bibliothèque commune de sujets de discussion — choisissez-en un (ou proposez le vôtre) pour le sujet de la semaine.",
+  "catalog.lastFeatured": "Mis en avant pour la dernière fois le {date}",
+  "catalog.neverFeatured": "Jamais utilisé comme sujet de la semaine",
   "catalog.newTopic": "+ Nouveau sujet",
+  "catalog.noMatch": "Aucun sujet ne correspond.",
   "catalog.title": "Catalogue de sujets",
   "chat.enabledForAll": "Le chat est ouvert à tous les membres.",
   "chat.limited": "Le chat est réservé aux Animateurs et aux Admins.",

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getEffectiveTopic, publishGlobalTopic } from "./repo.js";
+import { getEffectiveTopic, listGlobalTopics, publishGlobalTopic } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -97,5 +97,28 @@ describe("publishGlobalTopic", () => {
     expect(topic.jumpOffQuestions).toBe("What is time?");
     const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
     expect(put?.Item).toMatchObject({ jumpOffQuestions: "What is time?" });
+  });
+});
+
+describe("listGlobalTopics", () => {
+  it("queries every weekly topic under the shared TOPIC#GLOBAL partition", async () => {
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        { weekId: "2026-W01", text: "Free Will" },
+        { weekId: "2026-W02", text: "Determinism" },
+      ],
+    });
+
+    const result = await listGlobalTopics();
+
+    expect(result).toHaveLength(2);
+    const query = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(query?.KeyConditionExpression).toBe("PK = :pk");
+    expect(query?.ExpressionAttributeValues).toEqual({ ":pk": "TOPIC#GLOBAL" });
+  });
+
+  it("returns an empty array when nothing's ever been published", async () => {
+    ddbMock.on(QueryCommand).resolves({});
+    expect(await listGlobalTopics()).toEqual([]);
   });
 });

@@ -112,9 +112,13 @@ export const en = {
   "auth.useDifferentNumber": "Use a different number",
   "auth.verify": "Verify",
   "auth.verifying": "Verifying…",
+  "catalog.filterByName": "Filter by name",
   "catalog.introFull":
     "A shared library of discussion topics - pick from these (or add your own) when setting the weekly topic.",
+  "catalog.lastFeatured": "Last featured {date}",
+  "catalog.neverFeatured": "Never featured as the weekly topic",
   "catalog.newTopic": "+ New Topic",
+  "catalog.noMatch": "No topics match.",
   "catalog.title": "Topic Catalog",
   "chat.enabledForAll": "Chat is enabled for all members.",
   "chat.limited": "Chat is limited to Facilitators and Admins.",

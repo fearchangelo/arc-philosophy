@@ -1204,7 +1204,27 @@ export async function handler(
         // Member doesn't browse Topics at all. A meeting's own topic details
         // reach them through GET .../meetings/{date}'s topicDetail instead.
         await requireFacilitatorOrAdmin(claims, userId);
-        return json(200, await topicCatalog.listTopics());
+        const [entries, globalTopics] = await Promise.all([
+          topicCatalog.listTopics(),
+          topics.listGlobalTopics(),
+        ]);
+        // Each entry's most recent publishedAt among weekly topics whose
+        // text matches its name - same by-name match handler.ts already
+        // uses to resolve a meeting's own topic against the catalog, since
+        // WeeklyTopic only snapshots the text, not a catalog slug.
+        const lastFeaturedByName = new Map<string, string>();
+        for (const w of globalTopics) {
+          const key = w.text.trim().toLowerCase();
+          const existing = lastFeaturedByName.get(key);
+          if (!existing || w.publishedAt > existing) lastFeaturedByName.set(key, w.publishedAt);
+        }
+        return json(
+          200,
+          entries.map((e) => ({
+            ...e,
+            lastFeaturedAt: lastFeaturedByName.get(e.name.trim().toLowerCase()) ?? null,
+          })),
+        );
       }
 
       case "POST /topic-catalog": {

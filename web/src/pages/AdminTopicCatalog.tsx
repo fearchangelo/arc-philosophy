@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import type { TopicCatalogEntry } from "../lib/types";
-import { t } from "../i18n";
+import { locale, t } from "../i18n";
 
 // A reusable library of discussion topics (name + an
 // optional image and "Jump-Off Questions" - a few discussion-starters as
@@ -23,6 +23,14 @@ function jumpOffFor(topic: TopicCatalogEntry, lang: Lang): string | null {
   return topic.jumpOffQuestions;
 }
 
+function formatFeaturedDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(locale(), {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function AdminTopicCatalog() {
   const token = getIdToken();
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
@@ -30,6 +38,7 @@ export function AdminTopicCatalog() {
   const [isFacilitator, setIsFacilitator] = useState(false);
   const [topics, setTopics] = useState<TopicCatalogEntry[] | null>(null);
   const [langBySlug, setLangBySlug] = useState<Record<string, Lang>>({});
+  const [nameFilter, setNameFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +54,12 @@ export function AdminTopicCatalog() {
 
   const canEdit = admin || isFacilitator;
 
+  const visible = useMemo(() => {
+    if (!topics) return topics;
+    const query = nameFilter.trim().toLowerCase();
+    return query ? topics.filter((tp) => tp.name.toLowerCase().includes(query)) : topics;
+  }, [topics, nameFilter]);
+
   return (
     <div className="page">
       <div className="page-header">
@@ -57,12 +72,20 @@ export function AdminTopicCatalog() {
       </div>
       <p className="hint">{t("catalog.introFull")}</p>
 
+      <div className="filter-bar">
+        <input
+          placeholder={t("catalog.filterByName")}
+          value={nameFilter}
+          onChange={(e) => setNameFilter(e.target.value)}
+        />
+      </div>
+
       {error && <p className="error">{error}</p>}
 
-      {!topics && <p className="loading">{t("common.loading")}</p>}
-      {topics && (
+      {!visible && <p className="loading">{t("common.loading")}</p>}
+      {visible && (
         <ul className="chapter-list">
-          {topics.map((topic) => (
+          {visible.map((topic) => (
             <li
               key={topic.slug}
               style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}
@@ -90,6 +113,13 @@ export function AdminTopicCatalog() {
                       </Link>
                     )}
                   </div>
+                  <p className="muted" style={{ fontSize: 12, margin: "2px 0 0" }}>
+                    {topic.lastFeaturedAt
+                      ? t("catalog.lastFeatured", {
+                          date: formatFeaturedDate(topic.lastFeaturedAt),
+                        })
+                      : t("catalog.neverFeatured")}
+                  </p>
                 </div>
               </div>
               {(topic.jumpOffQuestionsEs || topic.jumpOffQuestionsFr) && (
@@ -131,7 +161,9 @@ export function AdminTopicCatalog() {
               )}
             </li>
           ))}
-          {topics.length === 0 && <li>{t("topic.noneInCatalog")}</li>}
+          {visible.length === 0 && (
+            <li>{nameFilter.trim() ? t("catalog.noMatch") : t("topic.noneInCatalog")}</li>
+          )}
         </ul>
       )}
     </div>

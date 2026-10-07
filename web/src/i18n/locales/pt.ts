@@ -114,9 +114,13 @@ export const pt: Messages = {
   "auth.useDifferentNumber": "Usar outro número",
   "auth.verify": "Verificar",
   "auth.verifying": "Verificando…",
+  "catalog.filterByName": "Filtrar por nome",
   "catalog.introFull":
     "Uma biblioteca compartilhada de temas de conversa — escolha um (ou escreva o seu) ao definir o tema da semana.",
+  "catalog.lastFeatured": "Destacado pela última vez em {date}",
+  "catalog.neverFeatured": "Nunca foi o tema da semana",
   "catalog.newTopic": "+ Novo tema",
+  "catalog.noMatch": "Nenhum tema corresponde.",
   "catalog.title": "Catálogo de temas",
   "chat.enabledForAll": "O chat está aberto a todos os membros.",
   "chat.limited": "O chat está restrito a Facilitadores e Admins.",

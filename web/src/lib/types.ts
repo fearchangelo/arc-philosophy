@@ -381,6 +381,12 @@ export interface TopicCatalogEntry {
   jumpOffQuestionsEs: string | null;
   jumpOffQuestionsFr: string | null;
   createdAt: string;
+  /** The most recent date (ISO timestamp) this entry's name matched a
+   *  published global weekly topic, or null if it never has. Only set by
+   *  GET /topic-catalog (AdminTopicCatalog.tsx) - undefined from
+   *  POST/PUT /topic-catalog's create/update response, which doesn't
+   *  compute it. */
+  lastFeaturedAt?: string | null;
 }
 
 export type TopicSuggestionStatus = "pending" | "approved" | "rejected";

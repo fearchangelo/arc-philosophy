@@ -113,9 +113,13 @@ export const ja: Messages = {
   "auth.useDifferentNumber": "別の番号を使う",
   "auth.verify": "確認",
   "auth.verifying": "確認中…",
+  "catalog.filterByName": "名前で絞り込む",
   "catalog.introFull":
     "みんなで使える対話テーマのライブラリです。今週のテーマを決めるときに、ここから選ぶ（または自分で入力する）ことができます。",
+  "catalog.lastFeatured": "最後に取り上げたのは{date}",
+  "catalog.neverFeatured": "今週のテーマとして使われたことはありません",
   "catalog.newTopic": "+ 新しいテーマ",
+  "catalog.noMatch": "該当するテーマはありません。",
   "catalog.title": "テーマカタログ",
   "chat.enabledForAll": "チャットはすべてのメンバーに開放されています。",
   "chat.limited": "チャットはファシリテーターと管理者に限定されています。",

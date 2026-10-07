@@ -112,9 +112,13 @@ export const es: Messages = {
   "auth.useDifferentNumber": "Usar otro número",
   "auth.verify": "Verificar",
   "auth.verifying": "Verificando…",
+  "catalog.filterByName": "Filtrar por nombre",
   "catalog.introFull":
     "Una biblioteca compartida de temas de conversación — elige uno (o escribe el tuyo) al definir el tema semanal.",
+  "catalog.lastFeatured": "Destacado por última vez el {date}",
+  "catalog.neverFeatured": "Nunca ha sido el tema semanal",
   "catalog.newTopic": "+ Nuevo tema",
+  "catalog.noMatch": "Ningún tema coincide.",
   "catalog.title": "Catálogo de temas",
   "chat.enabledForAll": "El chat está abierto a todos los miembros.",
   "chat.limited": "El chat está limitado a Facilitadores y Admins.",

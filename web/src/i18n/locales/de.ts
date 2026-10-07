@@ -114,9 +114,13 @@ export const de: Messages = {
   "auth.useDifferentNumber": "Andere Nummer verwenden",
   "auth.verify": "Bestätigen",
   "auth.verifying": "Wird überprüft…",
+  "catalog.filterByName": "Nach Namen filtern",
   "catalog.introFull":
     "Eine gemeinsame Sammlung von Gesprächsthemen – wähle daraus (oder gib ein eigenes ein), wenn du das Wochenthema festlegst.",
+  "catalog.lastFeatured": "Zuletzt gezeigt am {date}",
+  "catalog.neverFeatured": "Noch nie als Wochenthema verwendet",
   "catalog.newTopic": "+ Neues Thema",
+  "catalog.noMatch": "Keine Themen gefunden.",
   "catalog.title": "Themenkatalog",
   "chat.enabledForAll": "Der Chat ist für alle Mitglieder offen.",
   "chat.limited": "Der Chat ist auf Moderatoren und Admins beschränkt.",

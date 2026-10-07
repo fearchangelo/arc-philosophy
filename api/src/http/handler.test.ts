@@ -2736,6 +2736,10 @@ describe("GET /topic-catalog", () => {
       createdAt: `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`,
     }));
 
+  beforeEach(() => {
+    vi.mocked(topics.listGlobalTopics).mockResolvedValue([]);
+  });
+
   it("returns the full catalog to an Admin", async () => {
     vi.mocked(topicCatalog.listTopics).mockResolvedValue(fiveEntries(8));
 
@@ -2781,6 +2785,27 @@ describe("GET /topic-catalog", () => {
     const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asMember }));
 
     expect(res.statusCode).toBe(403);
+  });
+
+  describe("lastFeaturedAt", () => {
+    it("is the most recent publishedAt among weekly topics matching by name, case/whitespace-insensitively", async () => {
+      vi.mocked(topicCatalog.listTopics).mockResolvedValue([
+        { slug: "free-will", name: "  Free Will  " } as never,
+        { slug: "ethics", name: "Ethics" } as never,
+      ]);
+      vi.mocked(topics.listGlobalTopics).mockResolvedValue([
+        { weekId: "2026-W01", text: "free will", publishedAt: "2026-01-04T00:00:00.000Z" } as never,
+        { weekId: "2026-W10", text: "Free Will", publishedAt: "2026-03-08T00:00:00.000Z" } as never,
+      ]);
+
+      const res = await handler(makeEvent({ routeKey: "GET /topic-catalog", claims: asAdmin }));
+
+      const body = JSON.parse(res.body ?? "[]");
+      expect(body.find((e: { slug: string }) => e.slug === "free-will").lastFeaturedAt).toBe(
+        "2026-03-08T00:00:00.000Z",
+      );
+      expect(body.find((e: { slug: string }) => e.slug === "ethics").lastFeaturedAt).toBeNull();
+    });
   });
 });
 
