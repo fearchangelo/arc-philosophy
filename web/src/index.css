@@ -2249,16 +2249,9 @@ h2.meeting-date {
 
 /* MeetingDetail.tsx - laid out like a Meetup event page: hero photo with
    a status strip, big title, date pills, icon rows, action tiles, group
-   card, topic, Hosting/Going, then the map. */
-
-/* "← Back to Groups / Meetings" above the hero photo. */
-.md-back {
-  display: inline-block;
-  margin-bottom: 12px;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
+   card, topic, Hosting/Going, then the map. Its "← Back to Groups/
+   Meetings" above the hero photo reuses .link-btn (same affordance as
+   NearbyMeetings.tsx's "← Back home"), just with room before the hero. */
 
 .md-hero {
   border-radius: var(--radius-lg);

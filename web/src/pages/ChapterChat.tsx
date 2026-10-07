@@ -321,8 +321,12 @@ export function ChapterChat() {
     );
     return (
       <>
-        <Link className="md-back" to="/chapters">
-          ← {t("nav.backToGroups")}
+        <Link
+          className="link-btn"
+          style={{ display: "inline-block", marginBottom: 12 }}
+          to="/chapters"
+        >
+          {t("nav.backToGroups")}
         </Link>
         {heroImage && (
           <div className="md-hero">
