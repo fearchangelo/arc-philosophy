@@ -987,6 +987,49 @@ describe("POST /chapters/{chapterId}/meetings/{date}/rsvp", () => {
     expect(meetings.rsvp).toHaveBeenCalledWith("c1", "2026-02-05", "admin1");
   });
 
+  it("rejects joining a meeting that's already started with 400, even for an Admin - it can still be viewed, just not joined", async () => {
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      materialized: true,
+    } as never);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+
+    try {
+      const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+      expect(res.statusCode).toBe(400);
+      expect(meetings.rsvp).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still allows RSVPing to a meeting that hasn't started yet", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      materialized: true,
+    } as never);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-01T12:00:00Z"));
+
+    try {
+      const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+      expect(res.statusCode).toBe(204);
+      expect(meetings.rsvp).toHaveBeenCalledWith("c1", "2026-02-05", "member1");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("clears that meeting's RSVP reminder from the member's notifications", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
 

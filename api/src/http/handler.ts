@@ -1132,6 +1132,21 @@ export async function handler(
           const m = await membership.getMembership(p.chapterId!, userId);
           if (!m) throw new HttpError(403, "Join the chapter first");
         }
+        // A past meeting can be viewed (reviewed, rated) but not joined -
+        // the frontend already hides the Attend button once isPast, this
+        // is the same check server-side so a direct call (or a race right
+        // at the meeting's start) can't RSVP to one that's already begun.
+        const [meetingForRsvp, chapterForRsvp] = await Promise.all([
+          meetings.getMeetingOrVirtual(p.chapterId!, p.date!),
+          chapters.getChapter(p.chapterId!),
+        ]);
+        if (
+          meetingForRsvp &&
+          chapterForRsvp &&
+          hasMeetingStarted(p.date!, meetingForRsvp.time, chapterForRsvp.timezone)
+        ) {
+          throw new HttpError(400, "Can't RSVP to a past meeting");
+        }
         await toHttpError(() => meetings.rsvp(p.chapterId!, p.date!, userId), 400);
         // The "is meeting this week - RSVP" reminder (jobs/send-meeting-
         // reminders.ts) is moot once they've RSVP'd - clear it from their
