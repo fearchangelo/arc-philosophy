@@ -21,6 +21,7 @@ const RAW_TIMEZONES = [
   "America/Argentina/Buenos_Aires",
   "America/Cancun",
   "America/Chicago",
+  "America/Edmonton",
   "America/Los_Angeles",
   "America/Mexico_City",
   "America/Monterrey",
