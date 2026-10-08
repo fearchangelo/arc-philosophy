@@ -222,6 +222,11 @@ export interface HistoricalMeeting {
    *  that can have a published topic to show. Also only set by GET
    *  /admin/meetings; null (not just absent) when it doesn't apply. */
   weeklyTopic?: string | null;
+  /** Whether this meeting's real start (date+time, in its chapter's own
+   *  timezone) has already passed - AdminMeetingsView.tsx filters on this,
+   *  not just date, since "Upcoming" and "Past" both default to a range
+   *  that includes today at its boundary. Only set by GET /admin/meetings. */
+  hasStarted?: boolean;
 }
 
 // GET /me/pending-reports - a recent past meeting in a chapter the caller

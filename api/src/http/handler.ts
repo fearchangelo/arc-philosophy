@@ -1450,6 +1450,13 @@ export async function handler(
           stored.map(async (m) => ({
             ...m,
             weeklyTopic: weeklyTopicFor(m),
+            // AdminMeetingsView.tsx filters by this, not just date - "Past"
+            // and "Upcoming" both default to a range that includes today at
+            // its boundary, so a same-day meeting that hasn't happened yet
+            // (or, rarer, one dated "tomorrow" relative to the viewer but
+            // already past Lambda's own UTC "today") needs an actual
+            // started/not-started signal, not just where its date falls.
+            hasStarted: hasStarted(m),
             rsvpCount:
               !hasStarted(m) || m.attendanceCount === null
                 ? await meetings.countRsvps(m.chapterId, m.date)
@@ -1462,6 +1469,7 @@ export async function handler(
           photoUrl: null,
           topic: null,
           weeklyTopic: weeklyTopicFor({ date: m.date, topic: null }),
+          hasStarted: hasStarted(m),
           rsvpCount: 0,
         }));
         return json(

@@ -3285,7 +3285,7 @@ describe("GET /admin/meetings", () => {
         { id: "c2", status: "inactive" } as never,
       ]);
       vi.mocked(meetings.listVirtualOccurrencesInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-02-19", materialized: false } as never,
+        { chapterId: "c1", date: "2026-02-19", time: "19:00", materialized: false } as never,
       ]);
 
       const res = await handler(
@@ -3482,6 +3482,75 @@ describe("GET /admin/meetings", () => {
         const body = JSON.parse(res.body ?? "[]")[0];
         expect(body.topic).toBe("Determinism");
         expect(body.weeklyTopic).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe("hasStarted", () => {
+    it("is true for a meeting whose real start has passed, false for one that hasn't - AdminMeetingsView.tsx filters by this, not by date", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-05", time: "19:00" } as never, // past
+          { chapterId: "c2", date: "2026-02-15", time: "19:00" } as never, // upcoming
+        ]);
+        vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        const body = JSON.parse(res.body ?? "[]");
+        expect(body.find((m: { chapterId: string }) => m.chapterId === "c1").hasStarted).toBe(true);
+        expect(body.find((m: { chapterId: string }) => m.chapterId === "c2").hasStarted).toBe(
+          false,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("is computed per the meeting's own chapter timezone, not the server's UTC date - a meeting 'tomorrow' in UTC can already be past in a zone ahead of it", async () => {
+      // 19:00 in Auckland (UTC+13) on 2026-02-11 is 2026-02-11T06:00Z -
+      // already passed by "now" below, even though the server's own UTC
+      // date (the 10th) is still a full day behind the meeting's stored
+      // date (the 11th) - exactly the mismatch an Admin viewing "Past
+      // Meetings" from a different timezone can hit.
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-11T12:00:00Z"));
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-11", time: "19:00" } as never,
+        ]);
+        vi.mocked(chapters.getChapter).mockResolvedValue(
+          chapterFixture({ timezone: "Pacific/Auckland" }),
+        );
+        vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        expect(JSON.parse(res.body ?? "[]")[0].hasStarted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("is also computed for a not-yet-materialized virtual occurrence, not just a stored meeting", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-02-10T20:00:00Z"));
+      try {
+        vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([]);
+        vi.mocked(chapters.listChapters).mockResolvedValue([
+          { id: "c1", status: "active" } as never,
+        ]);
+        vi.mocked(meetings.listVirtualOccurrencesInRange).mockResolvedValue([
+          { chapterId: "c1", date: "2026-02-10", time: "19:00", materialized: false } as never,
+        ]);
+
+        const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
+
+        expect(JSON.parse(res.body ?? "[]")[0].hasStarted).toBe(true);
       } finally {
         vi.useRealTimers();
       }

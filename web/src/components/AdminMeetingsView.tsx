@@ -98,9 +98,22 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     return [...pool].sort((a, b) => a.name.localeCompare(b.name));
   }, [chapters, countryFilter, cityFilter]);
 
-  const visible = useMemo(() => {
+  // "Upcoming" and "Past" both default to a date range that includes today
+  // at its boundary (see load's defaults below), so a same-day meeting
+  // that hasn't started yet can otherwise land in Past, or one that
+  // already has can linger in Upcoming - split here on the real
+  // started/not-started signal (GET /admin/meetings), not date. Kept
+  // separate from the explicit filters below (rather than folded into the
+  // same pass) so FilterSummary's "total" can reflect what this mode
+  // actually shows, not the broader date-range fetch underneath it.
+  const inMode = useMemo(() => {
     if (!meetings) return meetings;
-    return meetings
+    return meetings.filter((m) => (mode === "upcoming" ? !m.hasStarted : Boolean(m.hasStarted)));
+  }, [meetings, mode]);
+
+  const visible = useMemo(() => {
+    if (!inMode) return inMode;
+    return inMode
       .filter((m) => {
         const chapter = chapterById.get(m.chapterId);
         if (chapterFilter && m.chapterId !== chapterFilter) return false;
@@ -119,15 +132,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         return true;
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [
-    meetings,
-    chapterById,
-    chapterFilter,
-    countryFilter,
-    cityFilter,
-    topicFilter,
-    overriddenOnly,
-  ]);
+  }, [inMode, chapterById, chapterFilter, countryFilter, cityFilter, topicFilter, overriddenOnly]);
 
   // Upcoming meetings never have a reported attendanceCount yet (nobody
   // can report on something that hasn't happened) - RSVPs are the number
@@ -307,7 +312,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       {meetings && (
         <FilterSummary
           shown={visible?.length ?? 0}
-          total={meetings.length}
+          total={inMode?.length ?? 0}
           active={filtersActive}
           onClear={clearFilters}
           noun={t("filter.meetings")}
