@@ -278,7 +278,7 @@ export function MeetingDetail() {
 
   // Laid out like a Meetup event page: hero photo with a status strip,
   // title, the group's upcoming dates as pills, date/place rows, action
-  // tiles, the group card, the topic, Hosting/Going, then the map.
+  // tiles, the group card, the group's description, the topic, Hosting/Going, then the map.
   return (
     <div className="page md-page">
       {/* /meetings/mine needs sign-in - a signed-out visitor from a shared
@@ -463,6 +463,15 @@ export function MeetingDetail() {
         </Link>
       )}
 
+      {chapter?.description && (
+        <section className="md-section">
+          <div
+            className="chapter-description md-group-description"
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+          />
+        </section>
+      )}
+
       <section className="md-section">
         <h3>
           {t("meeting.topic")}: {displayTopicName ?? t("meeting.tbd")}
@@ -475,12 +484,6 @@ export function MeetingDetail() {
             <h4>{t("topic.jumpOffQuestions")}</h4>
             <p style={{ whiteSpace: "pre-line" }}>{topic.jumpOffQuestions}</p>
           </>
-        )}
-        {!topic?.jumpOffQuestions && chapter?.description && (
-          <div
-            className="chapter-description md-group-description"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
-          />
         )}
       </section>
 
