@@ -247,6 +247,7 @@ describe("listPendingReports", () => {
         {
           chapterId: "c1",
           date: "2026-01-08",
+          time: "19:00",
           source: "recurring",
           attendanceCount: 9,
           photoUrl: "p",
@@ -255,6 +256,7 @@ describe("listPendingReports", () => {
         {
           chapterId: "c1",
           date: "2026-01-12",
+          time: "19:00",
           source: "manual",
           attendanceCount: 4,
           photoUrl: null,
@@ -263,6 +265,7 @@ describe("listPendingReports", () => {
         {
           chapterId: "c1",
           date: "2026-01-13",
+          time: "19:00",
           source: "manual",
           attendanceCount: null,
           photoUrl: null,
@@ -274,10 +277,10 @@ describe("listPendingReports", () => {
       Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x", startDate: "2026-01-02" },
     });
 
-    const result = await listPendingReports("c1", 14, now);
+    const result = await listPendingReports("c1", "UTC", 14, now);
 
-    // 2026-01-01 is before startDate; 2026-01-08 is reported; 2026-01-15
-    // is today (not past yet).
+    // 2026-01-01 is before startDate; 2026-01-08 is reported; 2026-01-15's
+    // 19:00 hasn't happened yet by noon that day (not past yet).
     expect(result.map((m) => [m.date, m.materialized])).toEqual([["2026-01-12", true]]);
   });
 
@@ -288,12 +291,36 @@ describe("listPendingReports", () => {
       .on(GetCommand)
       .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "x" } });
 
-    const result = await listPendingReports("c1", 14, now);
+    const result = await listPendingReports("c1", "UTC", 14, now);
 
     expect(result.map((m) => [m.date, m.materialized])).toEqual([
       ["2026-01-08", false],
       ["2026-01-01", false],
     ]);
+  });
+
+  it("respects the chapter's own timezone at the start-of-window boundary", async () => {
+    // 19:00 in Auckland (UTC+13) on 2026-01-15 is 2026-01-15T06:00Z -
+    // already started by 09:00Z, even though it's still "today" there
+    // and well before 19:00 UTC.
+    const now = new Date("2026-01-15T09:00:00.000Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [
+        {
+          chapterId: "c1",
+          date: "2026-01-15",
+          time: "19:00",
+          source: "manual",
+          attendanceCount: null,
+          photoUrl: null,
+        },
+      ],
+    });
+    ddbMock.on(GetCommand).resolves({});
+
+    const result = await listPendingReports("c1", "Pacific/Auckland", 14, now);
+
+    expect(result.map((m) => m.date)).toEqual(["2026-01-15"]);
   });
 });
 
@@ -358,7 +385,7 @@ describe("listUpcomingMeetings", () => {
       .on(GetCommand)
       .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } });
 
-    const meetings = await listUpcomingMeetings("c1", 10, now);
+    const meetings = await listUpcomingMeetings("c1", "UTC", 10, now);
 
     // The materialized 2026-01-01 entry should win over its virtual
     // counterpart (same weekday as the recurrence), not appear twice.
@@ -392,13 +419,44 @@ describe("listUpcomingMeetings", () => {
       },
     });
 
-    const meetings = await listUpcomingMeetings("c1", 60, now);
+    const meetings = await listUpcomingMeetings("c1", "UTC", 60, now);
 
     const dates = meetings.map((m) => m.date);
     expect(dates).toEqual(["2026-01-01", "2026-01-29", "2026-02-26"]);
     // The next occurrence after that (2026-03-26) is past the 60-day
     // cutoff from 2026-01-01 and must not appear.
     expect(dates).not.toContain("2026-03-26");
+  });
+
+  it("drops a materialized meeting once its real start instant has passed, even same UTC calendar date", async () => {
+    // 19:00 in Auckland (UTC+13) on 2026-01-01 is 2026-01-01T06:00Z -
+    // already passed by "now" below, even though "now" shares the exact
+    // same UTC calendar date as the meeting's own stored date (the old
+    // date-only check, date >= today, would have kept this as upcoming).
+    const now = new Date("2026-01-01T12:00:00.000Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", date: "2026-01-01", time: "19:00", source: "manual" }],
+    });
+    ddbMock.on(GetCommand).resolves({});
+
+    const meetings = await listUpcomingMeetings("c1", "Pacific/Auckland", 10, now);
+
+    expect(meetings).toEqual([]);
+  });
+
+  it("keeps a materialized meeting whose date has passed in UTC but whose real start hasn't, in a zone ahead of UTC", async () => {
+    // 19:00 in Auckland (UTC+13) on 2026-01-02 is 2026-01-02T06:00Z -
+    // still ahead of "now" below, even though "now" is already
+    // 2026-01-02 in UTC (just not yet 06:00).
+    const now = new Date("2026-01-02T03:00:00.000Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", date: "2026-01-02", time: "19:00", source: "manual" }],
+    });
+    ddbMock.on(GetCommand).resolves({});
+
+    const meetings = await listUpcomingMeetings("c1", "Pacific/Auckland", 10, now);
+
+    expect(meetings.map((m) => m.date)).toEqual(["2026-01-02"]);
   });
 });
 
@@ -441,20 +499,20 @@ describe("deleteMeetings", () => {
 });
 
 describe("listPastMeetings", () => {
-  it("filters to dates before today, most-recent-first", async () => {
+  it("filters to meetings whose start has already passed, most-recent-first", async () => {
     const now = new Date("2026-03-15T00:00:00Z");
     ddbMock.on(QueryCommand).resolves({
       Items: [
-        { chapterId: "c1", date: "2026-03-01", source: "manual" },
-        { chapterId: "c1", date: "2026-02-01", source: "manual" },
+        { chapterId: "c1", date: "2026-03-01", time: "19:00", source: "manual" },
+        { chapterId: "c1", date: "2026-02-01", time: "19:00", source: "manual" },
+        // Not past yet - must be excluded.
+        { chapterId: "c1", date: "2026-03-20", time: "19:00", source: "manual" },
       ],
     });
 
-    const result = await listPastMeetings("c1", 20, now);
+    const result = await listPastMeetings("c1", "UTC", 20, now);
 
     expect(result.map((m) => m.date)).toEqual(["2026-03-01", "2026-02-01"]);
-    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
-    expect(call?.ExpressionAttributeValues).toMatchObject({ ":today": "2026-03-15" });
   });
 
   it("caps the result at the given limit", async () => {
@@ -463,11 +521,12 @@ describe("listPastMeetings", () => {
       Items: Array.from({ length: 5 }, (_, i) => ({
         chapterId: "c1",
         date: `2026-01-0${i + 1}`,
+        time: "19:00",
         source: "manual",
       })),
     });
 
-    const result = await listPastMeetings("c1", 2, now);
+    const result = await listPastMeetings("c1", "UTC", 2, now);
 
     expect(result).toHaveLength(2);
   });
@@ -476,14 +535,48 @@ describe("listPastMeetings", () => {
     const now = new Date("2026-03-15T00:00:00Z");
     ddbMock.on(QueryCommand).resolves({
       Items: [
-        { chapterId: "c1", date: "2026-03-01", source: "manual", status: "canceled" },
-        { chapterId: "c1", date: "2026-02-01", source: "manual" },
+        {
+          chapterId: "c1",
+          date: "2026-03-01",
+          time: "19:00",
+          source: "manual",
+          status: "canceled",
+        },
+        { chapterId: "c1", date: "2026-02-01", time: "19:00", source: "manual" },
       ],
     });
 
-    const result = await listPastMeetings("c1", 20, now);
+    const result = await listPastMeetings("c1", "UTC", 20, now);
 
     expect(result.map((m) => m.date)).toEqual(["2026-02-01"]);
+  });
+
+  it("treats a meeting as past once its real start instant passes, even on today's UTC calendar date", async () => {
+    // 19:00 in Honolulu (UTC-10) on 2026-03-14 is 2026-03-15T05:00Z -
+    // already started by "now" below.
+    const now = new Date("2026-03-15T06:00:00.000Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", date: "2026-03-14", time: "19:00", source: "manual" }],
+    });
+
+    const result = await listPastMeetings("c1", "Pacific/Honolulu", 20, now);
+
+    expect(result.map((m) => m.date)).toEqual(["2026-03-14"]);
+  });
+
+  it("doesn't treat a meeting as past just because its stored date is in the past in UTC", async () => {
+    // 19:00 in Honolulu (UTC-10) on 2026-03-15 is 2026-03-16T05:00Z -
+    // still ahead of "now" below, even though "now"'s own UTC calendar
+    // date (the 16th) is already past the meeting's stored local date
+    // (the 15th) - the exact comparison the old date-only check got wrong.
+    const now = new Date("2026-03-16T02:00:00.000Z");
+    ddbMock.on(QueryCommand).resolves({
+      Items: [{ chapterId: "c1", date: "2026-03-15", time: "19:00", source: "manual" }],
+    });
+
+    const result = await listPastMeetings("c1", "Pacific/Honolulu", 20, now);
+
+    expect(result).toEqual([]);
   });
 });
 

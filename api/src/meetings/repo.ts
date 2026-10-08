@@ -8,6 +8,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import { hasMeetingStarted, localDateIn, zonedTimeToUtc } from "../lib/timezone.js";
 import { matchesRecurrence, nextRecurringDates } from "./occurrences.js";
 import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp, VirtualMeeting } from "../types.js";
 
@@ -450,10 +451,16 @@ const DEFAULT_DAYS_AHEAD = 60;
 // though it may be backed by either a real item or a virtual one.
 export async function listUpcomingMeetings(
   chapterId: string,
+  timeZone: string,
   daysAhead = DEFAULT_DAYS_AHEAD,
   now = new Date(),
 ): Promise<MeetingOrVirtual[]> {
-  const today = now.toISOString().slice(0, 10);
+  // The chapter's own local calendar date, not the server's UTC one - a
+  // chapter well ahead of UTC can already be "tomorrow" there, one well
+  // behind can still be "yesterday" (localDateIn's own comment). Used
+  // below as a generation floor, not to decide whether any specific
+  // meeting has started - hasMeetingStarted does that precisely.
+  const today = localDateIn(timeZone, now);
   const cutoff = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
@@ -471,16 +478,20 @@ export async function listUpcomingMeetings(
   // this is what "no longer appears for members" actually means: nobody
   // browsing a chapter's upcoming meetings sees it, though it's still
   // directly reachable at its own URL (getMeetingOrVirtual/getMeeting
-  // don't filter it - see Meeting.status's comment).
+  // don't filter it - see Meeting.status's comment). "Upcoming" means the
+  // meeting's real start instant (date+time, in the chapter's own
+  // timezone) hasn't passed yet - not just that its calendar date hasn't.
   const materialized = ((result.Items ?? []) as Meeting[])
-    .filter((m) => m.date >= today)
+    .filter((m) => !hasMeetingStarted(m.date, m.time, timeZone, now))
     .map(withDefaultStatus)
     .filter((m) => m.status !== "canceled");
   // A canceled date still counts as "materialized" for this purpose - the
   // recurrence's virtual occurrence for that date must stay suppressed,
   // not reappear once its real item is excluded above.
   const materializedDates = new Set(
-    ((result.Items ?? []) as Meeting[]).filter((m) => m.date >= today).map((m) => m.date),
+    ((result.Items ?? []) as Meeting[])
+      .filter((m) => !hasMeetingStarted(m.date, m.time, timeZone, now))
+      .map((m) => m.date),
   );
 
   const recurrence = await getRecurrence(chapterId);
@@ -494,7 +505,12 @@ export async function listUpcomingMeetings(
   const maxOccurrences = Math.ceil(daysAhead / 7) + 1;
   const virtual = recurrence
     ? nextRecurringDates(recurrence, maxOccurrences, new Date(today))
-        .filter((date) => date <= cutoff && !materializedDates.has(date))
+        .filter(
+          (date) =>
+            date <= cutoff &&
+            !materializedDates.has(date) &&
+            !hasMeetingStarted(date, recurrence.time, timeZone, now),
+        )
         .map(
           (date) =>
             ({
@@ -524,26 +540,30 @@ const DEFAULT_PAST_LIMIT = 20;
 // item and genuinely nothing to show or review for it.
 export async function listPastMeetings(
   chapterId: string,
+  timeZone: string,
   limit = DEFAULT_PAST_LIMIT,
   now = new Date(),
 ): Promise<Meeting[]> {
-  const today = now.toISOString().slice(0, 10);
+  // Precisely "has this meeting's real start instant passed" needs each
+  // item's own date+time, which a DynamoDB-side date filter can't express -
+  // so unlike the old date-string FilterExpression, this fetches every
+  // materialized meeting in the chapter (same approach
+  // listUpcomingMeetings already uses) and decides past-ness in JS. No
+  // extra DynamoDB cost either way: a FilterExpression is applied after
+  // the read, not before it, so it was never saving RCUs - only shrinking
+  // what crossed the wire, and the slice(0, limit) below does that anyway.
   const result = await ddb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
       KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      FilterExpression: "attribute_exists(#src) AND #date < :today",
-      ExpressionAttributeNames: { "#src": "source", "#date": "date" },
-      ExpressionAttributeValues: {
-        ":pk": chapterPk(chapterId),
-        ":prefix": "MEETING#",
-        ":today": today,
-      },
+      FilterExpression: "attribute_exists(#src)",
+      ExpressionAttributeNames: { "#src": "source" },
+      ExpressionAttributeValues: { ":pk": chapterPk(chapterId), ":prefix": "MEETING#" },
     }),
   );
   return ((result.Items ?? []) as Meeting[])
     .map(withDefaultStatus)
-    .filter((m) => m.status !== "canceled")
+    .filter((m) => m.status !== "canceled" && hasMeetingStarted(m.date, m.time, timeZone, now))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit);
 }
@@ -561,11 +581,23 @@ const DEFAULT_PENDING_REPORT_DAYS = 14;
 // existed. Canceled meetings are never pending.
 export async function listPendingReports(
   chapterId: string,
+  timeZone: string,
   days = DEFAULT_PENDING_REPORT_DAYS,
   now = new Date(),
 ): Promise<MeetingOrVirtual[]> {
-  const today = now.toISOString().slice(0, 10);
-  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = localDateIn(timeZone, now);
+  const cutoff = localDateIn(timeZone, new Date(now.getTime() - days * 24 * 60 * 60 * 1000));
+  // "Pending" is decided on the real start instant below (startMs), but
+  // DynamoDB's KeyCondition only takes calendar-date bounds - widened by a
+  // day on each side so a chapter whose local today/cutoff (just computed
+  // above) lands on the other side of a UTC day boundary from the
+  // server's own clock never gets clipped out of the query entirely.
+  const queryFrom = new Date(Date.parse(`${cutoff}T00:00:00Z`) - 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const queryTo = new Date(Date.parse(`${today}T00:00:00Z`) + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 
   const [result, recurrence] = await Promise.all([
     ddb.send(
@@ -576,17 +608,23 @@ export async function listPendingReports(
         ExpressionAttributeNames: { "#src": "source" },
         ExpressionAttributeValues: {
           ":pk": chapterPk(chapterId),
-          ":from": `MEETING#${cutoff}`,
-          // "MEETING#<today>" sorts before "MEETING#<today>#..." and every
-          // later date, so this upper bound stops just short of today.
-          ":to": `MEETING#${today}`,
+          ":from": `MEETING#${queryFrom}`,
+          ":to": `MEETING#${queryTo}`,
         },
       }),
     ),
     getRecurrence(chapterId),
   ]);
+  // Both conditions "pending" actually means: already started, and within
+  // the last `days` days of it - the widened DynamoDB bounds above are
+  // deliberately loose, so this is what narrows back down precisely.
+  function isPendingWindow(date: string, time: string): boolean {
+    const startMs = zonedTimeToUtc(date, time, timeZone).getTime();
+    return startMs <= now.getTime() && startMs >= now.getTime() - days * 24 * 60 * 60 * 1000;
+  }
+
   const stored = ((result.Items ?? []) as Meeting[])
-    .filter((m) => m.date >= cutoff && m.date < today)
+    .filter((m) => isPendingWindow(m.date, m.time))
     .map(withDefaultStatus);
   const storedDates = new Set(stored.map((m) => m.date));
 
@@ -594,7 +632,7 @@ export async function listPendingReports(
     ? nextRecurringDates(recurrence, Math.ceil(days / 7) + 1, new Date(cutoff))
         .filter(
           (date) =>
-            date < today &&
+            isPendingWindow(date, recurrence.time) &&
             !storedDates.has(date) &&
             (!recurrence.startDate || date >= recurrence.startDate),
         )

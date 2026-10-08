@@ -59,7 +59,14 @@ export async function listNearbyMeetings(
 
   const results = await Promise.all(
     nearby.map(async (c): Promise<NearbyMeeting | null> => {
-      const [next] = await listUpcomingMeetings(c.id);
+      // listChapters (above) only returns the denormalized directory copy
+      // - no timezone on it - so each candidate's own real Chapter record
+      // is needed for listUpcomingMeetings to decide past/upcoming
+      // correctly. Bounded by MAX_CHAPTERS_CHECKED, same as every other
+      // per-candidate lookup already happening in this loop.
+      const full = await getChapter(c.id);
+      if (!full) return null;
+      const [next] = await listUpcomingMeetings(c.id, full.timezone);
       if (!next) return null;
 
       const [topic, rsvpCount] = await Promise.all([

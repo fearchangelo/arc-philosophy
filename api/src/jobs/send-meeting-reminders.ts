@@ -1,4 +1,4 @@
-import { listChapters } from "../chapters/repo.js";
+import { getChapter, listChapters } from "../chapters/repo.js";
 import { listMembers } from "../chapters/membership-repo.js";
 import { getRsvp, listUpcomingMeetings } from "../meetings/repo.js";
 import { publishAllMeetingOgSnapshots } from "../meetings/og-snapshot.js";
@@ -24,10 +24,16 @@ export async function sendMeetingReminders(now = new Date()): Promise<number> {
   const chapterList = (await listChapters()).filter((c) => c.status === "active");
   let sent = 0;
 
-  for (const chapter of chapterList) {
-    const upcoming = (await listUpcomingMeetings(chapter.id, undefined, now)).filter((m) =>
-      isWithinReminderWindow(m.date, now),
-    );
+  for (const chapterSummary of chapterList) {
+    // listChapters only returns the denormalized directory copy - no
+    // timezone on it (see ChapterSummary's comment) - so the real Chapter
+    // record is needed here too, same as every other per-meeting
+    // past/upcoming decision (meetings/repo.ts's hasMeetingStarted).
+    const chapter = await getChapter(chapterSummary.id);
+    if (!chapter) continue;
+    const upcoming = (
+      await listUpcomingMeetings(chapter.id, chapter.timezone, undefined, now)
+    ).filter((m) => isWithinReminderWindow(m.date, now));
     if (upcoming.length === 0) continue;
 
     const members = await listMembers(chapter.id);

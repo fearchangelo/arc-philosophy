@@ -4,7 +4,7 @@ import * as membershipRepo from "../chapters/membership-repo.js";
 import * as meetingsRepo from "../meetings/repo.js";
 import * as notificationsRepo from "../notifications/repo.js";
 import { sendMeetingReminders } from "./send-meeting-reminders.js";
-import type { ChapterSummary, Membership, MeetingOrVirtual, Rsvp } from "../types.js";
+import type { Chapter, ChapterSummary, Membership, MeetingOrVirtual, Rsvp } from "../types.js";
 
 const NOW = new Date("2026-09-22T09:00:00.000Z");
 
@@ -19,6 +19,34 @@ function chapter(overrides: Partial<ChapterSummary> = {}): ChapterSummary {
     memberCount: 1,
     createdAt: "2026-01-01T00:00:00.000Z",
     status: "active",
+    ...overrides,
+  };
+}
+
+// listUpcomingMeetings needs the real Chapter record for its timezone -
+// listChapters alone only returns the denormalized ChapterSummary (no
+// timezone on it), so sendMeetingReminders looks each one up.
+function fullChapter(overrides: Partial<Chapter> = {}): Chapter {
+  return {
+    id: "c1",
+    name: "Vancouver",
+    city: "Vancouver",
+    stateProvince: null,
+    country: "Canada",
+    language: "en",
+    timezone: "America/Vancouver",
+    logoUrl: null,
+    groupPhotoUrl: null,
+    lat: 0,
+    lng: 0,
+    mode: "open",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    memberCount: 1,
+    status: "active",
+    defaultMeetingAddress: null,
+    meetingInstructions: null,
+    description: null,
+    donationUrl: null,
     ...overrides,
   };
 }
@@ -51,6 +79,7 @@ function member(overrides: Partial<Membership> = {}): Membership {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.spyOn(chaptersRepo, "getChapter").mockResolvedValue(fullChapter());
 });
 
 describe("sendMeetingReminders", () => {

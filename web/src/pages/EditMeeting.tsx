@@ -5,6 +5,7 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicCombobox } from "../components/TopicCombobox";
 import type { Chapter, MeetingWithReviews } from "../lib/types";
+import { hasMeetingStarted } from "../lib/timezone";
 import { locale, t } from "../i18n";
 
 function formatFullDate(date: string): string {
@@ -98,7 +99,11 @@ export function EditMeeting() {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  if (meeting.status === "canceled" || meeting.date < today) {
+  // "Past" means this meeting's actual start (date+time, in the group's
+  // own timezone) has passed - see MeetingDetail.tsx's isPast for the
+  // same reasoning and the UTC fallback.
+  const isPast = hasMeetingStarted(meeting.date, meeting.time, chapter?.timezone ?? "UTC");
+  if (meeting.status === "canceled" || isPast) {
     return (
       <div className="page">
         <p className="muted">
@@ -125,7 +130,9 @@ export function EditMeeting() {
     try {
       set(
         "imageUrl",
-        await uploadImage(file, (contentType) => api.getPhotoUploadUrl(chapterId, date, contentType)),
+        await uploadImage(file, (contentType) =>
+          api.getPhotoUploadUrl(chapterId, date, contentType),
+        ),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.couldNotUploadPhoto"));

@@ -39,7 +39,7 @@ import * as notifications from "../notifications/repo.js";
 import * as devices from "../push/devices-repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
 import { handler } from "./handler.js";
-import type { FeatureFlags, Membership } from "../types.js";
+import type { Chapter, FeatureFlags, Membership } from "../types.js";
 
 function makeEvent(opts: {
   routeKey: string;
@@ -568,6 +568,7 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
         joinedAt: "x",
       },
     ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
     vi.mocked(meetings.listUpcomingMeetings).mockImplementation((chapterId) =>
       Promise.resolve(
         chapterId === "c1"
@@ -633,6 +634,7 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
         joinedAt: "x",
       },
     ]);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
       {
         chapterId: "c1",
@@ -800,6 +802,38 @@ function membershipFixture(overrides: Partial<Membership>): Membership {
     mutedByLeader: false,
     selfMuted: false,
     joinedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+// listUpcomingMeetings/listPastMeetings/listPendingReports all need the
+// chapter's real timezone now (hasMeetingStarted) - the denormalized
+// ChapterSummary from listChapters doesn't carry it, so every route that
+// decides past/upcoming fetches the real Chapter. UTC here keeps a
+// fixture meeting's stored date/time comparable to a test's own `now`
+// without extra offset arithmetic, unless a test is specifically about
+// timezone correctness.
+function chapterFixture(overrides: Partial<Chapter> = {}): Chapter {
+  return {
+    id: "c1",
+    name: "Vancouver",
+    city: "Vancouver",
+    stateProvince: null,
+    country: "Canada",
+    language: "en",
+    timezone: "UTC",
+    logoUrl: null,
+    groupPhotoUrl: null,
+    lat: 0,
+    lng: 0,
+    mode: "open",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    memberCount: 1,
+    status: "active",
+    defaultMeetingAddress: null,
+    meetingInstructions: null,
+    description: null,
+    donationUrl: null,
     ...overrides,
   };
 }
@@ -1258,6 +1292,10 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
 });
 
 describe("GET /chapters/{chapterId}/meetings", () => {
+  beforeEach(() => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+  });
+
   it("allows a non-member to list meetings (a signed-in visitor previewing the chapter before joining)", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([]);
@@ -1272,6 +1310,22 @@ describe("GET /chapters/{chapterId}/meetings", () => {
 
     expect(res.statusCode).toBe(200);
     expect(membership.getMembership).not.toHaveBeenCalled();
+  });
+
+  it("returns an empty list rather than erroring for a chapter that doesn't exist", async () => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(undefined);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /chapters/{chapterId}/meetings",
+        claims: asMember,
+        pathParameters: { chapterId: "missing" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body ?? "[]")).toEqual([]);
+    expect(meetings.listUpcomingMeetings).not.toHaveBeenCalled();
   });
 
   it("marks a meeting as facilitating for the group's Facilitator, who always counts as attending", async () => {
@@ -1788,6 +1842,10 @@ describe("GET /chapters/{chapterId}/members", () => {
 });
 
 describe("GET /chapters/{chapterId}/meetings/past", () => {
+  beforeEach(() => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+  });
+
   it("rejects a non-member with 403", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(undefined);
 
@@ -1862,6 +1920,7 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
+      vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
       vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
         chapterId: "c1",
         date: "2026-02-05",
@@ -2208,6 +2267,13 @@ describe("DELETE /chapters/{chapterId}/meetings/{date}", () => {
 
   it("rejects canceling a past meeting with 400, even for a Leader", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      materialized: true,
+    } as never);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
 
@@ -2296,6 +2362,35 @@ describe("PUT /chapters/{chapterId}/meetings/{date}", () => {
 
     expect(res.statusCode).toBe(403);
     expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
+  });
+
+  it("rejects editing a past meeting with 400, even for a Leader", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-02-05",
+      time: "19:00",
+      materialized: true,
+    } as never);
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+
+    try {
+      const res = await handler(
+        makeEvent({
+          routeKey: route,
+          claims: asMember,
+          pathParameters: { chapterId: "c1", date: "2026-02-05" },
+          body: { time: "20:00" },
+        }),
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(meetings.updateMeetingDetails).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sets and clears the meeting's own image", async () => {
@@ -3129,6 +3224,9 @@ describe("GET /admin/meetings", () => {
   beforeEach(() => {
     vi.mocked(chapters.listChapters).mockResolvedValue([]);
     vi.mocked(meetings.listVirtualOccurrencesInRange).mockResolvedValue([]);
+    // hasMeetingStarted (the rsvpCount switch below) needs each row's own
+    // chapter - defaults to UTC for every id unless a test overrides it.
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
   });
 
   it("includes not-yet-materialized recurring occurrences for active chapters in an upcoming range, with 0 RSVPs", async () => {
@@ -3136,7 +3234,7 @@ describe("GET /admin/meetings", () => {
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
       vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-02-12" } as never,
+        { chapterId: "c1", date: "2026-02-12", time: "19:00" } as never,
       ]);
       vi.mocked(meetings.countRsvps).mockResolvedValue(2);
       vi.mocked(chapters.listChapters).mockResolvedValue([
@@ -3181,8 +3279,8 @@ describe("GET /admin/meetings", () => {
 
   it("defaults to the last 90 days when no range is given, sorted most-recent-first", async () => {
     vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-      { chapterId: "c1", date: "2026-01-01" } as never,
-      { chapterId: "c2", date: "2026-02-01" } as never,
+      { chapterId: "c1", date: "2026-01-01", time: "19:00" } as never,
+      { chapterId: "c2", date: "2026-02-01", time: "19:00" } as never,
     ]);
 
     const res = await handler(makeEvent({ routeKey: "GET /admin/meetings", claims: asAdmin }));
@@ -3211,8 +3309,8 @@ describe("GET /admin/meetings", () => {
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
       vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-02-15" } as never,
-        { chapterId: "c2", date: "2026-03-01" } as never,
+        { chapterId: "c1", date: "2026-02-15", time: "19:00" } as never,
+        { chapterId: "c2", date: "2026-03-01", time: "19:00" } as never,
       ]);
       vi.mocked(meetings.countRsvps).mockImplementation((chapterId) =>
         Promise.resolve(chapterId === "c1" ? 3 : 5),
@@ -3234,7 +3332,7 @@ describe("GET /admin/meetings", () => {
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
       vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-01-01", attendanceCount: 12 } as never,
+        { chapterId: "c1", date: "2026-01-01", time: "19:00", attendanceCount: 12 } as never,
       ]);
       const countRsvps = vi.mocked(meetings.countRsvps);
 
@@ -3253,7 +3351,7 @@ describe("GET /admin/meetings", () => {
     vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
     try {
       vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-        { chapterId: "c1", date: "2026-01-01", attendanceCount: null } as never,
+        { chapterId: "c1", date: "2026-01-01", time: "19:00", attendanceCount: null } as never,
       ]);
       vi.mocked(meetings.countRsvps).mockResolvedValue(7);
 
@@ -3273,7 +3371,7 @@ describe("GET /admin/meetings", () => {
       vi.setSystemTime(new Date("2026-02-10T12:00:00Z")); // Tuesday, 2026-W07
       try {
         vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-          { chapterId: "c1", date: "2026-02-12", topic: null } as never, // same week
+          { chapterId: "c1", date: "2026-02-12", time: "19:00", topic: null } as never, // same week
         ]);
         vi.mocked(meetings.countRsvps).mockResolvedValue(0);
         vi.mocked(topics.getGlobalTopic).mockResolvedValue({
@@ -3299,7 +3397,7 @@ describe("GET /admin/meetings", () => {
       vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
       try {
         vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-          { chapterId: "c1", date: "2026-02-20", topic: null } as never, // a later week
+          { chapterId: "c1", date: "2026-02-20", time: "19:00", topic: null } as never, // a later week
         ]);
         vi.mocked(meetings.countRsvps).mockResolvedValue(0);
         vi.mocked(topics.getGlobalTopic).mockResolvedValue({
@@ -3324,7 +3422,7 @@ describe("GET /admin/meetings", () => {
       vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
       try {
         vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
-          { chapterId: "c1", date: "2026-02-12", topic: "Determinism" } as never,
+          { chapterId: "c1", date: "2026-02-12", time: "19:00", topic: "Determinism" } as never,
         ]);
         vi.mocked(meetings.countRsvps).mockResolvedValue(0);
         vi.mocked(topics.getGlobalTopic).mockResolvedValue({
@@ -3380,9 +3478,13 @@ describe("POST /admin/meetings/cancel", () => {
             : [],
         ),
       );
-      vi.mocked(chapters.getChapter).mockResolvedValue({
-        name: "Vancouver",
-      } as Awaited<ReturnType<typeof chapters.getChapter>>);
+      // Needed for the past-meeting check (hasMeetingStarted) ahead of the
+      // cancel itself - every item has a real 19:00 start, so whether it's
+      // "past" comes down purely to its date vs. now (2026-02-10).
+      vi.mocked(meetings.getMeetingOrVirtual).mockImplementation((chapterId, date) =>
+        Promise.resolve({ chapterId, date, time: "19:00", materialized: true } as never),
+      );
+      vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture({ name: "Vancouver" }));
 
       const res = await handler(
         makeEvent({

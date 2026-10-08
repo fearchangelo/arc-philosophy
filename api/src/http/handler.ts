@@ -3,6 +3,7 @@ import type {
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
 import { displayNameOf, isAdmin, phoneOf, pictureOf, userIdOf } from "../lib/authz.js";
+import { hasMeetingStarted } from "../lib/timezone.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as chat from "../chat/repo.js";
@@ -210,10 +211,13 @@ async function notifyRsvpdMembers(
 async function resetToNewUser(subjectUserId: string): Promise<void> {
   const memberships = await membership.listMemberships(subjectUserId);
   for (const m of memberships) {
-    const upcoming = await meetings.listUpcomingMeetings(m.chapterId);
-    for (const mtg of upcoming) {
-      const existingRsvp = await meetings.getRsvp(m.chapterId, mtg.date, subjectUserId);
-      if (existingRsvp) await meetings.cancelRsvp(m.chapterId, mtg.date, subjectUserId);
+    const chapter = await chapters.getChapter(m.chapterId);
+    if (chapter) {
+      const upcoming = await meetings.listUpcomingMeetings(m.chapterId, chapter.timezone);
+      for (const mtg of upcoming) {
+        const existingRsvp = await meetings.getRsvp(m.chapterId, mtg.date, subjectUserId);
+        if (existingRsvp) await meetings.cancelRsvp(m.chapterId, mtg.date, subjectUserId);
+      }
     }
     await membership.leaveChapter(m.chapterId, subjectUserId);
   }
@@ -427,11 +431,9 @@ export async function handler(
         const led = await membership.listLeaderships(userId);
         const perChapter = await Promise.all(
           led.map(async ({ chapterId }) => {
-            const [chapter, pending] = await Promise.all([
-              chapters.getChapter(chapterId),
-              meetings.listPendingReports(chapterId),
-            ]);
+            const chapter = await chapters.getChapter(chapterId);
             if (!chapter || chapter.status === "inactive") return [];
+            const pending = await meetings.listPendingReports(chapterId, chapter.timezone);
             return pending.map((m) => ({
               chapterId,
               chapterName: chapter.name,
@@ -794,8 +796,18 @@ export async function handler(
         // No requireMember - fully public (infra/lib/constructs/api.ts's
         // publicRoutes), so a signed-out visitor previewing/sharing this
         // chapter's link sees the next meeting and its RSVP count too.
+        const chapterForMeetings = await chapters.getChapter(p.chapterId!);
+        // No chapter found is the same "nothing to show" as before this
+        // needed a timezone - not a new 404, since this route never
+        // checked chapter existence either (a bogus id just matched
+        // nothing in listUpcomingMeetings' own query).
+        if (!chapterForMeetings) return json(200, []);
         const daysAhead = parsePositiveInt(q.daysAhead);
-        const list = await meetings.listUpcomingMeetings(p.chapterId!, daysAhead);
+        const list = await meetings.listUpcomingMeetings(
+          p.chapterId!,
+          chapterForMeetings.timezone,
+          daysAhead,
+        );
         // Enriched per-caller so a Member can tell whether they've already
         // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
         // *list* itself stays Leader/Admin-only (SPEC.md's Meetings
@@ -840,8 +852,10 @@ export async function handler(
 
       case "GET /chapters/{chapterId}/meetings/past": {
         await requireMember(claims, p.chapterId!, userId);
+        const chapterForPast = await chapters.getChapter(p.chapterId!);
+        if (!chapterForPast) return json(200, []);
         const limit = parsePositiveInt(q.limit);
-        const list = await meetings.listPastMeetings(p.chapterId!, limit);
+        const list = await meetings.listPastMeetings(p.chapterId!, chapterForPast.timezone, limit);
         const withReviews = await Promise.all(
           list.map(async (m) => ({
             ...m,
@@ -867,8 +881,17 @@ export async function handler(
         // of the "browse upcoming meetings" surface a signed-out visitor
         // gets - same 404 as not-found, rather than a distinguishable 403,
         // so this doesn't reveal whether a given past date exists either.
-        const today = new Date().toISOString().slice(0, 10);
-        if (!userId && meeting.date < today) throw new HttpError(404, "Meeting not found");
+        // Only fetches the chapter (for its timezone) when it might
+        // actually matter - the common signed-in case never needs it.
+        if (!userId) {
+          const chapterForVisibility = await chapters.getChapter(p.chapterId!);
+          if (
+            chapterForVisibility &&
+            hasMeetingStarted(meeting.date, meeting.time, chapterForVisibility.timezone)
+          ) {
+            throw new HttpError(404, "Meeting not found");
+          }
+        }
         // Falls back to that week's effective weekly topic (global publish,
         // or the chapter's own override - topics/repo.ts's same precedence
         // TopicBanner already uses) when nobody's tagged this specific
@@ -951,8 +974,15 @@ export async function handler(
         // item so a direct link (e.g. the notification this fires) still
         // resolves.
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        const today = new Date().toISOString().slice(0, 10);
-        if (p.date! < today) {
+        const [meetingForCancel, chapterForCancel] = await Promise.all([
+          meetings.getMeetingOrVirtual(p.chapterId!, p.date!),
+          chapters.getChapter(p.chapterId!),
+        ]);
+        if (
+          meetingForCancel &&
+          chapterForCancel &&
+          hasMeetingStarted(p.date!, meetingForCancel.time, chapterForCancel.timezone)
+        ) {
           throw new HttpError(400, "Only an Admin can remove a past meeting, from /admin/meetings");
         }
         await toHttpError(() => cancelAndNotify(p.chapterId!, p.date!, userId), 400);
@@ -966,8 +996,17 @@ export async function handler(
         // new `date` moves it (meetings.moveMeeting); the other fields edit
         // it in place.
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        const today = new Date().toISOString().slice(0, 10);
-        if (p.date! < today) throw new HttpError(400, "Can't edit a past meeting");
+        const [meetingForEdit, chapterForEdit] = await Promise.all([
+          meetings.getMeetingOrVirtual(p.chapterId!, p.date!),
+          chapters.getChapter(p.chapterId!),
+        ]);
+        if (
+          meetingForEdit &&
+          chapterForEdit &&
+          hasMeetingStarted(p.date!, meetingForEdit.time, chapterForEdit.timezone)
+        ) {
+          throw new HttpError(400, "Can't edit a past meeting");
+        }
 
         const b = body(event);
         // Special instructions are always editable on a single meeting
@@ -1347,6 +1386,22 @@ export async function handler(
                 new Set(stored.map((m) => `${m.chapterId}#${m.date}`)),
               )
             : [];
+        // hasMeetingStarted (below) needs each row's chapter timezone,
+        // which the denormalized ChapterSummary from listChapters doesn't
+        // carry (see its own comment) - fetched once per distinct chapter
+        // actually present here, not per meeting, so this stays bounded
+        // by chapter count rather than falling into the same O(meetings)
+        // trap the rsvpCount comment below already warns about.
+        const distinctChapterIds = [...new Set([...stored, ...virtual].map((m) => m.chapterId))];
+        const timezoneByChapterId = new Map(
+          await Promise.all(
+            distinctChapterIds.map(
+              async (id) => [id, (await chapters.getChapter(id))?.timezone ?? "UTC"] as const,
+            ),
+          ),
+        );
+        const hasStarted = (m: { chapterId: string; date: string; time: string }) =>
+          hasMeetingStarted(m.date, m.time, timezoneByChapterId.get(m.chapterId) ?? "UTC");
         // Serves both AdminMeetings.tsx ("Upcoming", where this is the
         // meaningful number - attendanceCount is always null pre-meeting)
         // and AdminPastMeetings.tsx ("Past", where the Attendance column
@@ -1381,7 +1436,7 @@ export async function handler(
             ...m,
             weeklyTopic: weeklyTopicFor(m),
             rsvpCount:
-              m.date >= today || m.attendanceCount === null
+              !hasStarted(m) || m.attendanceCount === null
                 ? await meetings.countRsvps(m.chapterId, m.date)
                 : 0,
           })),
@@ -1412,10 +1467,19 @@ export async function handler(
         requireAdmin(claims);
         const b = body(event);
         const items = (b.items as Array<{ chapterId: string; date: string }> | undefined) ?? [];
-        const today = new Date().toISOString().slice(0, 10);
         const results = await Promise.allSettled(
           items.map(async ({ chapterId, date }) => {
-            if (date < today) throw new Error("Can't cancel a past meeting");
+            const [meetingForCancel, chapterForCancel] = await Promise.all([
+              meetings.getMeetingOrVirtual(chapterId, date),
+              chapters.getChapter(chapterId),
+            ]);
+            if (
+              meetingForCancel &&
+              chapterForCancel &&
+              hasMeetingStarted(date, meetingForCancel.time, chapterForCancel.timezone)
+            ) {
+              throw new Error("Can't cancel a past meeting");
+            }
             await cancelAndNotify(chapterId, date, userId);
           }),
         );
@@ -1519,12 +1583,12 @@ export async function handler(
         const memberships = await membership.listMemberships(sub);
         const perChapter = await Promise.all(
           memberships.map(async (m) => {
-            const [chapter, upcoming, past] = await Promise.all([
-              chapters.getChapter(m.chapterId),
-              meetings.listUpcomingMeetings(m.chapterId),
-              meetings.listPastMeetings(m.chapterId),
-            ]);
+            const chapter = await chapters.getChapter(m.chapterId);
             if (!chapter) return null;
+            const [upcoming, past] = await Promise.all([
+              meetings.listUpcomingMeetings(m.chapterId, chapter.timezone),
+              meetings.listPastMeetings(m.chapterId, chapter.timezone),
+            ]);
             const base = {
               chapterId: chapter.id,
               chapterName: chapter.name,

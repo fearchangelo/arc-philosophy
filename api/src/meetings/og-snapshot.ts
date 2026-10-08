@@ -131,7 +131,7 @@ export async function publishMeetingOgSnapshots(
     const chapter = typeof chapterOrId === "string" ? await getChapter(chapterOrId) : chapterOrId;
     if (!chapter) return;
     const [upcoming, topics] = await Promise.all([
-      listUpcomingMeetings(chapter.id),
+      listUpcomingMeetings(chapter.id, chapter.timezone),
       catalog ?? listTopics(),
     ]);
     const meetings = extra ? [...upcoming.filter((m) => m.date !== extra.date), extra] : upcoming;

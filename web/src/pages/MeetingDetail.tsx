@@ -19,6 +19,7 @@ import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
+import { hasMeetingStarted } from "../lib/timezone";
 import type {
   Chapter,
   Facilitator,
@@ -244,7 +245,12 @@ export function MeetingDetail() {
     );
   }
 
-  const isPast = meeting.date < new Date().toISOString().slice(0, 10);
+  // "Past" means this meeting's actual start (date+time, in the group's
+  // own timezone) has already passed - not just that its calendar date
+  // has, which can be off by up to ~14 hours depending where the group
+  // is. Falls back to UTC for the brief moment before the chapter fetch
+  // resolves (or if it fails) - same fallback the backend uses.
+  const isPast = hasMeetingStarted(meeting.date, meeting.time, chapter?.timezone ?? "UTC");
   const topicName = meeting.materialized ? meeting.topic : null;
   // Its own topic's catalog details come with the meeting (topicDetail,
   // matched server-side - plain Members can't load the catalog itself); no
