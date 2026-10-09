@@ -32,6 +32,7 @@ import type {
   Notification,
   PastMeeting,
   PendingReport,
+  PendingReview,
   RecurrenceRule,
   Report,
   RsvpEntry,
@@ -155,6 +156,7 @@ export const api = {
   unregisterDevice: (token: string) =>
     request<void>("/me/devices", { method: "DELETE", body: JSON.stringify({ token }) }),
   getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
+  getPendingReviews: () => request<PendingReview[]>("/me/pending-reviews"),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   listFacilitators: (chapterId: string) =>
     request<Facilitator[]>(`/chapters/${chapterId}/facilitators`),
@@ -324,6 +326,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ rating, comment }),
     }),
+  dismissReview: (chapterId: string, date: string) =>
+    request<void>(`/chapters/${chapterId}/meetings/${date}/review/dismiss`, { method: "POST" }),
   createMeeting: (
     chapterId: string,
     date: string,

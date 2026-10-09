@@ -244,6 +244,10 @@ function firstNameLastInitial(name: string): string {
 // caller with no account yet.
 const PUBLIC_BROWSE_RATE_LIMIT = 300;
 
+// How far back GET /me/pending-reviews looks - same two-week window as
+// meetings.listPendingReports' Leader-side reminder.
+const PENDING_REVIEW_DAYS = 14;
+
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyStructuredResultV2> {
@@ -434,16 +438,70 @@ export async function handler(
             const chapter = await chapters.getChapter(chapterId);
             if (!chapter || chapter.status === "inactive") return [];
             const pending = await meetings.listPendingReports(chapterId, chapter.timezone);
-            return pending.map((m) => ({
-              chapterId,
-              chapterName: chapter.name,
-              country: chapter.country,
-              date: m.date,
-              time: m.time,
-              attendanceReported: m.materialized && m.attendanceCount !== null,
-              photoUploaded: m.materialized && Boolean(m.photoUrl),
-            }));
+            return Promise.all(
+              pending.map(async (m) => ({
+                chapterId,
+                chapterName: chapter.name,
+                country: chapter.country,
+                date: m.date,
+                time: m.time,
+                rsvpCount: await meetings.countRsvps(chapterId, m.date),
+                // The current values, so Home.tsx's report popup opens
+                // pre-filled with whatever half of the report is done.
+                attendanceCount: m.materialized ? m.attendanceCount : null,
+                photoUrl: (m.materialized && m.photoUrl) || null,
+                attendanceReported: m.materialized && m.attendanceCount !== null,
+                photoUploaded: m.materialized && Boolean(m.photoUrl),
+              })),
+            );
           }),
+        );
+        return json(
+          200,
+          perChapter.flat().sort((a, b) => b.date.localeCompare(a.date)),
+        );
+      }
+
+      case "GET /me/pending-reviews": {
+        // Home.tsx's "Pending reviews" - recent past meetings this caller
+        // RSVP'd to (the only per-member attendance signal - see the
+        // POST .../review route) and hasn't reviewed or dismissed yet.
+        // Skips chapters they Lead: a Facilitator counts as RSVP'd to
+        // every meeting they run (meetings.getRsvp), and their follow-up
+        // is the report (GET /me/pending-reports), not rating themselves.
+        const joined = await membership.listMemberships(userId);
+        const cutoff = new Date(Date.now() - PENDING_REVIEW_DAYS * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10);
+        const perChapter = await Promise.all(
+          joined
+            .filter((m) => m.role !== "leader")
+            .map(async ({ chapterId }) => {
+              const chapter = await chapters.getChapter(chapterId);
+              if (!chapter || chapter.status === "inactive") return [];
+              const past = (await meetings.listPastMeetings(chapterId, chapter.timezone)).filter(
+                (m) => m.date >= cutoff,
+              );
+              const pending = await Promise.all(
+                past.map(async (m) => {
+                  const [rsvp, review, dismissed] = await Promise.all([
+                    meetings.getRsvp(chapterId, m.date, userId),
+                    reviews.getReview(chapterId, m.date, userId),
+                    reviews.isReviewDismissed(chapterId, m.date, userId),
+                  ]);
+                  if (!rsvp || review || dismissed) return null;
+                  return {
+                    chapterId,
+                    chapterName: chapter.name,
+                    country: chapter.country,
+                    date: m.date,
+                    time: m.time,
+                    photoUrl: m.photoUrl ?? null,
+                  };
+                }),
+              );
+              return pending.filter((r) => r !== null);
+            }),
         );
         return json(
           200,
@@ -1104,6 +1162,15 @@ export async function handler(
           400,
         );
         return json(200, review);
+      }
+
+      case "POST /chapters/{chapterId}/meetings/{date}/review/dismiss": {
+        // Home.tsx's "Dismiss" on a pending review - hides it from
+        // GET /me/pending-reviews for good. Reviewing later from the
+        // meeting's own page still works; this only stops the nudge.
+        await requireMember(claims, p.chapterId!, userId);
+        await reviews.dismissReview(p.chapterId!, p.date!, userId);
+        return json(204, {});
       }
 
       case "POST /chapters/{chapterId}/meetings": {

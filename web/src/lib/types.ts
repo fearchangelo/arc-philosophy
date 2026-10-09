@@ -238,8 +238,23 @@ export interface PendingReport {
   country: string;
   date: string;
   time: string;
+  rsvpCount: number;
+  /** The report so far - Home.tsx's popup opens pre-filled with it. */
+  attendanceCount: number | null;
+  photoUrl: string | null;
   attendanceReported: boolean;
   photoUploaded: boolean;
+}
+
+// GET /me/pending-reviews - a recent past meeting the caller RSVP'd to and
+// hasn't reviewed or dismissed yet (Home.tsx's "Pending reviews").
+export interface PendingReview {
+  chapterId: string;
+  chapterName: string;
+  country: string;
+  date: string;
+  time: string;
+  photoUrl: string | null;
 }
 
 export interface MeetingBase {

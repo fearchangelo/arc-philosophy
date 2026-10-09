@@ -727,7 +727,8 @@ h3 {
     border-color 0.15s ease;
 }
 
-.chapter-list li:has(a):hover {
+.chapter-list li:has(a):hover,
+.chapter-list li:has(button.row-link):hover {
   box-shadow: var(--shadow-md);
   border-color: var(--line-strong);
   transform: translateY(-1px);
@@ -737,6 +738,20 @@ h3 {
   flex: 1;
   font-weight: 700;
   text-decoration: none;
+}
+
+/* A .link-row whose card opens a popup instead of navigating (Home.tsx's
+   pending reports) - a button made to look exactly like the row link. */
+.chapter-list li button.row-link {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 /* A row that's essentially a single link to somewhere else (a chapter, a
@@ -752,7 +767,8 @@ h3 {
   cursor: pointer;
 }
 
-.chapter-list li.link-row > a::before {
+.chapter-list li.link-row > a::before,
+.chapter-list li.link-row > button.row-link::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -957,7 +973,11 @@ h3 {
   max-width: 440px;
 }
 
-.form-grid label {
+/* .form-field: the same labelled block for a field that isn't one input
+   (a read-only value, star rating, upload button) - a real <label> would
+   forward clicks on its text to the first button inside it. */
+.form-grid label,
+.form-grid .form-field {
   display: flex;
   flex-direction: column;
   gap: 7px;

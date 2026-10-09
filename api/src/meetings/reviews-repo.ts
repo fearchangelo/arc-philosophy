@@ -1,5 +1,11 @@
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  TransactWriteCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { membershipKey } from "../chapters/membership-repo.js";
 import type { MeetingReview } from "../types.js";
@@ -10,6 +16,43 @@ import type { MeetingReview } from "../types.js";
 // meetings/repo.ts.
 function reviewKey(chapterId: string, date: string, userId: string) {
   return { PK: `CHAPTER#${chapterId}`, SK: `MEETING#${date}#REVIEW#${userId}` };
+}
+
+// A member's "Dismiss" on Home.tsx's pending-review nudge - another
+// sibling of the meeting (not REVIEW#, so listReviewsForMeeting's prefix
+// never picks it up). Only its existence matters.
+function reviewDismissKey(chapterId: string, date: string, userId: string) {
+  return { PK: `CHAPTER#${chapterId}`, SK: `MEETING#${date}#REVIEW_DISMISSED#${userId}` };
+}
+
+export async function dismissReview(
+  chapterId: string,
+  date: string,
+  userId: string,
+): Promise<void> {
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: {
+        ...reviewDismissKey(chapterId, date, userId),
+        chapterId,
+        date,
+        userId,
+        dismissedAt: new Date().toISOString(),
+      },
+    }),
+  );
+}
+
+export async function isReviewDismissed(
+  chapterId: string,
+  date: string,
+  userId: string,
+): Promise<boolean> {
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: reviewDismissKey(chapterId, date, userId) }),
+  );
+  return Boolean(result.Item);
 }
 
 export async function getReview(
@@ -23,12 +66,18 @@ export async function getReview(
   return result.Item as MeetingReview | undefined;
 }
 
-export async function listReviewsForMeeting(chapterId: string, date: string): Promise<MeetingReview[]> {
+export async function listReviewsForMeeting(
+  chapterId: string,
+  date: string,
+): Promise<MeetingReview[]> {
   const result = await ddb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
       KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      ExpressionAttributeValues: { ":pk": `CHAPTER#${chapterId}`, ":prefix": `MEETING#${date}#REVIEW#` },
+      ExpressionAttributeValues: {
+        ":pk": `CHAPTER#${chapterId}`,
+        ":prefix": `MEETING#${date}#REVIEW#`,
+      },
     }),
   );
   return (result.Items ?? []) as MeetingReview[];
@@ -51,7 +100,16 @@ export async function submitReview(
   comment: string,
 ): Promise<MeetingReview> {
   const now = new Date().toISOString();
-  const review: MeetingReview = { chapterId, date, userId, userName, rating, comment, createdAt: now, updatedAt: now };
+  const review: MeetingReview = {
+    chapterId,
+    date,
+    userId,
+    userName,
+    rating,
+    comment,
+    createdAt: now,
+    updatedAt: now,
+  };
 
   try {
     await ddb.send(
@@ -86,7 +144,8 @@ export async function submitReview(
     // is there, update it in place; if not, the membership condition must
     // be what failed, so this genuinely isn't a member.
     const existing = await getReview(chapterId, date, userId);
-    if (!existing) throw new Error(`Cannot review: ${userId} is not a member of chapter ${chapterId}`);
+    if (!existing)
+      throw new Error(`Cannot review: ${userId} is not a member of chapter ${chapterId}`);
 
     const updated: MeetingReview = { ...existing, rating, comment, updatedAt: now };
     await ddb.send(

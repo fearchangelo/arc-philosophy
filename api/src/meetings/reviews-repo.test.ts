@@ -1,9 +1,21 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  TransactWriteCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getReview, listReviewsForMeeting, submitReview } from "./reviews-repo.js";
+import {
+  dismissReview,
+  getReview,
+  isReviewDismissed,
+  listReviewsForMeeting,
+  submitReview,
+} from "./reviews-repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -64,7 +76,9 @@ describe("submitReview", () => {
       .rejects(new TransactionCanceledException({ message: "cancelled", $metadata: {} }));
     ddbMock.on(GetCommand).resolves({});
 
-    await expect(submitReview("c1", "2026-01-01", "u1", "Alice", 5, "x")).rejects.toThrow(/not a member/);
+    await expect(submitReview("c1", "2026-01-01", "u1", "Alice", 5, "x")).rejects.toThrow(
+      /not a member/,
+    );
     expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
   });
 });
@@ -86,5 +100,27 @@ describe("getReview / listReviewsForMeeting", () => {
       ":pk": "CHAPTER#c1",
       ":prefix": "MEETING#2026-01-01#REVIEW#",
     });
+  });
+});
+
+describe("dismissReview / isReviewDismissed", () => {
+  it("stores the dismissal as a non-REVIEW# sibling of the meeting and reads it back", async () => {
+    ddbMock.on(PutCommand).resolves({});
+    ddbMock.on(GetCommand).resolves({ Item: { userId: "u1" } });
+
+    await dismissReview("c1", "2026-01-01", "u1");
+    const key = {
+      PK: "CHAPTER#c1",
+      SK: "MEETING#2026-01-01#REVIEW_DISMISSED#u1",
+    };
+    expect(ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item).toMatchObject(key);
+
+    expect(await isReviewDismissed("c1", "2026-01-01", "u1")).toBe(true);
+    expect(ddbMock.commandCalls(GetCommand)[0]?.args[0].input.Key).toEqual(key);
+  });
+
+  it("is false when nothing was dismissed", async () => {
+    ddbMock.on(GetCommand).resolves({});
+    expect(await isReviewDismissed("c1", "2026-01-01", "u1")).toBe(false);
   });
 });

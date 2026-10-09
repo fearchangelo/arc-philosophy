@@ -3237,6 +3237,8 @@ describe("GET /me/pending-reports", () => {
       ),
     );
 
+    vi.mocked(meetings.countRsvps).mockResolvedValue(3);
+
     const res = await handler(makeEvent({ routeKey: "GET /me/pending-reports", claims: asMember }));
 
     expect(res.statusCode).toBe(200);
@@ -3247,6 +3249,9 @@ describe("GET /me/pending-reports", () => {
         country: "Canada",
         date: "2026-01-12",
         time: "18:30",
+        rsvpCount: 3,
+        attendanceCount: 4,
+        photoUrl: null,
         attendanceReported: true,
         photoUploaded: false,
       },
@@ -3256,10 +3261,85 @@ describe("GET /me/pending-reports", () => {
         country: "Canada",
         date: "2026-01-08",
         time: "19:00",
+        rsvpCount: 3,
+        attendanceCount: null,
+        photoUrl: null,
         attendanceReported: false,
         photoUploaded: false,
       },
     ]);
+  });
+});
+
+describe("GET /me/pending-reviews", () => {
+  it("lists recent RSVP'd meetings not yet reviewed or dismissed, skipping led chapters", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-20T12:00:00Z"));
+    try {
+      vi.mocked(membership.listMemberships).mockResolvedValue([
+        { chapterId: "c1", role: "member" } as never,
+        { chapterId: "c2", role: "leader" } as never,
+      ]);
+      vi.mocked(chapters.getChapter).mockResolvedValue({
+        id: "c1",
+        name: "Vancouver",
+        country: "Canada",
+        timezone: "America/Vancouver",
+        status: "active",
+      } as never);
+      vi.mocked(meetings.listPastMeetings).mockResolvedValue([
+        { date: "2026-01-15", time: "19:00", photoUrl: "https://x/p.jpg" },
+        { date: "2026-01-14", time: "19:00", photoUrl: null },
+        { date: "2026-01-13", time: "19:00", photoUrl: null },
+        { date: "2026-01-12", time: "19:00", photoUrl: null },
+        { date: "2025-12-01", time: "19:00", photoUrl: null },
+      ] as never);
+      vi.mocked(meetings.getRsvp).mockImplementation((_c, date) =>
+        Promise.resolve(date === "2026-01-12" ? undefined : ({ userId: "member1" } as never)),
+      );
+      vi.mocked(reviews.getReview).mockImplementation((_c, date) =>
+        Promise.resolve(date === "2026-01-14" ? ({ rating: 5 } as never) : undefined),
+      );
+      vi.mocked(reviews.isReviewDismissed).mockImplementation((_c, date) =>
+        Promise.resolve(date === "2026-01-13"),
+      );
+
+      const res = await handler(
+        makeEvent({ routeKey: "GET /me/pending-reviews", claims: asMember }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body ?? "[]")).toEqual([
+        {
+          chapterId: "c1",
+          chapterName: "Vancouver",
+          country: "Canada",
+          date: "2026-01-15",
+          time: "19:00",
+          photoUrl: "https://x/p.jpg",
+        },
+      ]);
+      expect(chapters.getChapter).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("POST /chapters/{chapterId}/meetings/{date}/review/dismiss", () => {
+  it("records the dismissal for a member", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as never);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review/dismiss",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-15" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(204);
+    expect(reviews.dismissReview).toHaveBeenCalledWith("c1", "2026-01-15", "member1");
   });
 });
 

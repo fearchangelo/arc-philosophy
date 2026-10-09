@@ -4,9 +4,11 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim, isGoogleAccount } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
-import { formatMeetingDate } from "../lib/formatMeeting";
-import type { Chapter, Meeting, PendingReport } from "../lib/types";
-import { t } from "../i18n";
+import { PendingReportModal } from "../components/PendingReportModal";
+import { PendingReviewModal } from "../components/PendingReviewModal";
+import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
+import type { Chapter, Meeting, PendingReport, PendingReview } from "../lib/types";
+import { t, tn } from "../i18n";
 
 const MEETINGS_PREVIEW_COUNT = 3;
 
@@ -72,6 +74,9 @@ export function Home() {
   const [meetings, setMeetings] = useState<UpcomingMeeting[] | null>(null);
   const [meetingsExpanded, setMeetingsExpanded] = useState(false);
   const [pendingReports, setPendingReports] = useState<PendingReport[]>([]);
+  const [openReport, setOpenReport] = useState<PendingReport | null>(null);
+  const [pendingReviews, setPendingReviews] = useState<PendingReview[]>([]);
+  const [openReview, setOpenReview] = useState<PendingReview | null>(null);
   // null while still loading - distinguishes "don't know yet" from "no",
   // so the checklist doesn't flash step 3 as incomplete for a moment.
   const [graduated, setGraduated] = useState<boolean | null>(null);
@@ -103,12 +108,36 @@ export function Home() {
   // chapters), so the section below simply never renders for them.
   // Failures are swallowed the same way - it's a reminder, not core
   // dashboard content worth an error banner.
-  useEffect(() => {
+  function loadPendingReports() {
     api
       .getPendingReports()
       .then(setPendingReports)
       .catch(() => {});
+  }
+
+  useEffect(loadPendingReports, []);
+
+  // Same reminder treatment for the member side: recent meetings they
+  // RSVP'd to and haven't rated (or dismissed) yet.
+  useEffect(() => {
+    api
+      .getPendingReviews()
+      .then(setPendingReviews)
+      .catch(() => {});
   }, []);
+
+  function dropPendingReview(r: PendingReview) {
+    setPendingReviews((list) =>
+      list.filter((x) => x.chapterId !== r.chapterId || x.date !== r.date),
+    );
+  }
+
+  async function handleDismissReview(r: PendingReview) {
+    dropPendingReview(r);
+    // Optimistic - if it didn't stick, the nudge just comes back on the
+    // next visit.
+    await api.dismissReview(r.chapterId, r.date).catch(() => {});
+  }
 
   useEffect(() => {
     api
@@ -253,26 +282,76 @@ export function Home() {
           <ul className="chapter-list">
             {pendingReports.map((r) => {
               const flag = flagForCountryName(r.country);
-              const needs =
-                !r.attendanceReported && !r.photoUploaded
-                  ? t("home.needsBoth")
-                  : !r.attendanceReported
-                    ? t("home.needsAttendance")
-                    : t("home.needsPhoto");
               return (
                 <li key={`${r.chapterId}:${r.date}`} className="link-row">
-                  <Link to={`/chapters/${r.chapterId}/meetings/${r.date}`}>
+                  <button type="button" className="row-link" onClick={() => setOpenReport(r)}>
                     {flag ? `${flag} ` : ""}
                     {r.chapterName}
-                  </Link>
+                  </button>
                   <span className="distance">
-                    {formatMeetingDate(r.date)} &middot; {needs}
+                    {formatMeetingDate(r.date)} &middot; {formatTime12h(r.time)} &middot;{" "}
+                    {tn("meeting.rsvps", r.rsvpCount)}
                   </span>
                 </li>
               );
             })}
           </ul>
         </div>
+      )}
+
+      {pendingReviews.length > 0 && (
+        <div className="admin-panel">
+          <h3>{t("home.pendingReviews")}</h3>
+          <p className="hint" style={{ marginTop: -4 }}>
+            {t("home.pendingReviewsHint")}
+          </p>
+          <ul className="chapter-list">
+            {pendingReviews.map((r) => {
+              const flag = flagForCountryName(r.country);
+              return (
+                <li key={`${r.chapterId}:${r.date}`} style={{ flexWrap: "wrap" }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <strong>
+                      {flag ? `${flag} ` : ""}
+                      {r.chapterName}
+                    </strong>
+                    <span className="distance" style={{ display: "block", marginTop: 2 }}>
+                      {formatMeetingDate(r.date)} &middot; {formatTime12h(r.time)}
+                    </span>
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      style={{ marginTop: 0 }}
+                      onClick={() => handleDismissReview(r)}
+                    >
+                      {t("home.dismiss")}
+                    </button>
+                    <button type="button" className="btn" onClick={() => setOpenReview(r)}>
+                      {t("home.review")}
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {openReport && (
+        <PendingReportModal
+          report={openReport}
+          onClose={() => setOpenReport(null)}
+          onSaved={loadPendingReports}
+        />
+      )}
+      {openReview && (
+        <PendingReviewModal
+          review={openReview}
+          onClose={() => setOpenReview(null)}
+          onSubmitted={() => dropPendingReview(openReview)}
+        />
       )}
 
       <div className="admin-panel">

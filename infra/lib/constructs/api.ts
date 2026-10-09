@@ -151,6 +151,7 @@ export class PhilosophyApi extends Construct {
       },
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/pending-reports", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/pending-reviews", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/me/devices",
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
@@ -204,6 +205,10 @@ export class PhilosophyApi extends Construct {
       },
       {
         path: "/chapters/{chapterId}/meetings/{date}/review",
+        methods: [apigwv2.HttpMethod.POST],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/review/dismiss",
         methods: [apigwv2.HttpMethod.POST],
       },
       {
