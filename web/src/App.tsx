@@ -38,6 +38,7 @@ import { Notifications } from "./pages/Notifications";
 import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { NearbyMeetings } from "./pages/NearbyMeetings";
 import { MyMeetings } from "./pages/MyMeetings";
+import { NewMeeting } from "./pages/NewMeeting";
 import { Profile } from "./pages/Profile";
 
 // A shared link in the sharer's language - /pt/chapters/<id>[/meetings/<date>]
@@ -161,6 +162,16 @@ export function App() {
               element={
                 <RequireAuth>
                   <NearbyMeetings />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/meetings/new"
+              element={
+                <RequireAuth>
+                  <RequireFacilitator>
+                    <NewMeeting />
+                  </RequireFacilitator>
                 </RequireAuth>
               }
             />

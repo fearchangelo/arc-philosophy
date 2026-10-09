@@ -6,7 +6,7 @@ import { t } from "../i18n";
 // catalog, or open the full list with the chevron, and still free to type
 // a topic that isn't in it. Replaces <input list> + <datalist>, which on
 // iPhone Safari looks and behaves like a plain text field (no visible
-// dropdown). Used by EditMeeting.tsx and MeetingsPanel.tsx's one-off form;
+// dropdown). Used by EditMeeting.tsx and NewMeeting.tsx's one-off form;
 // renders inside a .form-grid <label>, so it brings no label of its own.
 export function TopicCombobox({
   value,

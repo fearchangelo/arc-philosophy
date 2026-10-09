@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { PastMeeting } from "../lib/types";
 import { locale, t } from "../i18n";
@@ -36,6 +37,19 @@ export function MyMeetings() {
   const [upcoming, setUpcoming] = useState<UpcomingRow[] | null>(null);
   const [past, setPast] = useState<PastRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Facilitators and Admins get "Create meeting" here too - this is the
+  // bottom nav's Meetings tab on a phone, for Admins as well.
+  const token = getIdToken();
+  const admin = token ? isAdminClaim(decodeClaims(token)) : false;
+  const [canSchedule, setCanSchedule] = useState(admin);
+
+  useEffect(() => {
+    if (admin) return;
+    api
+      .getMyLeaderships()
+      .then((ids) => setCanSchedule(ids.length > 0))
+      .catch(() => {});
+  }, [admin]);
 
   useEffect(() => {
     api
@@ -84,7 +98,14 @@ export function MyMeetings() {
 
   return (
     <div className="page">
-      <h2>{t("nav.myMeetings")}</h2>
+      <div className="page-header">
+        <h2>{t("nav.myMeetings")}</h2>
+        {canSchedule && (
+          <Link className="btn" to="/meetings/new">
+            {t("newMeeting.button")}
+          </Link>
+        )}
+      </div>
       {error && <p className="error">{error}</p>}
 
       <div className="admin-panel">

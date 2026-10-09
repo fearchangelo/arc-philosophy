@@ -247,9 +247,16 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     <div className="page">
       <div className="page-header">
         <h2>{heading}</h2>
-        <Link className="btn outline" to="/admin/weekly-topic">
-          {t("adminMeetings.setWeeklyTopic")}
-        </Link>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn outline" to="/admin/weekly-topic">
+            {t("adminMeetings.setWeeklyTopic")}
+          </Link>
+          {mode === "upcoming" && (
+            <Link className="btn" to="/meetings/new">
+              {t("newMeeting.button")}
+            </Link>
+          )}
+        </div>
       </div>
 
       <form className="inline-form" onSubmit={handleSubmit}>

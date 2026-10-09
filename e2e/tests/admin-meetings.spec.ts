@@ -20,12 +20,16 @@ test("filtering by topic and bulk-deleting a meeting removes exactly that meetin
   await expect(firstChapterLink).toBeVisible({ timeout: 10_000 });
   await firstChapterLink.click();
 
-  await page.getByRole("button", { name: "+ Schedule a meeting" }).click();
-  const oneOffForm = page.locator("form.inline-form").filter({ has: page.locator('input[type="date"]') });
+  await page.getByRole("link", { name: "+ Create meeting" }).click();
+  // NewMeeting.tsx, with this group preselected; One-off is the default tab.
+  const oneOffForm = page.locator("form.form-grid").filter({ has: page.locator('input[type="date"]') });
   await oneOffForm.locator('input[type="date"]').fill(date);
-  await oneOffForm.locator('input[placeholder="Address"]').fill("123 E2E Test St");
-  await oneOffForm.locator('input[placeholder="Topic (optional)"]').fill(topic);
-  await oneOffForm.getByRole("button", { name: "Add" }).click();
+  await oneOffForm.locator('input[placeholder="123 Main St, Springfield"]').fill("123 E2E Test St");
+  await oneOffForm.locator('input[placeholder="Pick from the catalog or type your own"]').fill(topic);
+  await oneOffForm.getByRole("button", { name: "Create meeting" }).click();
+  const confirm = page.locator(".modal-card");
+  await expect(confirm).toContainText("Meeting created successfully.");
+  await confirm.getByRole("button", { name: "OK" }).click();
   // The topic isn't shown inline on the pill/summary line, nor anywhere
   // else on the chapter page's meeting card - only in /admin/meetings.
   // Select this meeting's pill by its date (not its formatted label -

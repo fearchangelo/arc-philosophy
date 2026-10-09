@@ -15,7 +15,7 @@ export interface RecurrenceFormState {
 }
 
 // The recurring-schedule fields, shared by EditChapter.tsx's "Meeting
-// Schedule" and MeetingsPanel.tsx's "Recurring Meeting" - both used to
+// Schedule" and NewMeeting.tsx's "Scheduled Meeting Series" - both used to
 // hand-roll the same unlabeled row of inputs, which wrapped into an
 // unreadable jumble on a phone. Rendered inside the caller's own
 // <form className="form-grid">: every field gets a visible label, short

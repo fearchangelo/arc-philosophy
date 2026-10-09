@@ -489,7 +489,6 @@ export function ChapterChat() {
         <MeetingsPanel
           chapterId={chapterId}
           canModerate={canModerate}
-          defaultAddress={chapter?.defaultMeetingAddress}
           instructions={chapter?.meetingInstructions}
         />
       )}

@@ -29,9 +29,9 @@ export function EditChapter() {
 
   // The recurring meeting schedule (day/time/cadence) is its own resource,
   // separate from the chapter fields above - a second, more discoverable
-  // entry point to exactly the same data as MeetingsPanel.tsx's "+
-  // Schedule a meeting" on the group's chat page (Leader/Admin in both
-  // places), not a duplicate feature. Its own form/save action,
+  // entry point to exactly the same data as NewMeeting.tsx's "Scheduled
+  // Meeting Series" (Leader/Admin in both places), not a duplicate
+  // feature. Its own form/save action,
   // not folded into handleSubmit below: saving the chapter fields
   // shouldn't also silently create/overwrite a schedule an Admin never
   // touched.

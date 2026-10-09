@@ -1010,7 +1010,7 @@ h3 {
 }
 
 /* Two short .form-grid fields side by side (Day + Time, Date + Time) -
-   RecurrenceFields.tsx and MeetingsPanel.tsx's one-off form. Stacks to one
+   RecurrenceFields.tsx and NewMeeting.tsx's one-off form. Stacks to one
    column on a phone. */
 .form-pair {
   display: grid;
