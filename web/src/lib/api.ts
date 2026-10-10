@@ -164,6 +164,14 @@ export const api = {
     request<void>("/me/devices", { method: "DELETE", body: JSON.stringify({ token }) }),
   getPendingReports: () => request<PendingReport[]>("/me/pending-reports"),
   getPendingReviews: () => request<PendingReview[]>("/me/pending-reviews"),
+  /** GDPR subject access - everything the app holds about the caller. */
+  exportMyData: () => request<Record<string, unknown>>("/me/data-export"),
+  /** GDPR erasure - deletes the caller's account and personal data. */
+  deleteMyAccount: () => request<unknown>("/me/account", { method: "DELETE" }),
+  exportMemberData: (sub: string) =>
+    request<Record<string, unknown>>(`/admin/users/${sub}/data-export`),
+  deleteMemberAccount: (sub: string) =>
+    request<unknown>(`/admin/users/${sub}`, { method: "DELETE" }),
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   listFacilitators: (chapterId: string) =>
     request<Facilitator[]>(`/chapters/${chapterId}/facilitators`),

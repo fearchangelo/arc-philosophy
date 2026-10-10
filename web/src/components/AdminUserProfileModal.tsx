@@ -4,6 +4,8 @@ import { initials } from "../lib/initials";
 import { flagForCountryName } from "../lib/countryCodes";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AdminMemberDetails } from "./AdminMemberDetails";
+import { api } from "../lib/api";
+import { downloadJson, exportFilename } from "../lib/personalData";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
 import { locale, t } from "../i18n";
 
@@ -19,6 +21,7 @@ export function AdminUserProfileModal({
   onGrantAdmin,
   onRevokeAdmin,
   onSetTestNewUser,
+  onDeleted,
 }: {
   user: AdminUserSummary;
   chaptersById: Map<string, ChapterSummary>;
@@ -27,10 +30,42 @@ export function AdminUserProfileModal({
   onGrantAdmin: () => Promise<void>;
   onRevokeAdmin: () => Promise<void>;
   onSetTestNewUser: (value: boolean) => Promise<void>;
+  /** After the account is deleted - drop it from the list. */
+  onDeleted: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  // A subject access request that arrived by email (privacy@...): the
+  // same file the member could download themselves.
+  async function handleExport() {
+    setBusy(true);
+    setError(null);
+    try {
+      downloadJson(await api.exportMemberData(user.sub), exportFilename(user.displayName));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("privacy.couldNotExport"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.deleteMemberAccount(user.sub);
+      setConfirmingDelete(false);
+      onDeleted();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("privacy.couldNotDelete"));
+      setBusy(false);
+      setConfirmingDelete(false);
+    }
+  }
 
   async function handleGrant() {
     setBusy(true);
@@ -222,6 +257,18 @@ export function AdminUserProfileModal({
                 {t("adminUser.setTest")}
               </button>
             )}
+            <button className="btn outline" onClick={handleExport} disabled={busy}>
+              {t("privacy.exportMember")}
+            </button>
+            <button
+              className="btn outline"
+              style={{ color: "var(--danger)", borderColor: "var(--danger)" }}
+              onClick={() => setConfirmingDelete(true)}
+              disabled={busy || isSelf}
+              title={isSelf ? t("privacy.cantDeleteSelf") : undefined}
+            >
+              {t("privacy.deleteMember")}
+            </button>
             <button className="btn outline" onClick={onClose} disabled={busy}>
               {t("common.close")}
             </button>
@@ -237,6 +284,15 @@ export function AdminUserProfileModal({
         busy={busy}
         onConfirm={handleConfirmReset}
         onCancel={() => setConfirmingReset(false)}
+      />
+      <ConfirmDialog
+        open={confirmingDelete}
+        message={t("privacy.deleteMemberConfirm", { name: user.displayName })}
+        confirmLabel={busy ? t("privacy.deleting") : t("privacy.deleteForever")}
+        danger
+        busy={busy}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmingDelete(false)}
       />
     </>
   );

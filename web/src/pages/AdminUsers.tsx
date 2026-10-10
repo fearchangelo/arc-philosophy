@@ -205,6 +205,7 @@ export function AdminUsers() {
           onGrantAdmin={() => handleGrantAdmin(selected.sub)}
           onRevokeAdmin={() => handleRevokeAdmin(selected.sub)}
           onSetTestNewUser={(value) => handleSetTestNewUser(selected.sub, value)}
+          onDeleted={() => setUsers((list) => (list ?? []).filter((u) => u.sub !== selected.sub))}
         />
       )}
     </div>

@@ -596,6 +596,22 @@ export const ja: Messages = {
   "pastMeetings.none": "過去のミートアップはまだありません。",
   "pastMeetings.titleCount": "過去のミートアップ（{count}）",
   "pastMeetings.topic": "テーマ：{topic}",
+  "privacy.cantDeleteSelf": "自分のアカウントはプロフィールから削除してください",
+  "privacy.couldNotDelete": "アカウントを削除できませんでした",
+  "privacy.couldNotExport": "データをダウンロードできませんでした",
+  "privacy.deleteAccount": "アカウントを削除",
+  "privacy.deleteConfirm":
+    "アカウントを削除しますか？プロフィール、グループ、参加表明とその履歴、レビュー、チャットメッセージ、通知が削除され、元に戻せません。",
+  "privacy.deleteForever": "完全に削除",
+  "privacy.deleteMember": "アカウントを削除",
+  "privacy.deleteMemberConfirm":
+    "{name}さんのアカウントと個人データをすべて削除しますか？本人から依頼があった場合のみ行ってください。元に戻せません。",
+  "privacy.deleting": "削除中…",
+  "privacy.download": "データをダウンロード",
+  "privacy.exportMember": "データを書き出す",
+  "privacy.yourData": "あなたのデータ",
+  "privacy.yourDataHint":
+    "保存されているあなたのデータをすべてダウンロードするか、アカウントを削除できます。",
   "profile.changePhoto": "写真を変更",
   "profile.couldNotLoad": "プロフィール情報を読み込めませんでした",
   "profile.couldNotSave": "プロフィールを保存できませんでした",

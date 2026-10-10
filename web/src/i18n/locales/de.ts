@@ -608,6 +608,22 @@ export const de: Messages = {
   "pastMeetings.none": "Noch keine vergangenen Treffen.",
   "pastMeetings.titleCount": "Vergangene Treffen ({count})",
   "pastMeetings.topic": "Thema: {topic}",
+  "privacy.cantDeleteSelf": "Lösche dein eigenes Konto in deinem Profil",
+  "privacy.couldNotDelete": "Konto konnte nicht gelöscht werden",
+  "privacy.couldNotExport": "Daten konnten nicht heruntergeladen werden",
+  "privacy.deleteAccount": "Mein Konto löschen",
+  "privacy.deleteConfirm":
+    "Konto löschen? Dein Profil, deine Gruppen, Anmeldungen samt Verlauf, Bewertungen, Chatnachrichten und Benachrichtigungen werden entfernt. Das kann nicht rückgängig gemacht werden.",
+  "privacy.deleteForever": "Endgültig löschen",
+  "privacy.deleteMember": "Konto löschen",
+  "privacy.deleteMemberConfirm":
+    "Konto von {name} und alle persönlichen Daten löschen? Nur auf ausdrücklichen Wunsch. Das kann nicht rückgängig gemacht werden.",
+  "privacy.deleting": "Wird gelöscht…",
+  "privacy.download": "Meine Daten herunterladen",
+  "privacy.exportMember": "Daten exportieren",
+  "privacy.yourData": "Deine Daten",
+  "privacy.yourDataHint":
+    "Lade eine Kopie aller Daten herunter, die wir über dich speichern, oder lösche dein Konto.",
   "profile.changePhoto": "Foto ändern",
   "profile.couldNotLoad": "Deine Profildaten konnten nicht geladen werden",
   "profile.couldNotSave": "Dein Profil konnte nicht gespeichert werden",

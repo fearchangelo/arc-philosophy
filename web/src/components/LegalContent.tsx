@@ -14,7 +14,7 @@
 // Not legal advice, and this hasn't had a lawyer's review - good enough
 // to tell a Member plainly what they're agreeing to, not a substitute for
 // real counsel before this app handles real liability.
-export const LEGAL_LAST_UPDATED = "October 7, 2026";
+export const LEGAL_LAST_UPDATED = "October 10, 2026";
 
 const CONTACT_EMAIL = "privacy@practicalphilosophy.club";
 
@@ -64,46 +64,111 @@ export function TermsContent() {
   );
 }
 
+// Written to cover the EU GDPR and UK GDPR (members in London and the EU)
+// as well as the other countries' similar laws: who's responsible, what's
+// collected and why (lawful basis), who sees it, where it's stored, how
+// long, and each right with how to use it in the app. Keep it in step with
+// what the app actually does - api/src/privacy/personal-data.ts is what
+// "Download my data" and "Delete my account" really cover.
 export function PrivacyContent() {
   return (
     <>
       <p className="hint" style={{ marginTop: 0 }}>
         Last updated {LEGAL_LAST_UPDATED}
       </p>
-      <h3>What we collect</h3>
+      <h3>Who we are</h3>
       <p>
-        Your name, email or phone number, and profile picture (from Google sign-in, or whatever you
-        enter directly); the groups you join and meetings you RSVP to; and the chat messages you
-        send. When you search for a group near you, your device's approximate location is sent to
-        find the closest ones - used for that one search only, never stored.
+        Practical Philosophy Network runs this app and is responsible (the "controller") for the
+        personal data in it. Questions or requests go to{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
-      <h3>How we use it</h3>
+      <h3>What we collect</h3>
+      <ul>
+        <li>
+          <strong>Your account:</strong> name, email or phone number, and profile picture (from
+          Google sign-in, or what you enter yourself), and your language choice.
+        </li>
+        <li>
+          <strong>Groups:</strong> which groups you join and your role in them.
+        </li>
+        <li>
+          <strong>Meetings:</strong> your RSVPs and waitlist places, and a history of every change
+          to them with the time it happened - including cancellations and how close to the start
+          they were. If a meeting uses check-in, whether you were checked in, or marked as a no-show
+          or excused.
+        </li>
+        <li>
+          <strong>What you write:</strong> chat messages, meeting reviews, topic suggestions, and
+          reports you make.
+        </li>
+        <li>
+          <strong>Notes about you:</strong> a group's Facilitators can keep a short private note
+          about a member (for example, about RSVP habits), and reports other members make about you.
+        </li>
+        <li>
+          <strong>Notifications:</strong> the notifications we send you and, if you allow push
+          notifications, a device token to deliver them.
+        </li>
+        <li>
+          <strong>Location:</strong> when you search for a group near you, your device's approximate
+          location is used for that one search and never stored.
+        </li>
+      </ul>
+      <h3>Why we use it</h3>
       <p>
-        To run the app: show you to other members of your groups, remind you about meetings you've
-        RSVP'd to, and let Leaders/Admins keep groups running smoothly. If you turn on push
-        notifications, we store a device token so we can deliver them.
+        To run the service you signed up for: show you to other members of your groups, organize
+        meetings and remind you about them. We keep the RSVP history, check-ins and Facilitator
+        notes because groups have a legitimate interest in sharing limited venue spots fairly, so
+        Facilitators can see who regularly cancels late or doesn't come. You can object to that (see
+        Your rights). We keep a log of Admin and Facilitator actions for moderation and safety.
       </p>
       <h3>Who can see what</h3>
       <p>
-        Other members of a group can see your name, picture, and messages in that group's chat. That
-        group's Leaders can also see its RSVP list and attendance. Admins can see all of this,
-        across every group, for moderation and support.
+        Other members of a group see your name, picture, messages and meeting reviews in that group,
+        and how many people RSVP'd. That group's Facilitators also see who RSVP'd, your RSVP history
+        and check-ins in that group, and their own notes about you. Admins can see all of this,
+        across every group, for moderation and support. Other members never see your RSVP history or
+        notes about you.
       </p>
-      <h3>Who we share it with</h3>
+      <h3>Where it's stored and who we share it with</h3>
       <p>
-        Google (if you sign in with Google) and Amazon Web Services (who host the app and send
-        verification texts) each see some of this data as part of making sign-in, storage, and SMS
-        work. We don't sell your data to anyone.
+        The app runs on Amazon Web Services, with data stored in Canada (which the EU and the UK
+        recognize as giving adequate protection); pictures are delivered through Amazon's worldwide
+        network. Google sees your sign-in if you use Google. We don't sell your data or share it
+        with anyone else.
       </p>
       <h3>How long we keep it</h3>
       <p>
-        As long as your account is active. Ask your chapter's Leader or an Admin to remove your
-        account, and we'll delete your personal data.
+        For as long as your account exists. When you delete your account, we delete your personal
+        data, with these exceptions: the log of Admin and Facilitator actions, and reports you made
+        about others, are kept with your name and id removed. Group photos from meetings are the
+        group's and stay up - email us if you'd like to be removed from one.
       </p>
+      <h3>Your rights</h3>
+      <ul>
+        <li>
+          <strong>See your data:</strong> Profile → <em>Download my data</em> gives you everything
+          we hold about you, as a file you can keep or take elsewhere.
+        </li>
+        <li>
+          <strong>Correct it:</strong> edit your name and picture on your Profile, or ask us.
+        </li>
+        <li>
+          <strong>Delete it:</strong> Profile → <em>Delete my account</em>, or email us.
+        </li>
+        <li>
+          <strong>Object or restrict:</strong> email us if you don't want your RSVP history or
+          check-ins kept, or want us to stop using some of your data.
+        </li>
+        <li>
+          <strong>Complain:</strong> to us first, if you like - or to your data protection authority
+          (in the UK, the ICO; in the EU, your country's authority).
+        </li>
+      </ul>
+      <p>We answer requests sent by email within one month.</p>
       <h3>Contact</h3>
       <p>
-        Questions, or a deletion request? Email{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Questions or requests? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     </>
   );

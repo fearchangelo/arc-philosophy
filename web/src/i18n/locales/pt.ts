@@ -603,6 +603,22 @@ export const pt: Messages = {
   "pastMeetings.none": "Ainda não há encontros anteriores.",
   "pastMeetings.titleCount": "Encontros anteriores ({count})",
   "pastMeetings.topic": "tema: {topic}",
+  "privacy.cantDeleteSelf": "Exclua sua própria conta pelo seu perfil",
+  "privacy.couldNotDelete": "Não foi possível excluir a conta",
+  "privacy.couldNotExport": "Não foi possível baixar os dados",
+  "privacy.deleteAccount": "Excluir minha conta",
+  "privacy.deleteConfirm":
+    "Excluir sua conta? Isso remove seu perfil, grupos, confirmações e o histórico delas, avaliações, mensagens do chat e notificações, e não pode ser desfeito.",
+  "privacy.deleteForever": "Excluir para sempre",
+  "privacy.deleteMember": "Excluir conta",
+  "privacy.deleteMemberConfirm":
+    "Excluir a conta de {name} e todos os dados pessoais? Só faça isso a pedido da pessoa. Não pode ser desfeito.",
+  "privacy.deleting": "Excluindo…",
+  "privacy.download": "Baixar meus dados",
+  "privacy.exportMember": "Exportar dados",
+  "privacy.yourData": "Seus dados",
+  "privacy.yourDataHint":
+    "Baixe uma cópia de tudo o que guardamos sobre você, ou exclua sua conta.",
   "profile.changePhoto": "Trocar foto",
   "profile.couldNotLoad": "Não foi possível carregar os dados do seu perfil",
   "profile.couldNotSave": "Não foi possível salvar seu perfil",

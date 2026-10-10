@@ -5,6 +5,8 @@ import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { signOut } from "../lib/signOut";
+import { downloadJson, exportFilename } from "../lib/personalData";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, PastMeeting } from "../lib/types";
 import { t } from "../i18n";
@@ -35,6 +37,10 @@ export function Profile() {
   const [uploading, setUploading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
 
   const displayName = [profileForm.firstName, profileForm.lastName].filter(Boolean).join(" ");
   const profileDirty =
@@ -134,6 +140,34 @@ export function Profile() {
   // Member's groups live on ChapterDirectory.tsx, and their meetings on
   // Home/My Meetings. Without it the card sits centered on its own.
   const showContent = !onboarding && (showWelcome || Boolean(error) || ledChapters.length > 0);
+
+  // GDPR: a member's own copy of everything the app holds about them, and
+  // erasure on request (api/src/privacy/personal-data.ts).
+  async function handleExport() {
+    setExporting(true);
+    setDataError(null);
+    try {
+      downloadJson(await api.exportMyData(), exportFilename(displayName || "member"));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : t("privacy.couldNotExport"));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeleting(true);
+    setDataError(null);
+    try {
+      await api.deleteMyAccount();
+      // The sign-in account is gone; this just clears the session here.
+      await signOut();
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : t("privacy.couldNotDelete"));
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
+  }
 
   return (
     <>
@@ -262,6 +296,33 @@ export function Profile() {
               {t("profile.signOut")}
             </button>
           )}
+
+          {!onboarding && (
+            <div style={{ marginTop: 24, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
+              <h4 style={{ margin: "0 0 4px" }}>{t("privacy.yourData")}</h4>
+              <p className="hint" style={{ margin: "0 0 12px" }}>
+                {t("privacy.yourDataHint")} <Link to="/privacy">{t("legal.privacy")}</Link>
+              </p>
+              <button
+                type="button"
+                className="btn outline"
+                style={{ width: "100%" }}
+                onClick={handleExport}
+                disabled={exporting}
+              >
+                {exporting ? t("common.loading") : t("privacy.download")}
+              </button>
+              <button
+                type="button"
+                className="link-btn"
+                style={{ display: "block", margin: "14px auto 0", color: "var(--danger)" }}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                {t("privacy.deleteAccount")}
+              </button>
+              {dataError && <p className="error">{dataError}</p>}
+            </div>
+          )}
         </aside>
 
         {showContent && (
@@ -294,6 +355,15 @@ export function Profile() {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmingDelete}
+        message={t("privacy.deleteConfirm")}
+        confirmLabel={deleting ? t("privacy.deleting") : t("privacy.deleteForever")}
+        danger
+        busy={deleting}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </>
   );
 }

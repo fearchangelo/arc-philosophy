@@ -611,6 +611,22 @@ export const fr: Messages = {
   "pastMeetings.none": "Aucune rencontre passée pour l'instant.",
   "pastMeetings.titleCount": "Rencontres passées ({count})",
   "pastMeetings.topic": "sujet : {topic}",
+  "privacy.cantDeleteSelf": "Supprimez votre propre compte depuis votre profil",
+  "privacy.couldNotDelete": "Impossible de supprimer le compte",
+  "privacy.couldNotExport": "Impossible de télécharger les données",
+  "privacy.deleteAccount": "Supprimer mon compte",
+  "privacy.deleteConfirm":
+    "Supprimer votre compte ? Votre profil, vos groupes, inscriptions et leur historique, avis, messages et notifications seront effacés. C'est irréversible.",
+  "privacy.deleteForever": "Supprimer définitivement",
+  "privacy.deleteMember": "Supprimer le compte",
+  "privacy.deleteMemberConfirm":
+    "Supprimer le compte de {name} et toutes ses données personnelles ? Seulement à sa demande. C'est irréversible.",
+  "privacy.deleting": "Suppression…",
+  "privacy.download": "Télécharger mes données",
+  "privacy.exportMember": "Exporter ses données",
+  "privacy.yourData": "Vos données",
+  "privacy.yourDataHint":
+    "Téléchargez une copie de tout ce que nous détenons sur vous, ou supprimez votre compte.",
   "profile.changePhoto": "Changer de photo",
   "profile.couldNotLoad": "Impossible de charger les données de votre profil",
   "profile.couldNotSave": "Impossible d'enregistrer votre profil",
