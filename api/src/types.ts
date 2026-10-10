@@ -210,6 +210,96 @@ export interface RecurrenceRule {
   /** Inherited by each occurrence's Meeting.instructions once it
    *  materializes - see that field's comment. */
   instructions?: string | null;
+  /** Spots/waitlist/check-in for every occurrence that has no settings
+   *  of its own - see meetings/rsvp-settings.ts's effectiveRsvpSettings.
+   *  Unset = everything off. */
+  rsvpSettings?: RsvpSettings | null;
+}
+
+// A meeting's attendance controls (RsvpQueue/CheckIn screens), all off by
+// default (meetings/rsvp-settings.ts's DEFAULT_RSVP_SETTINGS).
+export interface RsvpSettings {
+  /** Max members going, Facilitators not counted. null = unlimited. */
+  capacity: number | null;
+  /** When full, new RSVPs join a waitlist instead of being refused. */
+  waitlist: boolean;
+  /** A freed spot goes to the first person on the waitlist automatically
+   *  (until RSVPs close); otherwise a Facilitator picks who gets it. */
+  autoPromote: boolean;
+  /** New RSVPs stop this many hours before the start. null = until it
+   *  starts. */
+  closeHoursBefore: number | null;
+  /** A cancel within this many hours of the start counts as late in the
+   *  member's history (never shown to the member). */
+  lateCancelHours: number;
+  /** Facilitators tick people off at the meeting; whoever's left can be
+   *  flagged as a no-show. */
+  checkIn: boolean;
+}
+
+// Append-only - every change to someone's RSVP for a meeting, so a
+// cancellation no longer erases that they'd RSVP'd (or when).
+// PK=CHAPTER#<id>, SK=RSVPLOG#<userId>#<at>#<date> (meetings/rsvp-tracking.ts).
+export type RsvpAction =
+  | "going"
+  | "cancelled"
+  | "waitlisted"
+  | "left_waitlist"
+  | "promoted"
+  | "checked_in"
+  | "no_show"
+  | "excused";
+
+export interface RsvpLogEntry {
+  chapterId: string;
+  date: string;
+  userId: string;
+  action: RsvpAction;
+  at: string;
+  /** Hours from `at` to the meeting's start, at the time it happened -
+   *  null when the meeting's start couldn't be resolved. */
+  hoursBefore: number | null;
+  /** cancelled only: inside that meeting's lateCancelHours. */
+  late?: boolean;
+  /** Who did it, when it wasn't the member themselves (a Facilitator
+   *  promoting from the waitlist, or checking someone in). */
+  by?: string;
+}
+
+// PK=CHAPTER#<id>, SK=MEETING#<date>#WAITLIST#<userId> - deliberately not
+// an Rsvp: every existing RSVP reader (counts, reminders, notifications)
+// means "going", and stays that way.
+export interface WaitlistEntry {
+  chapterId: string;
+  date: string;
+  userId: string;
+  joinedAt: string;
+}
+
+export type CheckInStatus = "here" | "no_show" | "excused";
+
+// PK=CHAPTER#<id>, SK=MEETING#<date>#CHECKIN#<userId>
+export interface CheckIn {
+  chapterId: string;
+  date: string;
+  userId: string;
+  status: CheckInStatus;
+  at: string;
+  by: string;
+}
+
+// A group's saved venues (LocationPicker.tsx) - picking one fills a
+// meeting's, series' or the group's default address. A meeting keeps its
+// own copy of the address, so editing or removing a saved location never
+// rewrites meetings already scheduled there.
+// PK=CHAPTER#<id>, SK=LOCATION#<id>
+export interface MeetingLocation {
+  id: string;
+  chapterId: string;
+  name: string;
+  address: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type MeetingSource = "manual" | "recurring";
@@ -252,6 +342,11 @@ export interface Meeting {
   /** This one meeting's own picture (EditMeeting.tsx), shown instead of
    *  the group photo on its page and link preview. Unset for most. */
   imageUrl?: string | null;
+  /** This meeting's own spots/waitlist/check-in - overrides its series'
+   *  (RecurrenceRule.rsvpSettings). Unset for most. */
+  rsvpSettings?: RsvpSettings | null;
+  /** When a Facilitator finished check-in (POST .../check-in/finish). */
+  checkInFinishedAt?: string;
   createdAt: string;
 }
 
@@ -429,7 +524,11 @@ export interface Report {
 // cancel/change notifications aren't deduplicated the same way - each is
 // a direct, one-off Leader/Admin action, not a rerunnable job.
 export type NotificationType =
-  "role_elevated" | "meeting_reminder" | "meeting_canceled" | "meeting_changed";
+  | "role_elevated"
+  | "meeting_reminder"
+  | "meeting_canceled"
+  | "meeting_changed"
+  | "waitlist_promoted";
 
 export interface Notification {
   id: string;

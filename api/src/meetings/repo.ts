@@ -10,7 +10,14 @@ import {
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { hasMeetingStarted, localDateIn, zonedTimeToUtc } from "../lib/timezone.js";
 import { matchesRecurrence, nextRecurringDates } from "./occurrences.js";
-import type { Meeting, MeetingOrVirtual, RecurrenceRule, Rsvp, VirtualMeeting } from "../types.js";
+import type {
+  Meeting,
+  MeetingOrVirtual,
+  RecurrenceRule,
+  Rsvp,
+  RsvpSettings,
+  VirtualMeeting,
+} from "../types.js";
 
 // Single-table key shapes (see docs/PLAN.md's Stack section):
 //   PK=CHAPTER#<id>, SK=RECURRENCE                   -> RecurrenceRule (at
@@ -121,6 +128,7 @@ async function putMeeting(
     topic?: string | null;
     instructions?: string | null;
     imageUrl?: string | null;
+    rsvpSettings?: RsvpSettings | null;
   },
   options: {
     /** Overwrite whatever's already there instead of the default
@@ -145,6 +153,7 @@ async function putMeeting(
     photoUrl: null,
     status: "scheduled",
     ...(fields.imageUrl ? { imageUrl: fields.imageUrl } : {}),
+    ...(fields.rsvpSettings ? { rsvpSettings: fields.rsvpSettings } : {}),
     createdAt: new Date().toISOString(),
   };
   try {
@@ -294,6 +303,8 @@ export interface MeetingEdits {
   topic?: string | null;
   /** null removes the meeting's own image (back to the group photo). */
   imageUrl?: string | null;
+  /** null clears the meeting's own settings (back to its series'). */
+  rsvpSettings?: RsvpSettings | null;
 }
 
 export async function updateMeetingDetails(
@@ -370,6 +381,7 @@ export async function moveMeeting(
       topic: edits.topic !== undefined ? edits.topic : current.topic,
       instructions: edits.instructions !== undefined ? edits.instructions : current.instructions,
       imageUrl: edits.imageUrl !== undefined ? edits.imageUrl : current.imageUrl,
+      rsvpSettings: edits.rsvpSettings !== undefined ? edits.rsvpSettings : current.rsvpSettings,
     },
     { replace: Boolean(atTarget) },
   );
@@ -403,6 +415,7 @@ export async function createManualMeeting(
   address: string,
   topic?: string,
   instructions?: string | null,
+  rsvpSettings?: RsvpSettings | null,
 ): Promise<Meeting> {
   const existing = await getMeeting(chapterId, date);
   // A canceled meeting isn't happening - it shouldn't permanently block
@@ -416,7 +429,7 @@ export async function createManualMeeting(
   return putMeeting(
     chapterId,
     date,
-    { time, address, source: "manual", topic, instructions },
+    { time, address, source: "manual", topic, instructions, rsvpSettings },
     { replace: Boolean(existing) },
   );
 }
@@ -718,6 +731,25 @@ function leaderIds(chapterId: string): Promise<string[]> {
   ids.catch(() => leaderCache.delete(chapterId));
   leaderCache.set(chapterId, { at: Date.now(), ids });
   return ids;
+}
+
+// Members who RSVP'd themselves, Facilitators left out - what a meeting's
+// capacity (RsvpSettings.capacity) counts.
+export async function listGoingMemberRsvps(chapterId: string, date: string): Promise<Rsvp[]> {
+  const [stored, leaders] = await Promise.all([storedRsvps(chapterId, date), leaderIds(chapterId)]);
+  return stored.filter((r) => !leaders.includes(r.userId));
+}
+
+export async function markCheckInFinished(chapterId: string, date: string): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: meetingKey(chapterId, date),
+      UpdateExpression: "SET checkInFinishedAt = :now",
+      ExpressionAttributeValues: { ":now": new Date().toISOString() },
+      ConditionExpression: "attribute_exists(PK)",
+    }),
+  );
 }
 
 async function storedRsvps(chapterId: string, date: string): Promise<Rsvp[]> {

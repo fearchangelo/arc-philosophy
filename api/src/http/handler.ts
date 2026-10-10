@@ -10,6 +10,16 @@ import * as chat from "../chat/repo.js";
 import * as meetings from "../meetings/repo.js";
 import * as nearbyMeetings from "../meetings/nearby.js";
 import * as reviews from "../meetings/reviews-repo.js";
+import * as tracking from "../meetings/rsvp-tracking.js";
+import * as attendance from "../meetings/attendance.js";
+import { parseRsvpSettings, rsvpsClosed } from "../meetings/rsvp-settings.js";
+import {
+  firstRsvpAt,
+  outcomeFor,
+  summarize,
+  type MemberHistory,
+} from "../meetings/rsvp-history.js";
+import * as locations from "../locations/repo.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import { describeAuditEntries } from "../admin/audit-describe.js";
@@ -243,6 +253,17 @@ function firstNameLastInitial(name: string): string {
 // keyed by IP instead of phone number - the only signal available for a
 // caller with no account yet.
 const PUBLIC_BROWSE_RATE_LIMIT = 300;
+
+// How many past meetings the RSVP queue/check-in history strips cover.
+const HISTORY_STRIP_MEETINGS = 8;
+
+// A member with nothing in the window still gets a full (empty) record.
+function historyFor(history: attendance.ChapterHistory, memberId: string): MemberHistory {
+  const found = history.histories.get(memberId);
+  if (found) return found;
+  const outcomes = history.meetings.map(() => "none" as const);
+  return { outcomes, summary: summarize(outcomes), pattern: null };
+}
 
 // How far back GET /me/pending-reviews looks - same two-week window as
 // meetings.listPendingReports' Leader-side reminder.
@@ -824,6 +845,14 @@ export async function handler(
         // flag is on - silently dropped rather than rejecting the whole
         // request, since setting a recurrence at all isn't itself gated.
         const instructionsAllowed = (await flags.getFlags()).meetingInstructions;
+        // Left out of the body = keep the series' current settings, so an
+        // older client saving the schedule can't silently switch them off.
+        const rsvpSettings =
+          b.rsvpSettings === undefined
+            ? ((await meetings.getRecurrence(p.chapterId!))?.rsvpSettings ?? null)
+            : b.rsvpSettings === null
+              ? null
+              : await toHttpError(async () => parseRsvpSettings(b.rsvpSettings), 400);
         await meetings.setRecurrence({
           chapterId: p.chapterId!,
           dayOfWeek: Number(b.dayOfWeek),
@@ -836,6 +865,7 @@ export async function handler(
               ? Number(b.alternateDayOfWeek)
               : null,
           instructions: instructionsAllowed ? (b.instructions as string | undefined) || null : null,
+          rsvpSettings,
         });
         await audit.record(userId, "meeting.recurrence.set", p.chapterId!);
         // The new schedule's dates get their WhatsApp/etc. link previews.
@@ -861,11 +891,10 @@ export async function handler(
         // nothing in listUpcomingMeetings' own query).
         if (!chapterForMeetings) return json(200, []);
         const daysAhead = parsePositiveInt(q.daysAhead);
-        const list = await meetings.listUpcomingMeetings(
-          p.chapterId!,
-          chapterForMeetings.timezone,
-          daysAhead,
-        );
+        const [list, ruleForMeetings] = await Promise.all([
+          meetings.listUpcomingMeetings(p.chapterId!, chapterForMeetings.timezone, daysAhead),
+          meetings.getRecurrence(p.chapterId!),
+        ]);
         // Enriched per-caller so a Member can tell whether they've already
         // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
         // *list* itself stays Leader/Admin-only (SPEC.md's Meetings
@@ -878,6 +907,12 @@ export async function handler(
             const rsvp = await meetings.getRsvp(p.chapterId!, m.date, userId);
             return {
               ...m,
+              ...(await attendance.rsvpStateFor(
+                m,
+                ruleForMeetings,
+                chapterForMeetings.timezone,
+                userId,
+              )),
               rsvped: Boolean(rsvp),
               facilitating: Boolean(rsvp?.facilitator),
               rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
@@ -994,6 +1029,16 @@ export async function handler(
           }
         }
         const rsvp = await meetings.getRsvp(p.chapterId!, p.date!, userId);
+        const [chapterForState, ruleForState] = await Promise.all([
+          chapters.getChapter(p.chapterId!),
+          meetings.getRecurrence(p.chapterId!),
+        ]);
+        const rsvpState = await attendance.rsvpStateFor(
+          meeting,
+          ruleForState,
+          chapterForState?.timezone,
+          userId,
+        );
         // The post-meeting attendance photo (photoUrl, set via
         // MeetingReportForm after the meeting's over) is narrower than the
         // rest of this page: only this chapter's Admins/Leaders and
@@ -1013,6 +1058,7 @@ export async function handler(
           ...(meeting.materialized && meeting.photoUrl && !canSeeAttendancePhoto
             ? { photoUrl: null }
             : {}),
+          ...rsvpState,
           rsvped: Boolean(rsvp),
           facilitating: Boolean(rsvp?.facilitator),
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
@@ -1080,6 +1126,12 @@ export async function handler(
         if (b.imageUrl !== undefined) {
           edits.imageUrl = (b.imageUrl as string | null) || null;
         }
+        if (b.rsvpSettings !== undefined) {
+          edits.rsvpSettings =
+            b.rsvpSettings === null
+              ? null
+              : await toHttpError(async () => parseRsvpSettings(b.rsvpSettings), 400);
+        }
         const newDate = typeof b.date === "string" && b.date !== p.date ? b.date : null;
         if (newDate && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
           throw new HttpError(400, "Date must be YYYY-MM-DD");
@@ -1092,6 +1144,7 @@ export async function handler(
               : meetings.updateMeetingDetails(p.chapterId!, p.date!, edits),
           400,
         );
+        if (newDate) await tracking.moveWaitlist(p.chapterId!, p.date!, newDate);
         await audit.record(
           userId,
           newDate ? "meeting.move" : "meeting.update",
@@ -1186,6 +1239,7 @@ export async function handler(
               b.address as string,
               b.topic as string | undefined,
               instructionsAllowed ? (b.instructions as string | undefined) || null : null,
+              b.rsvpSettings ? parseRsvpSettings(b.rsvpSettings) : null,
             ),
           400,
         );
@@ -1214,7 +1268,50 @@ export async function handler(
         ) {
           throw new HttpError(400, "Can't RSVP to a past meeting");
         }
+        // Spots, waitlist and the RSVP cutoff (RsvpSettings - all off by
+        // default, in which case this is the plain RSVP it always was).
+        const rsvpCtx = await attendance.meetingContext(p.chapterId!, p.date!);
+        const existingRsvp = await meetings.getRsvp(p.chapterId!, p.date!, userId);
+        let rsvpStatus: "going" | "waitlisted" = "going";
+        if (!existingRsvp && rsvpCtx) {
+          const { settings, meeting: m, timeZone } = rsvpCtx;
+          if (rsvpsClosed(settings, m.date, m.time, timeZone)) {
+            throw new HttpError(400, "RSVPs for this meeting are closed");
+          }
+          if (settings.capacity !== null) {
+            const going = await meetings.listGoingMemberRsvps(p.chapterId!, p.date!);
+            if (going.length >= settings.capacity) {
+              if (!settings.waitlist) throw new HttpError(409, "This meeting is full");
+              rsvpStatus = "waitlisted";
+            }
+          }
+        }
+        const now = new Date();
+        if (rsvpStatus === "waitlisted") {
+          if (!(await tracking.getWaitlistEntry(p.chapterId!, p.date!, userId))) {
+            await tracking.joinWaitlist(p.chapterId!, p.date!, userId);
+            await tracking.logRsvpEvent({
+              chapterId: p.chapterId!,
+              date: p.date!,
+              userId,
+              action: "waitlisted",
+              at: now.toISOString(),
+              hoursBefore: attendance.hoursBefore(rsvpCtx, now),
+            });
+          }
+          return json(200, { status: "waitlisted" });
+        }
         await toHttpError(() => meetings.rsvp(p.chapterId!, p.date!, userId), 400);
+        if (!existingRsvp) {
+          await tracking.logRsvpEvent({
+            chapterId: p.chapterId!,
+            date: p.date!,
+            userId,
+            action: "going",
+            at: now.toISOString(),
+            hoursBefore: attendance.hoursBefore(rsvpCtx, now),
+          });
+        }
         // The "is meeting this week - RSVP" reminder (jobs/send-meeting-
         // reminders.ts) is moot once they've RSVP'd - clear it from their
         // inbox. Same id the job wrote it under; a no-op if none was sent.
@@ -1223,7 +1320,41 @@ export async function handler(
       }
 
       case "DELETE /chapters/{chapterId}/meetings/{date}/rsvp": {
+        // Withdraws whichever they have - a place on the waitlist, or the
+        // RSVP itself - and logs it, so the cancellation (and how close to
+        // the start it came) stays in their history.
+        const now = new Date();
+        const cancelCtx = await attendance.meetingContext(p.chapterId!, p.date!);
+        const before = attendance.hoursBefore(cancelCtx, now);
+        if (await tracking.getWaitlistEntry(p.chapterId!, p.date!, userId)) {
+          await tracking.leaveWaitlist(p.chapterId!, p.date!, userId);
+          await tracking.logRsvpEvent({
+            chapterId: p.chapterId!,
+            date: p.date!,
+            userId,
+            action: "left_waitlist",
+            at: now.toISOString(),
+            hoursBefore: before,
+          });
+          return json(204, {});
+        }
+        const cancelled = await meetings.getRsvp(p.chapterId!, p.date!, userId);
         await meetings.cancelRsvp(p.chapterId!, p.date!, userId);
+        if (cancelled && !cancelled.facilitator) {
+          await tracking.logRsvpEvent({
+            chapterId: p.chapterId!,
+            date: p.date!,
+            userId,
+            action: "cancelled",
+            at: now.toISOString(),
+            hoursBefore: before,
+            late:
+              before !== null &&
+              cancelCtx !== undefined &&
+              before < cancelCtx.settings.lateCancelHours,
+          });
+          if (cancelCtx) await attendance.fillOpenSpot(p.chapterId!, p.date!, cancelCtx);
+        }
         return json(204, {});
       }
 
@@ -1257,6 +1388,346 @@ export async function handler(
         );
         await audit.record(userId, "meeting.attendance.report", `${p.chapterId}:${p.date}`);
         return json(200, meeting);
+      }
+
+      case "GET /chapters/{chapterId}/meetings/{date}/rsvp-queue": {
+        // RsvpQueue.tsx - who's going, who's waiting and who cancelled
+        // (and when), each with their last 8 meetings. Facilitators/Admins
+        // only: this is the reliability record members are never shown.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const ctx = await attendance.meetingContext(p.chapterId!, p.date!);
+        if (!ctx) throw new HttpError(404, "Meeting not found");
+        const [history, goingRsvps, waitlist] = await Promise.all([
+          attendance.chapterHistory(p.chapterId!, ctx.timeZone, HISTORY_STRIP_MEETINGS),
+          meetings.listGoingMemberRsvps(p.chapterId!, p.date!),
+          tracking.listWaitlist(p.chapterId!, p.date!),
+        ]);
+        const historyOf = (id: string) => historyFor(history, id);
+        const goingIds = new Set(goingRsvps.map((r) => r.userId));
+        const waitingIds = new Set(waitlist.map((w) => w.userId));
+        const meetingLogs = history.logs.filter((l) => l.date === p.date);
+        const cancelled = [...new Set(meetingLogs.map((l) => l.userId))]
+          .filter((id) => !goingIds.has(id) && !waitingIds.has(id))
+          .map((id) => {
+            const mine = meetingLogs.filter((l) => l.userId === id);
+            const last = [...mine].reverse().find((l) => l.action === "cancelled");
+            return last
+              ? {
+                  userId: id,
+                  userName: history.names.get(id) ?? "Member",
+                  firstRsvpAt: firstRsvpAt(meetingLogs, id, p.date!),
+                  cancelledAt: last.at,
+                  hoursBefore: last.hoursBefore,
+                  late: Boolean(last.late),
+                  history: historyOf(id),
+                }
+              : null;
+          })
+          .filter((c) => c !== null)
+          .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
+        return json(200, {
+          settings: ctx.settings,
+          historyDates: history.meetings.map((m) => m.date),
+          going: goingRsvps
+            .map((r) => ({
+              userId: r.userId,
+              userName: history.names.get(r.userId) ?? "Member",
+              rsvpAt: firstRsvpAt(meetingLogs, r.userId, p.date!) ?? r.rsvpAt,
+              history: historyOf(r.userId),
+            }))
+            .sort((a, b) => a.rsvpAt.localeCompare(b.rsvpAt)),
+          waitlist: waitlist.map((w, i) => ({
+            userId: w.userId,
+            userName: history.names.get(w.userId) ?? "Member",
+            joinedAt: w.joinedAt,
+            position: i + 1,
+            history: historyOf(w.userId),
+          })),
+          cancelled,
+        });
+      }
+
+      case "POST /chapters/{chapterId}/meetings/{date}/waitlist/{userId}/promote": {
+        // "Give spot" - a Facilitator's pick from the waitlist, even past
+        // capacity (they know the regulars who'll actually come).
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        if (!(await tracking.getWaitlistEntry(p.chapterId!, p.date!, p.userId!))) {
+          throw new HttpError(404, "That member isn't on the waitlist");
+        }
+        const ctx = await attendance.meetingContext(p.chapterId!, p.date!);
+        await toHttpError(
+          () => attendance.promoteFromWaitlist(p.chapterId!, p.date!, p.userId!, ctx, userId),
+          400,
+        );
+        await audit.record(
+          userId,
+          "meeting.waitlist.promote",
+          `${p.chapterId}:${p.date}:${p.userId}`,
+        );
+        return json(204, {});
+      }
+
+      case "GET /chapters/{chapterId}/meetings/{date}/check-in": {
+        // CheckIn.tsx - everyone going (Facilitators aside), the waitlist,
+        // walk-ins already checked in, and the rest of the group to add a
+        // walk-in from.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const ctx = await attendance.meetingContext(p.chapterId!, p.date!);
+        if (!ctx) throw new HttpError(404, "Meeting not found");
+        const [history, goingRsvps, waitlist, checkIns, members] = await Promise.all([
+          attendance.chapterHistory(p.chapterId!, ctx.timeZone, HISTORY_STRIP_MEETINGS),
+          meetings.listGoingMemberRsvps(p.chapterId!, p.date!),
+          tracking.listWaitlist(p.chapterId!, p.date!),
+          tracking.listCheckIns(p.chapterId!, p.date!),
+          membership.listMembers(p.chapterId!),
+        ]);
+        const statusOf = (id: string) => checkIns.find((c) => c.userId === id)?.status ?? null;
+        const person = (id: string) => ({
+          userId: id,
+          userName: history.names.get(id) ?? "Member",
+          status: statusOf(id),
+          summary: historyFor(history, id).summary,
+        });
+        const listed = new Set([
+          ...goingRsvps.map((r) => r.userId),
+          ...waitlist.map((w) => w.userId),
+        ]);
+        return json(200, {
+          settings: ctx.settings,
+          finishedAt: ctx.meeting.materialized ? (ctx.meeting.checkInFinishedAt ?? null) : null,
+          going: goingRsvps
+            .map((r) => person(r.userId))
+            .sort((a, b) => a.userName.localeCompare(b.userName)),
+          waitlist: waitlist.map((w) => person(w.userId)),
+          walkIns: checkIns.filter((c) => !listed.has(c.userId)).map((c) => person(c.userId)),
+          others: members
+            .filter((m) => m.role !== "leader" && !listed.has(m.userId) && !statusOf(m.userId))
+            .map((m) => ({ userId: m.userId, userName: m.userName ?? "Member" }))
+            .sort((a, b) => a.userName.localeCompare(b.userName)),
+        });
+      }
+
+      case "PUT /chapters/{chapterId}/meetings/{date}/check-in/{userId}": {
+        // One tap on CheckIn.tsx - checks someone in ({here: true}) or
+        // undoes it ({here: false}).
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const ctx = await attendance.meetingContext(p.chapterId!, p.date!);
+        if (!ctx) throw new HttpError(404, "Meeting not found");
+        if (!ctx.settings.checkIn) {
+          throw new HttpError(400, "Check-in isn't turned on for this meeting");
+        }
+        if (body(event).here === true) {
+          const item = await tracking.setCheckIn(p.chapterId!, p.date!, p.userId!, "here", userId);
+          await tracking.logRsvpEvent({
+            chapterId: p.chapterId!,
+            date: p.date!,
+            userId: p.userId!,
+            action: "checked_in",
+            at: item.at,
+            hoursBefore: attendance.hoursBefore(ctx),
+            by: userId,
+          });
+        } else {
+          await tracking.removeCheckIn(p.chapterId!, p.date!, p.userId!);
+        }
+        return json(204, {});
+      }
+
+      case "POST /chapters/{chapterId}/meetings/{date}/check-in/finish": {
+        // NoShows.tsx's Save - everyone going who wasn't checked in gets
+        // the outcome picked for them (no-show unless excused or "was
+        // here"), and the headcount becomes the meeting's attendance.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const ctx = await attendance.meetingContext(p.chapterId!, p.date!);
+        if (!ctx) throw new HttpError(404, "Meeting not found");
+        if (!ctx.settings.checkIn) {
+          throw new HttpError(400, "Check-in isn't turned on for this meeting");
+        }
+        const outcomes = (body(event).outcomes ?? {}) as Record<string, unknown>;
+        const [goingRsvps, existing] = await Promise.all([
+          meetings.listGoingMemberRsvps(p.chapterId!, p.date!),
+          tracking.listCheckIns(p.chapterId!, p.date!),
+        ]);
+        const here = new Set(existing.filter((c) => c.status === "here").map((c) => c.userId));
+        let noShows = 0;
+        for (const r of goingRsvps) {
+          if (here.has(r.userId)) continue;
+          const pick = outcomes[r.userId];
+          const status = pick === "here" || pick === "excused" ? pick : "no_show";
+          const item = await tracking.setCheckIn(p.chapterId!, p.date!, r.userId, status, userId);
+          if (status === "here") here.add(r.userId);
+          if (status === "no_show") noShows += 1;
+          await tracking.logRsvpEvent({
+            chapterId: p.chapterId!,
+            date: p.date!,
+            userId: r.userId,
+            action: status === "here" ? "checked_in" : status,
+            at: item.at,
+            hoursBefore: attendance.hoursBefore(ctx),
+            by: userId,
+          });
+        }
+        await toHttpError(
+          () => meetings.reportAttendance(p.chapterId!, p.date!, { attendanceCount: here.size }),
+          400,
+        );
+        await meetings.markCheckInFinished(p.chapterId!, p.date!);
+        await audit.record(userId, "meeting.checkin.finish", `${p.chapterId}:${p.date}`);
+        return json(200, { attendanceCount: here.size, noShows });
+      }
+
+      case "GET /chapters/{chapterId}/rsvp-report": {
+        // RsvpReport.tsx - every member who RSVP'd in the last N meetings,
+        // with their record and when they tend to cancel.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const chapter = await chapters.getChapter(p.chapterId!);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const count = Math.min(parsePositiveInt(q.meetings) ?? 12, 52);
+        const history = await attendance.chapterHistory(p.chapterId!, chapter.timezone, count);
+        return json(200, {
+          meetings: history.meetings,
+          members: [...history.histories.entries()]
+            .map(([id, h]) => ({ userId: id, userName: history.names.get(id) ?? "Member", ...h }))
+            .filter((m) => m.summary.total > 0)
+            .sort(
+              (a, b) =>
+                b.summary.noShows +
+                  b.summary.lateCancels -
+                  (a.summary.noShows + a.summary.lateCancels) ||
+                a.userName.localeCompare(b.userName),
+            ),
+        });
+      }
+
+      case "GET /chapters/{chapterId}/rsvp-export": {
+        // The report's "Download CSV" - the raw log (every RSVP change)
+        // and one row per member per meeting; the web app writes the CSV.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const chapter = await chapters.getChapter(p.chapterId!);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const count = Math.min(parsePositiveInt(q.meetings) ?? 12, 52);
+        const history = await attendance.chapterHistory(p.chapterId!, chapter.timezone, count);
+        const from = history.meetings[0]?.date ?? "9999-12-31";
+        const nameOf = (id: string) => history.names.get(id) ?? "Member";
+        return json(200, {
+          timeZone: chapter.timezone,
+          events: history.logs
+            .filter((l) => l.date >= from)
+            .map((l) => ({ ...l, userName: nameOf(l.userId) })),
+          rows: history.meetings.flatMap((m, i) =>
+            [...history.histories.entries()]
+              .filter(([, h]) => h.outcomes[i] !== "none")
+              .map(([id, h]) => {
+                const mine = history.logs.filter((l) => l.userId === id && l.date === m.date);
+                const cancel = [...mine].reverse().find((l) => l.action === "cancelled");
+                return {
+                  userName: nameOf(id),
+                  date: m.date,
+                  time: m.time,
+                  firstRsvpAt: firstRsvpAt(mine, id, m.date),
+                  cancelledAt: cancel?.at ?? null,
+                  hoursBefore: cancel?.hoursBefore ?? null,
+                  outcome: h.outcomes[i],
+                };
+              }),
+          ),
+        });
+      }
+
+      case "GET /chapters/{chapterId}/members/{userId}/rsvp-history": {
+        // MemberHistoryModal.tsx - one member's RSVP timeline in this group.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const chapter = await chapters.getChapter(p.chapterId!);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const [history, member, note] = await Promise.all([
+          attendance.chapterHistory(p.chapterId!, chapter.timezone, 12, p.userId!),
+          membership.getMembership(p.chapterId!, p.userId!),
+          tracking.getMemberNote(p.chapterId!, p.userId!),
+        ]);
+        const dates = [...new Set(history.logs.map((l) => l.date))].sort().reverse().slice(0, 12);
+        const timeline = await Promise.all(
+          dates.map(async (date) => {
+            const [meeting, checkIns, current] = await Promise.all([
+              meetings.getMeetingOrVirtual(p.chapterId!, date),
+              tracking.listCheckIns(p.chapterId!, date),
+              meetings.getRsvp(p.chapterId!, date, p.userId!),
+            ]);
+            const events = history.logs.filter((l) => l.date === date);
+            const time = meeting?.time ?? "00:00";
+            return {
+              date,
+              time,
+              outcome: outcomeFor(
+                { date, started: hasMeetingStarted(date, time, chapter.timezone) },
+                events,
+                checkIns.find((c) => c.userId === p.userId),
+                Boolean(current),
+              ),
+              events,
+            };
+          }),
+        );
+        const h = historyFor(history, p.userId!);
+        return json(200, {
+          userId: p.userId,
+          userName: member?.userName ?? history.names.get(p.userId!) ?? "Member",
+          joinedAt: member?.joinedAt ?? null,
+          note: note?.note ?? "",
+          summary: h.summary,
+          pattern: h.pattern,
+          timeline,
+        });
+      }
+
+      case "PUT /chapters/{chapterId}/members/{userId}/note": {
+        // A Facilitator's private note on a member (e.g. "asked to stop
+        // spot-hogging, Oct 9") - never shown to the member.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const note = String(body(event).note ?? "").slice(0, 2000);
+        await tracking.setMemberNote(p.chapterId!, p.userId!, note, userId);
+        await audit.record(userId, "member.note.set", `${p.chapterId}:${p.userId}`);
+        return json(204, {});
+      }
+
+      case "GET /chapters/{chapterId}/locations": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        return json(200, await locations.listLocations(p.chapterId!));
+      }
+
+      case "POST /chapters/{chapterId}/locations": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const location = await toHttpError(
+          () =>
+            locations.createLocation(
+              p.chapterId!,
+              body(event) as { name: unknown; address: unknown },
+            ),
+          400,
+        );
+        await audit.record(userId, "location.create", `${p.chapterId}:${location.name}`);
+        return json(201, location);
+      }
+
+      case "PUT /chapters/{chapterId}/locations/{locationId}": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const location = await toHttpError(
+          () =>
+            locations.updateLocation(
+              p.chapterId!,
+              p.locationId!,
+              body(event) as { name: unknown; address: unknown },
+            ),
+          400,
+        );
+        await audit.record(userId, "location.update", `${p.chapterId}:${location.name}`);
+        return json(200, location);
+      }
+
+      case "DELETE /chapters/{chapterId}/locations/{locationId}": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await locations.deleteLocation(p.chapterId!, p.locationId!);
+        await audit.record(userId, "location.delete", `${p.chapterId}:${p.locationId}`);
+        return json(204, {});
       }
 
       case "GET /chapters/{chapterId}/meetings/{date}/photo-upload-url": {

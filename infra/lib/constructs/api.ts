@@ -224,6 +224,38 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.PUT],
       },
       {
+        path: "/chapters/{chapterId}/meetings/{date}/rsvp-queue",
+        methods: [apigwv2.HttpMethod.GET],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/waitlist/{userId}/promote",
+        methods: [apigwv2.HttpMethod.POST],
+      },
+      { path: "/chapters/{chapterId}/meetings/{date}/check-in", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/check-in/{userId}",
+        methods: [apigwv2.HttpMethod.PUT],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/check-in/finish",
+        methods: [apigwv2.HttpMethod.POST],
+      },
+      { path: "/chapters/{chapterId}/rsvp-report", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/chapters/{chapterId}/rsvp-export", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/chapters/{chapterId}/members/{userId}/rsvp-history",
+        methods: [apigwv2.HttpMethod.GET],
+      },
+      { path: "/chapters/{chapterId}/members/{userId}/note", methods: [apigwv2.HttpMethod.PUT] },
+      {
+        path: "/chapters/{chapterId}/locations",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST],
+      },
+      {
+        path: "/chapters/{chapterId}/locations/{locationId}",
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+      },
+      {
         path: "/chapters/{chapterId}/meetings/{date}/photo-upload-url",
         methods: [apigwv2.HttpMethod.GET],
       },
