@@ -1,4 +1,5 @@
 import { weekdayName } from "../lib/formatMeeting";
+import { LocationPicker } from "./LocationPicker";
 import { t } from "../i18n";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -22,10 +23,13 @@ export interface RecurrenceFormState {
 // ones pair up side by side (.form-pair), and it all stacks to one column
 // on narrow screens. State stays with the caller.
 export function RecurrenceFields({
+  chapterId,
   form,
   onChange,
   showInstructions,
 }: {
+  /** For the saved-locations picker. */
+  chapterId: string;
   form: RecurrenceFormState;
   onChange: (patch: Partial<RecurrenceFormState>) => void;
   showInstructions: boolean;
@@ -112,15 +116,15 @@ export function RecurrenceFields({
         </label>
       )}
 
-      <label>
+      <div className="form-field">
         {t("form.address")}
-        <input
-          placeholder={t("form.addressPlaceholder")}
+        <LocationPicker
+          chapterId={chapterId}
           value={form.address}
-          onChange={(e) => onChange({ address: e.target.value })}
+          onChange={(address) => onChange({ address })}
           required
         />
-      </label>
+      </div>
       {showInstructions && (
         <label>
           {t("form.instructionsOptional")}

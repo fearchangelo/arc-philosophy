@@ -6,6 +6,9 @@ import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { RecurrenceFields, type RecurrenceFormState } from "../components/RecurrenceFields";
 import { TopicCombobox } from "../components/TopicCombobox";
+import { LocationPicker } from "../components/LocationPicker";
+import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
+import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from "../lib/types";
 import { t } from "../i18n";
 
 type Kind = "series" | "oneOff";
@@ -46,6 +49,8 @@ export function NewMeeting() {
   const [kind, setKind] = useState<Kind>("oneOff");
   const [recurrenceForm, setRecurrenceForm] = useState<RecurrenceFormState>(blankRecurrence());
   const [oneOffForm, setOneOffForm] = useState(blankOneOff());
+  const [seriesSettings, setSeriesSettings] = useState<RsvpSettings>(DEFAULT_RSVP_SETTINGS);
+  const [oneOffSettings, setOneOffSettings] = useState<RsvpSettings>(DEFAULT_RSVP_SETTINGS);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +88,8 @@ export function NewMeeting() {
         if (stale) return;
         const address = chapter.defaultMeetingAddress ?? "";
         setOneOffForm(blankOneOff(address));
+        setOneOffSettings(DEFAULT_RSVP_SETTINGS);
+        setSeriesSettings(rule?.rsvpSettings ?? DEFAULT_RSVP_SETTINGS);
         setRecurrenceForm(
           rule
             ? {
@@ -119,6 +126,7 @@ export function NewMeeting() {
           ? Number(recurrenceForm.alternateDayOfWeek)
           : null,
         instructions: recurrenceForm.instructions || null,
+        rsvpSettings: seriesSettings,
       });
       setSuccess(t("newMeeting.seriesSaved"));
     } catch (err) {
@@ -140,6 +148,7 @@ export function NewMeeting() {
         oneOffForm.address,
         oneOffForm.topic || undefined,
         oneOffForm.instructions || null,
+        oneOffSettings,
       );
       setSuccess(t("newMeeting.created"));
     } catch (err) {
@@ -206,10 +215,12 @@ export function NewMeeting() {
             {t("newMeeting.seriesHint")}
           </p>
           <RecurrenceFields
+            chapterId={chapterId}
             form={recurrenceForm}
             onChange={(patch) => setRecurrenceForm((f) => ({ ...f, ...patch }))}
             showInstructions={flags.meetingInstructions}
           />
+          <RsvpSettingsFields value={seriesSettings} onChange={setSeriesSettings} />
           <div>
             <button className="btn" type="submit" disabled={!chapterId || submitting}>
               {submitting ? t("common.saving") : t("common.save")}
@@ -238,15 +249,15 @@ export function NewMeeting() {
               />
             </label>
           </div>
-          <label>
+          <div className="form-field">
             {t("form.address")}
-            <input
-              placeholder={t("form.addressPlaceholder")}
+            <LocationPicker
+              chapterId={chapterId}
               value={oneOffForm.address}
-              onChange={(e) => setOneOffForm((f) => ({ ...f, address: e.target.value }))}
+              onChange={(address) => setOneOffForm((f) => ({ ...f, address }))}
               required
             />
-          </label>
+          </div>
           <label>
             {t("form.topicOptional")}
             <TopicCombobox
@@ -266,6 +277,7 @@ export function NewMeeting() {
               />
             </label>
           )}
+          <RsvpSettingsFields value={oneOffSettings} onChange={setOneOffSettings} />
           <div>
             <button className="btn" type="submit" disabled={!chapterId || submitting}>
               {submitting ? t("common.saving") : t("newMeeting.create")}

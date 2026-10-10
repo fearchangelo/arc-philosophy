@@ -191,6 +191,9 @@ export interface RecurrenceRule {
    *  intervalWeeks > 1 in practice. */
   alternateDayOfWeek?: number | null;
   instructions?: string | null;
+  /** Spots/waitlist/check-in for every occurrence (unless one has its
+   *  own). Unset/null = all off. */
+  rsvpSettings?: RsvpSettings | null;
 }
 
 export type MeetingSource = "manual" | "recurring";
@@ -277,6 +280,15 @@ export interface MeetingBase {
    *  Withdraw, which wouldn't change anything for them. */
   facilitating?: boolean;
   rsvpCount: number;
+  /** Effective spots/waitlist/check-in settings (api meetings/rsvp-
+   *  settings.ts) - all off unless a Facilitator turned them on. */
+  rsvpSettings: RsvpSettings;
+  /** null when there's no capacity. */
+  spotsLeft: number | null;
+  waitlistCount: number;
+  /** The caller's place on the waitlist (1 = next), null if not on it. */
+  waitlistPosition: number | null;
+  rsvpsClosed: boolean;
   /** The topic live for this meeting's own week (null past the current
    *  week, since topics aren't scheduled ahead of time yet) - distinct
    *  from a materialized meeting's own manual `topic` override below. */
@@ -286,6 +298,7 @@ export interface MeetingBase {
 export type Meeting =
   | (MeetingBase & {
       materialized: true;
+      checkInFinishedAt?: string;
       attendanceCount: number | null;
       photoUrl: string | null;
       topic: string | null;
@@ -450,7 +463,11 @@ export interface Report {
 }
 
 export type NotificationType =
-  "role_elevated" | "meeting_reminder" | "meeting_canceled" | "meeting_changed";
+  | "role_elevated"
+  | "meeting_reminder"
+  | "meeting_canceled"
+  | "meeting_changed"
+  | "waitlist_promoted";
 
 export interface Notification {
   id: string;
@@ -461,4 +478,162 @@ export interface Notification {
   link: string | null;
   read: boolean;
   createdAt: string;
+}
+
+// A meeting's (or series') attendance controls - mirrors api/src/types.ts.
+export interface RsvpSettings {
+  capacity: number | null;
+  waitlist: boolean;
+  autoPromote: boolean;
+  closeHoursBefore: number | null;
+  lateCancelHours: number;
+  checkIn: boolean;
+}
+
+export const DEFAULT_RSVP_SETTINGS: RsvpSettings = {
+  capacity: null,
+  waitlist: false,
+  autoPromote: false,
+  closeHoursBefore: null,
+  lateCancelHours: 24,
+  checkIn: false,
+};
+
+// One member at one meeting (api meetings/rsvp-history.ts's Outcome).
+export type Outcome =
+  | "came"
+  | "no_show"
+  | "excused"
+  | "late_cancel"
+  | "cancelled"
+  | "rsvped"
+  | "going"
+  | "waitlist"
+  | "none";
+
+export interface HistorySummary {
+  total: number;
+  kept: number;
+  came: number;
+  lateCancels: number;
+  noShows: number;
+  excused: number;
+  cancelled: number;
+}
+
+export interface CancelPattern {
+  weekday: number;
+  partOfDay: "morning" | "afternoon" | "evening" | "night";
+  avgHoursBefore: number;
+}
+
+export interface MemberHistory {
+  outcomes: Outcome[];
+  summary: HistorySummary;
+  pattern: CancelPattern | null;
+}
+
+export type RsvpAction =
+  | "going"
+  | "cancelled"
+  | "waitlisted"
+  | "left_waitlist"
+  | "promoted"
+  | "checked_in"
+  | "no_show"
+  | "excused";
+
+export interface RsvpLogEntry {
+  chapterId: string;
+  date: string;
+  userId: string;
+  action: RsvpAction;
+  at: string;
+  hoursBefore: number | null;
+  late?: boolean;
+  by?: string;
+}
+
+// GET .../meetings/:date/rsvp-queue (RsvpQueue.tsx)
+export interface RsvpQueue {
+  settings: RsvpSettings;
+  historyDates: string[];
+  going: Array<{ userId: string; userName: string; rsvpAt: string; history: MemberHistory }>;
+  waitlist: Array<{
+    userId: string;
+    userName: string;
+    joinedAt: string;
+    position: number;
+    history: MemberHistory;
+  }>;
+  cancelled: Array<{
+    userId: string;
+    userName: string;
+    firstRsvpAt: string | null;
+    cancelledAt: string;
+    hoursBefore: number | null;
+    late: boolean;
+    history: MemberHistory;
+  }>;
+}
+
+export type CheckInStatus = "here" | "no_show" | "excused";
+
+export interface CheckInPerson {
+  userId: string;
+  userName: string;
+  status: CheckInStatus | null;
+  summary: HistorySummary;
+}
+
+// GET .../meetings/:date/check-in (CheckIn.tsx)
+export interface CheckInData {
+  settings: RsvpSettings;
+  finishedAt: string | null;
+  going: CheckInPerson[];
+  waitlist: CheckInPerson[];
+  walkIns: CheckInPerson[];
+  others: Array<{ userId: string; userName: string }>;
+}
+
+// GET /chapters/:id/rsvp-report (RsvpReport.tsx)
+export interface RsvpReport {
+  meetings: Array<{ date: string; time: string }>;
+  members: Array<MemberHistory & { userId: string; userName: string }>;
+}
+
+// GET /chapters/:id/rsvp-export
+export interface RsvpExport {
+  timeZone: string;
+  events: Array<RsvpLogEntry & { userName: string }>;
+  rows: Array<{
+    userName: string;
+    date: string;
+    time: string;
+    firstRsvpAt: string | null;
+    cancelledAt: string | null;
+    hoursBefore: number | null;
+    outcome: Outcome;
+  }>;
+}
+
+// GET /chapters/:id/members/:userId/rsvp-history (MemberHistoryModal.tsx)
+export interface MemberRsvpHistory {
+  userId: string;
+  userName: string;
+  joinedAt: string | null;
+  note: string;
+  summary: HistorySummary;
+  pattern: CancelPattern | null;
+  timeline: Array<{ date: string; time: string; outcome: Outcome; events: RsvpLogEntry[] }>;
+}
+
+// A group's saved venue (LocationPicker.tsx).
+export interface MeetingLocation {
+  id: string;
+  chapterId: string;
+  name: string;
+  address: string;
+  createdAt: string;
+  updatedAt: string;
 }

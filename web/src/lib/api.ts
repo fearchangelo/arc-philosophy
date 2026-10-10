@@ -33,6 +33,13 @@ import type {
   PastMeeting,
   PendingReport,
   PendingReview,
+  CheckInData,
+  MeetingLocation,
+  MemberRsvpHistory,
+  RsvpExport,
+  RsvpQueue,
+  RsvpReport,
+  RsvpSettings,
   RecurrenceRule,
   Report,
   RsvpEntry,
@@ -315,6 +322,8 @@ export const api = {
       instructions?: string | null;
       /** null goes back to the group photo. */
       imageUrl?: string | null;
+      /** null goes back to the series' settings. */
+      rsvpSettings?: RsvpSettings | null;
     },
   ) =>
     request<Meeting>(`/chapters/${chapterId}/meetings/${date}`, {
@@ -335,10 +344,11 @@ export const api = {
     address: string,
     topic?: string,
     instructions?: string | null,
+    rsvpSettings?: RsvpSettings | null,
   ) =>
     request<Meeting>(`/chapters/${chapterId}/meetings`, {
       method: "POST",
-      body: JSON.stringify({ date, time, address, topic, instructions }),
+      body: JSON.stringify({ date, time, address, topic, instructions, rsvpSettings }),
     }),
   getRecurrence: (chapterId: string) =>
     request<RecurrenceRule | null>(`/chapters/${chapterId}/recurrence`),
@@ -346,8 +356,58 @@ export const api = {
     request(`/chapters/${chapterId}/recurrence`, { method: "PUT", body: JSON.stringify(rule) }),
   removeRecurrence: (chapterId: string) =>
     request(`/chapters/${chapterId}/recurrence`, { method: "DELETE" }),
+  /** undefined = going; {status: "waitlisted"} when the meeting was full. */
   rsvp: (chapterId: string, date: string) =>
-    request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "POST" }),
+    request<{ status: "waitlisted" } | undefined>(`/chapters/${chapterId}/meetings/${date}/rsvp`, {
+      method: "POST",
+    }),
+  getRsvpQueue: (chapterId: string, date: string) =>
+    request<RsvpQueue>(`/chapters/${chapterId}/meetings/${date}/rsvp-queue`),
+  promoteFromWaitlist: (chapterId: string, date: string, userId: string) =>
+    request<void>(`/chapters/${chapterId}/meetings/${date}/waitlist/${userId}/promote`, {
+      method: "POST",
+    }),
+  getCheckIn: (chapterId: string, date: string) =>
+    request<CheckInData>(`/chapters/${chapterId}/meetings/${date}/check-in`),
+  setCheckedIn: (chapterId: string, date: string, userId: string, here: boolean) =>
+    request<void>(`/chapters/${chapterId}/meetings/${date}/check-in/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify({ here }),
+    }),
+  finishCheckIn: (
+    chapterId: string,
+    date: string,
+    outcomes: Record<string, "no_show" | "excused" | "here">,
+  ) =>
+    request<{ attendanceCount: number; noShows: number }>(
+      `/chapters/${chapterId}/meetings/${date}/check-in/finish`,
+      { method: "POST", body: JSON.stringify({ outcomes }) },
+    ),
+  getRsvpReport: (chapterId: string, meetings: number) =>
+    request<RsvpReport>(`/chapters/${chapterId}/rsvp-report?meetings=${meetings}`),
+  getRsvpExport: (chapterId: string, meetings: number) =>
+    request<RsvpExport>(`/chapters/${chapterId}/rsvp-export?meetings=${meetings}`),
+  getMemberRsvpHistory: (chapterId: string, userId: string) =>
+    request<MemberRsvpHistory>(`/chapters/${chapterId}/members/${userId}/rsvp-history`),
+  setMemberNote: (chapterId: string, userId: string, note: string) =>
+    request<void>(`/chapters/${chapterId}/members/${userId}/note`, {
+      method: "PUT",
+      body: JSON.stringify({ note }),
+    }),
+  listLocations: (chapterId: string) =>
+    request<MeetingLocation[]>(`/chapters/${chapterId}/locations`),
+  createLocation: (chapterId: string, fields: { name: string; address: string }) =>
+    request<MeetingLocation>(`/chapters/${chapterId}/locations`, {
+      method: "POST",
+      body: JSON.stringify(fields),
+    }),
+  updateLocation: (chapterId: string, id: string, fields: { name: string; address: string }) =>
+    request<MeetingLocation>(`/chapters/${chapterId}/locations/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(fields),
+    }),
+  deleteLocation: (chapterId: string, id: string) =>
+    request<void>(`/chapters/${chapterId}/locations/${id}`, { method: "DELETE" }),
   cancelRsvp: (chapterId: string, date: string) =>
     request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "DELETE" }),
   listRsvps: (chapterId: string, date: string) =>

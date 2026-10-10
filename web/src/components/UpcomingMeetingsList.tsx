@@ -1,3 +1,4 @@
+import { RsvpButton } from "./RsvpButton";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -153,12 +154,12 @@ function MeetingDetailCard({
           <span className="pill">{t("meeting.youreFacilitating")}</span>
         )}
         {onRsvp && !meeting.facilitating && (
-          <button
-            className={meeting.rsvped ? "btn outline" : "btn"}
+          <RsvpButton
+            meeting={meeting}
             onClick={() => onRsvp(meeting)}
-          >
-            {meeting.rsvped ? t("meeting.withdraw") : t("meeting.attend")}
-          </button>
+            joinLabel={t("meeting.attend")}
+            leaveLabel={t("meeting.withdraw")}
+          />
         )}
       </div>
 

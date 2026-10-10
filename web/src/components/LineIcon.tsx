@@ -4,7 +4,17 @@ export function LineIcon({
   name,
 }: {
   name:
-    "calendar" | "calendarAdd" | "pin" | "people" | "edit" | "share" | "cancel" | "heart" | "leave";
+    | "calendar"
+    | "calendarAdd"
+    | "pin"
+    | "people"
+    | "edit"
+    | "share"
+    | "cancel"
+    | "heart"
+    | "leave"
+    | "checklist"
+    | "trash";
 }) {
   return (
     <svg
@@ -50,6 +60,18 @@ export function LineIcon({
         <>
           <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" />
           <path d="M10 8l-4 4 4 4M6 12h10" />
+        </>
+      )}
+      {name === "checklist" && (
+        <>
+          <rect x="5" y="4" width="14" height="17" rx="2" />
+          <path d="M9 4.5V3h6v1.5M8.5 12l2.2 2.2 4.8-4.7M8.5 17.5h7" />
+        </>
+      )}
+      {name === "trash" && (
+        <>
+          <path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" />
+          <path d="M10 11v5.5M14 11v5.5" />
         </>
       )}
       {name === "cancel" && (

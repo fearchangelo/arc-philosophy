@@ -5,10 +5,12 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
 import { RecurrenceFields, type RecurrenceFormState } from "../components/RecurrenceFields";
+import { LocationPicker } from "../components/LocationPicker";
+import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
-import type { Chapter } from "../lib/types";
+import { DEFAULT_RSVP_SETTINGS, type Chapter, type RsvpSettings } from "../lib/types";
 import { t } from "../i18n";
 
 // Admins and the group's own Leaders ("Facilitators") - the API enforces
@@ -45,6 +47,7 @@ export function EditChapter() {
     alternateDayOfWeek: "3",
     instructions: "",
   });
+  const [seriesSettings, setSeriesSettings] = useState<RsvpSettings>(DEFAULT_RSVP_SETTINGS);
   const [recurrenceLoaded, setRecurrenceLoaded] = useState(false);
   const [savingRecurrence, setSavingRecurrence] = useState(false);
   const [recurrenceStatus, setRecurrenceStatus] = useState<string | null>(null);
@@ -74,6 +77,7 @@ export function EditChapter() {
             alternateDayOfWeek: String(rule.alternateDayOfWeek ?? 3),
             instructions: rule.instructions ?? "",
           });
+          setSeriesSettings(rule.rsvpSettings ?? DEFAULT_RSVP_SETTINGS);
         }
       })
       .catch(() => {})
@@ -97,6 +101,7 @@ export function EditChapter() {
           ? Number(recurrenceForm.alternateDayOfWeek)
           : null,
         instructions: recurrenceForm.instructions || null,
+        rsvpSettings: seriesSettings,
       });
       setRecurrenceStatus(t("editGroup.scheduleSaved"));
     } catch (err) {
@@ -135,7 +140,12 @@ export function EditChapter() {
     setUploading(true);
     setError(null);
     try {
-      set(field, await uploadImage(file, (contentType) => api.getChapterPhotoUploadUrl(chapterId, contentType)));
+      set(
+        field,
+        await uploadImage(file, (contentType) =>
+          api.getChapterPhotoUploadUrl(chapterId, contentType),
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : t("editGroup.couldNotUploadImage"));
     } finally {
@@ -299,14 +309,14 @@ export function EditChapter() {
             />
           </div>
         )}
-        <label>
+        <div className="form-field">
           {t("editGroup.defaultAddress")}
-          <input
+          <LocationPicker
+            chapterId={chapterId ?? ""}
             value={chapter.defaultMeetingAddress ?? ""}
-            onChange={(e) => set("defaultMeetingAddress", e.target.value || null)}
-            placeholder={t("form.addressPlaceholder")}
+            onChange={(address) => set("defaultMeetingAddress", address || null)}
           />
-        </label>
+        </div>
         {chapter.defaultMeetingAddress && (
           <div style={{ margin: "-8px 0 0" }}>
             <GoogleMapsLink address={chapter.defaultMeetingAddress} />
@@ -410,10 +420,12 @@ export function EditChapter() {
         ) : (
           <form onSubmit={handleSaveRecurrence} className="form-grid" style={{ marginTop: 12 }}>
             <RecurrenceFields
+              chapterId={chapterId ?? ""}
               form={recurrenceForm}
               onChange={(patch) => setRecurrenceForm((f) => ({ ...f, ...patch }))}
               showInstructions={flags.meetingInstructions}
             />
+            <RsvpSettingsFields value={seriesSettings} onChange={setSeriesSettings} />
             <div>
               <button className="btn" type="submit" disabled={savingRecurrence}>
                 {savingRecurrence ? t("common.saving") : t("editGroup.saveSchedule")}

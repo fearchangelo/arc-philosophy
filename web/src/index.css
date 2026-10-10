@@ -2667,3 +2667,591 @@ h2.meeting-date {
   font-size: 16px;
   line-height: 1.6;
 }
+
+/* --- RSVP tracking (Switch, RsvpSettingsFields, RsvpQueue, CheckIn,
+   RsvpReport, MemberHistoryModal) --------------------------------- */
+
+.switch {
+  width: 52px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--line-strong);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: left 0.15s;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"]::after {
+  left: 23px;
+}
+
+.switch:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+/* A setting's title + one-line explanation, with its switch on the right. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setting-row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-row strong {
+  display: block;
+  font-size: 15px;
+}
+
+.setting-row span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* A bordered group of settings inside a .form-grid. */
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.settings-card h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.form-grid .stepper input {
+  width: 76px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* A radio choice drawn as a card (When a spot opens, CSV format). */
+.choice-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.form-grid label.choice-card {
+  flex-direction: row;
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.choice-card:has(input:checked) {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 11px;
+}
+
+.choice-card input {
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+
+.choice-card strong {
+  display: block;
+}
+
+.choice-card span span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* History strip - one square per past meeting, oldest first. Outcomes
+   differ in lightness and shape, not just hue. */
+.history-strip {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.history-cell {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: #f0f0f3;
+}
+
+.history-cell.came {
+  background: #6d28d9;
+}
+
+.history-cell.rsvped {
+  background: #c4b5fd;
+}
+
+.history-cell.late_cancel {
+  background: #fb923c;
+}
+
+.history-cell.no_show {
+  background: #450a0a;
+}
+
+.history-cell.cancelled,
+.history-cell.excused {
+  background: transparent;
+  border: 1px solid #9ca3af;
+}
+
+.history-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.history-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A member's record at a glance ("Kept 7 of 8", "3 late cancels"). */
+.record-pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.record-pill.good {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+.record-pill.warn {
+  color: #9a3412;
+  background: #ffedd5;
+}
+
+.record-pill.bad {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.record-pill.new {
+  color: #374151;
+  background: #f3f4f6;
+}
+
+.data-table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table th {
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 11px 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.data-table td.num,
+.data-table th.num {
+  text-align: right;
+}
+
+.name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.name-btn:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* CheckIn.tsx - big tap targets. */
+.checkin-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+  margin: 8px 0 16px;
+}
+
+.checkin-progress > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width 0.2s;
+}
+
+.checkin-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.checkin-row[aria-pressed="true"] {
+  border-color: #c4b5fd;
+  background: #faf8ff;
+}
+
+.checkin-row .who {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkin-row .who strong {
+  display: block;
+}
+
+.checkin-tick {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.checkin-row[aria-pressed="true"] .checkin-tick {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.outcome-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.outcome-choices button {
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.outcome-choices button[aria-checked="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.outcome-choices button.no-show[aria-checked="true"] {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+/* MemberHistoryModal.tsx timeline */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline > li {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.timeline .when {
+  width: 72px;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.timeline .events {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+
+/* LocationPicker.tsx */
+.location-picker {
+  position: relative;
+}
+
+.location-picker-toggle {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.location-picker-toggle:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+}
+
+.location-picker-toggle .value {
+  flex: 1;
+  min-width: 0;
+}
+
+.location-picker-toggle .value strong,
+.location-option strong {
+  display: block;
+  font-size: 15px;
+}
+
+.location-picker-toggle .value span,
+.location-option span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.location-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.location-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.location-menu li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+.location-menu li.selected {
+  background: var(--accent-soft);
+}
+
+.location-option {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 10px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.location-option:hover {
+  background: var(--paper);
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.location-menu .add-location {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 10px;
+  border: none;
+  border-top: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+
+.location-menu .empty {
+  padding: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.location-picker-toggle > svg:first-child {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.checkin-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inside a .form-field (uppercase label text) - the stepper's own hint
+   and the picker read as normal text. */
+.form-grid .form-field .stepper,
+.form-grid .form-field .location-picker {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}

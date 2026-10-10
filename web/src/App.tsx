@@ -39,6 +39,9 @@ import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { NearbyMeetings } from "./pages/NearbyMeetings";
 import { MyMeetings } from "./pages/MyMeetings";
 import { NewMeeting } from "./pages/NewMeeting";
+import { RsvpQueue } from "./pages/RsvpQueue";
+import { CheckIn } from "./pages/CheckIn";
+import { RsvpReport } from "./pages/RsvpReport";
 import { Profile } from "./pages/Profile";
 
 // A shared link in the sharer's language - /pt/chapters/<id>[/meetings/<date>]
@@ -146,6 +149,30 @@ export function App() {
               element={
                 <RequireAuth>
                   <EditMeeting />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/chapters/:chapterId/meetings/:date/rsvps"
+              element={
+                <RequireAuth>
+                  <RsvpQueue />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/chapters/:chapterId/meetings/:date/check-in"
+              element={
+                <RequireAuth>
+                  <CheckIn />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/chapters/:chapterId/rsvp-report"
+              element={
+                <RequireAuth>
+                  <RsvpReport />
                 </RequireAuth>
               }
             />

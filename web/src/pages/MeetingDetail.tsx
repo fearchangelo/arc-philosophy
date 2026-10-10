@@ -30,6 +30,7 @@ import type {
 } from "../lib/types";
 import { initials } from "../lib/initials";
 import { LineIcon as Icon } from "../components/LineIcon";
+import { RsvpButton, hasRsvpOrPlace } from "../components/RsvpButton";
 import { flagForCountryName } from "../lib/countryCodes";
 import { locale, t, tn } from "../i18n";
 
@@ -83,7 +84,6 @@ export function MeetingDetail() {
   const [upcoming, setUpcoming] = useState<Meeting[]>([]);
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
-  const [showAttendees, setShowAttendees] = useState(false);
 
   const token = getIdToken();
   const claims = token ? decodeClaims(token) : null;
@@ -153,7 +153,7 @@ export function MeetingDetail() {
     setRsvpBusy(true);
     setError(null);
     try {
-      if (meeting.rsvped) {
+      if (hasRsvpOrPlace(meeting)) {
         await api.cancelRsvp(chapterId, date);
       } else {
         const firstEver = await isFirstEverRsvp();
@@ -373,13 +373,13 @@ export function MeetingDetail() {
       {!isPast && !canceled && (
         <div className="md-primary">
           {token && meeting.facilitating ? null : token ? (
-            <button
-              className={meeting.rsvped ? "btn outline" : "btn"}
+            <RsvpButton
+              meeting={meeting}
               onClick={handleToggleRsvp}
-              disabled={rsvpBusy}
-            >
-              {meeting.rsvped ? t("meeting.leave") : t("meeting.join")}
-            </button>
+              busy={rsvpBusy}
+              joinLabel={t("meeting.join")}
+              leaveLabel={t("meeting.leave")}
+            />
           ) : (
             <button className="btn" onClick={handleSignUpToJoin}>
               {t("group.signUpToJoin")}
@@ -390,14 +390,16 @@ export function MeetingDetail() {
 
       <div className="md-tiles">
         {canModerate && (
-          <button
-            type="button"
-            className={`md-tile${showAttendees ? " active" : ""}`}
-            onClick={() => setShowAttendees((v) => !v)}
-          >
+          <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/rsvps`}>
             <Icon name="people" />
-            <span>{showAttendees ? t("meeting.hideRsvps") : t("meeting.viewRsvps")}</span>
-          </button>
+            <span>{t("rsvpQueue.tile")}</span>
+          </Link>
+        )}
+        {canModerate && !canceled && meeting.rsvpSettings.checkIn && (
+          <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/check-in`}>
+            <Icon name="checklist" />
+            <span>{t("checkIn.title")}</span>
+          </Link>
         )}
         {canModerate && !isPast && !canceled && (
           <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/edit`}>
@@ -426,24 +428,6 @@ export function MeetingDetail() {
           </button>
         )}
       </div>
-
-      {canModerate && showAttendees && (
-        <div className="md-attendees">
-          {!rsvps && <p className="loading">{t("common.loading")}</p>}
-          {rsvps && rsvps.length === 0 && <p className="muted">{t("meeting.noRsvps")}</p>}
-          {rsvps && rsvps.length > 0 && (
-            <ul>
-              {rsvps.map((r) => (
-                <li key={r.userId}>
-                  <Avatar name={r.userName} />
-                  <span>{r.userName}</span>
-                  {r.facilitator && <span className="muted">{t("roles.facilitator")}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       {chapter && (
         <Link className="md-group-card" to={`/chapters/${chapterId}`}>

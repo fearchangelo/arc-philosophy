@@ -1,9 +1,9 @@
 # Practical Philosophy Network — Product Spec
 
-*Naming note: the app calls this a **Group**. The codebase, API routes,
+_Naming note: the app calls this a **Group**. The codebase, API routes,
 and data model still use `Chapter` internally (see `CLAUDE.md`) — this
 doc uses the product-facing name throughout except in Data Model below,
-which documents the actual entity names.*
+which documents the actual entity names._
 
 ## Overview
 
@@ -18,7 +18,7 @@ network-wide visibility across all groups.
 - Members sign in one of two ways — both self-service, no password ever
   collected from or known to the user:
   - **Google SSO** (Cognito Hosted UI).
-  - **Phone number + SMS one-time code.** The phone number *is* the
+  - **Phone number + SMS one-time code.** The phone number _is_ the
     account identifier (Cognito `Username`); a fresh 6-digit code is
     texted on each sign-in attempt, valid for 5 minutes, up to 3 tries
     before the user has to request a new one. No self-service
@@ -79,6 +79,22 @@ Everything a Member can do in their own group, plus:
 - Members RSVP ahead of time.
 - After the meeting, the Leader posts a group photo and reports the
   actual attendance count.
+- Attendance controls, all off by default, set per meeting or for a whole
+  series: a capacity (Facilitators don't count), a waitlist (spots go to
+  the next in line automatically, or a Facilitator picks), an RSVP cutoff
+  (hours before the start), a late-cancel window, and a check-in
+  checklist. Finishing check-in flags whoever RSVP'd but wasn't checked in
+  as a no-show (or excused), and the headcount becomes the attendance.
+- Every RSVP change is logged (going, cancelled, waitlist, check-in), so a
+  cancellation no longer erases the RSVP. Facilitators/Admins see each
+  member's history (late cancels, no-shows, when they tend to cancel) on
+  the RSVP list and a per-group reliability report with CSV export.
+  Members never see their own record. History starts when this shipped
+  (2026-10); nothing before it was kept.
+- Each group keeps a list of saved locations (name + address) that
+  meeting, series and default-address fields pick from. A meeting copies
+  the address, so editing or removing a saved location never changes
+  meetings already set there.
 
 ## Chat
 
@@ -135,6 +151,11 @@ Everything a Member can do in their own group, plus:
   `leader`), mute state.
 - **Meeting** — id, chapter id, date, time, address, recurrence rule.
 - **RSVP** — meeting id, member id.
+- **WaitlistEntry** — meeting id, member id, joined at.
+- **RsvpLogEntry** — chapter id, meeting date, member id, action,
+  timestamp, hours before start.
+- **CheckIn** — meeting id, member id, status (here / no-show / excused).
+- **Location** — chapter id, name, address.
 - **ChatMessage** — chapter id, sender id, text, timestamp.
 - **WeeklyTopic** — week id, image, text.
 - **AuditLogEntry** — actor id, action, target, timestamp.

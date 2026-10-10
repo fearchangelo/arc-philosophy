@@ -1,0 +1,312 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../lib/api";
+import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
+import { formatStamp, leadText, recordPill } from "../lib/rsvpHistory";
+import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistoryStrip";
+import { MemberHistoryModal } from "../components/MemberHistoryModal";
+import type { Chapter, MeetingWithReviews, MemberHistory, RsvpQueue as Queue } from "../lib/types";
+import { t } from "../i18n";
+
+type Sort = "risk" | "time" | "name";
+
+// How likely someone is to drop out, for "least reliable first".
+function risk(h: MemberHistory): number {
+  return h.summary.noShows * 2 + h.summary.lateCancels;
+}
+
+// A meeting's RSVPs for its Facilitators/Admins (MeetingDetail.tsx's
+// "RSVPs" tile): going, waitlist and cancelled - each person with their
+// last 8 meetings and record, so a serial late-canceller stands out
+// without anyone having to remember the pattern. Names open the member's
+// full timeline. The API refuses everyone else (requireLeaderOrAdmin).
+export function RsvpQueue() {
+  const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
+  const [chapter, setChapter] = useState<Chapter | null>(null);
+  const [meeting, setMeeting] = useState<MeetingWithReviews | null>(null);
+  const [queue, setQueue] = useState<Queue | null>(null);
+  const [sort, setSort] = useState<Sort>("risk");
+  const [openMember, setOpenMember] = useState<string | null>(null);
+  const [promoting, setPromoting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    if (!chapterId || !date) return;
+    api
+      .getRsvpQueue(chapterId, date)
+      .then(setQueue)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+    api
+      .getMeeting(chapterId, date)
+      .then(setMeeting)
+      .catch(() => {});
+  }
+
+  useEffect(() => {
+    if (!chapterId) return;
+    api
+      .getChapter(chapterId)
+      .then(setChapter)
+      .catch(() => {});
+    load();
+  }, [chapterId, date]);
+
+  const going = useMemo(() => {
+    if (!queue) return [];
+    const list = [...queue.going];
+    if (sort === "risk") list.sort((a, b) => risk(b.history) - risk(a.history));
+    if (sort === "name") list.sort((a, b) => a.userName.localeCompare(b.userName));
+    return list;
+  }, [queue, sort]);
+
+  async function handlePromote(userId: string) {
+    if (!chapterId || !date) return;
+    setPromoting(userId);
+    setError(null);
+    try {
+      await api.promoteFromWaitlist(chapterId, date, userId);
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPromoting(null);
+    }
+  }
+
+  const tz = chapter?.timezone;
+  const capacity = queue?.settings.capacity ?? null;
+  const lateCount = queue?.cancelled.filter((c) => c.late).length ?? 0;
+
+  const nameCell = (userId: string, userName: string) => (
+    <button type="button" className="name-btn" onClick={() => setOpenMember(userId)}>
+      {userName}
+    </button>
+  );
+
+  return (
+    <div className="page">
+      <Link className="link-btn" to={`/chapters/${chapterId}/meetings/${date}`}>
+        {t("meeting.backToMeeting")}
+      </Link>
+      <div className="page-header" style={{ marginTop: 8 }}>
+        <div>
+          <h2>{t("rsvpQueue.title")}</h2>
+          {chapter && date && (
+            <p className="hint" style={{ margin: "4px 0 0" }}>
+              {chapter.name} · {formatMeetingDate(date)}
+              {meeting ? ` · ${formatTime12h(meeting.time)}` : ""}
+            </p>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn outline" to={`/chapters/${chapterId}/rsvp-report`}>
+            {t("rsvpQueue.reliabilityReport")}
+          </Link>
+          {queue?.settings.checkIn && (
+            <Link className="btn" to={`/chapters/${chapterId}/meetings/${date}/check-in`}>
+              {t("rsvpQueue.openCheckIn")}
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+      {!queue && !error && <p className="loading">{t("common.loading")}</p>}
+
+      {queue && (
+        <>
+          <div className="stats">
+            <div className="stat">
+              <div className="num">
+                {queue.going.length}
+                {capacity !== null && (
+                  <span style={{ fontSize: 16, color: "var(--muted)" }}> / {capacity}</span>
+                )}
+              </div>
+              <div className="label">
+                {capacity !== null && queue.going.length >= capacity
+                  ? t("rsvpQueue.goingFull")
+                  : t("rsvpQueue.going")}
+              </div>
+            </div>
+            {queue.settings.waitlist && (
+              <div className="stat">
+                <div className="num">{queue.waitlist.length}</div>
+                <div className="label">{t("rsvpQueue.waitlist")}</div>
+              </div>
+            )}
+            <div className="stat">
+              <div className="num">{queue.cancelled.length}</div>
+              <div className="label">{t("rsvpQueue.cancelledLate", { late: lateCount })}</div>
+            </div>
+          </div>
+          <p className="hint" style={{ marginTop: -12 }}>
+            {t("rsvpQueue.facilitatorsNote")}
+          </p>
+
+          <HistoryLegend />
+
+          {(queue.settings.waitlist || queue.waitlist.length > 0) && (
+            <div className="admin-panel">
+              <h3>
+                {t("rsvpQueue.waitlist")} · {queue.waitlist.length}
+              </h3>
+              <p className="hint" style={{ marginTop: -6 }}>
+                {queue.settings.autoPromote ? t("rsvpQueue.autoHint") : t("rsvpQueue.manualHint")}
+              </p>
+              {queue.waitlist.length === 0 ? (
+                <p className="muted">{t("rsvpQueue.noWaitlist")}</p>
+              ) : (
+                <div className="data-table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>{t("rsvpQueue.member")}</th>
+                        <th>{t("rsvpQueue.joinedWaitlist")}</th>
+                        <th>{t("rsvpQueue.lastMeetings", { count: queue.historyDates.length })}</th>
+                        <th>{t("rsvpQueue.record")}</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {queue.waitlist.map((w) => (
+                        <tr key={w.userId}>
+                          <td className="muted">{w.position}</td>
+                          <td>{nameCell(w.userId, w.userName)}</td>
+                          <td className="muted">{formatStamp(w.joinedAt, tz)}</td>
+                          <td>
+                            <HistoryStrip
+                              outcomes={w.history.outcomes}
+                              dates={queue.historyDates}
+                            />
+                          </td>
+                          <td>
+                            <RecordPill summary={w.history.summary} />
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <button
+                              type="button"
+                              className="btn outline"
+                              style={{ padding: "6px 14px", fontSize: 13 }}
+                              disabled={promoting !== null}
+                              onClick={() => handlePromote(w.userId)}
+                            >
+                              {promoting === w.userId
+                                ? t("common.saving")
+                                : t("rsvpQueue.giveSpot")}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="admin-panel">
+            <div className="page-header" style={{ marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>
+                {t("rsvpQueue.going")} · {queue.going.length}
+              </h3>
+              <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                {t("rsvpQueue.sortBy")}
+                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                  <option value="risk">{t("rsvpQueue.sortRisk")}</option>
+                  <option value="time">{t("rsvpQueue.sortTime")}</option>
+                  <option value="name">{t("rsvpQueue.sortName")}</option>
+                </select>
+              </label>
+            </div>
+            {going.length === 0 ? (
+              <p className="muted">{t("meeting.noRsvps")}</p>
+            ) : (
+              <div className="data-table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("rsvpQueue.member")}</th>
+                      <th>{t("rsvpQueue.firstRsvpd")}</th>
+                      <th>{t("rsvpQueue.lastMeetings", { count: queue.historyDates.length })}</th>
+                      <th>{t("rsvpQueue.record")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {going.map((g) => (
+                      <tr key={g.userId}>
+                        <td>{nameCell(g.userId, g.userName)}</td>
+                        <td className="muted">{formatStamp(g.rsvpAt, tz)}</td>
+                        <td>
+                          <HistoryStrip outcomes={g.history.outcomes} dates={queue.historyDates} />
+                        </td>
+                        <td>
+                          <RecordPill summary={g.history.summary} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="admin-panel">
+            <h3>
+              {t("rsvpQueue.cancelled")} · {queue.cancelled.length}
+            </h3>
+            {queue.cancelled.length === 0 ? (
+              <p className="muted">{t("rsvpQueue.noCancelled")}</p>
+            ) : (
+              <div className="data-table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t("rsvpQueue.member")}</th>
+                      <th>{t("rsvpQueue.rsvpd")}</th>
+                      <th>{t("rsvpQueue.cancelledAt")}</th>
+                      <th>{t("rsvpQueue.beforeStart")}</th>
+                      <th>{t("rsvpQueue.record")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {queue.cancelled.map((c) => (
+                      <tr key={c.userId}>
+                        <td>{nameCell(c.userId, c.userName)}</td>
+                        <td className="muted">
+                          {c.firstRsvpAt ? formatStamp(c.firstRsvpAt, tz) : "—"}
+                        </td>
+                        <td className="muted">{formatStamp(c.cancelledAt, tz)}</td>
+                        <td>
+                          <span className={`record-pill ${c.late ? "warn" : "new"}`}>
+                            {leadText(c.hoursBefore)}
+                            {c.late ? ` · ${t("rsvpQueue.late")}` : ""}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`record-pill ${recordPill(c.history.summary).tone}`}>
+                            {recordPill(c.history.summary).text}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {openMember && chapterId && (
+        <MemberHistoryModal
+          chapterId={chapterId}
+          userId={openMember}
+          timeZone={tz}
+          onClose={() => setOpenMember(null)}
+        />
+      )}
+    </div>
+  );
+}

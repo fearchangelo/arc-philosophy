@@ -4,7 +4,9 @@ import { api, uploadImage } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { TopicCombobox } from "../components/TopicCombobox";
-import type { Chapter, MeetingWithReviews } from "../lib/types";
+import { LocationPicker } from "../components/LocationPicker";
+import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
+import { DEFAULT_RSVP_SETTINGS, type Chapter, type MeetingWithReviews } from "../lib/types";
 import { hasMeetingStarted } from "../lib/timezone";
 import { locale, t } from "../i18n";
 
@@ -43,6 +45,7 @@ export function EditMeeting() {
     topic: "",
     instructions: "",
     imageUrl: null as string | null,
+    rsvpSettings: DEFAULT_RSVP_SETTINGS,
   };
   const [form, setForm] = useState(emptyForm);
   // What was loaded - Save sends only what changed, so e.g. a new picture
@@ -69,6 +72,7 @@ export function EditMeeting() {
           topic: (m.materialized ? m.topic : null) ?? "",
           instructions: m.instructions ?? "",
           imageUrl: m.imageUrl ?? null,
+          rsvpSettings: m.rsvpSettings ?? DEFAULT_RSVP_SETTINGS,
         };
         setForm(loaded);
         setInitial(loaded);
@@ -156,6 +160,11 @@ export function EditMeeting() {
         edits.instructions = form.instructions || null;
       }
       if (form.imageUrl !== initial.imageUrl) edits.imageUrl = form.imageUrl;
+      // Only when changed - an untouched recurring meeting keeps following
+      // its series' settings instead of freezing a copy of them.
+      if (JSON.stringify(form.rsvpSettings) !== JSON.stringify(initial.rsvpSettings)) {
+        edits.rsvpSettings = form.rsvpSettings;
+      }
       const saved = await api.updateMeeting(chapterId, date, edits);
       navigate(`/chapters/${chapterId}/meetings/${saved.date}`, { replace: true });
     } catch (err) {
@@ -204,15 +213,15 @@ export function EditMeeting() {
           </p>
         )}
 
-        <label>
+        <div className="form-field">
           {t("editMeeting.location")}
-          <input
-            placeholder={t("form.addressPlaceholder")}
+          <LocationPicker
+            chapterId={chapterId ?? ""}
             value={form.address}
-            onChange={(e) => set("address", e.target.value)}
+            onChange={(address) => set("address", address)}
             required
           />
-        </label>
+        </div>
 
         <label>
           {t("editMeeting.specialInstructions")}
@@ -260,6 +269,11 @@ export function EditMeeting() {
             placeholder={t("editMeeting.topicPlaceholder")}
           />
         </label>
+
+        <RsvpSettingsFields
+          value={form.rsvpSettings}
+          onChange={(rsvpSettings) => set("rsvpSettings", rsvpSettings)}
+        />
 
         {error && <p className="error">{error}</p>}
 

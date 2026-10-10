@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
+import { hasRsvpOrPlace } from "./RsvpButton";
 import type { Meeting } from "../lib/types";
 import { t } from "../i18n";
 
@@ -36,7 +37,7 @@ export function MeetingsPanel({
 
   async function handleRsvp(meeting: Meeting) {
     try {
-      if (meeting.rsvped) {
+      if (hasRsvpOrPlace(meeting)) {
         await api.cancelRsvp(chapterId, meeting.date);
       } else {
         const firstEver = await isFirstEverRsvp();
@@ -76,9 +77,14 @@ export function MeetingsPanel({
       {/* Scheduling lives on its own page (NewMeeting.tsx) with this
           group preselected - a series or a one-off. */}
       {canModerate && (
-        <Link className="btn" to={`/meetings/new?chapter=${chapterId}`} style={{ marginTop: 12 }}>
-          {t("newMeeting.button")}
-        </Link>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+          <Link className="btn" to={`/meetings/new?chapter=${chapterId}`}>
+            {t("newMeeting.button")}
+          </Link>
+          <Link className="btn outline" to={`/chapters/${chapterId}/rsvp-report`}>
+            {t("rsvpQueue.reliabilityReport")}
+          </Link>
+        </div>
       )}
     </div>
   );
