@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import {
@@ -84,6 +84,8 @@ export function MeetingDetail() {
   const [upcoming, setUpcoming] = useState<Meeting[]>([]);
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
+  const topicRef = useRef<HTMLElement>(null);
+  const [topicFlash, setTopicFlash] = useState(false);
 
   const token = getIdToken();
   const claims = token ? decodeClaims(token) : null;
@@ -120,6 +122,26 @@ export function MeetingDetail() {
   useEffect(() => {
     refresh();
   }, [chapterId, date]);
+
+  // The top Topic row (and a shared ".../meetings/<date>#topic" link) -
+  // scrolls to the full graphic and questions, with a brief highlight so
+  // the eye lands there. No animation for reduce-motion users.
+  function scrollToTopic(smooth: boolean) {
+    const el = topicRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block: "start" });
+    if (window.location.hash !== "#topic") {
+      window.history.replaceState(window.history.state, "", "#topic");
+    }
+    setTopicFlash(true);
+    window.setTimeout(() => setTopicFlash(false), 1600);
+  }
+
+  const meetingLoaded = Boolean(meeting);
+  useEffect(() => {
+    if (meetingLoaded && window.location.hash === "#topic") scrollToTopic(false);
+  }, [meetingLoaded]);
 
   // The date pills (the group's other upcoming meetings) and who's
   // hosting - Facilitators are a signed-in-only list (API's GET
@@ -272,6 +294,21 @@ export function MeetingDetail() {
   // this page once you tap through.
   const heroImage =
     meeting.imageUrl ?? chapter?.groupPhotoUrl ?? chapter?.logoUrl ?? topic?.imageUrl ?? null;
+  const topicImage = topic?.imageUrl ?? null;
+  // Anything below worth jumping to - otherwise the top row is just a label.
+  const topicHasMore = Boolean((topicImage && topicImage !== heroImage) || topic?.jumpOffQuestions);
+  // The graphic as the row's thumbnail - unless it's already the big
+  // header picture, in which case a plain book icon avoids showing it twice.
+  const topicThumb =
+    topicImage && topicImage !== heroImage ? (
+      <span className="md-row-icon thumb">
+        <img src={topicImage} alt="" />
+      </span>
+    ) : (
+      <span className="md-row-icon">
+        <Icon name="book" />
+      </span>
+    );
   const canceled = meeting.status === "canceled";
   const instructions = [chapter?.meetingInstructions, meeting.instructions].filter(Boolean);
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meeting.address)}`;
@@ -368,6 +405,39 @@ export function MeetingDetail() {
             <span>{chapter ? `${chapter.city}, ${chapter.country}` : t("meeting.viewOnMaps")}</span>
           </div>
         </a>
+        {/* The topic up top, so nobody has to scroll to the bottom to see
+            it - tapping it jumps to the full graphic and questions. */}
+        {displayTopicName && topicHasMore ? (
+          <button type="button" className="md-row" onClick={() => scrollToTopic(true)}>
+            {topicThumb}
+            <div className="md-row-text">
+              <strong>{t("meeting.topicLine", { topic: displayTopicName })}</strong>
+              <span>
+                {topic?.jumpOffQuestions ? t("meeting.seeTopic") : t("meeting.seeTopicImage")}
+              </span>
+            </div>
+            <span className="md-row-chevron">
+              <Icon name="chevronDown" />
+            </span>
+          </button>
+        ) : displayTopicName ? (
+          <div className="md-row">
+            {topicThumb}
+            <div className="md-row-text">
+              <strong>{t("meeting.topicLine", { topic: displayTopicName })}</strong>
+            </div>
+          </div>
+        ) : (
+          <div className="md-row">
+            <span className="md-row-icon tbd">
+              <Icon name="question" />
+            </span>
+            <div className="md-row-text">
+              <strong>{t("meeting.topicLine", { topic: t("meeting.toBeAnnounced") })}</strong>
+              {!isPast && !canceled && <span>{t("meeting.topicPostedSunday")}</span>}
+            </div>
+          </div>
+        )}
       </div>
 
       {!isPast && !canceled && (
@@ -456,7 +526,11 @@ export function MeetingDetail() {
         </section>
       )}
 
-      <section className="md-section">
+      <section
+        id="topic"
+        ref={topicRef}
+        className={`md-section md-topic-section${topicFlash ? " flash" : ""}`}
+      >
         <h3>
           {t("meeting.topic")}: {displayTopicName ?? t("meeting.tbd")}
         </h3>

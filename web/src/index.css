@@ -1088,6 +1088,10 @@ select:focus {
 
 .filter-bar select {
   flex: 1 1 160px;
+  /* A long option (e.g. "All Groups" with 100+ names) would otherwise set
+     the select's width and push it off a phone screen. */
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* The title + primary-action row atop a browse screen (Chapters,
@@ -1190,6 +1194,13 @@ select:focus {
      fields - give it its own full-width line once the row wraps, rather
      than sharing a cramped partial line with whatever's next to it. */
   flex-basis: 100%;
+}
+
+.inline-form input[type="date"] {
+  /* A full date ("2026-10-09") plus the picker icon - squeezed any
+     narrower, a 360px phone shows just "2026-". Wraps instead. */
+  flex: 1 1 140px;
+  min-width: 140px;
 }
 
 .inline-form input:focus {
@@ -3254,4 +3265,76 @@ h2.meeting-date {
   text-transform: none;
   letter-spacing: normal;
   font-weight: 400;
+}
+
+/* MeetingDetail.tsx's Topic row - a button styled exactly like the date/
+   location rows above it. */
+button.md-row {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.md-row:last-child {
+  border-bottom: none;
+}
+
+.md-row-icon.thumb {
+  overflow: hidden;
+  background: var(--line);
+}
+
+.md-row-icon.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.md-row-icon.tbd {
+  background: #f3f4f6;
+  color: var(--muted);
+}
+
+.md-row-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  display: flex;
+}
+
+.md-row-chevron svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Lands below the sticky top bar, and glows briefly when jumped to. */
+.md-topic-section {
+  scroll-margin-top: 80px;
+  border-radius: var(--radius-md);
+  transition:
+    background-color 0.6s ease,
+    box-shadow 0.6s ease;
+}
+
+.md-topic-section.flash {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 12px var(--accent-soft);
+}
+
+/* Small phones (360px, e.g. Galaxy S2x): the Admin top bar's wordmark,
+   badge, bell and avatar only just don't fit - tighter gaps and no menu
+   caret keep it on screen. */
+@media (max-width: 400px) {
+  .topnav {
+    gap: 8px;
+  }
+  .topnav-right {
+    gap: 8px;
+  }
+  .topnav-chevron {
+    display: none;
+  }
 }

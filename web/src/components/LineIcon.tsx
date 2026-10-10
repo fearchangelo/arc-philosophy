@@ -14,7 +14,10 @@ export function LineIcon({
     | "heart"
     | "leave"
     | "checklist"
-    | "trash";
+    | "trash"
+    | "book"
+    | "question"
+    | "chevronDown";
 }) {
   return (
     <svg
@@ -68,6 +71,19 @@ export function LineIcon({
           <path d="M9 4.5V3h6v1.5M8.5 12l2.2 2.2 4.8-4.7M8.5 17.5h7" />
         </>
       )}
+      {name === "book" && (
+        <>
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18V5.5z" />
+          <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 0 20 18V5.5z" />
+        </>
+      )}
+      {name === "question" && (
+        <>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" />
+        </>
+      )}
+      {name === "chevronDown" && <path d="m6 9 6 6 6-6" />}
       {name === "trash" && (
         <>
           <path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" />
