@@ -9,6 +9,7 @@ vi.mock("../meetings/nearby.js");
 vi.mock("../meetings/reviews-repo.js");
 vi.mock("../meetings/rsvp-tracking.js");
 vi.mock("../locations/repo.js");
+vi.mock("../privacy/personal-data.js");
 vi.mock("../profile/repo.js");
 vi.mock("../admin/audit-repo.js");
 vi.mock("../admin/users-repo.js");
@@ -30,6 +31,7 @@ import * as nearbyMeetings from "../meetings/nearby.js";
 import * as reviews from "../meetings/reviews-repo.js";
 import * as tracking from "../meetings/rsvp-tracking.js";
 import * as locations from "../locations/repo.js";
+import * as personalData from "../privacy/personal-data.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import * as users from "../admin/users-repo.js";
@@ -4724,5 +4726,73 @@ describe("saved locations", () => {
       }),
     );
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("personal data (GDPR access and erasure)", () => {
+  it("lets anyone download their own data", async () => {
+    vi.mocked(personalData.exportPersonalData).mockResolvedValue({ account: { id: "member1" } });
+    const res = await handler(makeEvent({ routeKey: "GET /me/data-export", claims: asMember }));
+    expect(res.statusCode).toBe(200);
+    expect(personalData.exportPersonalData).toHaveBeenCalledWith("member1");
+  });
+
+  it("deletes the caller's own account, without naming them in the audit log", async () => {
+    vi.mocked(personalData.deletePersonalData).mockResolvedValue({
+      deleted: 3,
+      anonymized: 1,
+      groupsLeft: 1,
+    });
+    const res = await handler(makeEvent({ routeKey: "DELETE /me/account", claims: asMember }));
+    expect(res.statusCode).toBe(200);
+    expect(personalData.deletePersonalData).toHaveBeenCalledWith("member1");
+    expect(audit.record).toHaveBeenCalledWith("deleted-user", "user.self-delete", "account");
+  });
+
+  it("keeps exporting/deleting someone else Admin-only", async () => {
+    for (const routeKey of ["GET /admin/users/{sub}/data-export", "DELETE /admin/users/{sub}"]) {
+      const res = await handler(
+        makeEvent({ routeKey, claims: asMember, pathParameters: { sub: "other" } }),
+      );
+      expect(res.statusCode).toBe(403);
+    }
+    expect(personalData.deletePersonalData).not.toHaveBeenCalled();
+  });
+
+  it("lets an Admin export and delete a member, but not themselves from there", async () => {
+    vi.mocked(personalData.deletePersonalData).mockResolvedValue({
+      deleted: 1,
+      anonymized: 0,
+      groupsLeft: 0,
+    });
+    const exported = await handler(
+      makeEvent({
+        routeKey: "GET /admin/users/{sub}/data-export",
+        claims: asAdmin,
+        pathParameters: { sub: "other" },
+      }),
+    );
+    expect(exported.statusCode).toBe(200);
+    expect(audit.record).toHaveBeenCalledWith("admin1", "user.data-export", "other");
+
+    const self = await handler(
+      makeEvent({
+        routeKey: "DELETE /admin/users/{sub}",
+        claims: asAdmin,
+        pathParameters: { sub: "admin1" },
+      }),
+    );
+    expect(self.statusCode).toBe(400);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "DELETE /admin/users/{sub}",
+        claims: asAdmin,
+        pathParameters: { sub: "other" },
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    expect(personalData.deletePersonalData).toHaveBeenCalledWith("other");
+    expect(personalData.deletePersonalData).toHaveBeenCalledTimes(1);
   });
 });

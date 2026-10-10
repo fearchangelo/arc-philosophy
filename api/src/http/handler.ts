@@ -20,6 +20,7 @@ import {
   type MemberHistory,
 } from "../meetings/rsvp-history.js";
 import * as locations from "../locations/repo.js";
+import * as personalData from "../privacy/personal-data.js";
 import * as profile from "../profile/repo.js";
 import * as audit from "../admin/audit-repo.js";
 import { describeAuditEntries } from "../admin/audit-describe.js";
@@ -2217,6 +2218,43 @@ export async function handler(
         await users.setAdminStatus(p.sub!, false);
         await audit.record(userId, "admin.revoke", p.sub!);
         return json(200, {});
+      }
+
+      case "GET /me/data-export": {
+        // Profile.tsx's "Download my data" - a GDPR subject access request
+        // answered on the spot (privacy/personal-data.ts).
+        return json(200, await personalData.exportPersonalData(userId));
+      }
+
+      case "DELETE /me/account": {
+        // Profile.tsx's "Delete my account" - erasure on request. The
+        // audit entry can't name them (that's the point), so it records
+        // only that it happened.
+        const summary = await personalData.deletePersonalData(userId);
+        await audit.record(personalData.DELETED_USER, "user.self-delete", "account");
+        return json(200, summary);
+      }
+
+      case "GET /admin/users/{sub}/data-export": {
+        // The same export for a request that arrives by email - an Admin
+        // pulls it from the member's page (AdminMemberDetails.tsx).
+        requireAdmin(claims);
+        const exported = await personalData.exportPersonalData(p.sub!);
+        await audit.record(userId, "user.data-export", p.sub!);
+        return json(200, exported);
+      }
+
+      case "DELETE /admin/users/{sub}": {
+        // Erasure requested by email. An Admin removes themselves from
+        // their own Profile, not here - so an Admin can't lock themselves
+        // out by mis-click on the wrong row.
+        requireAdmin(claims);
+        if (p.sub === userId) {
+          throw new HttpError(400, "Delete your own account from your Profile instead");
+        }
+        const summary = await personalData.deletePersonalData(p.sub!);
+        await audit.record(userId, "user.delete", personalData.DELETED_USER);
+        return json(200, summary);
       }
 
       case "PUT /admin/users/{sub}/test-new-user": {

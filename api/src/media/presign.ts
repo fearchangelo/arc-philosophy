@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const s3 = new S3Client({});
@@ -26,4 +31,25 @@ export async function createUploadUrl(
   );
 
   return { uploadUrl, photoUrl: `https://${MEDIA_DOMAIN}/${key}` };
+}
+
+// Account deletion (privacy/personal-data.ts) - every profile picture this
+// person ever uploaded (GET /me/profile/photo-upload-url writes them under
+// profiles/<sub>/), not just the current one.
+export async function deleteProfilePhotos(sub: string): Promise<void> {
+  let token: string | undefined;
+  do {
+    const page = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: MEDIA_BUCKET,
+        Prefix: `profiles/${sub}/`,
+        ContinuationToken: token,
+      }),
+    );
+    const keys = (page.Contents ?? []).flatMap((o) => (o.Key ? [{ Key: o.Key }] : []));
+    if (keys.length > 0) {
+      await s3.send(new DeleteObjectsCommand({ Bucket: MEDIA_BUCKET, Delete: { Objects: keys } }));
+    }
+    token = page.NextContinuationToken;
+  } while (token);
 }

@@ -61,6 +61,11 @@ export class PhilosophyApi extends Construct {
     this.handlerFn = fn;
     props.table.grantReadWriteData(fn);
     props.mediaBucket.grantPut(fn);
+    // Account deletion removes the person's profile pictures (api/src/
+    // media/presign.ts's deleteProfilePhotos) - listing and deleting only
+    // under profiles/.
+    props.mediaBucket.grantRead(fn, "profiles/*");
+    props.mediaBucket.grantDelete(fn, "profiles/*");
     // Admin-only lookup so a Leader can be appointed by email instead of by
     // raw Cognito `sub`, plus the User Management screen's list-all-users
     // and grant/revoke-Admin actions (api/src/admin/users-repo.ts).
@@ -71,6 +76,8 @@ export class PhilosophyApi extends Construct {
           "cognito-idp:ListUsersInGroup",
           "cognito-idp:AdminAddUserToGroup",
           "cognito-idp:AdminRemoveUserFromGroup",
+          // Account deletion (api/src/privacy/personal-data.ts).
+          "cognito-idp:AdminDeleteUser",
         ],
         resources: [props.userPool.userPoolArn],
       }),
@@ -152,6 +159,8 @@ export class PhilosophyApi extends Construct {
       { path: "/me/leaderships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/pending-reports", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/pending-reviews", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/data-export", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/account", methods: [apigwv2.HttpMethod.DELETE] },
       {
         path: "/me/devices",
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
@@ -286,7 +295,11 @@ export class PhilosophyApi extends Construct {
       { path: "/admin/collations/generate", methods: [apigwv2.HttpMethod.POST] },
       { path: "/admin/audit-log", methods: [apigwv2.HttpMethod.GET] },
       { path: "/admin/users", methods: [apigwv2.HttpMethod.GET] },
-      { path: "/admin/users/{sub}", methods: [apigwv2.HttpMethod.GET] },
+      {
+        path: "/admin/users/{sub}",
+        methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.DELETE],
+      },
+      { path: "/admin/users/{sub}/data-export", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/admin/users/{sub}/admin",
         methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],

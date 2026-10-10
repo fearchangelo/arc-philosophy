@@ -1,5 +1,6 @@
 import {
   AdminAddUserToGroupCommand,
+  AdminDeleteUserCommand,
   AdminRemoveUserFromGroupCommand,
   CognitoIdentityProviderClient,
   ListUsersCommand,
@@ -250,4 +251,17 @@ export async function setAdminStatus(sub: string, isAdmin: boolean): Promise<voi
       }),
     );
   }
+}
+
+// Deletes the sign-in account itself (privacy/personal-data.ts's account
+// deletion) - the last step, after the app's own data about them is gone.
+// A sub with no Cognito account (already deleted, or a seeded fake
+// member) is not an error: there's simply nothing left to remove.
+export async function deleteCognitoUser(sub: string): Promise<void> {
+  const lookup = await cognito.send(
+    new ListUsersCommand({ UserPoolId: USER_POOL_ID, Filter: `sub = "${sub}"`, Limit: 1 }),
+  );
+  const username = lookup.Users?.[0]?.Username;
+  if (!username) return;
+  await cognito.send(new AdminDeleteUserCommand({ UserPoolId: USER_POOL_ID, Username: username }));
 }
