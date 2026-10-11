@@ -7,7 +7,7 @@ import {
 } from "../chapters/og-snapshot.js";
 import { listTopics } from "../topic-catalog/repo.js";
 import { getEffectiveTopic } from "../topics/repo.js";
-import { isoWeekId } from "../topics/week.js";
+import { topicWeekId } from "../topics/week.js";
 import { listUpcomingMeetings } from "./repo.js";
 import type { Chapter, MeetingOrVirtual, TopicCatalogEntry } from "../types.js";
 import { localizedKey, OG_LANGUAGES, OG_STRINGS, type OgLanguage } from "../i18n/og.js";
@@ -95,7 +95,7 @@ async function topicFor(
   }
   const weekly = await getEffectiveTopic(
     chapterId,
-    isoWeekId(new Date(`${meeting.date}T00:00:00Z`)),
+    topicWeekId(new Date(`${meeting.date}T00:00:00Z`)),
   );
   return weekly ? { name: weekly.text, imageUrl: weekly.imageUrl || null } : null;
 }

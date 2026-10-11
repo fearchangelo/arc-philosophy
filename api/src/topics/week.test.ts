@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isoWeekId } from "./week.js";
+import { isoWeekId, topicWeekId } from "./week.js";
 
 describe("isoWeekId", () => {
   it("computes a known mid-year week", () => {
@@ -25,5 +25,19 @@ describe("isoWeekId", () => {
     // 2027-01-01 is a Friday - its ISO week's Thursday falls in 2026, so
     // it belongs to 2026's last week, not 2027-W01.
     expect(isoWeekId(new Date("2027-01-01T00:00:00Z"))).toBe("2026-W53");
+  });
+});
+
+describe("topicWeekId", () => {
+  it("keys a Sunday publish to the week ahead, Sunday through Saturday", () => {
+    // 2026-10-11 is a Sunday; 2026-10-12..17 (Mon-Sat) are ISO week 42.
+    const sunday = topicWeekId(new Date("2026-10-11T16:15:00Z"));
+    expect(sunday).toBe("2026-W42");
+    expect(topicWeekId(new Date("2026-10-12T00:00:00Z"))).toBe(sunday);
+    expect(topicWeekId(new Date("2026-10-17T23:59:59Z"))).toBe(sunday);
+  });
+
+  it("moves to the next topic week on the following Sunday", () => {
+    expect(topicWeekId(new Date("2026-10-18T00:00:00Z"))).toBe("2026-W43");
   });
 });

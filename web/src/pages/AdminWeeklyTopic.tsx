@@ -7,9 +7,9 @@ import { t } from "../i18n";
 // Admin-only (see NewChapter.tsx's comment). Publishing is an explicit
 // action, not a Sunday cron (docs/PLAN.md's Stack section) - an Admin
 // comes here and clicks publish when they're ready to. Effective through
-// this ISO week's Sunday, then automatically stops applying on its own
-// (topics/week.ts's isoWeekId keys the publish to the current week, and
-// GET /chapters/{chapterId}/topic looks it up by *today's* week id, not
+// the coming Saturday, then automatically stops applying on its own
+// (topics/week.ts's topicWeekId keys the publish to the Sunday-Saturday
+// week, and GET /chapters/{chapterId}/topic looks it up by *today's* id, not
 // whatever was last published) - no separate "expire" step needed here.
 //
 // One form, two ways to fill it: picking a catalog entry loads all of its

@@ -16,3 +16,14 @@ export function isoWeekId(date = new Date()): string {
 
   return `${isoYear}-W${String(weekNumber).padStart(2, "0")}`;
 }
+
+// The week a Weekly Topic applies to. Topics are published on Sunday for
+// the week ahead (SPEC.md's Weekly Topic), so a topic week runs Sunday
+// through Saturday - shifting by one day makes Sunday share the
+// *following* Monday's ISO week id. Plain isoWeekId (Monday-Sunday) keyed
+// a Sunday publish to the week that was just ending, so the coming week's
+// meetings never found it. Use this for every topic publish/lookup;
+// isoWeekId stays for analytics and collation, which are true ISO weeks.
+export function topicWeekId(date = new Date()): string {
+  return isoWeekId(new Date(date.getTime() + 86_400_000));
+}

@@ -26,7 +26,7 @@ import * as audit from "../admin/audit-repo.js";
 import { describeAuditEntries } from "../admin/audit-describe.js";
 import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
-import { isoWeekId } from "../topics/week.js";
+import { topicWeekId } from "../topics/week.js";
 import * as topicCatalog from "../topic-catalog/repo.js";
 import { getAnalyticsSummary } from "../admin/analytics-repo.js";
 import { generateCollation, getCollation } from "../collation/repo.js";
@@ -924,7 +924,7 @@ export async function handler(
               effectiveTopic:
                 (await topics.getEffectiveTopic(
                   p.chapterId!,
-                  isoWeekId(new Date(`${m.date}T00:00:00Z`)),
+                  topicWeekId(new Date(`${m.date}T00:00:00Z`)),
                 )) ?? null,
             };
           }),
@@ -1001,7 +1001,7 @@ export async function handler(
           ? null
           : ((await topics.getEffectiveTopic(
               p.chapterId!,
-              isoWeekId(new Date(`${p.date!}T00:00:00Z`)),
+              topicWeekId(new Date(`${p.date!}T00:00:00Z`)),
             )) ?? null);
         // Same redaction as GET .../topic - jumpOffQuestions is the one
         // field a fully anonymous caller doesn't get (infra/lib/
@@ -1744,7 +1744,7 @@ export async function handler(
       case "POST /admin/weekly-topic": {
         requireAdmin(claims);
         const b = body(event);
-        const weekId = isoWeekId();
+        const weekId = topicWeekId();
         const topic = await topics.publishGlobalTopic(
           weekId,
           b.imageUrl as string,
@@ -1787,7 +1787,7 @@ export async function handler(
         // constructs/api.ts's publicRoutes) - everything else (text,
         // image) is what the pasted "browse while logged
         // out" spec calls out as visible.
-        const topic = await topics.getEffectiveTopic(p.chapterId!, isoWeekId());
+        const topic = await topics.getEffectiveTopic(p.chapterId!, topicWeekId());
         if (!topic) throw new HttpError(404, "No topic published yet this week");
         return json(200, userId ? topic : { ...topic, jumpOffQuestions: null });
       }
@@ -1970,17 +1970,17 @@ export async function handler(
         // the seeded dataset's 1,600+ meetings.
         // A meeting with no topic of its own shows the global weekly
         // topic instead of a bare "—" (AdminMeetingsView.tsx), but only
-        // for the current ISO week - the only week that can possibly have
+        // for the current topic week - the only week that can possibly have
         // one published, since the Sunday publish for any later week
         // hasn't happened yet (topics/week.ts). One lookup total, not per
         // meeting or per chapter: with a wide historical range covering
         // 1,600+ meetings (see the rsvpCount comment above), anything
         // per-row risks the same timeout.
-        const currentWeekId = isoWeekId();
+        const currentWeekId = topicWeekId();
         const currentWeekTopic = (await topics.getGlobalTopic(currentWeekId))?.text ?? null;
         function weeklyTopicFor(m: { date: string; topic: string | null }): string | null {
           if (m.topic || !currentWeekTopic) return null;
-          return isoWeekId(new Date(`${m.date}T00:00:00Z`)) === currentWeekId
+          return topicWeekId(new Date(`${m.date}T00:00:00Z`)) === currentWeekId
             ? currentWeekTopic
             : null;
         }

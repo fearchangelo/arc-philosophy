@@ -1,6 +1,6 @@
 import { getChapter, listChapters } from "../chapters/repo.js";
 import { getEffectiveTopic } from "../topics/repo.js";
-import { isoWeekId } from "../topics/week.js";
+import { topicWeekId } from "../topics/week.js";
 import { countRsvps, listUpcomingMeetings } from "./repo.js";
 
 // A regional radius, not "anywhere in the world" - the point (per the
@@ -70,7 +70,7 @@ export async function listNearbyMeetings(
       if (!next) return null;
 
       const [topic, rsvpCount] = await Promise.all([
-        getEffectiveTopic(c.id, isoWeekId(new Date(next.date))),
+        getEffectiveTopic(c.id, topicWeekId(new Date(next.date))),
         countRsvps(c.id, next.date),
       ]);
 
