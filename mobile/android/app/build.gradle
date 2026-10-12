@@ -16,8 +16,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Play upload key - kept outside the repo (see mobile/README.md →
+    // Releasing). Without it, release builds are simply left unsigned.
+    def uploadKeyProps = file(System.getenv("UPLOAD_KEY_PROPERTIES") ?: "${System.getProperty('user.home')}/.android-keys/practical-philosophy-upload.properties")
+    if (uploadKeyProps.exists()) {
+        def p = new Properties()
+        uploadKeyProps.withInputStream { p.load(it) }
+        signingConfigs {
+            upload {
+                storeFile file(p.storeFile)
+                storePassword p.storePassword
+                keyAlias p.keyAlias
+                keyPassword p.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKeyProps.exists()) {
+                signingConfig signingConfigs.upload
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

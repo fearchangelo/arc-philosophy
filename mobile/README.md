@@ -80,9 +80,17 @@ changes first.
 
 - **iOS:** Xcode → Product → Archive → Distribute App → App Store
   Connect, then TestFlight for testers and App Store review.
-- **Android:** Android Studio → Build → Generate Signed App Bundle
-  (keep the upload key safe), then upload to Play Console, starting with
-  internal testing.
+- **Android:** `npm run sync`, then in `android/`:
+  `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`.
+  Upload that to Play Console, starting with internal testing. Gradle
+  8.14 needs Java 17–24 (this Mac uses `~/.jdks/jdk-21…` as `JAVA_HOME`;
+  the SDK is in `~/Library/Android/sdk`).
+  - Release builds are signed with the Play **upload key**,
+    `~/.android-keys/practical-philosophy-upload.jks`, whose passwords are
+    in `practical-philosophy-upload.properties` beside it (override the
+    path with `UPLOAD_KEY_PROPERTIES`). Neither is in the repo: back both
+    up somewhere safe. Play App Signing holds the real app-signing key, so
+    a lost upload key can be reset through Play support, but it's slow.
 - Both stores need screenshots, a description and a privacy policy URL.
 - Bump the version in Xcode (Version/Build) and in
   `android/app/build.gradle` (`versionName`/`versionCode`) together, and
