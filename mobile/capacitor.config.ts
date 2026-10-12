@@ -18,6 +18,15 @@ const config: CapacitorConfig = {
     contentInset: "automatic",
   },
   plugins: {
+    // Android: index.html opts the app into viewport-fit=cover, so the
+    // page draws under the system bars; the hint avoids a layout jump
+    // before Capacitor reads that tag. LIGHT = dark status-bar icons,
+    // since the app's top and bottom bars are white even when the phone
+    // is in dark mode.
+    SystemBars: {
+      initialViewportFitValueHint: "cover",
+      style: "LIGHT",
+    },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },
