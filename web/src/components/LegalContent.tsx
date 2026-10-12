@@ -14,7 +14,7 @@
 // Not legal advice, and this hasn't had a lawyer's review - good enough
 // to tell a Member plainly what they're agreeing to, not a substitute for
 // real counsel before this app handles real liability.
-export const LEGAL_LAST_UPDATED = "October 10, 2026";
+export const LEGAL_LAST_UPDATED = "October 12, 2026";
 
 const CONTACT_EMAIL = "privacy@practicalphilosophy.club";
 
@@ -200,6 +200,20 @@ export function GuidelinesContent() {
         <strong>If something's wrong,</strong> use Report on a chat message, or talk to your
         chapter's Leader directly. A Leader can mute someone from their group's chat; an Admin can
         remove them from a group, or the whole network.
+      </p>
+      <h3>Child safety</h3>
+      <p>
+        Practical Philosophy is for adults - you must be 18 or older to have an account. We have
+        zero tolerance for child sexual abuse and exploitation (CSAE): any content or behaviour that
+        sexualizes, grooms, exploits or endangers a child, including child sexual abuse material, is
+        forbidden in chat, profiles, photos and at meetups.
+      </p>
+      <p>
+        We remove such content as soon as we know about it, permanently remove the account
+        responsible, and report it to the National Center for Missing &amp; Exploited Children
+        (NCMEC) and the relevant law enforcement authorities. To report it, use Report on the
+        message or email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>; if a child is in
+        immediate danger, contact your local emergency services first.
       </p>
     </>
   );
