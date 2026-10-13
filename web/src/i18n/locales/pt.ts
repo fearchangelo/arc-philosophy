@@ -59,6 +59,10 @@ export const pt: Messages = {
   "audit.entriesSoFar": "registros carregados até agora",
   "audit.filterPlaceholder": "Filtrar por ação, autor ou alvo (só registros carregados)",
   "audit.intro": "Só ações de Admins/Facilitadores — visível só para Admins.",
+  "audit.activityIntro":
+    "O que os membros fazem no app — cadastros, entrar e sair de grupos, confirmações, mudanças de perfil e mais. Guardado por um ano; visível só para Admins.",
+  "audit.tabActivity": "Atividade dos membros",
+  "audit.tabAudit": "Ações de Admins e Facilitadores",
   "audit.loadMore": "Carregar mais",
   "audit.noMatch": "Nenhum registro corresponde.",
   "audit.target": "Alvo",

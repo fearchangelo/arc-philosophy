@@ -1,30 +1,49 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { FilterSummary } from "../components/FilterSummary";
 import type { AuditLogEntry } from "../lib/types";
 import { locale, t } from "../i18n";
 
+type LogName = "audit" | "activity";
+
 export function AdminAuditLog() {
+  const [log, setLog] = useState<LogName>("audit");
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Which log the latest request is for - a tab switch makes any page
+  // still in flight for the other one stale.
+  const logRef = useRef(log);
 
-  async function loadMore() {
+  async function loadMore(from = cursor, which = log) {
     setLoading(true);
     setError(null);
     try {
-      const page = await api.listAuditLog(cursor);
+      const page = await api.listAuditLog(from, which);
+      if (which !== logRef.current) return;
       setEntries((prev) => [...prev, ...page.entries]);
       setCursor(page.nextCursor);
       if (!page.nextCursor || page.entries.length === 0) setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("audit.couldNotLoad"));
+      if (which === logRef.current) {
+        setError(err instanceof Error ? err.message : t("audit.couldNotLoad"));
+      }
     } finally {
-      setLoading(false);
+      if (which === logRef.current) setLoading(false);
     }
+  }
+
+  function switchLog(next: LogName) {
+    if (next === log) return;
+    logRef.current = next;
+    setLog(next);
+    setEntries([]);
+    setCursor(undefined);
+    setDone(false);
+    loadMore(undefined, next);
   }
 
   useEffect(() => {
@@ -51,7 +70,22 @@ export function AdminAuditLog() {
   return (
     <div className="page">
       <h2>{t("nav.auditLog")}</h2>
-      <p className="hint">{t("audit.intro")}</p>
+      <div className="pill-row" role="tablist">
+        {(["audit", "activity"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={log === k}
+            className={`pill${log === k ? " active" : ""}`}
+            style={{ cursor: "pointer" }}
+            onClick={() => switchLog(k)}
+          >
+            {k === "audit" ? t("audit.tabAudit") : t("audit.tabActivity")}
+          </button>
+        ))}
+      </div>
+      <p className="hint">{log === "audit" ? t("audit.intro") : t("audit.activityIntro")}</p>
       <input
         placeholder={t("audit.filterPlaceholder")}
         value={filter}
@@ -114,7 +148,7 @@ export function AdminAuditLog() {
       {!done && (
         <button
           className="btn outline"
-          onClick={loadMore}
+          onClick={() => loadMore()}
           disabled={loading}
           style={{ marginTop: 12 }}
         >

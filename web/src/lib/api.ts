@@ -238,8 +238,12 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ selfMuted }),
     }),
-  listAuditLog: (before?: string) => {
-    const q = before ? `?before=${encodeURIComponent(before)}` : "";
+  // log "activity" - the Member activity log instead of Admin/Leader actions.
+  listAuditLog: (before?: string, log: "audit" | "activity" = "audit") => {
+    const params = new URLSearchParams();
+    if (before) params.set("before", before);
+    if (log === "activity") params.set("log", "activity");
+    const q = params.toString() ? `?${params}` : "";
     return request<AuditPage>(`/admin/audit-log${q}`);
   },
 

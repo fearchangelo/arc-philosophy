@@ -57,6 +57,10 @@ export const en = {
   "audit.entriesSoFar": "entries loaded so far",
   "audit.filterPlaceholder": "Filter by action, actor, or target (loaded entries only)",
   "audit.intro": "Admin/Facilitator actions only — visible to Admins only.",
+  "audit.activityIntro":
+    "What members do in the app — sign-ups, joining and leaving groups, RSVPs, profile edits and more. Kept for one year; visible to Admins only.",
+  "audit.tabActivity": "Member activity",
+  "audit.tabAudit": "Admin & Facilitator actions",
   "audit.loadMore": "Load more",
   "audit.noMatch": "No matching audit entries.",
   "audit.target": "Target",

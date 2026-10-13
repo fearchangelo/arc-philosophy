@@ -58,6 +58,10 @@ export const ja: Messages = {
   "audit.entriesSoFar": "件（これまでに読み込んだ分）",
   "audit.filterPlaceholder": "操作・実行者・対象で絞り込む（読み込み済みの項目のみ）",
   "audit.intro": "管理者とファシリテーターの操作のみ — 管理者だけが閲覧できます。",
+  "audit.activityIntro":
+    "メンバーがアプリで行ったこと — 登録、グループへの参加・退会、出欠の返信、プロフィールの変更など。1年間保存され、管理者だけが閲覧できます。",
+  "audit.tabActivity": "メンバーのアクティビティ",
+  "audit.tabAudit": "管理者・ファシリテーターの操作",
   "audit.loadMore": "さらに読み込む",
   "audit.noMatch": "該当する項目はありません。",
   "audit.target": "対象",

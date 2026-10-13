@@ -56,6 +56,10 @@ export const zhHant: Messages = {
   "audit.entriesSoFar": "筆（目前已載入）",
   "audit.filterPlaceholder": "依操作、執行者或對象篩選（僅限已載入的紀錄）",
   "audit.intro": "僅限管理員／引導者的操作 — 只有管理員可以查看。",
+  "audit.activityIntro":
+    "成員在應用程式中的操作 — 註冊、加入或退出群組、回覆出席、編輯個人資料等。保存一年；只有管理員可以查看。",
+  "audit.tabActivity": "成員活動",
+  "audit.tabAudit": "管理員與引導者的操作",
   "audit.loadMore": "載入更多",
   "audit.noMatch": "沒有符合的紀錄。",
   "audit.target": "對象",

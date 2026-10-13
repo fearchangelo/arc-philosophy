@@ -59,6 +59,10 @@ export const de: Messages = {
   "audit.entriesSoFar": "bisher geladene Einträge",
   "audit.filterPlaceholder": "Nach Aktion, Person oder Ziel filtern (nur geladene Einträge)",
   "audit.intro": "Nur Aktionen von Admins/Moderatoren – nur für Admins sichtbar.",
+  "audit.activityIntro":
+    "Was Mitglieder in der App tun – Registrierungen, Gruppen beitreten und verlassen, Zusagen, Profiländerungen und mehr. Ein Jahr lang gespeichert; nur für Admins sichtbar.",
+  "audit.tabActivity": "Mitgliederaktivität",
+  "audit.tabAudit": "Admin- & Moderatorenaktionen",
   "audit.loadMore": "Mehr laden",
   "audit.noMatch": "Keine passenden Einträge.",
   "audit.target": "Ziel",
