@@ -2,7 +2,14 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { displayNameOf, isAdmin, phoneOf, pictureOf, userIdOf } from "../lib/authz.js";
+import {
+  displayNameOf,
+  isAdmin,
+  phoneOf,
+  pictureOf,
+  signInMethodOf,
+  userIdOf,
+} from "../lib/authz.js";
 import { hasMeetingStarted } from "../lib/timezone.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -165,8 +172,8 @@ async function resolveIdentity(
   };
 }
 
-// An account this new on its first API call is a sign-up - Google and
-// phone accounts are both created by Cognito moments before the app's
+// An account this new on its first API call is a sign-up - Google, email
+// and phone accounts are all created by Cognito moments before the app's
 // first request. Older accounts (created before firstSeenAt existed) just
 // get stamped, so they don't show up as sign-ups the day this shipped.
 const SIGNUP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -175,7 +182,7 @@ async function noteSignUp(claims: Record<string, unknown>, userId: string): Prom
   if (!(await profile.markFirstSeen(userId))) return;
   const createdAt = await users.getUserCreatedAt(userId);
   if (createdAt && Date.now() - createdAt.getTime() < SIGNUP_WINDOW_MS) {
-    await audit.recordActivity(userId, "user.signup", phoneOf(claims) ? "phone" : "google");
+    await audit.recordActivity(userId, "user.signup", signInMethodOf(claims));
   }
 }
 

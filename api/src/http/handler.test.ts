@@ -4885,6 +4885,21 @@ describe("Member activity log", () => {
     expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", "phone");
   });
 
+  it.each([
+    [{ identities: "[map[dateCreated:1 providerName:Google providerType:Google]]" }, "google"],
+    [{ email: "new@example.com" }, "email"],
+  ])("names how the account signed up", async (claims, method) => {
+    vi.mocked(profile.markFirstSeen).mockResolvedValue(true);
+    vi.mocked(users.getUserCreatedAt).mockResolvedValue(new Date(Date.now() - 60_000));
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
+    await handler(
+      makeEvent({ routeKey: "GET /me/memberships", claims: { sub: "new1", ...claims } }),
+    );
+
+    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", method);
+  });
+
   it("only stamps an older account seen for the first time, without calling it a sign-up", async () => {
     vi.mocked(profile.markFirstSeen).mockResolvedValue(true);
     vi.mocked(users.getUserCreatedAt).mockResolvedValue(new Date("2026-01-01T00:00:00Z"));

@@ -57,6 +57,16 @@ export function pictureOf(claims: Record<string, unknown>): string | null {
   return (claims.picture as string | undefined) || null;
 }
 
+// How this account signs in - Google federation is the only path that
+// sets the `identities` claim (Go-%v-stringified by API Gateway, see
+// above, so matched as text); phone/OTP accounts carry phone_number;
+// anything else is an email sign-in.
+export function signInMethodOf(claims: Record<string, unknown>): "google" | "phone" | "email" {
+  if (String(claims.identities ?? "").includes("Google")) return "google";
+  if (phoneOf(claims)) return "phone";
+  return "email";
+}
+
 // A phone/OTP account's Cognito Username (start-phone-signin.ts) - null
 // for a Google-federated account, which never has this claim.
 export function phoneOf(claims: Record<string, unknown>): string | null {
