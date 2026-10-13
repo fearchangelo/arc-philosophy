@@ -14,7 +14,7 @@
 // Not legal advice, and this hasn't had a lawyer's review - good enough
 // to tell a Member plainly what they're agreeing to, not a substitute for
 // real counsel before this app handles real liability.
-export const LEGAL_LAST_UPDATED = "October 12, 2026";
+export const LEGAL_LAST_UPDATED = "October 13, 2026";
 
 const CONTACT_EMAIL = "privacy@practicalphilosophy.club";
 
@@ -110,6 +110,11 @@ export function PrivacyContent() {
           notifications, a device token to deliver them.
         </li>
         <li>
+          <strong>Activity:</strong> a log of what you do in the app and when - signing up, joining
+          or leaving a group, RSVPs and cancellations, editing your profile, reviews, reports and
+          suggestions you make. It records the action, not what you wrote.
+        </li>
+        <li>
           <strong>Location:</strong> when you search for a group near you, your device's approximate
           location is used for that one search and never stored.
         </li>
@@ -120,7 +125,8 @@ export function PrivacyContent() {
         meetings and remind you about them. We keep the RSVP history, check-ins and Facilitator
         notes because groups have a legitimate interest in sharing limited venue spots fairly, so
         Facilitators can see who regularly cancels late or doesn't come. You can object to that (see
-        Your rights). We keep a log of Admin and Facilitator actions for moderation and safety.
+        Your rights). We keep a log of Admin and Facilitator actions for moderation and safety, and
+        the activity log so Admins can help you with support questions and spot misuse.
       </p>
       <h3>Who can see what</h3>
       <p>
@@ -142,7 +148,8 @@ export function PrivacyContent() {
         For as long as your account exists. When you delete your account, we delete your personal
         data, with these exceptions: the log of Admin and Facilitator actions, and reports you made
         about others, are kept with your name and id removed. Group photos from meetings are the
-        group's and stay up - email us if you'd like to be removed from one.
+        group's and stay up - email us if you'd like to be removed from one. Activity log entries
+        are deleted after one year.
       </p>
       <h3>Your rights</h3>
       <ul>
