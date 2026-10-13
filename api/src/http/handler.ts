@@ -158,10 +158,25 @@ async function resolveIdentity(
   userId: string,
 ): Promise<{ userName: string; profilePictureUrl: string | null }> {
   const saved = await profile.getProfile(userId);
+  if (userId && !saved?.firstSeenAt) await noteSignUp(claims, userId);
   return {
     userName: saved?.displayName || displayNameOf(claims),
     profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
   };
+}
+
+// An account this new on its first API call is a sign-up - Google and
+// phone accounts are both created by Cognito moments before the app's
+// first request. Older accounts (created before firstSeenAt existed) just
+// get stamped, so they don't show up as sign-ups the day this shipped.
+const SIGNUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+async function noteSignUp(claims: Record<string, unknown>, userId: string): Promise<void> {
+  if (!(await profile.markFirstSeen(userId))) return;
+  const createdAt = await users.getUserCreatedAt(userId);
+  if (createdAt && Date.now() - createdAt.getTime() < SIGNUP_WINDOW_MS) {
+    await audit.recordActivity(userId, "user.signup", phoneOf(claims) ? "phone" : "google");
+  }
 }
 
 // Fans out a notification to everyone RSVP'd to a meeting except the
@@ -406,14 +421,19 @@ export async function handler(
       }
 
       case "POST /chapters/{chapterId}/membership": {
-        return json(
-          200,
-          await membership.joinChapter(p.chapterId!, userId, userName, myProfilePictureUrl),
+        const joined = await membership.joinChapter(
+          p.chapterId!,
+          userId,
+          userName,
+          myProfilePictureUrl,
         );
+        await audit.recordActivity(userId, "chapter.join", p.chapterId!);
+        return json(200, joined);
       }
 
       case "DELETE /chapters/{chapterId}/membership": {
         await membership.leaveChapter(p.chapterId!, userId);
+        await audit.recordActivity(userId, "chapter.leave", p.chapterId!);
         return json(204, {});
       }
 
@@ -613,6 +633,16 @@ export async function handler(
           profilePictureUrl,
           language,
         });
+        // Which fields, not their values - the profile itself has those.
+        const changed = [
+          firstName !== undefined || lastName !== undefined ? "name" : null,
+          email !== undefined ? "email" : null,
+          profilePictureUrl !== undefined ? "photo" : null,
+          language !== undefined ? "language" : null,
+        ].filter(Boolean);
+        if (changed.length > 0) {
+          await audit.recordActivity(userId, "profile.update", changed.join(", "));
+        }
         // A language-only change (LanguagePicker.tsx) touches nothing the
         // memberships show - skip rewriting every one of them.
         if (firstName === undefined && lastName === undefined && profilePictureUrl === undefined) {
@@ -805,6 +835,7 @@ export async function handler(
           reportedByName: userName,
           reason: b.reason as string,
         });
+        await audit.recordActivity(userId, "report.create", `${p.chapterId}:${reportedUserId}`);
         return json(201, report);
       }
 
@@ -828,7 +859,13 @@ export async function handler(
       case "PUT /chapters/{chapterId}/self-mute": {
         const m = await membership.getMembership(p.chapterId!, userId);
         if (!m) throw new HttpError(404, "Join the chapter first");
-        await membership.setSelfMuted(p.chapterId!, userId, Boolean(body(event).selfMuted));
+        const selfMuted = Boolean(body(event).selfMuted);
+        await membership.setSelfMuted(p.chapterId!, userId, selfMuted);
+        await audit.recordActivity(
+          userId,
+          selfMuted ? "chat.self-mute" : "chat.self-unmute",
+          p.chapterId!,
+        );
         return json(204, {});
       }
 
@@ -1215,6 +1252,7 @@ export async function handler(
             ),
           400,
         );
+        await audit.recordActivity(userId, "meeting.review", `${p.chapterId}:${p.date}`);
         return json(200, review);
       }
 
@@ -1299,6 +1337,7 @@ export async function handler(
               at: now.toISOString(),
               hoursBefore: attendance.hoursBefore(rsvpCtx, now),
             });
+            await audit.recordActivity(userId, "meeting.waitlist.join", `${p.chapterId}:${p.date}`);
           }
           return json(200, { status: "waitlisted" });
         }
@@ -1312,6 +1351,7 @@ export async function handler(
             at: now.toISOString(),
             hoursBefore: attendance.hoursBefore(rsvpCtx, now),
           });
+          await audit.recordActivity(userId, "meeting.rsvp", `${p.chapterId}:${p.date}`);
         }
         // The "is meeting this week - RSVP" reminder (jobs/send-meeting-
         // reminders.ts) is moot once they've RSVP'd - clear it from their
@@ -1337,10 +1377,14 @@ export async function handler(
             at: now.toISOString(),
             hoursBefore: before,
           });
+          await audit.recordActivity(userId, "meeting.waitlist.leave", `${p.chapterId}:${p.date}`);
           return json(204, {});
         }
         const cancelled = await meetings.getRsvp(p.chapterId!, p.date!, userId);
         await meetings.cancelRsvp(p.chapterId!, p.date!, userId);
+        if (cancelled) {
+          await audit.recordActivity(userId, "meeting.rsvp.cancel", `${p.chapterId}:${p.date}`);
+        }
         if (cancelled && !cancelled.facilitator) {
           await tracking.logRsvpEvent({
             chapterId: p.chapterId!,
@@ -1868,6 +1912,7 @@ export async function handler(
           suggestedBy: userId,
           suggestedByName: userName,
         });
+        await audit.recordActivity(userId, "topic-suggestion.create", suggestion.id);
         return json(201, suggestion);
       }
 
@@ -2086,7 +2131,12 @@ export async function handler(
 
       case "GET /admin/audit-log": {
         requireAdmin(claims);
-        const page = await audit.list(parsePositiveInt(q.limit), q.before);
+        // ?log=activity - the Member activity tab (AdminAuditLog.tsx).
+        const page = await audit.list(
+          parsePositiveInt(q.limit),
+          q.before,
+          q.log === "activity" ? "activity" : "audit",
+        );
         return json(200, { ...page, entries: await describeAuditEntries(page.entries) });
       }
 
@@ -2223,7 +2273,9 @@ export async function handler(
       case "GET /me/data-export": {
         // Profile.tsx's "Download my data" - a GDPR subject access request
         // answered on the spot (privacy/personal-data.ts).
-        return json(200, await personalData.exportPersonalData(userId));
+        const exported = await personalData.exportPersonalData(userId);
+        await audit.recordActivity(userId, "user.data-export", "self");
+        return json(200, exported);
       }
 
       case "DELETE /me/account": {

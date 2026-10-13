@@ -1,3 +1,4 @@
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { UserProfile } from "../types.js";
@@ -87,6 +88,29 @@ export async function markOnboardingCompleted(userId: string): Promise<void> {
       ExpressionAttributeValues: { ":now": new Date().toISOString() },
     }),
   );
+}
+
+// Stamps the first time this account called the API - true only for the
+// call that actually set it, so a sign-up is recorded once even if
+// several requests race on a brand-new account. Also creates the profile
+// item for an account that's never edited it (harmless - every reader
+// already treats every field as optional).
+export async function markFirstSeen(userId: string): Promise<boolean> {
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: key(userId),
+        UpdateExpression: "SET firstSeenAt = :now",
+        ConditionExpression: "attribute_not_exists(firstSeenAt)",
+        ExpressionAttributeValues: { ":now": new Date().toISOString() },
+      }),
+    );
+    return true;
+  } catch (err) {
+    if (err instanceof ConditionalCheckFailedException) return false;
+    throw err;
+  }
 }
 
 // Part of the Admin "test as new user" reset (handler.ts's

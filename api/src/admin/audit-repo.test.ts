@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { list, record } from "./audit-repo.js";
+import { ACTIVITY_RETENTION_DAYS, list, record, recordActivity } from "./audit-repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -63,5 +63,35 @@ describe("list", () => {
     ddbMock.on(QueryCommand).resolves({ Items: [] });
     const page = await list();
     expect(page.nextCursor).toBeUndefined();
+  });
+});
+
+describe("recordActivity", () => {
+  it("writes an entry under ADMIN#ACTIVITY that expires after the retention period", async () => {
+    ddbMock.on(PutCommand).resolves({});
+    const before = Math.floor(Date.now() / 1000);
+
+    await recordActivity("u1", "meeting.rsvp", "c1:2026-10-20");
+
+    const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
+    expect(item).toMatchObject({ PK: "ADMIN#ACTIVITY", actorId: "u1", action: "meeting.rsvp", target: "c1:2026-10-20" });
+    expect(item?.SK).toBe(item?.id);
+    expect(item?.ttl).toBeGreaterThanOrEqual(before + ACTIVITY_RETENTION_DAYS * 86400);
+  });
+
+  it("swallows a write failure rather than failing the action it describes", async () => {
+    ddbMock.on(PutCommand).rejects(new Error("throttled"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(recordActivity("u1", "chapter.join", "c1")).resolves.toBeUndefined();
+  });
+
+  it("lists from its own partition", async () => {
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+
+    await list(50, undefined, "activity");
+
+    const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
+    expect(call?.ExpressionAttributeValues).toEqual({ ":pk": "ADMIN#ACTIVITY" });
   });
 });

@@ -165,6 +165,15 @@ export async function getUserSummary(sub: string): Promise<AdminUserSummary | un
   return toSummary(user, await listAdminSubs());
 }
 
+// When Cognito created this account - just the one lookup, without
+// getUserSummary's Admins-group listing.
+export async function getUserCreatedAt(sub: string): Promise<Date | undefined> {
+  const result = await cognito.send(
+    new ListUsersCommand({ UserPoolId: USER_POOL_ID, Filter: `sub = "${sub}"`, Limit: 1 }),
+  );
+  return result.Users?.[0]?.UserCreateDate;
+}
+
 // isAdmin is resolved with one paginated ListUsersInGroupCommand rather
 // than one AdminListGroupsForUser call per user, which would turn
 // listAllUsers into an N+1 the same way listChapters() used to be.

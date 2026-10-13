@@ -130,7 +130,13 @@ Everything a Member can do in their own group, plus:
 
 - Every Admin and Leader action is logged (e.g. group edits, Leader/Admin
   appointments, mutes, chat-mode toggles).
-- Visible only to Admins.
+- A separate **Member activity** log records what Members do for
+  themselves: sign-up, joining/leaving a group, RSVPs and waitlist
+  changes, profile edits (which fields, not values), reviews, reports,
+  topic suggestions, chat self-mute, and data exports. Chat messages
+  aren't logged there (they're already stored). Entries expire after one
+  year and are deleted with the account.
+- Both are visible only to Admins, as two tabs of the Audit Log screen.
 
 ## Web Frontend
 

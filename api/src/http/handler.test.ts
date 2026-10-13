@@ -4796,3 +4796,130 @@ describe("personal data (GDPR access and erasure)", () => {
     expect(personalData.deletePersonalData).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Member activity log", () => {
+  it("records joining and leaving a group", async () => {
+    vi.mocked(membership.joinChapter).mockResolvedValue(membershipFixture({}));
+    const pathParameters = { chapterId: "c1" };
+
+    await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/membership",
+        claims: asMember,
+        pathParameters,
+      }),
+    );
+    await handler(
+      makeEvent({
+        routeKey: "DELETE /chapters/{chapterId}/membership",
+        claims: asMember,
+        pathParameters,
+      }),
+    );
+
+    expect(audit.recordActivity).toHaveBeenCalledWith("member1", "chapter.join", "c1");
+    expect(audit.recordActivity).toHaveBeenCalledWith("member1", "chapter.leave", "c1");
+  });
+
+  it("records a new RSVP but not a repeat of one they already had", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    const event = makeEvent({
+      routeKey: "POST /chapters/{chapterId}/meetings/{date}/rsvp",
+      claims: asMember,
+      pathParameters: { chapterId: "c1", date: "2026-02-05" },
+    });
+
+    await handler(event);
+    expect(audit.recordActivity).toHaveBeenCalledWith("member1", "meeting.rsvp", "c1:2026-02-05");
+
+    vi.mocked(audit.recordActivity).mockClear();
+    vi.mocked(meetings.getRsvp).mockResolvedValue({ userId: "member1" } as never);
+    await handler(event);
+    expect(audit.recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("records cancelling an RSVP", async () => {
+    vi.mocked(meetings.getRsvp).mockResolvedValue({ userId: "member1" } as never);
+
+    await handler(
+      makeEvent({
+        routeKey: "DELETE /chapters/{chapterId}/meetings/{date}/rsvp",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-02-05" },
+      }),
+    );
+
+    expect(audit.recordActivity).toHaveBeenCalledWith(
+      "member1",
+      "meeting.rsvp.cancel",
+      "c1:2026-02-05",
+    );
+  });
+
+  it("records which profile fields changed, not their values", async () => {
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "u1", displayName: "Phil Sopher" });
+
+    await handler(
+      makeEvent({
+        routeKey: "PUT /me/profile",
+        claims: { sub: "u1" },
+        body: { firstName: "Phil", lastName: "Sopher", profilePictureUrl: "https://x/p.jpg" },
+      }),
+    );
+
+    expect(audit.recordActivity).toHaveBeenCalledWith("u1", "profile.update", "name, photo");
+  });
+
+  it("records a sign-up on a brand-new account's first request", async () => {
+    vi.mocked(profile.markFirstSeen).mockResolvedValue(true);
+    vi.mocked(users.getUserCreatedAt).mockResolvedValue(new Date(Date.now() - 60_000));
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
+    await handler(
+      makeEvent({
+        routeKey: "GET /me/memberships",
+        claims: { sub: "new1", phone_number: "+447700900000" },
+      }),
+    );
+
+    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", "phone");
+  });
+
+  it("only stamps an older account seen for the first time, without calling it a sign-up", async () => {
+    vi.mocked(profile.markFirstSeen).mockResolvedValue(true);
+    vi.mocked(users.getUserCreatedAt).mockResolvedValue(new Date("2026-01-01T00:00:00Z"));
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
+    await handler(makeEvent({ routeKey: "GET /me/memberships", claims: { sub: "old1" } }));
+
+    expect(profile.markFirstSeen).toHaveBeenCalledWith("old1");
+    expect(audit.recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("skips the first-seen write once the profile has it", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue({
+      userId: "u1",
+      firstSeenAt: "2026-10-01T00:00:00Z",
+    });
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+
+    await handler(makeEvent({ routeKey: "GET /me/memberships", claims: { sub: "u1" } }));
+
+    expect(profile.markFirstSeen).not.toHaveBeenCalled();
+  });
+
+  it("serves the activity log to an Admin with ?log=activity", async () => {
+    vi.mocked(audit.list).mockResolvedValue({ entries: [], nextCursor: undefined });
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "GET /admin/audit-log",
+        claims: asAdmin,
+        queryStringParameters: { log: "activity" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(audit.list).toHaveBeenCalledWith(undefined, undefined, "activity");
+  });
+});

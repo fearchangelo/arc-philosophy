@@ -84,6 +84,8 @@ export type ItemKind =
   | "topicSuggestion"
   | "auditByThem"
   | "auditAboutThem"
+  /** Their own entries in the Member activity log - deleted with them. */
+  | "activity"
   /** Someone else's record that only names them as the one who did it
    *  (a check-in they recorded, a ban they issued) - not theirs to export,
    *  scrubbed on deletion. */
@@ -101,6 +103,9 @@ export function classify(item: Item, sub: string): ItemKind {
   if (SK === `FACNOTE#${sub}`) return "facilitatorNote";
   if (SK.startsWith(`RSVPLOG#${sub}#`)) return "rsvpHistory";
   if (PK === "ADMIN#AUDIT") return item.actorId === sub ? "auditByThem" : "auditAboutThem";
+  // Someone else's activity only ever names them in its target (a report
+  // they were the subject of) - that stays the reporter's, scrubbed.
+  if (PK === "ADMIN#ACTIVITY") return item.actorId === sub ? "activity" : "actedOnOthers";
   if (PK === "TOPIC_SUGGESTIONS" && item.suggestedBy === sub) return "topicSuggestion";
   if (SK.startsWith("REPORT#")) {
     if (item.reportedUserId === sub) return "reportAbout";
@@ -184,6 +189,7 @@ export async function exportPersonalData(sub: string): Promise<Record<string, un
     devices: list("device", ["token"]),
     actionsYouTook: list("auditByThem"),
     actionsAboutYou: list("auditAboutThem", ["actorId"]),
+    activity: list("activity", ["ttl"]),
   };
 }
 
@@ -201,6 +207,7 @@ const DELETE_KINDS: ReadonlySet<ItemKind> = new Set([
   "facilitatorNote",
   "chatMessage",
   "reportAbout",
+  "activity",
 ]);
 
 export interface DeletionSummary {

@@ -59,6 +59,10 @@ export interface UserProfile {
    *  completed checklist that one time and never again after. Cleared by
    *  the Admin "test as new user" reset. */
   onboardingCompletedAt?: string;
+  /** The first time this account called the API (profile/repo.ts's
+   *  markFirstSeen) - what the "user.signup" activity entry hangs off.
+   *  Accounts that predate it get it stamped on their next request. */
+  firstSeenAt?: string;
   /** The app's UI language this user picked (web/src/i18n - one of
    *  i18n/og.ts's OG_LANGUAGES), so it follows them to every device.
    *  Unset until they first choose one. */

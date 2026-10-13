@@ -43,6 +43,8 @@ const ITEMS = [
   { PK: "TOPIC_SUGGESTIONS", SK: "s1", suggestedBy: "u1", suggestedByName: "Priya", name: "Luck" },
   { PK: "ADMIN#AUDIT", SK: "a1", actorId: "u1", action: "meeting.update", target: "c1:2026-10-10" },
   { PK: "ADMIN#AUDIT", SK: "a2", actorId: "admin", action: "member.mute", target: "c1:u1" },
+  { PK: "ADMIN#ACTIVITY", SK: "v1", actorId: "u1", action: "meeting.rsvp", target: "c1:2026-10-10", ttl: 1 },
+  { PK: "ADMIN#ACTIVITY", SK: "v2", actorId: "other", action: "report.create", target: "c1:u1" },
   // Someone else's records u1 only acted on, as a Facilitator.
   { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#CHECKIN#other", chapterId: "c1", userId: "other", by: "u1" },
   { PK: "CHAPTER#c1", SK: "FACNOTE#other", note: "Great host", by: "u1" },
@@ -85,6 +87,8 @@ describe("classify", () => {
       "topicSuggestion",
       "auditByThem",
       "auditAboutThem",
+      "activity",
+      "actedOnOthers",
       "actedOnOthers",
       "actedOnOthers",
     ]);
@@ -103,6 +107,9 @@ describe("exportPersonalData", () => {
     ]);
     expect(data.devices).toEqual([{ userId: "u1", platform: "android" }]);
     expect(data.bans).toEqual([expect.not.objectContaining({ bannedBy: expect.anything() })]);
+    expect(data.activity).toEqual([
+      { actorId: "u1", action: "meeting.rsvp", target: "c1:2026-10-10" },
+    ]);
     // Records u1 only acted on aren't theirs to receive.
     expect(JSON.stringify(data)).not.toContain("Great host");
     // No table keys leak into the file.
@@ -131,6 +138,7 @@ describe("deletePersonalData", () => {
         "MESSAGE#m1",
         "REPORT#r1",
         "BANNED#u1",
+        "v1",
       ]),
     );
     expect(deletedKeys).not.toContain("REPORT#r2");
@@ -145,11 +153,12 @@ describe("deletePersonalData", () => {
     expect(updates["s1"]).toEqual({ ":suggestedBy": DELETED_USER, ":suggestedByName": "Deleted member" });
     expect(updates["a1"]).toEqual({ ":actorId": DELETED_USER });
     expect(updates["a2"]).toEqual({ ":target": `c1:${DELETED_USER}` });
+    expect(updates["v2"]).toEqual({ ":target": `c1:${DELETED_USER}` });
     expect(updates["MEETING#2026-10-10#CHECKIN#other"]).toEqual({ ":by": DELETED_USER });
     expect(updates["FACNOTE#other"]).toEqual({ ":by": DELETED_USER });
 
     expect(deleteProfilePhotos).toHaveBeenCalledWith("u1");
     expect(deleteCognitoUser).toHaveBeenCalledWith("u1");
-    expect(summary).toEqual({ deleted: 13, anonymized: 6, groupsLeft: 1 });
+    expect(summary).toEqual({ deleted: 14, anonymized: 7, groupsLeft: 1 });
   });
 });
