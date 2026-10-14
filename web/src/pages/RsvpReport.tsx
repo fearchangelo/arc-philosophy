@@ -6,6 +6,7 @@ import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistorySt
 import { MemberHistoryModal } from "../components/MemberHistoryModal";
 import type { Chapter, RsvpReport as Report } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 const PERIODS = [8, 12, 26, 52];
 
@@ -23,6 +24,7 @@ export function RsvpReport() {
   const [openMember, setOpenMember] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!report && !error);
   useEffect(() => {
     if (!chapterId) return;
     api
@@ -79,7 +81,7 @@ export function RsvpReport() {
             {t("rsvpReport.privacy")}
           </p>
         </div>
-        <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+        <label className="inline-check">
           {t("rsvpReport.period")}
           <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
             {PERIODS.map((n) => (
@@ -140,7 +142,7 @@ export function RsvpReport() {
           <h3 style={{ margin: 0 }}>
             {t("rsvpReport.members", { count: report?.members.length ?? 0 })}
           </h3>
-          <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+          <label className="inline-check">
             <input
               type="checkbox"
               checked={onlyFlagged}

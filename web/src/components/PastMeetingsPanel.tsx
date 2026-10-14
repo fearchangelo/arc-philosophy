@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { PastMeeting } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
 // meaningful after the fact (unlike an upcoming one, where it tells you
@@ -32,6 +33,7 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? meetings : meetings?.slice(0, PREVIEW_COUNT);
 
+  usePageLoading(!meetings && !error);
   useEffect(() => {
     api
       .listPastMeetings(chapterId)
@@ -53,7 +55,7 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
           ))}
           {meetings.length > PREVIEW_COUNT && (
             <li className="stack-row">
-              <button className="mute-btn" onClick={() => setExpanded((v) => !v)}>
+              <button className="text-btn" onClick={() => setExpanded((v) => !v)}>
                 {expanded
                   ? t("common.showFewer")
                   : t("common.nMore", { count: meetings.length - PREVIEW_COUNT })}

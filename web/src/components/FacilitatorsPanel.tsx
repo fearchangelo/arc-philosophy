@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { initials } from "../lib/initials";
 import type { Facilitator } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Who runs this group, for any signed-in visitor - joined or not
 // (ChapterChat.tsx renders it for everyone except Facilitators/Admins,
@@ -12,6 +13,7 @@ import { t } from "../i18n";
 export function FacilitatorsPanel({ chapterId }: { chapterId: string }) {
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
 
+  usePageLoading(!facilitators);
   useEffect(() => {
     api
       .listFacilitators(chapterId)

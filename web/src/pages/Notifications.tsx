@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Notification } from "../lib/types";
 import { locale, t } from "../i18n";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { usePageLoading } from "../lib/pageReady";
 
 function formatWhen(createdAt: string): string {
   return new Date(createdAt).toLocaleString(locale(), {
@@ -23,6 +25,7 @@ export function Notifications() {
   const [items, setItems] = useState<Notification[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
   function load() {
     api
@@ -31,6 +34,7 @@ export function Notifications() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }
 
+  usePageLoading(!items && !error);
   useEffect(load, []);
 
   async function handleMarkRead(id: string) {
@@ -46,6 +50,7 @@ export function Notifications() {
   }
 
   async function handleDelete(id: string) {
+    setConfirmingDeleteId(null);
     setBusyId(id);
     try {
       await api.deleteNotification(id);
@@ -92,7 +97,7 @@ export function Notifications() {
               <div style={{ display: "flex", gap: 10 }}>
                 {!n.read && (
                   <button
-                    className="mute-btn"
+                    className="text-btn"
                     disabled={busyId === n.id}
                     onClick={() => handleMarkRead(n.id)}
                   >
@@ -100,10 +105,10 @@ export function Notifications() {
                   </button>
                 )}
                 <button
-                  className="mute-btn"
+                  className="text-btn"
                   style={{ color: "var(--danger)" }}
                   disabled={busyId === n.id}
-                  onClick={() => handleDelete(n.id)}
+                  onClick={() => setConfirmingDeleteId(n.id)}
                 >
                   {t("common.delete")}
                 </button>
@@ -112,6 +117,14 @@ export function Notifications() {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={confirmingDeleteId !== null}
+        message={t("notifications.confirmDelete")}
+        confirmLabel={t("common.delete")}
+        danger
+        onConfirm={() => confirmingDeleteId && handleDelete(confirmingDeleteId)}
+        onCancel={() => setConfirmingDeleteId(null)}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { MeetingLinkRow } from "../components/MeetingLinkRow";
 import type { PastMeeting } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 type UpcomingRow = {
   chapterId: string;
@@ -43,6 +44,7 @@ export function MyMeetings() {
   const admin = token ? isAdminClaim(decodeClaims(token)) : false;
   const [canSchedule, setCanSchedule] = useState(admin);
 
+  usePageLoading((!upcoming || !past) && !error);
   useEffect(() => {
     if (admin) return;
     api

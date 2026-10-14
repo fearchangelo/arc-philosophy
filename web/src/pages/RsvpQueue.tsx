@@ -7,6 +7,7 @@ import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistorySt
 import { MemberHistoryModal } from "../components/MemberHistoryModal";
 import type { Chapter, MeetingWithReviews, MemberHistory, RsvpQueue as Queue } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 type Sort = "risk" | "time" | "name";
 
@@ -42,6 +43,7 @@ export function RsvpQueue() {
       .catch(() => {});
   }
 
+  usePageLoading(!queue && !error);
   useEffect(() => {
     if (!chapterId) return;
     api
@@ -211,7 +213,7 @@ export function RsvpQueue() {
               <h3 style={{ margin: 0 }}>
                 {t("rsvpQueue.going")} · {queue.going.length}
               </h3>
-              <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+              <label className="inline-check">
                 {t("rsvpQueue.sortBy")}
                 <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                   <option value="risk">{t("rsvpQueue.sortRisk")}</option>

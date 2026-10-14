@@ -598,6 +598,7 @@ export const de: Messages = {
     "Treffen wiederholen sich nach diesem Plan. Speichern ersetzt die bestehende Serie der Gruppe, falls vorhanden.",
   "newMeeting.seriesSaved": "Terminserie erfolgreich gespeichert.",
   "newMeeting.title": "Treffen erstellen",
+  "notifications.confirmDelete": "Diese Benachrichtigung löschen?",
   "notifications.couldNotDelete": "Diese Benachrichtigung konnte nicht gelöscht werden",
   "notifications.couldNotMarkRead": "Konnte nicht als gelesen markiert werden",
   "notifications.empty": "Hier ist noch nichts.",

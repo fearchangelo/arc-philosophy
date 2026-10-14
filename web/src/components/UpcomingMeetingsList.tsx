@@ -200,7 +200,7 @@ function MeetingDetailCard({
 
       {canModerate && meeting.materialized && (
         <button
-          className="mute-btn"
+          className="text-btn"
           style={{ color: "var(--danger)", marginTop: 10 }}
           onClick={() => setConfirmingCancel(true)}
         >
@@ -247,7 +247,7 @@ function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting
 
   return (
     <div style={{ marginTop: 10 }}>
-      <button className="mute-btn" onClick={toggle}>
+      <button className="text-btn" onClick={toggle}>
         {open ? t("meeting.hideRsvps") : t("meeting.viewRsvps")}
       </button>
       {open && (

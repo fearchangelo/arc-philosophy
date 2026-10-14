@@ -8,6 +8,7 @@ import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { RequireFacilitator } from "./components/RequireFacilitator";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { PageReadyGate } from "./lib/pageReady";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
 import { EmailLogin } from "./pages/EmailLogin";
@@ -81,262 +82,264 @@ export function App() {
             the nav bar, which lives outside this boundary) remounts a
             fresh boundary instead of staying stuck on the error screen. */}
         <ErrorBoundary key={location.pathname}>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <RequireAuth>
-                  <Home />
-                </RequireAuth>
-              }
-            />
-            <Route path="/login" element={<Login />} />
-            <Route
-              path="/login/phone"
-              element={PHONE_SIGNIN_ENABLED ? <PhoneLogin /> : <Navigate to="/login" replace />}
-            />
-            <Route path="/login/email" element={<EmailLogin />} />
-            <Route path="/callback" element={<Callback />} />
-            <Route path="/:lang/chapters/*" element={<LocalizedLink />} />
-            <Route path="/terms" element={<LegalPage doc="terms" title={t("legal.terms")} />} />
-            <Route
-              path="/privacy"
-              element={<LegalPage doc="privacy" title={t("legal.privacy")} />}
-            />
-            <Route
-              path="/community-guidelines"
-              element={<LegalPage doc="guidelines" title={t("legal.guidelines")} />}
-            />
-            <Route
-              path="/chapters"
-              // Public - browsing groups works signed-out too (backend:
-              // infra/lib/constructs/api.ts's publicRoutes). No
-              // RequireAuth: ChapterDirectory.tsx itself renders whatever
-              // a signed-out caller can actually see.
-              element={<ChapterDirectory />}
-            />
-            <Route
-              path="/chapters/new"
-              element={
-                <RequireAuth>
-                  <NewChapter />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId"
-              // Public - see the /chapters route's comment above. A
-              // shared group link needs to work for a signed-out visitor.
-              element={<ChapterChat />}
-            />
-            <Route
-              path="/chapters/:chapterId/edit"
-              element={
-                <RequireAuth>
-                  <EditChapter />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/meetings/:date"
-              // Public - see the /chapters route's comment above. A
-              // shared meeting link needs to work for a signed-out
-              // recipient (MeetingDetail.tsx's Share button).
-              element={<MeetingDetail />}
-            />
-            <Route
-              path="/chapters/:chapterId/meetings/:date/edit"
-              element={
-                <RequireAuth>
-                  <EditMeeting />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/meetings/:date/rsvps"
-              element={
-                <RequireAuth>
-                  <RsvpQueue />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/meetings/:date/check-in"
-              element={
-                <RequireAuth>
-                  <CheckIn />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/rsvp-report"
-              element={
-                <RequireAuth>
-                  <RsvpReport />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/chapters/:chapterId/welcome"
-              element={
-                <RequireAuth>
-                  <OnboardingWelcome />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/meetings/nearby"
-              element={
-                <RequireAuth>
-                  <NearbyMeetings />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/meetings/new"
-              element={
-                <RequireAuth>
-                  <RequireFacilitator>
-                    <NewMeeting />
-                  </RequireFacilitator>
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/meetings/mine"
-              element={
-                <RequireAuth>
-                  <MyMeetings />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <RequireAuth>
-                  <Profile />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/notifications"
-              element={
-                <RequireAuth>
-                  <Notifications />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/guide"
-              element={
-                <RequireAuth>
-                  <MeetupGuide />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/weekly-topic"
-              element={
-                <RequireAuth>
-                  <AdminWeeklyTopic />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/meetings"
-              element={
-                <RequireAuth>
-                  <AdminMeetings />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/meetings/past"
-              element={
-                <RequireAuth>
-                  <AdminPastMeetings />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <RequireAuth>
-                  <AdminUsers />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/audit-log"
-              element={
-                <RequireAuth>
-                  <AdminAuditLog />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/analytics"
-              element={
-                <RequireAuth>
-                  <AdminAnalytics />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/collation"
-              element={
-                <RequireAuth>
-                  <AdminCollation />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/topic-catalog"
-              element={
-                <RequireAuth>
-                  <RequireFacilitator>
-                    <AdminTopicCatalog />
-                  </RequireFacilitator>
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/topic-catalog/new"
-              element={
-                <RequireAuth>
-                  <RequireFacilitator>
-                    <NewTopicCatalogEntry />
-                  </RequireFacilitator>
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/topic-catalog/:slug/edit"
-              element={
-                <RequireAuth>
-                  <RequireFacilitator>
-                    <EditTopicCatalogEntry />
-                  </RequireFacilitator>
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/feature-flags"
-              element={
-                <RequireAuth>
-                  <AdminFeatureFlags />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/topic-suggestions"
-              element={
-                <RequireAuth>
-                  <AdminTopicSuggestions />
-                </RequireAuth>
-              }
-            />
-          </Routes>
+          <PageReadyGate key={location.pathname}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <RequireAuth>
+                    <Home />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="/login/phone"
+                element={PHONE_SIGNIN_ENABLED ? <PhoneLogin /> : <Navigate to="/login" replace />}
+              />
+              <Route path="/login/email" element={<EmailLogin />} />
+              <Route path="/callback" element={<Callback />} />
+              <Route path="/:lang/chapters/*" element={<LocalizedLink />} />
+              <Route path="/terms" element={<LegalPage doc="terms" title={t("legal.terms")} />} />
+              <Route
+                path="/privacy"
+                element={<LegalPage doc="privacy" title={t("legal.privacy")} />}
+              />
+              <Route
+                path="/community-guidelines"
+                element={<LegalPage doc="guidelines" title={t("legal.guidelines")} />}
+              />
+              <Route
+                path="/chapters"
+                // Public - browsing groups works signed-out too (backend:
+                // infra/lib/constructs/api.ts's publicRoutes). No
+                // RequireAuth: ChapterDirectory.tsx itself renders whatever
+                // a signed-out caller can actually see.
+                element={<ChapterDirectory />}
+              />
+              <Route
+                path="/chapters/new"
+                element={
+                  <RequireAuth>
+                    <NewChapter />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId"
+                // Public - see the /chapters route's comment above. A
+                // shared group link needs to work for a signed-out visitor.
+                element={<ChapterChat />}
+              />
+              <Route
+                path="/chapters/:chapterId/edit"
+                element={
+                  <RequireAuth>
+                    <EditChapter />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/meetings/:date"
+                // Public - see the /chapters route's comment above. A
+                // shared meeting link needs to work for a signed-out
+                // recipient (MeetingDetail.tsx's Share button).
+                element={<MeetingDetail />}
+              />
+              <Route
+                path="/chapters/:chapterId/meetings/:date/edit"
+                element={
+                  <RequireAuth>
+                    <EditMeeting />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/meetings/:date/rsvps"
+                element={
+                  <RequireAuth>
+                    <RsvpQueue />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/meetings/:date/check-in"
+                element={
+                  <RequireAuth>
+                    <CheckIn />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/rsvp-report"
+                element={
+                  <RequireAuth>
+                    <RsvpReport />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/welcome"
+                element={
+                  <RequireAuth>
+                    <OnboardingWelcome />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/meetings/nearby"
+                element={
+                  <RequireAuth>
+                    <NearbyMeetings />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/meetings/new"
+                element={
+                  <RequireAuth>
+                    <RequireFacilitator>
+                      <NewMeeting />
+                    </RequireFacilitator>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/meetings/mine"
+                element={
+                  <RequireAuth>
+                    <MyMeetings />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <RequireAuth>
+                    <Profile />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <RequireAuth>
+                    <Notifications />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/guide"
+                element={
+                  <RequireAuth>
+                    <MeetupGuide />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/weekly-topic"
+                element={
+                  <RequireAuth>
+                    <AdminWeeklyTopic />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/meetings"
+                element={
+                  <RequireAuth>
+                    <AdminMeetings />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/meetings/past"
+                element={
+                  <RequireAuth>
+                    <AdminPastMeetings />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/users"
+                element={
+                  <RequireAuth>
+                    <AdminUsers />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/audit-log"
+                element={
+                  <RequireAuth>
+                    <AdminAuditLog />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/analytics"
+                element={
+                  <RequireAuth>
+                    <AdminAnalytics />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/collation"
+                element={
+                  <RequireAuth>
+                    <AdminCollation />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/topic-catalog"
+                element={
+                  <RequireAuth>
+                    <RequireFacilitator>
+                      <AdminTopicCatalog />
+                    </RequireFacilitator>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/topic-catalog/new"
+                element={
+                  <RequireAuth>
+                    <RequireFacilitator>
+                      <NewTopicCatalogEntry />
+                    </RequireFacilitator>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/topic-catalog/:slug/edit"
+                element={
+                  <RequireAuth>
+                    <RequireFacilitator>
+                      <EditTopicCatalogEntry />
+                    </RequireFacilitator>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/feature-flags"
+                element={
+                  <RequireAuth>
+                    <AdminFeatureFlags />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/topic-suggestions"
+                element={
+                  <RequireAuth>
+                    <AdminTopicSuggestions />
+                  </RequireAuth>
+                }
+              />
+            </Routes>
+          </PageReadyGate>
         </ErrorBoundary>
       </main>
     </div>

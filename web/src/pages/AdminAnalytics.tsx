@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { AnalyticsSummary } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 export function AdminAnalytics() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!summary && !error);
   useEffect(() => {
     api
       .getAnalytics()

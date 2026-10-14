@@ -561,6 +561,7 @@ export const zhHant: Messages = {
   "newMeeting.seriesHint": "聚會將依此時程重複舉行。儲存後會取代小組目前的系列（如有）。",
   "newMeeting.seriesSaved": "聚會系列已成功儲存。",
   "newMeeting.title": "建立聚會",
+  "notifications.confirmDelete": "要刪除這則通知嗎？",
   "notifications.couldNotDelete": "無法刪除這則通知",
   "notifications.couldNotMarkRead": "無法標示為已讀",
   "notifications.empty": "目前還沒有內容。",

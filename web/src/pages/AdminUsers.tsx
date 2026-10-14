@@ -7,6 +7,7 @@ import { MultiSelectFilter } from "../components/MultiSelectFilter";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { AdminUserSummary, ChapterSummary } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Admin-only (see NewChapter.tsx's comment) - the API itself also enforces
 // this via requireAdmin. Every account in the pool, Google federation and
@@ -37,6 +38,7 @@ export function AdminUsers() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }
 
+  usePageLoading(!users && !error);
   useEffect(load, []);
   useEffect(() => {
     api

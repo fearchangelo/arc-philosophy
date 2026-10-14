@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { isoWeekId } from "../lib/week";
 import type { Collation } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Runs automatically every Monday (infra/lib/constructs/collation-job.ts),
 // but an Admin can also regenerate the current week on demand here
@@ -25,6 +26,7 @@ export function AdminCollation() {
       });
   }
 
+  usePageLoading(!collation && !error);
   useEffect(() => {
     load(weekId);
     // Runs once on mount only - `weekId` changes are applied via the Load

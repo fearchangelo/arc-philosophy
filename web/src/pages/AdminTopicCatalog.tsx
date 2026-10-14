@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import type { TopicCatalogEntry } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // A reusable library of discussion topics (name + an
 // optional image and "Jump-Off Questions" - a few discussion-starters as
@@ -41,6 +42,7 @@ export function AdminTopicCatalog() {
   const [nameFilter, setNameFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!topics && !error);
   useEffect(() => {
     api
       .listTopicCatalog()
@@ -155,7 +157,7 @@ export function AdminTopicCatalog() {
                 </div>
               )}
               {jumpOffFor(topic, langBySlug[topic.slug] ?? "en") && (
-                <p style={{ fontSize: 13, whiteSpace: "pre-line", margin: 0 }}>
+                <p className="text-sm" style={{ whiteSpace: "pre-line", margin: 0 }}>
                   {jumpOffFor(topic, langBySlug[topic.slug] ?? "en")}
                 </p>
               )}

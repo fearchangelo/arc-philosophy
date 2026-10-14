@@ -64,7 +64,7 @@ export function MemberHistoryModal({
       >
         <div className="page-header" style={{ marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>{data?.userName ?? t("common.loading")}</h3>
-          <button className="mute-btn" onClick={onClose}>
+          <button className="text-btn" onClick={onClose}>
             {t("common.close")}
           </button>
         </div>

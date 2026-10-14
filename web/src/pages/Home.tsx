@@ -9,6 +9,7 @@ import { PendingReviewModal } from "../components/PendingReviewModal";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, Meeting, PendingReport, PendingReview } from "../lib/types";
 import { t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 const MEETINGS_PREVIEW_COUNT = 3;
 
@@ -87,6 +88,7 @@ export function Home() {
   const markedComplete = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading((!meetings || !chapters || onboardingDoneAtLoad === null) && !error);
   useEffect(() => {
     setGuideRead(sub ? hasReadGuide(sub) : false);
   }, [sub]);
@@ -378,7 +380,7 @@ export function Home() {
             ))}
             {meetings.length > MEETINGS_PREVIEW_COUNT && (
               <li className="stack-row">
-                <button className="mute-btn" onClick={() => setMeetingsExpanded((v) => !v)}>
+                <button className="text-btn" onClick={() => setMeetingsExpanded((v) => !v)}>
                   {meetingsExpanded
                     ? t("common.showFewer")
                     : t("common.nMore", { count: meetings.length - MEETINGS_PREVIEW_COUNT })}

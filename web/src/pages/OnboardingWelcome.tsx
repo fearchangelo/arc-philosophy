@@ -5,6 +5,7 @@ import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import type { Chapter, Meeting } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Step 3 of Home.tsx's "Get Started" checklist ("Join a meeting") - shows
 // the group's upcoming meetings and lets a brand-new member RSVP to one,
@@ -21,6 +22,7 @@ export function OnboardingWelcome() {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading((!chapter || !meetings) && !error);
   useEffect(() => {
     if (!chapterId) return;
     api

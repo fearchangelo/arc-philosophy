@@ -585,6 +585,7 @@ export const en = {
     "Meetings repeat on this schedule. Saving replaces the group's current series, if it has one.",
   "newMeeting.seriesSaved": "Meeting series saved successfully.",
   "newMeeting.title": "Create Meeting",
+  "notifications.confirmDelete": "Delete this notification?",
   "notifications.couldNotDelete": "Could not delete this notification",
   "notifications.couldNotMarkRead": "Could not mark this as read",
   "notifications.empty": "Nothing here yet.",

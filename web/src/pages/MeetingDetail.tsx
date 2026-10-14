@@ -33,6 +33,7 @@ import { LineIcon as Icon } from "../components/LineIcon";
 import { RsvpButton, hasRsvpOrPlace } from "../components/RsvpButton";
 import { flagForCountryName } from "../lib/countryCodes";
 import { locale, t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 function formatPillDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
@@ -102,6 +103,7 @@ export function MeetingDetail() {
     }
   }
 
+  usePageLoading(!meeting && !error);
   useEffect(() => {
     if (!chapterId) return;
     api

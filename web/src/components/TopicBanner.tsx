@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { TopicDetailModal } from "./TopicDetailModal";
 import type { EffectiveTopic } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // The group page's "This week's topic" card - SPEC.md's Weekly Topic: the
 // global directive, or the group's own for this week if one was set. Just
@@ -14,6 +15,7 @@ export function TopicBanner({ chapterId }: { chapterId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
 
+  usePageLoading(!loaded);
   useEffect(() => {
     api
       .getChapterTopic(chapterId)

@@ -5,6 +5,7 @@ import { formatMeetingDate } from "../lib/formatMeeting";
 import { recordPill } from "../lib/rsvpHistory";
 import type { Chapter, CheckInData, CheckInPerson } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 type Outcome = "no_show" | "excused" | "here";
 
@@ -43,6 +44,7 @@ export function CheckIn() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }
 
+  usePageLoading(!data && !error);
   useEffect(() => {
     if (!chapterId) return;
     api

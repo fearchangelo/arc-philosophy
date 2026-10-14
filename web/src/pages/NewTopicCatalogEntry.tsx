@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { t } from "../i18n";
 
@@ -105,9 +105,14 @@ export function NewTopicCatalogEntry() {
             style={{ maxWidth: 200, borderRadius: "var(--radius-sm)", display: "block" }}
           />
         )}
-        <button className="btn" type="submit" disabled={submitting || uploading}>
-          {submitting ? t("common.saving") : t("topicForm.addToCatalog")}
-        </button>
+        <div className="form-actions">
+          <button className="btn" type="submit" disabled={submitting || uploading}>
+            {submitting ? t("common.saving") : t("topicForm.addToCatalog")}
+          </button>
+          <Link className="btn outline" to="/topic-catalog">
+            {t("common.cancel")}
+          </Link>
+        </div>
       </form>
       {error && <p className="error">{error}</p>}
     </div>

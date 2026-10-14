@@ -9,6 +9,7 @@ import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
 import { DEFAULT_RSVP_SETTINGS, type Chapter, type MeetingWithReviews } from "../lib/types";
 import { hasMeetingStarted } from "../lib/timezone";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 function formatFullDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
@@ -88,6 +89,7 @@ export function EditMeeting() {
 
   const meetingPath = `/chapters/${chapterId}/meetings/${date}`;
 
+  usePageLoading((!meeting || allowed === null) && !error);
   if (allowed === false) return <Navigate to={meetingPath} replace />;
 
   if (!meeting || allowed === null) {
@@ -253,7 +255,7 @@ export function EditMeeting() {
               style={{ maxWidth: 240, borderRadius: "var(--radius-sm)", display: "block" }}
             />
             {form.imageUrl && (
-              <button type="button" className="mute-btn" onClick={() => set("imageUrl", null)}>
+              <button type="button" className="text-btn" onClick={() => set("imageUrl", null)}>
                 {t("editMeeting.removeImage")}
               </button>
             )}

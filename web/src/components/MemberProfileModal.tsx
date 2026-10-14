@@ -134,7 +134,7 @@ export function MemberProfileModal({
             ))}
           {canBan && onBan && !banning && (
             <button
-              className="mute-btn"
+              className="text-btn"
               style={{ color: "var(--danger)" }}
               onClick={() => setBanning(true)}
               disabled={busy}

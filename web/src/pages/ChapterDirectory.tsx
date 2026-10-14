@@ -6,6 +6,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary } from "../lib/types";
 import { t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 function ChapterRow({
   chapter,
@@ -51,6 +52,7 @@ export function ChapterDirectory() {
   const [cityFilter, setCityFilter] = useState("");
   const [sortBy, setSortBy] = useState<"name" | "members" | "created" | "status">("name");
 
+  usePageLoading(!chapters && !error);
   useEffect(() => {
     // A signed-out visitor (public browsing) has neither - skip the calls
     // entirely rather than let them 401 for no reason. leaderChapterIds

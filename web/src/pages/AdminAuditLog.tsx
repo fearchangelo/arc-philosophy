@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { FilterSummary } from "../components/FilterSummary";
 import type { AuditLogEntry } from "../lib/types";
 import { locale, t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 type LogName = "audit" | "activity";
 
@@ -46,6 +47,7 @@ export function AdminAuditLog() {
     loadMore(undefined, next);
   }
 
+  usePageLoading(!done && entries.length === 0 && !error);
   useEffect(() => {
     loadMore();
     // Runs once on mount; subsequent pages are fetched via the button.

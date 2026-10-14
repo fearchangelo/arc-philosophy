@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { usePageLoading } from "./pageReady";
 import type { TopicCatalogEntry } from "./types";
 
 // Shared by AdminWeeklyTopic.tsx and TopicBanner.tsx's override form - both
@@ -14,6 +15,8 @@ import type { TopicCatalogEntry } from "./types";
 // request that always 401'd for anyone without moderation rights.
 export function useTopicCatalog(enabled = true): TopicCatalogEntry[] {
   const [topics, setTopics] = useState<TopicCatalogEntry[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  usePageLoading(enabled && !loaded);
 
   useEffect(() => {
     if (!enabled) return;
@@ -22,7 +25,8 @@ export function useTopicCatalog(enabled = true): TopicCatalogEntry[] {
       .then(setTopics)
       .catch(() => {
         /* the picker is a nice-to-have; silently do without it */
-      });
+      })
+      .finally(() => setLoaded(true));
   }, [enabled]);
 
   return topics;

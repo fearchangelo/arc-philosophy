@@ -601,6 +601,7 @@ export const fr: Messages = {
     "Les rencontres se répètent selon ce calendrier. L'enregistrement remplace la série actuelle du groupe, s'il y en a une.",
   "newMeeting.seriesSaved": "Série de rencontres enregistrée avec succès.",
   "newMeeting.title": "Créer une rencontre",
+  "notifications.confirmDelete": "Supprimer cette notification ?",
   "notifications.couldNotDelete": "Impossible de supprimer cette notification",
   "notifications.couldNotMarkRead": "Impossible de marquer comme lu",
   "notifications.empty": "Rien pour l'instant.",

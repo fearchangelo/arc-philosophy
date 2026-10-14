@@ -215,10 +215,10 @@ export function EmailLogin() {
               {submitting ? t("auth.signingIn") : t("auth.signIn")}
             </button>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <button className="mute-btn" type="button" onClick={() => switchTo("signup")}>
+              <button className="text-btn" type="button" onClick={() => switchTo("signup")}>
                 {t("auth.createAnAccount")}
               </button>
-              <button className="mute-btn" type="button" onClick={() => switchTo("forgot")}>
+              <button className="text-btn" type="button" onClick={() => switchTo("forgot")}>
                 {t("auth.forgotPassword")}
               </button>
             </div>
@@ -292,7 +292,7 @@ export function EmailLogin() {
             <button className="btn" type="submit" disabled={submitting}>
               {submitting ? t("auth.creatingAccount") : t("auth.createAccount")}
             </button>
-            <button className="mute-btn" type="button" onClick={() => switchTo("signin")}>
+            <button className="text-btn" type="button" onClick={() => switchTo("signin")}>
               {t("auth.alreadyHaveAccount")}
             </button>
           </form>
@@ -315,7 +315,7 @@ export function EmailLogin() {
             <button className="btn" type="submit" disabled={submitting}>
               {submitting ? t("auth.confirming") : t("common.confirm")}
             </button>
-            <button className="mute-btn" type="button" onClick={handleResend} disabled={submitting}>
+            <button className="text-btn" type="button" onClick={handleResend} disabled={submitting}>
               {t("auth.resendCode")}
             </button>
           </form>
@@ -337,7 +337,7 @@ export function EmailLogin() {
             <button className="btn" type="submit" disabled={submitting}>
               {submitting ? t("common.sending") : t("auth.sendResetCode")}
             </button>
-            <button className="mute-btn" type="button" onClick={() => switchTo("signin")}>
+            <button className="text-btn" type="button" onClick={() => switchTo("signin")}>
               {t("auth.backToSignIn")}
             </button>
           </form>

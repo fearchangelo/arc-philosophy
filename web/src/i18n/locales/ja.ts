@@ -586,6 +586,7 @@ export const ja: Messages = {
     "このスケジュールでミートアップが繰り返されます。保存すると、グループの現在のスケジュールが置き換えられます。",
   "newMeeting.seriesSaved": "定期ミートアップを保存しました。",
   "newMeeting.title": "ミートアップを作成",
+  "notifications.confirmDelete": "このお知らせを削除しますか？",
   "notifications.couldNotDelete": "このお知らせを削除できませんでした",
   "notifications.couldNotMarkRead": "既読にできませんでした",
   "notifications.empty": "まだ何もありません。",

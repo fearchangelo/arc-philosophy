@@ -28,7 +28,7 @@ export function LegalModal({ doc, onClose }: { doc: LegalDoc; onClose: () => voi
       >
         <div className="topic-detail-header">
           <h3>{t(TITLE_KEY[doc])}</h3>
-          <button className="mute-btn" onClick={onClose} aria-label={t("common.close")}>
+          <button className="text-btn" onClick={onClose} aria-label={t("common.close")}>
             {t("common.close")}
           </button>
         </div>

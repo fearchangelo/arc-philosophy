@@ -35,7 +35,7 @@ export function RosterModal({
           <h3 style={{ margin: 0 }}>
             {title} ({members.length})
           </h3>
-          <button className="mute-btn" onClick={onClose}>
+          <button className="text-btn" onClick={onClose}>
             {t("common.close")}
           </button>
         </div>

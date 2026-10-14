@@ -142,7 +142,7 @@ export function AdminMemberDetails({
               ))}
             </ul>
             {past.length > PAST_PREVIEW_COUNT && (
-              <button className="mute-btn" onClick={() => setPastExpanded((v) => !v)}>
+              <button className="text-btn" onClick={() => setPastExpanded((v) => !v)}>
                 {pastExpanded
                   ? t("common.showFewer")
                   : t("common.nMore", { count: past.length - PAST_PREVIEW_COUNT })}

@@ -57,7 +57,7 @@ export function TopicDetailModal({
       >
         <div className="topic-detail-header">
           <h3>{topic.text}</h3>
-          <button className="mute-btn" onClick={onClose} aria-label={t("common.close")}>
+          <button className="text-btn" onClick={onClose} aria-label={t("common.close")}>
             {t("common.close")}
           </button>
         </div>

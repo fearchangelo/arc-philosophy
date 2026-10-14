@@ -93,7 +93,7 @@ export function AdminWeeklyTopic() {
           </select>
         </label>
         <p style={{ margin: "-8px 0 0" }}>
-          <Link to="/topic-catalog" style={{ fontSize: 13 }}>
+          <Link to="/topic-catalog" className="text-sm">
             {t("weeklyTopic.manageCatalog")}
           </Link>
         </p>
@@ -124,7 +124,7 @@ export function AdminWeeklyTopic() {
           {submitting ? t("weeklyTopic.publishing") : t("weeklyTopic.publish")}
         </button>
       </form>
-      {status && <p style={{ fontSize: 13 }}>{status}</p>}
+      {status && <p className="text-sm">{status}</p>}
       {error && <p className="error">{error}</p>}
     </div>
   );

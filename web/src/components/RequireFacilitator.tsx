@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Route guard for pages only Facilitators (a Leader of any group) and
 // Admins use - the Topics catalog, including adding/editing entries in
@@ -24,6 +25,7 @@ export function RequireFacilitator({ children }: { children: ReactNode }) {
       .catch(() => setFacilitator(false));
   }, [admin]);
 
+  usePageLoading(facilitator === null);
   if (admin) return <>{children}</>;
   if (facilitator === false) return <Navigate to="/" replace />;
   if (facilitator === null) {

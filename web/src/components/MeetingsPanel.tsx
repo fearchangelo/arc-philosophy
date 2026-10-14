@@ -6,6 +6,7 @@ import { UpcomingMeetingsList } from "./UpcomingMeetingsList";
 import { hasRsvpOrPlace } from "./RsvpButton";
 import type { Meeting } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 export function MeetingsPanel({
   chapterId,
@@ -31,6 +32,7 @@ export function MeetingsPanel({
     }
   }
 
+  usePageLoading(!meetings && !error);
   useEffect(() => {
     refresh();
   }, [chapterId]);
@@ -60,7 +62,7 @@ export function MeetingsPanel({
     <div className="admin-panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <h3>{t("nav.upcomingMeetings")}</h3>
-        <Link to="/guide" className="mute-btn">
+        <Link to="/guide" className="text-btn">
           {t("meetings.newHere")}
         </Link>
       </div>

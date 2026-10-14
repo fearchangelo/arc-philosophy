@@ -591,6 +591,7 @@ export const es: Messages = {
     "Los encuentros se repiten según este calendario. Al guardar se reemplaza la serie actual del grupo, si existe.",
   "newMeeting.seriesSaved": "Serie de encuentros guardada correctamente.",
   "newMeeting.title": "Crear encuentro",
+  "notifications.confirmDelete": "¿Eliminar esta notificación?",
   "notifications.couldNotDelete": "No se pudo eliminar esta notificación",
   "notifications.couldNotMarkRead": "No se pudo marcar como leída",
   "notifications.empty": "Aún no hay nada aquí.",

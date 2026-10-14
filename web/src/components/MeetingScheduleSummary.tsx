@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import type { Meeting, RecurrenceRule } from "../lib/types";
 import { formatTime12h, weekdayName } from "../lib/formatMeeting";
 import { locale, t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 const INTERVAL_KEYS = {
   1: "schedule.weekly",
@@ -26,6 +27,7 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null | undefined>(undefined);
   const [nextMeeting, setNextMeeting] = useState<Meeting | null | undefined>(undefined);
 
+  usePageLoading(recurrence === undefined || nextMeeting === undefined);
   useEffect(() => {
     api
       .getRecurrence(chapterId)

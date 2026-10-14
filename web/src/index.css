@@ -11,6 +11,15 @@
   --accent-ink: #5b21b6;
   --danger: #dc2626;
   --danger-hover: #b91c1c;
+  --danger-soft: #fef3f2;
+  --danger-line: #fecdca;
+  /* Chat avatars - one per sender, picked by ChapterChat.tsx's avatarColor(). */
+  --avatar-0: #b5502f;
+  --avatar-1: #3f6b52;
+  --avatar-2: #3a5a8c;
+  --avatar-3: #8a5aa8;
+  --avatar-4: #a8752f;
+  --avatar-5: #5a7a8c;
   --nav-bg: #ffffff;
   --nav-line: #e7e7eb;
   --shadow-sm: 0 1px 2px rgba(20, 20, 30, 0.05), 0 1px 1px rgba(20, 20, 30, 0.04);
@@ -968,9 +977,9 @@ h3 {
 }
 
 .error {
-  color: #b42318;
-  background: #fef3f2;
-  border: 1px solid #fecdca;
+  color: var(--danger-hover);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-size: 14px;
@@ -1138,6 +1147,14 @@ select:focus {
   font-size: 14px;
 }
 
+/* A page still waiting on its first load (lib/pageReady.tsx) - mounted so
+   its requests run, but neither shown nor taking up space. */
+.page-pending {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
 /* Small utility classes for patterns that were repeatedly hand-rolled as
    one-off inline style objects across many pages/components - kept
    deliberately minimal (just the handful of exact combinations that
@@ -1153,6 +1170,14 @@ select:focus {
 }
 
 .text-sm {
+  font-size: 13px;
+}
+
+/* A checkbox with its label beside it, e.g. the RSVP list filters. */
+.inline-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
   font-size: 13px;
 }
 
@@ -1250,7 +1275,9 @@ select:focus {
   font-weight: 700;
 }
 
-.mute-btn {
+/* Small accent-coloured text button for in-line actions (Close, Show
+   fewer, Resend code, Mute...). Quiet/secondary ones use .link-btn. */
+.text-btn {
   background: none;
   border: none;
   color: var(--accent);
@@ -1260,12 +1287,12 @@ select:focus {
   padding: 0;
 }
 
-.mute-btn:hover {
+.text-btn:hover {
   color: var(--accent-hover);
   text-decoration: underline;
 }
 
-.chat-message .mute-btn {
+.chat-message .text-btn {
   margin-left: 8px;
 }
 

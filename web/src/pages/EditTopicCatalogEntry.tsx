@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import type { TopicCatalogEntry } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Admins and Facilitators (a Leader of any group) - mirrors
 // NewTopicCatalogEntry.tsx's form. No GET /topic-catalog/{slug} endpoint
@@ -16,6 +17,7 @@ export function EditTopicCatalogEntry() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  usePageLoading(!topic && !error);
   useEffect(() => {
     if (!slug) return;
     api
@@ -136,9 +138,9 @@ export function EditTopicCatalogEntry() {
           <button className="btn" type="submit" disabled={submitting || uploading}>
             {submitting ? t("common.saving") : t("common.saveChanges")}
           </button>
-          <button type="button" className="link-btn" onClick={() => navigate("/topic-catalog")}>
+          <Link className="btn outline" to="/topic-catalog">
             {t("common.cancel")}
-          </button>
+          </Link>
         </div>
       </form>
       {error && <p className="error">{error}</p>}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
 import { t } from "../i18n";
@@ -117,7 +117,7 @@ export function NewChapter() {
             {locating ? t("editGroup.locating") : t("newGroup.locate")}
           </button>
           {coords && (
-            <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 0" }}>
+            <p className="hint" style={{ margin: "6px 0 0" }}>
               {t("newGroup.located", { lat: coords.lat.toFixed(4), lng: coords.lng.toFixed(4) })}
             </p>
           )}
@@ -175,13 +175,18 @@ export function NewChapter() {
             style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }}
           />
         )}
-        <button
-          className="btn"
-          type="submit"
-          disabled={submitting || uploadingLogo || uploadingGroupPhoto}
-        >
-          {submitting ? t("newGroup.creating") : t("newGroup.create")}
-        </button>
+        <div className="form-actions">
+          <button
+            className="btn"
+            type="submit"
+            disabled={submitting || uploadingLogo || uploadingGroupPhoto}
+          >
+            {submitting ? t("newGroup.creating") : t("newGroup.create")}
+          </button>
+          <Link className="btn outline" to="/chapters">
+            {t("common.cancel")}
+          </Link>
+        </div>
       </form>
       {error && <p className="error">{error}</p>}
     </div>

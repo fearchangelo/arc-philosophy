@@ -6,6 +6,7 @@ import { FilterSummary } from "./FilterSummary";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
 import { t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 function rowKey(m: HistoricalMeeting): string {
   return `${m.chapterId}-${m.date}`;
@@ -49,6 +50,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
 
   const chapterById = useMemo(() => new Map((chapters ?? []).map((c) => [c.id, c])), [chapters]);
 
+  usePageLoading((!meetings || !chapters) && !error);
   useEffect(() => {
     api.listChapters().then(setChapters);
     load();
@@ -267,7 +269,9 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           {t("adminMeetings.filter")}
         </button>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 13, marginTop: -8 }}>{rangeHint}</p>
+      <p className="hint" style={{ marginTop: -8 }}>
+        {rangeHint}
+      </p>
 
       <div className="filter-bar">
         <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>

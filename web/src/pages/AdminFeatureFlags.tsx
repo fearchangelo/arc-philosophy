@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type FeatureFlags } from "../lib/types";
 import type { MessageKey } from "../i18n/locales/en";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Translation keys, resolved at render time.
 const FLAG_LABELS: Record<FeatureFlagKey, { title: MessageKey; description: MessageKey }> = {
@@ -25,6 +26,7 @@ export function AdminFeatureFlags() {
   const [pending, setPending] = useState<FeatureFlagKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!flags && !error);
   useEffect(() => {
     api
       .getFeatureFlags()

@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, PastMeeting } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 export function Profile() {
   const token = getIdToken();
@@ -52,6 +53,7 @@ export function Profile() {
   const [past, setPast] = useState<Array<PastMeeting & { chapterName: string }> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading((!myChapters || !past) && !error);
   useEffect(() => {
     api.getMyProfile().then((p) => {
       const form = { firstName: p.firstName, lastName: p.lastName, email: p.email };
@@ -187,7 +189,7 @@ export function Profile() {
           <div className="profile-identity">
             <h3>{displayName || t("nav.yourProfile")}</h3>
             {profilePictureUrl ? (
-              <img className="profile-avatar" src={profilePictureUrl} alt="Your profile" />
+              <img className="profile-avatar" src={profilePictureUrl} alt={t("nav.yourProfile")} />
             ) : (
               <div className="profile-avatar-placeholder" aria-hidden="true">
                 {initials(displayName || "?")}
@@ -257,7 +259,9 @@ export function Profile() {
               )}
             </div>
             {profileSaved && (
-              <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{t("common.saved")}</p>
+              <p className="hint" style={{ margin: 0 }}>
+                {t("common.saved")}
+              </p>
             )}
             {profileError && <p className="error">{profileError}</p>}
           </form>

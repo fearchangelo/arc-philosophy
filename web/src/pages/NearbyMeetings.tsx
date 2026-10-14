@@ -5,6 +5,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { NearbyMeeting } from "../lib/types";
 import { t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
 // meetings") - browses meetings happening soon in *other* groups near
@@ -21,6 +22,7 @@ export function NearbyMeetings() {
   const [meetings, setMeetings] = useState<NearbyMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!meetings && !error);
   useEffect(() => {
     api
       .getMyMemberships()

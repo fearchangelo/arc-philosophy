@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, uploadImage } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
@@ -12,6 +12,7 @@ import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { DEFAULT_RSVP_SETTINGS, type Chapter, type RsvpSettings } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Admins and the group's own Leaders ("Facilitators") - the API enforces
 // that (handler.ts's PUT /chapters/{chapterId}). The Active/Inactive
@@ -53,6 +54,7 @@ export function EditChapter() {
   const [recurrenceStatus, setRecurrenceStatus] = useState<string | null>(null);
   const [recurrenceError, setRecurrenceError] = useState<string | null>(null);
 
+  usePageLoading((!chapter || !recurrenceLoaded) && !error);
   useEffect(() => {
     if (!chapterId) return;
     api
@@ -269,7 +271,7 @@ export function EditChapter() {
           </select>
         </label>
         <div>
-          <p style={{ fontSize: 13, color: "var(--muted)", margin: "0 0 6px" }}>
+          <p className="hint" style={{ margin: "0 0 6px" }}>
             {t("editGroup.location", { lat: chapter.lat.toFixed(4), lng: chapter.lng.toFixed(4) })}
           </p>
           <button type="button" className="btn outline" onClick={handleLocate} disabled={locating}>
@@ -393,7 +395,7 @@ export function EditChapter() {
             style={{ maxWidth: 200, borderRadius: "var(--radius-sm)" }}
           />
         )}
-        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+        <div className="form-actions">
           <button
             className="btn"
             type="submit"
@@ -401,13 +403,9 @@ export function EditChapter() {
           >
             {submitting ? t("common.saving") : t("common.saveChanges")}
           </button>
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => navigate(`/chapters/${chapterId}`)}
-          >
+          <Link className="btn outline" to={`/chapters/${chapterId}`}>
             {t("common.cancel")}
-          </button>
+          </Link>
         </div>
       </form>
       {error && <p className="error">{error}</p>}

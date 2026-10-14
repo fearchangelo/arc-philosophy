@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin as isAdminClaim } from "../lib/auth";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
@@ -10,6 +10,7 @@ import { LocationPicker } from "../components/LocationPicker";
 import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 type Kind = "series" | "oneOff";
 
@@ -46,6 +47,10 @@ export function NewMeeting() {
   const catalog = useTopicCatalog();
   const [groups, setGroups] = useState<Array<{ id: string; name: string }> | null>(null);
   const [chapterId, setChapterId] = useState(params.get("chapter") ?? "");
+  // Back to the group this was started from, else My Meetings.
+  const cancelPath = params.get("chapter")
+    ? `/chapters/${params.get("chapter")}`
+    : "/meetings/mine";
   const [kind, setKind] = useState<Kind>("oneOff");
   const [recurrenceForm, setRecurrenceForm] = useState<RecurrenceFormState>(blankRecurrence());
   const [oneOffForm, setOneOffForm] = useState(blankOneOff());
@@ -55,6 +60,7 @@ export function NewMeeting() {
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  usePageLoading(!groups && !error);
   useEffect(() => {
     const load = admin
       ? api.listChapters()
@@ -221,10 +227,13 @@ export function NewMeeting() {
             showInstructions={flags.meetingInstructions}
           />
           <RsvpSettingsFields value={seriesSettings} onChange={setSeriesSettings} />
-          <div>
+          <div className="form-actions">
             <button className="btn" type="submit" disabled={!chapterId || submitting}>
               {submitting ? t("common.saving") : t("common.save")}
             </button>
+            <Link className="btn outline" to={cancelPath}>
+              {t("common.cancel")}
+            </Link>
           </div>
         </form>
       ) : (
@@ -278,10 +287,13 @@ export function NewMeeting() {
             </label>
           )}
           <RsvpSettingsFields value={oneOffSettings} onChange={setOneOffSettings} />
-          <div>
+          <div className="form-actions">
             <button className="btn" type="submit" disabled={!chapterId || submitting}>
               {submitting ? t("common.saving") : t("newMeeting.create")}
             </button>
+            <Link className="btn outline" to={cancelPath}>
+              {t("common.cancel")}
+            </Link>
           </div>
         </form>
       )}

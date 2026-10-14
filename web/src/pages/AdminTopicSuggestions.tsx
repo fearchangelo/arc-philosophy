@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { TopicSuggestion } from "../lib/types";
 import { t, Trans } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Admin-only (see NewChapter.tsx's comment). Approving creates a real
 // TopicCatalogEntry (topic-catalog/repo.ts) any Leader can then pick from
@@ -14,6 +15,7 @@ export function AdminTopicSuggestions() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  usePageLoading(!suggestions && !error);
   useEffect(() => {
     if (!flags.topicSuggestions) return;
     api
@@ -109,7 +111,7 @@ export function AdminTopicSuggestions() {
                       {t("suggestions.approve")}
                     </button>
                     <button
-                      className="mute-btn"
+                      className="text-btn"
                       style={{ color: "var(--danger)" }}
                       disabled={busyId === s.id}
                       onClick={() => handleReject(s.id)}

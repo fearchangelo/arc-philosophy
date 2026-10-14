@@ -121,7 +121,7 @@ export function PhoneLogin() {
               {submitting ? t("auth.verifying") : t("auth.verify")}
             </button>
             <button
-              className="mute-btn"
+              className="text-btn"
               type="button"
               onClick={() => {
                 setStep({ name: "phone" });

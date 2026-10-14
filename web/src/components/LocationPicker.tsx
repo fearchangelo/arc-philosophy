@@ -195,7 +195,7 @@ export function LocationPicker({
                 </span>
                 <button
                   type="button"
-                  className="mute-btn"
+                  className="text-btn"
                   style={{ padding: "0 10px" }}
                   onClick={() => startEdit("new", value)}
                 >

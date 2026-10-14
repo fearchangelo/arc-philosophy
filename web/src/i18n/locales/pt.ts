@@ -593,6 +593,7 @@ export const pt: Messages = {
     "Os encontros se repetem neste cronograma. Salvar substitui a série atual do grupo, se houver.",
   "newMeeting.seriesSaved": "Série de encontros salva com sucesso.",
   "newMeeting.title": "Criar encontro",
+  "notifications.confirmDelete": "Excluir esta notificação?",
   "notifications.couldNotDelete": "Não foi possível excluir esta notificação",
   "notifications.couldNotMarkRead": "Não foi possível marcar como lida",
   "notifications.empty": "Nada por aqui ainda.",

@@ -6,6 +6,7 @@ import { MemberProfileModal } from "./MemberProfileModal";
 import { RosterModal } from "./RosterModal";
 import type { BannedMember, Membership, Report } from "../lib/types";
 import { t } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // 9, not 10 - the 10th grid slot is the "+N more" tile itself, so a full
 // preview page (5 columns wide at this panel's usual width) reads as a
@@ -89,6 +90,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
       .catch(() => {});
   }
 
+  usePageLoading(!members && !error);
   useEffect(load, [chapterId]);
   useEffect(() => {
     if (flags.banishment) loadBanned();
@@ -181,7 +183,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                 >
                   <strong>{b.userName}</strong>
                   {admin && (
-                    <button className="mute-btn" onClick={() => handleUnban(b.userId)}>
+                    <button className="text-btn" onClick={() => handleUnban(b.userId)}>
                       {t("group.unban")}
                     </button>
                   )}
@@ -221,7 +223,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                   </div>
                   <span className="hint">{r.reason}</span>
                   <button
-                    className="mute-btn"
+                    className="text-btn"
                     disabled={reportBusyId === r.id}
                     onClick={() => handleResolveReport(r.id)}
                   >

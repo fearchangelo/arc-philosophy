@@ -24,6 +24,7 @@ import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 import { locale, roleLabel, t, tn } from "../i18n";
+import { usePageLoading } from "../lib/pageReady";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
 // docs/PLAN.md's Stack section). 5s keeps the chat feeling responsive
@@ -31,14 +32,15 @@ import { locale, roleLabel, t, tn } from "../i18n";
 // largest (5,000-member) chapters proves it wrong.
 const POLL_INTERVAL_MS = 5000;
 
-const AVATAR_PALETTE = ["#b5502f", "#3f6b52", "#3a5a8c", "#8a5aa8", "#a8752f", "#5a7a8c"];
+// The --avatar-N colors in index.css.
+const AVATAR_COUNT = 6;
 
 // A stable, deterministic color per sender (not random) so the same person
 // always gets the same avatar color across polls/reloads.
 function avatarColor(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+  return `var(--avatar-${Math.abs(hash) % AVATAR_COUNT})`;
 }
 
 export function ChapterChat() {
@@ -52,6 +54,7 @@ export function ChapterChat() {
   const [leaving, setLeaving] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
   const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
@@ -138,6 +141,7 @@ export function ChapterChat() {
       } catch (err) {
         if (!cancelled) setError(String(err));
       }
+      if (!cancelled) setMessagesLoaded(true);
     }
 
     poll();
@@ -441,6 +445,9 @@ export function ChapterChat() {
     );
   }
 
+  usePageLoading(
+    (!chapter || !membershipChecked || (canView ? !messagesLoaded : !previewMeetings)) && !error,
+  );
   if (!chapter || !membershipChecked) {
     return (
       <div className="page">
@@ -502,7 +509,7 @@ export function ChapterChat() {
         {canModerate && chapter && (
           <p className="muted-toggle">
             {chapter.mode === "open" ? t("chat.enabledForAll") : t("chat.limited")}{" "}
-            <button className="mute-btn" onClick={toggleChapterMode}>
+            <button className="text-btn" onClick={toggleChapterMode}>
               {chapter.mode === "open" ? t("chat.switchToAnnouncement") : t("chat.switchToOpen")}
             </button>
           </p>
@@ -552,13 +559,13 @@ export function ChapterChat() {
                     {m.senderRole !== "member" && ` · ${roleLabel(m.senderRole)}`} &middot;{" "}
                     {new Date(m.sentAt).toLocaleTimeString(locale())}
                     {canModerate && m.senderRole === "member" && (
-                      <button className="mute-btn" onClick={() => handleMute(m.senderId)}>
+                      <button className="text-btn" onClick={() => handleMute(m.senderId)}>
                         {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
                       </button>
                     )}
                     {flags.reporting && m.senderId !== userId && (
                       <button
-                        className="mute-btn"
+                        className="text-btn"
                         onClick={() => {
                           setReportTarget({ userId: m.senderId, name: senderName });
                           setReportError(null);
