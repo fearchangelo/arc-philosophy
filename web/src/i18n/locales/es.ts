@@ -593,9 +593,7 @@ export const es: Messages = {
   "newMeeting.title": "Crear encuentro",
   "notifications.confirmDelete": "¿Eliminar esta notificación?",
   "notifications.couldNotDelete": "No se pudo eliminar esta notificación",
-  "notifications.couldNotMarkRead": "No se pudo marcar como leída",
   "notifications.empty": "Aún no hay nada aquí.",
-  "notifications.markRead": "Marcar como leída",
   "onboarding.continueTo": "Continuar a {name}",
   "onboarding.guideIntro":
     "Lee la guía de encuentros para saber cómo funciona un encuentro, qué esperar y nuestras pautas de conversación.",

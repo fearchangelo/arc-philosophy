@@ -588,9 +588,7 @@ export const ja: Messages = {
   "newMeeting.title": "ミートアップを作成",
   "notifications.confirmDelete": "このお知らせを削除しますか？",
   "notifications.couldNotDelete": "このお知らせを削除できませんでした",
-  "notifications.couldNotMarkRead": "既読にできませんでした",
   "notifications.empty": "まだ何もありません。",
-  "notifications.markRead": "既読にする",
   "onboarding.continueTo": "{name}へ進む",
   "onboarding.guideIntro":
     "ミートアップガイドでは、ミートアップの進め方、雰囲気、対話のルールを紹介しています。",

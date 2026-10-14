@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, NOTIFICATIONS_CHANGED_EVENT } from "../lib/api";
 import type { Notification } from "../lib/types";
 import { locale, t } from "../i18n";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -27,27 +27,21 @@ export function Notifications() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
-  function load() {
+  usePageLoading(!items && !error);
+  useEffect(() => {
     api
       .listNotifications()
-      .then(setItems)
+      .then(async (list) => {
+        setItems(list);
+        // Opening this page marks everything read. The list keeps this
+        // visit's unread highlight, so it still shows what was new.
+        const unread = list.filter((n) => !n.read);
+        if (unread.length === 0) return;
+        await Promise.allSettled(unread.map((n) => api.markNotificationRead(n.id)));
+        window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+      })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-  }
-
-  usePageLoading(!items && !error);
-  useEffect(load, []);
-
-  async function handleMarkRead(id: string) {
-    setBusyId(id);
-    try {
-      await api.markNotificationRead(id);
-      setItems((prev) => prev?.map((n) => (n.id === id ? { ...n, read: true } : n)) ?? null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("notifications.couldNotMarkRead"));
-    } finally {
-      setBusyId(null);
-    }
-  }
+  }, []);
 
   async function handleDelete(id: string) {
     setConfirmingDeleteId(null);
@@ -55,6 +49,7 @@ export function Notifications() {
     try {
       await api.deleteNotification(id);
       setItems((prev) => prev?.filter((n) => n.id !== id) ?? null);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("notifications.couldNotDelete"));
     } finally {
@@ -85,7 +80,7 @@ export function Notifications() {
                 style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 12 }}
               >
                 {n.link ? (
-                  <Link to={n.link} onClick={() => !n.read && handleMarkRead(n.id)}>
+                  <Link to={n.link}>
                     <strong>{n.title}</strong>
                   </Link>
                 ) : (
@@ -95,15 +90,6 @@ export function Notifications() {
               </div>
               {n.body && <p style={{ margin: 0 }}>{n.body}</p>}
               <div style={{ display: "flex", gap: 10 }}>
-                {!n.read && (
-                  <button
-                    className="text-btn"
-                    disabled={busyId === n.id}
-                    onClick={() => handleMarkRead(n.id)}
-                  >
-                    {t("notifications.markRead")}
-                  </button>
-                )}
                 <button
                   className="text-btn"
                   style={{ color: "var(--danger)" }}

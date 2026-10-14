@@ -587,9 +587,7 @@ export const en = {
   "newMeeting.title": "Create Meeting",
   "notifications.confirmDelete": "Delete this notification?",
   "notifications.couldNotDelete": "Could not delete this notification",
-  "notifications.couldNotMarkRead": "Could not mark this as read",
   "notifications.empty": "Nothing here yet.",
-  "notifications.markRead": "Mark read",
   "onboarding.continueTo": "Continue to {name}",
   "onboarding.guideIntro":
     "Read the Meetup Guide for how a meetup runs, what to expect, and our discussion guidelines.",

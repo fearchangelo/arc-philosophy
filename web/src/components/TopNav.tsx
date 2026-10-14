@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { api, PROFILE_UPDATED_EVENT } from "../lib/api";
+import { api, NOTIFICATIONS_CHANGED_EVENT, PROFILE_UPDATED_EVENT } from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { signOut } from "../lib/signOut";
@@ -88,13 +88,26 @@ export function TopNav() {
 
   useEffect(() => {
     if (!token) return;
-    // Fetched once on mount, not polled - see Notifications.tsx's header
-    // comment for why near-real-time delivery isn't the point here.
-    api
-      .listNotifications()
-      .then((list) => setUnreadCount(list.filter((n) => !n.read).length))
-      .catch(() => {});
-  }, [token]);
+    // Not polled - see Notifications.tsx's header comment for why
+    // near-real-time delivery isn't the point here. Recounted on every
+    // page change instead, and when Notifications.tsx reads or deletes
+    // some: counting once per app load left a stale badge showing
+    // notifications that had long since been read.
+    let cancelled = false;
+    const recount = () =>
+      api
+        .listNotifications()
+        .then((list) => {
+          if (!cancelled) setUnreadCount(list.filter((n) => !n.read).length);
+        })
+        .catch(() => {});
+    recount();
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, recount);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, recount);
+    };
+  }, [token, pathname]);
 
   useEffect(() => {
     if (!token || admin) return;

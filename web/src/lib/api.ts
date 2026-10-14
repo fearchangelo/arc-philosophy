@@ -115,6 +115,10 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
 // UserProfile as `detail` - see updateMyProfile below and TopNav.tsx.
 export const PROFILE_UPDATED_EVENT = "philosophy:profile-updated";
 
+// Fired after the user's notifications are marked read or deleted, so
+// TopNav's unread badge drops right away - see Notifications.tsx.
+export const NOTIFICATIONS_CHANGED_EVENT = "philosophy:notifications-changed";
+
 export const api = {
   listChapters: (near?: { lat: number; lng: number }) => {
     const q = near ? `?lat=${near.lat}&lng=${near.lng}` : "";

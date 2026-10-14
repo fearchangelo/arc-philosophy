@@ -603,9 +603,7 @@ export const fr: Messages = {
   "newMeeting.title": "Créer une rencontre",
   "notifications.confirmDelete": "Supprimer cette notification ?",
   "notifications.couldNotDelete": "Impossible de supprimer cette notification",
-  "notifications.couldNotMarkRead": "Impossible de marquer comme lu",
   "notifications.empty": "Rien pour l'instant.",
-  "notifications.markRead": "Marquer comme lu",
   "onboarding.continueTo": "Continuer vers {name}",
   "onboarding.guideIntro":
     "Lisez le guide des rencontres pour savoir comment se déroule une rencontre, à quoi vous attendre et nos règles de discussion.",

@@ -600,9 +600,7 @@ export const de: Messages = {
   "newMeeting.title": "Treffen erstellen",
   "notifications.confirmDelete": "Diese Benachrichtigung löschen?",
   "notifications.couldNotDelete": "Diese Benachrichtigung konnte nicht gelöscht werden",
-  "notifications.couldNotMarkRead": "Konnte nicht als gelesen markiert werden",
   "notifications.empty": "Hier ist noch nichts.",
-  "notifications.markRead": "Als gelesen markieren",
   "onboarding.continueTo": "Weiter zu {name}",
   "onboarding.guideIntro":
     "Im Leitfaden erfährst du, wie ein Treffen abläuft, was dich erwartet und welche Gesprächsregeln gelten.",
