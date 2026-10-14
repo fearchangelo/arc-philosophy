@@ -1,3 +1,5 @@
+import type { ClientPlatform } from "./lib/client-platform.js";
+
 // Backlog features (docs/BACKLOG.md) built but off by default - an Admin
 // flips each on independently via GET/PUT /admin/feature-flags
 // (AdminFeatureFlags.tsx). A key missing from the stored record (e.g. a
@@ -63,6 +65,10 @@ export interface UserProfile {
    *  markFirstSeen) - what the "user.signup" activity entry hangs off.
    *  Accounts that predate it get it stamped on their next request. */
   firstSeenAt?: string;
+  /** Where this account signed up - the app it made its first request
+   *  from (lib/client-platform.ts). Accounts from before this was tracked
+   *  were filled in by hand. */
+  signUpPlatform?: ClientPlatform;
   /** The app's UI language this user picked (web/src/i18n - one of
    *  i18n/og.ts's OG_LANGUAGES), so it follows them to every device.
    *  Unset until they first choose one. */

@@ -10,6 +10,7 @@ import {
   signInMethodOf,
   userIdOf,
 } from "../lib/authz.js";
+import { clientPlatformOf, type ClientPlatform } from "../lib/client-platform.js";
 import { hasMeetingStarted } from "../lib/timezone.js";
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
@@ -163,9 +164,10 @@ async function senderRoleFor(
 async function resolveIdentity(
   claims: Record<string, unknown>,
   userId: string,
+  platform: ClientPlatform,
 ): Promise<{ userName: string; profilePictureUrl: string | null }> {
   const saved = await profile.getProfile(userId);
-  if (userId && !saved?.firstSeenAt) await noteSignUp(claims, userId);
+  if (userId && !saved?.firstSeenAt) await noteSignUp(claims, userId, platform);
   return {
     userName: saved?.displayName || displayNameOf(claims),
     profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
@@ -178,11 +180,16 @@ async function resolveIdentity(
 // get stamped, so they don't show up as sign-ups the day this shipped.
 const SIGNUP_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-async function noteSignUp(claims: Record<string, unknown>, userId: string): Promise<void> {
+async function noteSignUp(
+  claims: Record<string, unknown>,
+  userId: string,
+  platform: ClientPlatform,
+): Promise<void> {
   if (!(await profile.markFirstSeen(userId))) return;
   const createdAt = await users.getUserCreatedAt(userId);
   if (createdAt && Date.now() - createdAt.getTime() < SIGNUP_WINDOW_MS) {
-    await audit.recordActivity(userId, "user.signup", signInMethodOf(claims));
+    await profile.setSignUpPlatform(userId, platform);
+    await audit.recordActivity(userId, "user.signup", `${signInMethodOf(claims)}:${platform}`);
   }
 }
 
@@ -317,6 +324,7 @@ export async function handler(
   const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(
     claims,
     userId,
+    clientPlatformOf(event.headers),
   );
   const p = event.pathParameters ?? {};
   const q = event.queryStringParameters ?? {};

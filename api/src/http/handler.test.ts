@@ -459,6 +459,7 @@ describe("GET /admin/users", () => {
         isLeader: false,
         testNewUser: false,
         createdAt: "2026-01-01",
+        signUpPlatform: null,
         chapterIds: [],
         leaderChapterIds: [],
         meetingsAttended: 0,
@@ -4882,7 +4883,7 @@ describe("Member activity log", () => {
       }),
     );
 
-    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", "phone");
+    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", "phone:web");
   });
 
   it.each([
@@ -4897,7 +4898,23 @@ describe("Member activity log", () => {
       makeEvent({ routeKey: "GET /me/memberships", claims: { sub: "new1", ...claims } }),
     );
 
-    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", method);
+    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", `${method}:web`);
+  });
+
+  it("records which app a new account signed up from", async () => {
+    vi.mocked(profile.markFirstSeen).mockResolvedValue(true);
+    vi.mocked(users.getUserCreatedAt).mockResolvedValue(new Date(Date.now() - 60_000));
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+    const event = makeEvent({
+      routeKey: "GET /me/memberships",
+      claims: { sub: "new1", email: "a@x.com" },
+    });
+    event.headers = { origin: "https://localhost" };
+
+    await handler(event);
+
+    expect(profile.setSignUpPlatform).toHaveBeenCalledWith("new1", "android");
+    expect(audit.recordActivity).toHaveBeenCalledWith("new1", "user.signup", "email:android");
   });
 
   it("only stamps an older account seen for the first time, without calling it a sign-up", async () => {
@@ -4908,6 +4925,7 @@ describe("Member activity log", () => {
     await handler(makeEvent({ routeKey: "GET /me/memberships", claims: { sub: "old1" } }));
 
     expect(profile.markFirstSeen).toHaveBeenCalledWith("old1");
+    expect(profile.setSignUpPlatform).not.toHaveBeenCalled();
     expect(audit.recordActivity).not.toHaveBeenCalled();
   });
 

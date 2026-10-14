@@ -1,6 +1,7 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
+import type { ClientPlatform } from "../lib/client-platform.js";
 import type { UserProfile } from "../types.js";
 
 // PK=USER#<userId>, SK=PROFILE - the one entity in this table keyed by
@@ -111,6 +112,17 @@ export async function markFirstSeen(userId: string): Promise<boolean> {
     if (err instanceof ConditionalCheckFailedException) return false;
     throw err;
   }
+}
+
+export async function setSignUpPlatform(userId: string, platform: ClientPlatform): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "SET signUpPlatform = :platform",
+      ExpressionAttributeValues: { ":platform": platform },
+    }),
+  );
 }
 
 // Part of the Admin "test as new user" reset (handler.ts's

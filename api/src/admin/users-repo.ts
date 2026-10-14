@@ -9,6 +9,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { listMemberships } from "../chapters/membership-repo.js";
 import { getProfile } from "../profile/repo.js";
+import type { ClientPlatform } from "../lib/client-platform.js";
 
 const cognito = new CognitoIdentityProviderClient({});
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
@@ -41,6 +42,8 @@ export interface AdminUserSummary {
    *  testNewUser's comment for what turning it on actually does. */
   testNewUser: boolean;
   createdAt: string;
+  /** Android / iOS / web app - null if never recorded. */
+  signUpPlatform: ClientPlatform | null;
   /** Every chapter this account has a Membership row in - empty for a
    *  signed-up user who's never joined one. Used by the User Management
    *  screen's Chapter/Country filters (country is derived client-side by
@@ -224,6 +227,7 @@ async function toSummary(
     isLeader: memberships.some((m) => m.role === "leader"),
     testNewUser: savedProfile?.testNewUser ?? false,
     createdAt: u.UserCreateDate?.toISOString() ?? "",
+    signUpPlatform: savedProfile?.signUpPlatform ?? null,
     chapterIds: memberships.map((m) => m.chapterId),
     leaderChapterIds: memberships.filter((m) => m.role === "leader").map((m) => m.chapterId),
     meetingsAttended: memberships.reduce((sum, m) => sum + (m.meetingsAttended ?? 0), 0),
