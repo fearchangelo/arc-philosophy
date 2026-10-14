@@ -172,6 +172,11 @@ export function AdminUserProfileModal({
                 date: user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale()) : "—",
               })}
             </span>
+            {user.signUpPlatform && (
+              <span>
+                {t("member.signedUpOn", { platform: t(`platform.${user.signUpPlatform}`) })}
+              </span>
+            )}
             <span>{t("member.meetingsAttended", { count: user.meetingsAttended })}</span>
           </div>
 

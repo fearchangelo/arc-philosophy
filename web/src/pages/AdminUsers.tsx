@@ -161,6 +161,7 @@ export function AdminUsers() {
                 <th>{t("auth.email")}</th>
                 <th>{t("profile.phone")}</th>
                 <th>{t("users.joined")}</th>
+                <th>{t("users.signedUpOn")}</th>
                 <th>{t("profile.meetingsAttended")}</th>
               </tr>
             </thead>
@@ -183,12 +184,13 @@ export function AdminUsers() {
                   <td>{u.email || "—"}</td>
                   <td>{u.phone || "—"}</td>
                   <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString(locale()) : "—"}</td>
+                  <td>{u.signUpPlatform ? t(`platform.${u.signUpPlatform}`) : "—"}</td>
                   <td>{u.meetingsAttended}</td>
                 </tr>
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={5}>{t("users.noMatch")}</td>
+                  <td colSpan={6}>{t("users.noMatch")}</td>
                 </tr>
               )}
             </tbody>

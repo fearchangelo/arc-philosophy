@@ -90,6 +90,8 @@ export interface AdminUserSummary {
   isLeader: boolean;
   testNewUser: boolean;
   createdAt: string;
+  /** Which app the account signed up from - null if never recorded. */
+  signUpPlatform: "android" | "ios" | "web" | null;
   chapterIds: string[];
   leaderChapterIds: string[];
   meetingsAttended: number;
