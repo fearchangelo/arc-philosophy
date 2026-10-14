@@ -100,6 +100,10 @@ Everything a Member can do in their own group, plus:
 
 - Near-real-time via short polling — **not** WebSockets. A deliberate
   cost/ops tradeoff: see `PLAN.md` → Stack.
+- Only a group's members can read its chat — a non-member (signed in or
+  not) sees the group's preview page instead. Admins are the exception:
+  they can always read every group's chat without joining, for
+  moderation.
 - Text and emoji only. Members cannot send images (Leaders post the
   meeting photo separately, not as a chat attachment).
 - A Member can self-mute all non-Leader/Admin messages.
