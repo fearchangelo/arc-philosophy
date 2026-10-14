@@ -1142,9 +1142,49 @@ select:focus {
   margin: 0;
 }
 
+/* A spinner wherever something is loading. The "Loading…" text stays
+   in the markup for screen readers, at zero size. */
 .loading {
-  color: var(--muted);
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+  margin: 0;
+  font-size: 0;
+  color: transparent;
+}
+
+.loading::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* The whole-page one (lib/pageReady.tsx) - bigger, lower down the screen. */
+.page-loading {
+  padding: 18vh 0;
+}
+
+.page-loading::before {
+  width: 36px;
+  height: 36px;
+  border-width: 4px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading::before {
+    animation-duration: 2s;
+  }
 }
 
 /* A page still waiting on its first load (lib/pageReady.tsx) - mounted so

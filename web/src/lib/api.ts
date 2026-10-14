@@ -47,6 +47,7 @@ import type {
   TopicSuggestion,
   UserProfile,
 } from "./types";
+import { trackRequest } from "./inflight";
 
 // Carries the HTTP status so callers can distinguish an *expected* status
 // (e.g. 404 "not a member yet" - see ChapterChat.tsx's join prompt) from a
@@ -60,7 +61,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return trackRequest(sendRequest<T>(path, init));
+}
+
+async function sendRequest<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   // Renewed first if it's expired or about to be (auth.ts's 30-day
   // refresh token) - so an hour-old tab just keeps working.
   const token = await getFreshIdToken();
@@ -80,7 +85,7 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     // (clock skew, revoked) - one refresh-and-retry before giving up.
     if (!retried && getIdToken() && hasRefreshToken()) {
       const renewed = await refreshTokens().catch(() => false);
-      if (renewed) return request<T>(path, init, true);
+      if (renewed) return sendRequest<T>(path, init, true);
     }
     // Checked fresh here, not the `token` captured above: a real
     // session end still has a (stale) token present right up until
