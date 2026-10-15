@@ -78,23 +78,63 @@ changes first.
 
 ## Releasing
 
-- **iOS:** Xcode → Product → Archive → Distribute App → App Store
-  Connect, then TestFlight for testers and App Store review.
-- **Android:** `npm run sync`, then in `android/`:
-  `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`.
-  Upload that to Play Console, starting with internal testing. Gradle
-  8.14 needs Java 17–24 (this Mac uses `~/.jdks/jdk-21…` as `JAVA_HOME`;
-  the SDK is in `~/Library/Android/sdk`).
-  - Release builds are signed with the Play **upload key**,
-    `~/.android-keys/practical-philosophy-upload.jks`, whose passwords are
-    in `practical-philosophy-upload.properties` beside it (override the
-    path with `UPLOAD_KEY_PROPERTIES`). Neither is in the repo: back both
-    up somewhere safe. Play App Signing holds the real app-signing key, so
-    a lost upload key can be reset through Play support, but it's slow.
-- Both stores need screenshots, a description and a privacy policy URL.
-- Bump the version in Xcode (Version/Build) and in
-  `android/app/build.gradle` (`versionName`/`versionCode`) together, and
-  ship both stores at the same time.
+One command per store. Each builds the apps from the current `web/` code,
+signs them, and uploads to the stores' **testing** tracks - never straight
+to production. Check the build on a phone, then promote it by hand.
+
+```sh
+npm run release:android   # → Play internal testing, then promote in Play Console
+npm run release:ios       # → TestFlight, then submit for review in App Store Connect
+```
+
+Build numbers are automatic: Android's `versionCode` is one more than the
+highest on Play (Gradle Play Publisher's AUTO), and iOS's build number is a
+timestamp. The **user-facing version** is still yours to bump, in both
+places together: `versionName` in `android/app/build.gradle` and Version
+(`MARKETING_VERSION`) in Xcode. Ship both stores at the same time.
+
+Until the Android app's first release is live, Play only accepts drafts:
+`RELEASE_STATUS=draft npm run release:android`, then roll it out in Play
+Console.
+
+### Keys (one-time, kept outside the repo - back them up)
+
+- **Play upload key** - `~/.android-keys/practical-philosophy-upload.jks`,
+  passwords in `practical-philosophy-upload.properties` beside it
+  (override with `UPLOAD_KEY_PROPERTIES`). Play App Signing holds the real
+  app-signing key, so a lost upload key can be reset through Play support,
+  but it's slow.
+- **Play service account** - `~/.android-keys/play-publisher.json`
+  (override with `PLAY_SERVICE_ACCOUNT`):
+  1. Google Cloud Console → a project → enable the **Google Play Android
+     Developer API**.
+  2. IAM & Admin → Service Accounts → create one (no roles needed) →
+     Keys → Add key → JSON. Save it as the path above.
+  3. Play Console → Users and permissions → Invite new users → the
+     service account's email → app permissions for Practical Philosophy:
+     **Release to testing tracks** (and **Release to production** if it
+     should ever promote).
+- **App Store Connect API key** - `~/.appstore-keys/practical-philosophy.env`
+  (override with `APP_STORE_SETTINGS`):
+  1. App Store Connect → Users and Access → Integrations → App Store
+     Connect API → generate a key with the **App Manager** role.
+  2. Download the `.p8` (only offered once) into `~/.appstore-keys/`.
+  3. Write the settings file:
+     ```sh
+     ASC_KEY_ID=ABC123DEFG
+     ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+     ASC_KEY_PATH=$HOME/.appstore-keys/AuthKey_ABC123DEFG.p8
+     APPLE_TEAM_ID=XXXXXXXXXX   # developer.apple.com → Membership
+     ```
+
+### Tooling
+
+- Android: Gradle 8.14 needs Java 17–24 - the script uses `~/.jdks/jdk-21…`
+  unless `JAVA_HOME` is set. The SDK is in `~/Library/Android/sdk`.
+- iOS: full Xcode, set up once with `sudo xcodebuild -runFirstLaunch`
+  (the command-line build fails until then).
+- Both stores also need screenshots, a description and a privacy policy
+  URL - set once in each console, not by these scripts.
 
 ## Later
 

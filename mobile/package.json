@@ -7,7 +7,9 @@
     "bundle": "cd .. && npm run build --workspace web && node mobile/scripts/write-config.mjs",
     "sync": "npm run bundle && cap sync",
     "ios": "npm run sync && cap open ios",
-    "android": "npm run sync && cap open android"
+    "android": "npm run sync && cap open android",
+    "release:android": "bash scripts/release-android.sh",
+    "release:ios": "bash scripts/release-ios.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",

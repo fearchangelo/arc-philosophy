@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'com.github.triplet.play'
 
 android {
     namespace = "club.practicalphilosophy.app"
@@ -40,6 +41,21 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+}
+
+// Play uploads (`npm run release:android`, see mobile/README.md →
+// Releasing). Authenticates as a Play Console service account whose key
+// lives outside the repo, like the upload key above. AUTO sets each
+// upload's versionCode to one more than the highest already on Play, so
+// it never needs bumping by hand - versionName above still does.
+play {
+    serviceAccountCredentials.set(file(System.getenv("PLAY_SERVICE_ACCOUNT") ?: "${System.getProperty('user.home')}/.android-keys/play-publisher.json"))
+    defaultToAppBundles.set(true)
+    track.set("internal")
+    resolutionStrategy.set(com.github.triplet.gradle.androidpublisher.ResolutionStrategy.AUTO)
+    // Play only accepts draft releases until the app's first one has
+    // been published; RELEASE_STATUS=draft for those.
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.valueOf((System.getenv("RELEASE_STATUS") ?: "completed").toUpperCase()))
 }
 
 repositories {
