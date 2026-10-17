@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
-import { getIdToken } from "../lib/auth";
+import { decodeClaims, getIdToken } from "../lib/auth";
 import { locale, t } from "../i18n";
 
 // The three intro screens ("You're already a philosopher" / "A discussion
@@ -11,6 +11,18 @@ import { locale, t } from "../i18n";
 // first open counts too and isn't repeated once they sign in).
 
 const SEEN_KEY = "introSeen";
+
+// Accounts that get the intro on every open (to review it).
+const ALWAYS_SHOW_EMAILS = ["you@example.com"];
+
+function alwaysShow(): boolean {
+  const token = getIdToken();
+  const email = token ? decodeClaims(token).email : undefined;
+  return !!email && ALWAYS_SHOW_EMAILS.includes(email.toLowerCase());
+}
+
+// A horizontal swipe this far (px) turns the page.
+const SWIPE_PX = 50;
 
 function seenOnThisDevice(): boolean {
   try {
@@ -34,6 +46,10 @@ export function useIntroOnboarding(signedIn: boolean): [boolean, () => void] {
 
   useEffect(() => {
     if (!signedIn) return;
+    if (alwaysShow()) {
+      setShow(true);
+      return;
+    }
     let cancelled = false;
     api
       .getMyProfile()
@@ -224,10 +240,29 @@ export function IntroOnboarding({ onDone }: { onDone: () => void }) {
   }, []);
 
   const last = step === 2;
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  function onTouchStart(e: React.TouchEvent) {
+    const touch = e.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  // Swipe left for the next page, right for the previous one.
+  function onTouchEnd(e: React.TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0 && !last) setStep(step + 1);
+    if (dx > 0 && step > 0) setStep(step - 1);
+  }
 
   return (
     <div className="intro-overlay" role="dialog" aria-modal="true" aria-label={t("intro.label")}>
-      <div className="intro-screen">
+      <div className="intro-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {step === 0 ? (
           <div className="intro-brand">
             Practical
