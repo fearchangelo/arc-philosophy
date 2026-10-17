@@ -663,7 +663,9 @@ export async function listPendingReports(
 
   return [
     ...stored
-      .filter((m) => m.status !== "canceled" && (m.attendanceCount === null || !m.photoUrl))
+      // The group photo is optional - only a missing attendance count
+      // keeps a meeting pending.
+      .filter((m) => m.status !== "canceled" && m.attendanceCount === null)
       .map((m) => ({ ...m, materialized: true as const })),
     ...virtual,
   ].sort((a, b) => b.date.localeCompare(a.date));

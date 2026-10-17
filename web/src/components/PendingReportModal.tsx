@@ -19,7 +19,8 @@ export function PendingReportModal({
   onSaved: () => void;
 }) {
   const [attendanceCount, setAttendanceCount] = useState(
-    report.attendanceCount !== null ? String(report.attendanceCount) : "",
+    // Starts at the RSVP count - usually close, and quicker to adjust.
+    String(report.attendanceCount ?? report.rsvpCount),
   );
   const [photoUrl, setPhotoUrl] = useState(report.photoUrl ?? undefined);
   const [uploading, setUploading] = useState(false);
@@ -111,7 +112,7 @@ export function PendingReportModal({
               />
             </label>
             <div className="form-field">
-              {t("editGroup.groupPhoto")}
+              {t("newGroup.groupPhotoOptional")}
               <input
                 ref={fileInput}
                 type="file"

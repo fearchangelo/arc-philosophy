@@ -17,7 +17,12 @@ export function MeetingReportForm({
   onSaved?: () => void;
 }) {
   const [attendanceCount, setAttendanceCount] = useState(
-    meeting.materialized && meeting.attendanceCount !== null ? String(meeting.attendanceCount) : "",
+    // Starts at the RSVP count - usually close, and quicker to adjust.
+    String(
+      meeting.materialized && meeting.attendanceCount !== null
+        ? meeting.attendanceCount
+        : meeting.rsvpCount,
+    ),
   );
   const [photoUrl, setPhotoUrl] = useState(
     meeting.materialized ? (meeting.photoUrl ?? undefined) : undefined,

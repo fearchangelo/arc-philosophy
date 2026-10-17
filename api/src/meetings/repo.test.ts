@@ -238,7 +238,7 @@ describe("reportAttendance", () => {
 });
 
 describe("listPendingReports", () => {
-  it("returns recent past meetings missing attendance or a photo, including never-materialized recurring dates on/after the rule's startDate, skipping canceled and fully-reported ones", async () => {
+  it("returns recent past meetings missing attendance (the photo is optional), including never-materialized recurring dates on/after the rule's startDate, skipping canceled and fully-reported ones", async () => {
     // 2026-01-15 is a Thursday; window is 2026-01-01 .. 2026-01-14.
     const now = new Date("2026-01-15T12:00:00Z");
     ddbMock.on(QueryCommand).resolves({
@@ -252,14 +252,23 @@ describe("listPendingReports", () => {
           attendanceCount: 9,
           photoUrl: "p",
         },
-        // attendance in, photo missing -> pending
+        // attendance in, photo missing -> not pending (photo is optional)
+        {
+          chapterId: "c1",
+          date: "2026-01-11",
+          time: "19:00",
+          source: "manual",
+          attendanceCount: 4,
+          photoUrl: null,
+        },
+        // photo in, attendance missing -> pending
         {
           chapterId: "c1",
           date: "2026-01-12",
           time: "19:00",
           source: "manual",
-          attendanceCount: 4,
-          photoUrl: null,
+          attendanceCount: null,
+          photoUrl: "p",
         },
         // canceled -> never pending
         {
