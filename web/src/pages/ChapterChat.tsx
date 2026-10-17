@@ -346,8 +346,17 @@ export function ChapterChat() {
                 <LineIcon name="pin" />
               </span>
               <div className="md-row-text">
-                <strong>{chapter.defaultMeetingAddress}</strong>
-                <span>{place}</span>
+                {chapter.defaultMeetingLocationName ? (
+                  <>
+                    <strong>{chapter.defaultMeetingLocationName}</strong>
+                    <span>{chapter.defaultMeetingAddress}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{chapter.defaultMeetingAddress}</strong>
+                    <span>{place}</span>
+                  </>
+                )}
               </div>
             </a>
           ) : (

@@ -377,7 +377,21 @@ export async function handler(
       case "GET /chapters/{chapterId}": {
         const chapter = await chapters.getChapter(p.chapterId!);
         if (!chapter) throw new HttpError(404, "Chapter not found");
-        return json(200, chapter);
+        // The saved venue's name for the default address, shown above it.
+        let venues: Awaited<ReturnType<typeof locations.listLocations>> = [];
+        if (chapter.defaultMeetingAddress) {
+          try {
+            venues = (await locations.listLocations(chapter.id)) ?? [];
+          } catch {
+            // Without it the address just shows on its own.
+          }
+        }
+        return json(200, {
+          ...chapter,
+          defaultMeetingLocationName: chapter.defaultMeetingAddress
+            ? locations.venueNameFor(venues, chapter.defaultMeetingAddress)
+            : null,
+        });
       }
 
       case "PUT /chapters/{chapterId}": {

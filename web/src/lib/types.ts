@@ -116,6 +116,8 @@ export interface Chapter {
   memberCount: number;
   status: ChapterStatus;
   defaultMeetingAddress: string | null;
+  /** The saved venue's name for defaultMeetingAddress (GET only). */
+  defaultMeetingLocationName?: string | null;
   meetingInstructions: string | null;
   description: string | null;
   donationUrl: string | null;
