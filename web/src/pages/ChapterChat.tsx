@@ -417,6 +417,18 @@ export function ChapterChat() {
               <span>{t("group.edit")}</span>
             </Link>
           )}
+          {mode === "member" && canModerate && chapterId && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/contact`}>
+              <LineIcon name="mail" />
+              <span>{t("inbox.contactMembers")}</span>
+            </Link>
+          )}
+          {mode === "member" && membership && !canModerate && chapterId && (
+            <Link className="md-tile" to={`/inbox/new?chapterId=${chapterId}`}>
+              <LineIcon name="mail" />
+              <span>{t("inbox.messageFacilitators")}</span>
+            </Link>
+          )}
           {share}
           {donate}
           {mode === "member" && membership && (

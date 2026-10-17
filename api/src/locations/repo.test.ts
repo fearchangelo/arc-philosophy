@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { createLocation, listLocations, updateLocation } from "./repo.js";
+import { createLocation, listLocations, updateLocation, venueNameFor } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -45,5 +45,26 @@ describe("locations", () => {
     const list = await listLocations("c1");
     expect(list.map((l) => l.name)).toEqual(["Arts Centre", "Zed Cafe"]);
     expect(list[0]).not.toHaveProperty("PK");
+  });
+});
+
+describe("venueNameFor", () => {
+  const venues = [
+    {
+      id: "l1",
+      chapterId: "c1",
+      name: "Maison Publique, 2nd floor",
+      address: "1420 Rue Peel, Montreal",
+      createdAt: "x",
+      updatedAt: "x",
+    },
+  ];
+
+  it("names a meeting's address after the saved venue, ignoring case and spacing at the ends", () => {
+    expect(venueNameFor(venues, " 1420 rue peel, Montreal ")).toBe("Maison Publique, 2nd floor");
+  });
+
+  it("is null for an address that isn't a saved venue", () => {
+    expect(venueNameFor(venues, "1 Other St")).toBeNull();
   });
 });

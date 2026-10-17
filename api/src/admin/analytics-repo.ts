@@ -1,3 +1,4 @@
+import { listChapters } from "../chapters/repo.js";
 import { listMeetingsInRange } from "../meetings/repo.js";
 import { isoWeekId } from "../topics/week.js";
 
@@ -19,6 +20,39 @@ export interface AnalyticsSummary {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface LastWeekReach {
+  /** Reported attendance across the network over the last 7 days. */
+  attendance: number;
+  /** Countries with at least one of those reported meetings. */
+  countries: number;
+}
+
+const REACH_CACHE_MS = 60 * 60 * 1000;
+let reachCache: { at: number; value: Promise<LastWeekReach> } | undefined;
+
+// The intro screens' social proof - public and on every first open, so
+// cached per Lambda instance for an hour rather than queried each time.
+export function getLastWeekReach(now = new Date()): Promise<LastWeekReach> {
+  if (reachCache && now.getTime() - reachCache.at < REACH_CACHE_MS) return reachCache.value;
+  const value = (async () => {
+    const toDate = now.toISOString().slice(0, 10);
+    const fromDate = new Date(now.getTime() - 7 * DAY_MS).toISOString().slice(0, 10);
+    const [meetings, chapters] = await Promise.all([
+      listMeetingsInRange(fromDate, toDate),
+      listChapters(),
+    ]);
+    const countryOf = new Map(chapters.map((c) => [c.id, c.country]));
+    const reported = meetings.filter((m) => (m.attendanceCount ?? 0) > 0);
+    return {
+      attendance: reported.reduce((sum, m) => sum + (m.attendanceCount ?? 0), 0),
+      countries: new Set(reported.map((m) => countryOf.get(m.chapterId)).filter(Boolean)).size,
+    };
+  })();
+  value.catch(() => (reachCache = undefined));
+  reachCache = { at: now.getTime(), value };
+  return value;
+}
 const DEFAULT_WEEKS = 8;
 
 // See docs/PLAN.md's Stack section: this queries GSI1 (meetings/repo.ts's

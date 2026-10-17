@@ -172,6 +172,20 @@ export function MeetingDetail() {
       .catch(() => setRsvps(null));
   }, [chapterId, date, canModerate, meeting?.rsvpCount]);
 
+  async function handleDecline() {
+    if (!chapterId || !date) return;
+    setRsvpBusy(true);
+    setError(null);
+    try {
+      await api.declineRsvp(chapterId, date);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
+    } finally {
+      setRsvpBusy(false);
+    }
+  }
+
   async function handleToggleRsvp() {
     if (!chapterId || !date || !meeting) return;
     setRsvpBusy(true);
@@ -403,7 +417,10 @@ export function MeetingDetail() {
             <Icon name="pin" />
           </span>
           <div className="md-row-text">
-            <strong>{meeting.address}</strong>
+            {meeting.locationName && <strong>{meeting.locationName}</strong>}
+            <span className={meeting.locationName ? undefined : "md-row-strong"}>
+              {meeting.address}
+            </span>
             <span>{chapter ? `${chapter.city}, ${chapter.country}` : t("meeting.viewOnMaps")}</span>
           </div>
         </a>
@@ -448,6 +465,7 @@ export function MeetingDetail() {
             <RsvpButton
               meeting={meeting}
               onClick={handleToggleRsvp}
+              onDecline={handleDecline}
               busy={rsvpBusy}
               joinLabel={t("meeting.join")}
               leaveLabel={t("meeting.leave")}
@@ -590,7 +608,10 @@ export function MeetingDetail() {
             referrerPolicy="no-referrer-when-downgrade"
           />
         </div>
-        <strong className="md-address">{meeting.address}</strong>
+        {meeting.locationName && <strong className="md-address">{meeting.locationName}</strong>}
+        <span className={meeting.locationName ? "md-address-line" : "md-address"}>
+          {meeting.address}
+        </span>
         {(instructions.length > 0 || chapter) && (
           <div className="md-instructions">
             {chapter && (

@@ -1472,6 +1472,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
         rsvped: true,
         facilitating: false,
+        declined: false,
         rsvpCount: 3,
         effectiveTopic: null,
       },
@@ -1620,6 +1621,7 @@ describe("GET /me/profile", () => {
       profilePictureUrl: null,
       hasCustomDisplayName: false,
       onboardingDone: false,
+      introSeen: false,
       language: null,
     });
   });
@@ -1683,6 +1685,7 @@ describe("GET /me/profile", () => {
       profilePictureUrl: "https://x/a.jpg",
       hasCustomDisplayName: true,
       onboardingDone: false,
+      introSeen: false,
       language: null,
     });
   });
@@ -2117,6 +2120,7 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       rsvped: true,
       facilitating: false,
+      declined: false,
       rsvpCount: 2,
       reviews: [],
       effectiveTopic: null,

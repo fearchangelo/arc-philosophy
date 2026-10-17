@@ -8,6 +8,7 @@ import { TopNav } from "./components/TopNav";
 import { RequireAuth } from "./components/RequireAuth";
 import { RequireFacilitator } from "./components/RequireFacilitator";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { IntroOnboarding, useIntroOnboarding } from "./components/IntroOnboarding";
 import { PageReadyGate } from "./lib/pageReady";
 import { Login } from "./pages/Login";
 import { PhoneLogin } from "./pages/PhoneLogin";
@@ -36,6 +37,10 @@ import { AdminFeatureFlags } from "./pages/AdminFeatureFlags";
 import { AdminTopicSuggestions } from "./pages/AdminTopicSuggestions";
 import { MeetupGuide } from "./pages/MeetupGuide";
 import { Notifications } from "./pages/Notifications";
+import { Inbox } from "./pages/Inbox";
+import { InboxThread } from "./pages/InboxThread";
+import { NewInboxMessage } from "./pages/NewInboxMessage";
+import { ContactMembers } from "./pages/ContactMembers";
 import { OnboardingWelcome } from "./pages/OnboardingWelcome";
 import { NearbyMeetings } from "./pages/NearbyMeetings";
 import { MyMeetings } from "./pages/MyMeetings";
@@ -74,8 +79,11 @@ export function App() {
   useEffect(() => {
     if (signedIn) void syncLanguageWithProfile();
   }, [signedIn]);
+  const [showIntro, introDone] = useIntroOnboarding(signedIn);
   return (
     <div className="app-shell">
+      {/* Not mid sign-in: the return trip would land under it. */}
+      {showIntro && location.pathname !== "/callback" && <IntroOnboarding onDone={introDone} />}
       <TopNav />
       <main className="app-main">
         {/* Keyed on pathname so navigating away from a crashed page (via
@@ -225,6 +233,46 @@ export function App() {
                 element={
                   <RequireAuth>
                     <Notifications />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/inbox"
+                element={
+                  <RequireAuth>
+                    <Inbox />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/inbox/new"
+                element={
+                  <RequireAuth>
+                    <NewInboxMessage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/inbox/contact"
+                element={
+                  <RequireAuth>
+                    <ContactMembers />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/inbox/:threadId"
+                element={
+                  <RequireAuth>
+                    <InboxThread />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/chapters/:chapterId/contact"
+                element={
+                  <RequireAuth>
+                    <ContactMembers />
                   </RequireAuth>
                 }
               />

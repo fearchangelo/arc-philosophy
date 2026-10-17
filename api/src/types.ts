@@ -61,6 +61,16 @@ export interface UserProfile {
    *  completed checklist that one time and never again after. Cleared by
    *  the Admin "test as new user" reset. */
   onboardingCompletedAt?: string;
+  /** When this user finished (or skipped) the three intro screens shown
+   *  on first opening the app (web IntroOnboarding.tsx, POST
+   *  /me/intro-seen). Unset = show them once. Cleared by the Admin "test
+   *  as new user" reset. */
+  introSeenAt?: string;
+  /** Roughly when this account last used the app - refreshed at most
+   *  hourly by handler.ts's resolveIdentity. Drives the "members active /
+   *  inactive" audiences of a Facilitator's announcement. Unset for
+   *  anyone who hasn't used the app since it started being recorded. */
+  lastActiveAt?: string;
   /** The first time this account called the API (profile/repo.ts's
    *  markFirstSeen) - what the "user.signup" activity entry hangs off.
    *  Accounts that predate it get it stamped on their next request. */
@@ -395,6 +405,16 @@ export interface TopicCatalogEntry {
   createdAt: string;
 }
 
+// A member's "Not going" answer to a meeting (RSVP No). Kept apart from
+// Rsvp so every RSVP reader still means "going"; RSVPing Yes clears it.
+// PK=CHAPTER#<id>, SK=MEETING#<date>#DECLINE#<userId> (meetings/rsvp-tracking.ts).
+export interface RsvpDecline {
+  chapterId: string;
+  date: string;
+  userId: string;
+  declinedAt: string;
+}
+
 export interface Rsvp {
   chapterId: string;
   date: string;
@@ -550,3 +570,70 @@ export interface Notification {
   read: boolean;
   createdAt: string;
 }
+
+// Direct messages (inbox/repo.ts, web Inbox.tsx). Two kinds of thread:
+// "member" - one Member's ongoing conversation with their group's
+// Facilitators (feedback/questions), id m-<chapterId>-<memberId>; and
+// "announcement" - a Facilitator's one-way message to some or all of the
+// group's members (ContactMembers.tsx), id a-<ulid>.
+// PK=THREAD#<id>, SK=META.
+export type InboxThreadKind = "member" | "announcement";
+
+export interface InboxThread {
+  id: string;
+  kind: InboxThreadKind;
+  chapterId: string;
+  chapterName: string;
+  subject: string;
+  /** member threads: whose conversation it is. */
+  memberId?: string;
+  memberName?: string;
+  createdBy: string;
+  createdAt: string;
+  /** announcements: how many people it went to. */
+  recipientCount?: number;
+}
+
+// PK=THREAD#<id>, SK=MESSAGE#<ulid>.
+export interface InboxMessage {
+  id: string;
+  threadId: string;
+  chapterId: string;
+  senderId: string;
+  senderName: string;
+  senderProfilePictureUrl: string | null;
+  senderRole: SenderRole;
+  /** Markdown. */
+  body: string;
+  sentAt: string;
+}
+
+// One per participant per thread - the Inbox list and its unread badge.
+// PK=USER#<userId>, SK=INBOX#<threadId>.
+export interface InboxEntry {
+  userId: string;
+  threadId: string;
+  kind: InboxThreadKind;
+  chapterId: string;
+  chapterName: string;
+  subject: string;
+  /** Who the thread is with, from this user's side: the Member's name for
+   *  a Facilitator, the group's name for the Member. */
+  withName: string;
+  lastSnippet: string;
+  lastSenderName: string;
+  lastAt: string;
+  unread: boolean;
+  /** This user sent the announcement (shown as "Sent"). */
+  sent?: boolean;
+  recipientCount?: number;
+}
+
+// Who a Facilitator's announcement goes to (ContactMembers.tsx).
+export type AnnouncementAudience =
+  | { type: "all" }
+  | { type: "leadership" }
+  | { type: "custom"; userIds: string[] }
+  | { type: "active"; days: number }
+  | { type: "inactive"; days: number }
+  | { type: "rsvp"; date: string; statuses: Array<"yes" | "no" | "waitlist" | "none"> };

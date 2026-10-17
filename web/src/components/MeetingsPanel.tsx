@@ -58,6 +58,15 @@ export function MeetingsPanel({
     }
   }
 
+  async function handleDecline(meeting: Meeting) {
+    try {
+      await api.declineRsvp(chapterId, meeting.date);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
+    }
+  }
+
   return (
     <div className="admin-panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -72,6 +81,7 @@ export function MeetingsPanel({
         chapterId={chapterId}
         canModerate={canModerate}
         onRsvp={handleRsvp}
+        onDecline={handleDecline}
         onCancelled={refresh}
         instructions={instructions}
       />

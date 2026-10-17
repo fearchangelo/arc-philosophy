@@ -32,6 +32,8 @@ export interface UserProfile {
   /** Home's "Get Started" checklist has already been seen with all four
    *  steps done - it doesn't show again. */
   onboardingDone: boolean;
+  /** The first-open intro screens were seen (IntroOnboarding.tsx). */
+  introSeen?: boolean;
   /** The app language they picked (i18n), null until they choose one -
    *  lib/languagePreference.ts applies it on every device. */
   language: string | null;
@@ -281,7 +283,12 @@ export interface MeetingBase {
    *  attending (api/src/meetings/repo.ts) - shown instead of Attend/
    *  Withdraw, which wouldn't change anything for them. */
   facilitating?: boolean;
+  /** The caller answered "Not going" (RSVP No) - cleared by RSVPing. */
+  declined?: boolean;
   rsvpCount: number;
+  /** The group's saved venue name for this meeting's address
+   *  (LocationPicker.tsx), null when the address isn't a saved venue. */
+  locationName?: string | null;
   /** Effective spots/waitlist/check-in settings (api meetings/rsvp-
    *  settings.ts) - all off unless a Facilitator turned them on. */
   rsvpSettings: RsvpSettings;
@@ -639,3 +646,57 @@ export interface MeetingLocation {
   createdAt: string;
   updatedAt: string;
 }
+
+// Direct messages - api/src/types.ts's InboxThread has the full story: a
+// "member" thread is one Member's conversation with their group's
+// Facilitators, an "announcement" a Facilitator's message to the group.
+export type InboxThreadKind = "member" | "announcement";
+
+export interface InboxThread {
+  id: string;
+  kind: InboxThreadKind;
+  chapterId: string;
+  chapterName: string;
+  subject: string;
+  memberId?: string;
+  memberName?: string;
+  createdBy: string;
+  createdAt: string;
+  recipientCount?: number;
+}
+
+export interface InboxMessage {
+  id: string;
+  threadId: string;
+  chapterId: string;
+  senderId: string;
+  senderName: string;
+  senderProfilePictureUrl: string | null;
+  senderRole: "member" | "leader" | "admin";
+  /** Markdown. */
+  body: string;
+  sentAt: string;
+}
+
+export interface InboxEntry {
+  threadId: string;
+  kind: InboxThreadKind;
+  chapterId: string;
+  chapterName: string;
+  subject: string;
+  withName: string;
+  lastSnippet: string;
+  lastSenderName: string;
+  lastAt: string;
+  unread: boolean;
+  sent?: boolean;
+  recipientCount?: number;
+}
+
+export type AnnouncementAudience =
+  | { type: "all" }
+  | { type: "leadership" }
+  | { type: "custom"; userIds: string[] }
+  | { type: "active"; days: number }
+  | { type: "inactive"; days: number }
+  | { type: "rsvp"; date: string; statuses: Array<"yes" | "no" | "waitlist" | "none"> };

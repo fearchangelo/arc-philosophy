@@ -7,6 +7,10 @@ import {
   refreshTokens,
 } from "./auth";
 import type {
+  AnnouncementAudience,
+  InboxEntry,
+  InboxMessage,
+  InboxThread,
   AdminMemberDetail,
   AdminUserSummary,
   AnalyticsSummary,
@@ -123,6 +127,8 @@ export const PROFILE_UPDATED_EVENT = "philosophy:profile-updated";
 // Fired after the user's notifications are marked read or deleted, so
 // TopNav's unread badge drops right away - see Notifications.tsx.
 export const NOTIFICATIONS_CHANGED_EVENT = "philosophy:notifications-changed";
+// Same idea for the Inbox's unread badge (Inbox.tsx/InboxThread.tsx).
+export const INBOX_CHANGED_EVENT = "philosophy:inbox-changed";
 
 export const api = {
   listChapters: (near?: { lat: number; lng: number }) => {
@@ -186,6 +192,36 @@ export const api = {
     request<Facilitator[]>(`/chapters/${chapterId}/facilitators`),
   getMyProfile: () => request<UserProfile>("/me/profile"),
   markOnboardingComplete: () => request<void>("/me/onboarding-complete", { method: "POST" }),
+  listInbox: () => request<{ entries: InboxEntry[]; unreadCount: number }>("/me/inbox"),
+  getInboxThread: (threadId: string) =>
+    request<{ thread: InboxThread; messages: InboxMessage[]; canReply: boolean }>(
+      `/me/inbox/${encodeURIComponent(threadId)}`,
+    ),
+  replyInInbox: (threadId: string, body: string) =>
+    request<{ threadId: string }>(`/me/inbox/${encodeURIComponent(threadId)}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    }),
+  messageFacilitators: (chapterId: string, fields: { subject: string; body: string }) =>
+    request<{ threadId: string }>(`/chapters/${chapterId}/facilitator-messages`, {
+      method: "POST",
+      body: JSON.stringify(fields),
+    }),
+  previewAnnouncement: (chapterId: string, audience: AnnouncementAudience) =>
+    request<{ count: number }>(`/chapters/${chapterId}/announcements`, {
+      method: "POST",
+      body: JSON.stringify({ audience, preview: true }),
+    }),
+  sendAnnouncement: (
+    chapterId: string,
+    fields: { subject: string; body: string; audience: AnnouncementAudience },
+  ) =>
+    request<{ threadId: string; count: number }>(`/chapters/${chapterId}/announcements`, {
+      method: "POST",
+      body: JSON.stringify(fields),
+    }),
+  markIntroSeen: () => request<void>("/me/intro-seen", { method: "POST" }),
+  getLastWeekReach: () => request<{ attendance: number; countries: number }>("/stats/last-week"),
   updateMyProfile: (edits: {
     firstName?: string;
     lastName?: string;
@@ -431,6 +467,9 @@ export const api = {
     request<void>(`/chapters/${chapterId}/locations/${id}`, { method: "DELETE" }),
   cancelRsvp: (chapterId: string, date: string) =>
     request(`/chapters/${chapterId}/meetings/${date}/rsvp`, { method: "DELETE" }),
+  /** RSVP "No" - withdraws whatever they had and records "Not going". */
+  declineRsvp: (chapterId: string, date: string) =>
+    request(`/chapters/${chapterId}/meetings/${date}/rsvp?notGoing=1`, { method: "DELETE" }),
   listRsvps: (chapterId: string, date: string) =>
     request<RsvpEntry[]>(`/chapters/${chapterId}/meetings/${date}/rsvps`),
   reportAttendance: (chapterId: string, date: string, attendanceCount: number, photoUrl?: string) =>

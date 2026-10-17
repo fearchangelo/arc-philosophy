@@ -39,6 +39,7 @@ export function UpcomingMeetingsList({
   chapterId,
   canModerate,
   onRsvp,
+  onDecline,
   onCancelled,
   instructions,
   emptyMessage,
@@ -47,6 +48,7 @@ export function UpcomingMeetingsList({
   chapterId: string;
   canModerate: boolean;
   onRsvp?: (meeting: Meeting) => void;
+  onDecline?: (meeting: Meeting) => void;
   onCancelled?: () => void;
   instructions?: string | null;
   emptyMessage?: string;
@@ -95,6 +97,7 @@ export function UpcomingMeetingsList({
           meeting={selectedMeeting}
           canModerate={canModerate}
           onRsvp={onRsvp}
+          onDecline={onDecline}
           onCancelled={onCancelled}
           instructions={instructions}
         />
@@ -108,6 +111,7 @@ function MeetingDetailCard({
   meeting,
   canModerate,
   onRsvp,
+  onDecline,
   onCancelled,
   instructions,
 }: {
@@ -115,6 +119,7 @@ function MeetingDetailCard({
   meeting: Meeting;
   canModerate: boolean;
   onRsvp?: (meeting: Meeting) => void;
+  onDecline?: (meeting: Meeting) => void;
   onCancelled?: () => void;
   instructions?: string | null;
 }) {
@@ -157,6 +162,7 @@ function MeetingDetailCard({
           <RsvpButton
             meeting={meeting}
             onClick={() => onRsvp(meeting)}
+            onDecline={onDecline && (() => onDecline(meeting))}
             joinLabel={t("meeting.attend")}
             leaveLabel={t("meeting.withdraw")}
           />
@@ -181,7 +187,12 @@ function MeetingDetailCard({
           />
         </div>
         <div className="location-info">
-          <strong>{meeting.address}</strong>
+          {meeting.locationName && <strong>{meeting.locationName}</strong>}
+          {meeting.locationName ? (
+            <span className="hint">{meeting.address}</span>
+          ) : (
+            <strong>{meeting.address}</strong>
+          )}
           <GoogleMapsLink address={meeting.address} />
           {instructions && (
             <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>

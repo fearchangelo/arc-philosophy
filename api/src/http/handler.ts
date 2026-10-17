@@ -36,7 +36,7 @@ import * as users from "../admin/users-repo.js";
 import * as topics from "../topics/repo.js";
 import { topicWeekId } from "../topics/week.js";
 import * as topicCatalog from "../topic-catalog/repo.js";
-import { getAnalyticsSummary } from "../admin/analytics-repo.js";
+import { getAnalyticsSummary, getLastWeekReach } from "../admin/analytics-repo.js";
 import { generateCollation, getCollation } from "../collation/repo.js";
 import { createUploadUrl } from "../media/presign.js";
 import { geocodeCity } from "../geocode/geocode.js";
@@ -44,6 +44,8 @@ import * as flags from "../flags/repo.js";
 import * as topicSuggestions from "../topic-suggestions/repo.js";
 import * as reports from "../reports/repo.js";
 import * as notifications from "../notifications/repo.js";
+import * as inbox from "../inbox/repo.js";
+import * as inboxSend from "../inbox/send.js";
 import * as devices from "../push/devices-repo.js";
 import { checkRateLimit } from "../auth/rate-limit.js";
 import { publishChapterOgSnapshot } from "../chapters/og-snapshot.js";
@@ -168,6 +170,13 @@ async function resolveIdentity(
 ): Promise<{ userName: string; profilePictureUrl: string | null }> {
   const saved = await profile.getProfile(userId);
   if (userId && !saved?.firstSeenAt) await noteSignUp(claims, userId, platform);
+  if (userId) {
+    try {
+      await profile.touchLastActive(userId, saved);
+    } catch {
+      // Best effort - only feeds the "active/inactive members" audiences.
+    }
+  }
   return {
     userName: saved?.displayName || displayNameOf(claims),
     profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
@@ -485,8 +494,8 @@ export async function handler(
 
       case "GET /me/pending-reports": {
         // Home.tsx's "Pending meeting reports" - recent meetings in every
-        // chapter this caller Leads that still have no attendance count or
-        // no group photo (meetings.listPendingReports). Leaders only, not
+        // chapter this caller Leads that still have no attendance count
+        // (meetings.listPendingReports - the group photo is optional). Leaders only, not
         // every Admin: an Admin isn't the one running these meetings, and
         // network-wide this would be every chapter's backlog at once.
         const led = await membership.listLeaderships(userId);
@@ -620,6 +629,8 @@ export async function handler(
           // Home.tsx's "Get Started" has already been seen completed once
           // - it doesn't show again (see UserProfile.onboardingCompletedAt).
           onboardingDone: Boolean(saved?.onboardingCompletedAt),
+          // The first-open intro screens (UserProfile.introSeenAt).
+          introSeen: Boolean(saved?.introSeenAt),
           // The app language they picked (web/src/i18n), null until they
           // choose one - the web app applies it on every device.
           language: saved?.language ?? null,
@@ -628,6 +639,11 @@ export async function handler(
 
       case "POST /me/onboarding-complete": {
         await profile.markOnboardingCompleted(userId);
+        return json(204, {});
+      }
+
+      case "POST /me/intro-seen": {
+        await profile.markIntroSeen(userId);
         return json(204, {});
       }
 
@@ -944,9 +960,10 @@ export async function handler(
         // nothing in listUpcomingMeetings' own query).
         if (!chapterForMeetings) return json(200, []);
         const daysAhead = parsePositiveInt(q.daysAhead);
-        const [list, ruleForMeetings] = await Promise.all([
+        const [list, ruleForMeetings, venues] = await Promise.all([
           meetings.listUpcomingMeetings(p.chapterId!, chapterForMeetings.timezone, daysAhead),
           meetings.getRecurrence(p.chapterId!),
+          locations.listLocations(p.chapterId!),
         ]);
         // Enriched per-caller so a Member can tell whether they've already
         // RSVP'd, and with the RSVP count (visible to everyone) - the RSVP
@@ -968,7 +985,11 @@ export async function handler(
               )),
               rsvped: Boolean(rsvp),
               facilitating: Boolean(rsvp?.facilitator),
+              declined: Boolean(
+                userId && (await tracking.getDecline(p.chapterId!, m.date, userId)),
+              ),
               rsvpCount: await meetings.countRsvps(p.chapterId!, m.date),
+              locationName: locations.venueNameFor(venues, m.address),
               // The topic live for *this meeting's own* week, not necessarily
               // "this week" - a meeting further out won't share the current
               // one once topics are ever scheduled ahead of time (today they
@@ -1082,9 +1103,10 @@ export async function handler(
           }
         }
         const rsvp = await meetings.getRsvp(p.chapterId!, p.date!, userId);
-        const [chapterForState, ruleForState] = await Promise.all([
+        const [chapterForState, ruleForState, venuesForMeeting] = await Promise.all([
           chapters.getChapter(p.chapterId!),
           meetings.getRecurrence(p.chapterId!),
+          locations.listLocations(p.chapterId!),
         ]);
         const rsvpState = await attendance.rsvpStateFor(
           meeting,
@@ -1114,7 +1136,9 @@ export async function handler(
           ...rsvpState,
           rsvped: Boolean(rsvp),
           facilitating: Boolean(rsvp?.facilitator),
+          declined: Boolean(userId && (await tracking.getDecline(p.chapterId!, p.date!, userId))),
           rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
+          locationName: locations.venueNameFor(venuesForMeeting, meeting.address),
           reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
           effectiveTopic,
           topicDetail,
@@ -1354,9 +1378,11 @@ export async function handler(
             });
             await audit.recordActivity(userId, "meeting.waitlist.join", `${p.chapterId}:${p.date}`);
           }
+          await tracking.clearDecline(p.chapterId!, p.date!, userId);
           return json(200, { status: "waitlisted" });
         }
         await toHttpError(() => meetings.rsvp(p.chapterId!, p.date!, userId), 400);
+        await tracking.clearDecline(p.chapterId!, p.date!, userId);
         if (!existingRsvp) {
           await tracking.logRsvpEvent({
             chapterId: p.chapterId!,
@@ -1379,6 +1405,16 @@ export async function handler(
         // Withdraws whichever they have - a place on the waitlist, or the
         // RSVP itself - and logs it, so the cancellation (and how close to
         // the start it came) stays in their history.
+        // ?notGoing=1 is RSVP "No": the same withdrawal, then their answer
+        // is kept (tracking.decline) so Facilitators can tell "can't make
+        // it" from "hasn't answered". A Facilitator always attends, so
+        // theirs isn't kept.
+        const notGoing = q.notGoing === "1";
+        const recordNotGoing = async () => {
+          if (!notGoing) return;
+          if ((await meetings.getRsvp(p.chapterId!, p.date!, userId))?.facilitator) return;
+          await tracking.decline(p.chapterId!, p.date!, userId);
+        };
         const now = new Date();
         const cancelCtx = await attendance.meetingContext(p.chapterId!, p.date!);
         const before = attendance.hoursBefore(cancelCtx, now);
@@ -1393,6 +1429,7 @@ export async function handler(
             hoursBefore: before,
           });
           await audit.recordActivity(userId, "meeting.waitlist.leave", `${p.chapterId}:${p.date}`);
+          await recordNotGoing();
           return json(204, {});
         }
         const cancelled = await meetings.getRsvp(p.chapterId!, p.date!, userId);
@@ -1415,6 +1452,7 @@ export async function handler(
           });
           if (cancelCtx) await attendance.fillOpenSpot(p.chapterId!, p.date!, cancelCtx);
         }
+        await recordNotGoing();
         return json(204, {});
       }
 
@@ -2159,6 +2197,146 @@ export async function handler(
       // decide what to render before it knows whether the caller is an
       // Admin viewing AdminFeatureFlags.tsx or a Member who should just
       // never see a disabled feature's UI at all.
+      case "GET /me/inbox": {
+        // Inbox.tsx and TopNav's unread badge - the caller's conversations
+        // with Facilitators and the announcements they've been sent.
+        const entries = await inbox.listEntries(userId);
+        return json(200, { entries, unreadCount: entries.filter((e) => e.unread).length });
+      }
+
+      case "GET /me/inbox/{threadId}": {
+        const thread = await inbox.getThread(p.threadId!);
+        if (!thread) throw new HttpError(404, "Conversation not found");
+        const entry = await inbox.getEntry(userId, thread.id);
+        // A Facilitator appointed after a member's conversation began (no
+        // entry of their own yet) or any Admin can still open it.
+        let canSee = Boolean(entry);
+        let isModerator = isAdmin(claims);
+        if (!isModerator) {
+          const m = await membership.getMembership(thread.chapterId, userId);
+          isModerator = m?.role === "leader";
+        }
+        if (!canSee && thread.kind === "member" && isModerator) canSee = true;
+        if (!canSee) throw new HttpError(404, "Conversation not found");
+        if (entry?.unread) await inbox.markEntryRead(userId, thread.id);
+        return json(200, {
+          thread,
+          messages: await inbox.listMessages(thread.id),
+          // Announcements are one-way; a member's conversation takes
+          // replies from the member and the group's Facilitators/Admins.
+          canReply: thread.kind === "member" && (thread.memberId === userId || isModerator),
+        });
+      }
+
+      case "POST /me/inbox/{threadId}/messages": {
+        const thread = await inbox.getThread(p.threadId!);
+        if (!thread || thread.kind !== "member" || !thread.memberId) {
+          throw new HttpError(404, "Conversation not found");
+        }
+        const isMember = thread.memberId === userId;
+        let role: SenderRole = "member";
+        if (isAdmin(claims)) role = "admin";
+        const m = await membership.getMembership(thread.chapterId, userId);
+        if (m?.role === "leader") role = "leader";
+        if (!isMember && role === "member") throw new HttpError(404, "Conversation not found");
+        if (isMember && !m) throw new HttpError(403, "Join the group first");
+        const chapter = await chapters.getChapter(thread.chapterId);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const text = await toHttpError(async () => inbox.cleanBody(body(event).body), 400);
+        await toHttpError(
+          () =>
+            inboxSend.sendMemberMessage({
+              chapter,
+              memberId: thread.memberId!,
+              memberName: thread.memberName ?? "Member",
+              sender: {
+                userId,
+                name: userName,
+                profilePictureUrl: myProfilePictureUrl,
+                role: isMember ? "member" : role,
+              },
+              body: text,
+            }),
+          400,
+        );
+        return json(201, { threadId: thread.id });
+      }
+
+      case "POST /chapters/{chapterId}/facilitator-messages": {
+        // A Member's feedback/question to their group's Facilitators -
+        // continues their one conversation with them if it exists.
+        const m = await membership.getMembership(p.chapterId!, userId);
+        if (!m) throw new HttpError(403, "Join the group first");
+        const chapter = await chapters.getChapter(p.chapterId!);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const b = body(event);
+        const text = await toHttpError(async () => inbox.cleanBody(b.body), 400);
+        const subject =
+          typeof b.subject === "string" ? b.subject.trim().slice(0, inbox.MAX_SUBJECT_LENGTH) : "";
+        const thread = await toHttpError(
+          () =>
+            inboxSend.sendMemberMessage({
+              chapter,
+              memberId: userId,
+              memberName: userName,
+              sender: {
+                userId,
+                name: userName,
+                profilePictureUrl: myProfilePictureUrl,
+                role: "member",
+              },
+              body: text,
+              subject,
+            }),
+          400,
+        );
+        return json(201, { threadId: thread.id });
+      }
+
+      case "POST /chapters/{chapterId}/announcements": {
+        // ContactMembers.tsx - a Facilitator's (or Admin's) message to
+        // some or all of the group. { preview: true } only counts who it
+        // would reach.
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        const chapter = await chapters.getChapter(p.chapterId!);
+        if (!chapter) throw new HttpError(404, "Group not found");
+        const b = body(event);
+        const audience = await toHttpError(async () => inboxSend.parseAudience(b.audience), 400);
+        const recipients = await inboxSend.resolveAudience(chapter.id, audience, userId);
+        if (b.preview === true) return json(200, { count: recipients.length });
+        const subject = await toHttpError(async () => inbox.cleanSubject(b.subject), 400);
+        const text = await toHttpError(async () => inbox.cleanBody(b.body), 400);
+        const m = await membership.getMembership(chapter.id, userId);
+        const thread = await toHttpError(
+          () =>
+            inboxSend.sendAnnouncement({
+              chapter,
+              sender: {
+                userId,
+                name: userName,
+                profilePictureUrl: myProfilePictureUrl,
+                role: m?.role === "leader" ? "leader" : "admin",
+              },
+              subject,
+              body: text,
+              recipients,
+            }),
+          400,
+        );
+        await audit.record(
+          userId,
+          "announcement.send",
+          `${chapter.id}:${recipients.length} recipient(s)`,
+        );
+        return json(201, { threadId: thread.id, count: recipients.length });
+      }
+
+      case "GET /stats/last-week": {
+        // Public - the intro screens' "N philosophers met last week across
+        // M countries" (web IntroOnboarding.tsx), shown before sign-in.
+        return json(200, await getLastWeekReach());
+      }
+
       case "GET /feature-flags": {
         return json(200, await flags.getFlags());
       }

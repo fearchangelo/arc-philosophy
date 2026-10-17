@@ -17,12 +17,15 @@ export function RsvpButton({
   busy,
   joinLabel,
   leaveLabel,
+  onDecline,
 }: {
   meeting: Meeting;
   onClick: () => void;
   busy?: boolean;
   joinLabel: string;
   leaveLabel: string;
+  /** RSVP "No" - offered beside Attend until they've answered. */
+  onDecline?: () => void;
 }) {
   let label = joinLabel;
   let className = "btn";
@@ -50,6 +53,9 @@ export function RsvpButton({
   } else if (meeting.spotsLeft !== null) {
     hint = tn("rsvp.spotsLeft", meeting.spotsLeft);
   }
+  const answered = meeting.rsvped || meeting.waitlistPosition !== null;
+  if (!answered && meeting.declined) hint = t("rsvp.youreNotGoing");
+  const showDecline = Boolean(onDecline) && !answered && !meeting.declined && !meeting.rsvpsClosed;
 
   return (
     <span
@@ -58,6 +64,17 @@ export function RsvpButton({
       <button type="button" className={className} onClick={onClick} disabled={disabled}>
         {label}
       </button>
+      {showDecline && (
+        <button
+          type="button"
+          className="link-btn"
+          style={{ marginTop: 0 }}
+          onClick={onDecline}
+          disabled={busy}
+        >
+          {t("rsvp.notGoing")}
+        </button>
+      )}
       {hint && (
         <span className="hint" style={{ fontSize: 12 }}>
           {hint}

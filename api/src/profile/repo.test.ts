@@ -110,7 +110,7 @@ describe("onboarding completed marker", () => {
     await clearOnboardingCompleted("u1");
 
     expect(ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input.UpdateExpression).toBe(
-      "REMOVE onboardingCompletedAt",
+      "REMOVE onboardingCompletedAt, introSeenAt",
     );
   });
 });

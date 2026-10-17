@@ -1,10 +1,10 @@
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
-import type { CheckIn, CheckInStatus, RsvpLogEntry, WaitlistEntry } from "../types.js";
+import type { CheckIn, CheckInStatus, RsvpDecline, RsvpLogEntry, WaitlistEntry } from "../types.js";
 
 // The attendance-tracking items beside a chapter's meetings (key shapes in
-// types.ts): the append-only RSVP log, waitlist entries, check-ins, and a
-// Facilitator's private note about a member. None of them is an Rsvp item,
+// types.ts): the append-only RSVP log, waitlist entries, "not going"
+// answers, check-ins, and a Facilitator's private note about a member. None of them is an Rsvp item,
 // so meetings/repo.ts's RSVP readers keep meaning exactly "going".
 
 function chapterPk(chapterId: string) {
@@ -119,6 +119,43 @@ export async function moveWaitlist(
     );
     await leaveWaitlist(chapterId, fromDate, entry.userId);
   }
+}
+
+// --- Not going ----------------------------------------------------------
+
+function declineKey(chapterId: string, date: string, userId: string) {
+  return { PK: chapterPk(chapterId), SK: `MEETING#${date}#DECLINE#${userId}` };
+}
+
+export async function decline(chapterId: string, date: string, userId: string): Promise<void> {
+  const entry: RsvpDecline = { chapterId, date, userId, declinedAt: new Date().toISOString() };
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...entry, ...declineKey(chapterId, date, userId) },
+    }),
+  );
+}
+
+export async function getDecline(
+  chapterId: string,
+  date: string,
+  userId: string,
+): Promise<RsvpDecline | undefined> {
+  const result = await ddb.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: declineKey(chapterId, date, userId) }),
+  );
+  return result.Item ? strip(result.Item as RsvpDecline) : undefined;
+}
+
+export async function clearDecline(chapterId: string, date: string, userId: string): Promise<void> {
+  await ddb.send(
+    new DeleteCommand({ TableName: TABLE_NAME, Key: declineKey(chapterId, date, userId) }),
+  );
+}
+
+export async function listDeclines(chapterId: string, date: string): Promise<RsvpDecline[]> {
+  return (await queryAll<RsvpDecline>(chapterId, `MEETING#${date}#DECLINE#`)).map(strip);
 }
 
 // --- Check-in -----------------------------------------------------------

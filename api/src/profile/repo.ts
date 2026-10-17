@@ -1,5 +1,5 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { ClientPlatform } from "../lib/client-platform.js";
 import type { UserProfile } from "../types.js";
@@ -13,6 +13,46 @@ function key(userId: string) {
 export async function getProfile(userId: string): Promise<UserProfile | undefined> {
   const result = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: key(userId) }));
   return result.Item as UserProfile | undefined;
+}
+
+/** Many profiles at once (100 keys per BatchGet call). */
+export async function getProfiles(userIds: string[]): Promise<Map<string, UserProfile>> {
+  const found = new Map<string, UserProfile>();
+  const unique = [...new Set(userIds)];
+  for (let i = 0; i < unique.length; i += 100) {
+    let keys: Record<string, unknown>[] | undefined = unique.slice(i, i + 100).map(key);
+    for (let attempt = 0; keys && keys.length > 0 && attempt < 5; attempt++) {
+      const result = await ddb.send(
+        new BatchGetCommand({ RequestItems: { [TABLE_NAME]: { Keys: keys } } }),
+      );
+      for (const item of (result.Responses?.[TABLE_NAME] ?? []) as Array<
+        UserProfile & { PK: string }
+      >) {
+        found.set(item.PK.slice("USER#".length), item);
+      }
+      keys = result.UnprocessedKeys?.[TABLE_NAME]?.Keys as Record<string, unknown>[] | undefined;
+    }
+  }
+  return found;
+}
+
+const ACTIVE_REFRESH_MS = 60 * 60 * 1000;
+
+// See UserProfile.lastActiveAt - a write at most once an hour per user.
+export async function touchLastActive(
+  userId: string,
+  saved: UserProfile | undefined,
+): Promise<void> {
+  const last = saved?.lastActiveAt ? Date.parse(saved.lastActiveAt) : 0;
+  if (Date.now() - last < ACTIVE_REFRESH_MS) return;
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "SET lastActiveAt = :now",
+      ExpressionAttributeValues: { ":now": new Date().toISOString() },
+    }),
+  );
 }
 
 export interface ProfileEdits {
@@ -91,6 +131,19 @@ export async function markOnboardingCompleted(userId: string): Promise<void> {
   );
 }
 
+// The intro screens were seen - if_not_exists, like
+// markOnboardingCompleted. See UserProfile.introSeenAt.
+export async function markIntroSeen(userId: string): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "SET introSeenAt = if_not_exists(introSeenAt, :now)",
+      ExpressionAttributeValues: { ":now": new Date().toISOString() },
+    }),
+  );
+}
+
 // Stamps the first time this account called the API - true only for the
 // call that actually set it, so a sign-up is recorded once even if
 // several requests race on a brand-new account. Also creates the profile
@@ -132,7 +185,7 @@ export async function clearOnboardingCompleted(userId: string): Promise<void> {
     new UpdateCommand({
       TableName: TABLE_NAME,
       Key: key(userId),
-      UpdateExpression: "REMOVE onboardingCompletedAt",
+      UpdateExpression: "REMOVE onboardingCompletedAt, introSeenAt",
     }),
   );
 }

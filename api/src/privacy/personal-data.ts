@@ -23,7 +23,15 @@ const DELETED_NAME = "Deleted member";
 
 /** Fields that record who *did* something - scrubbed, not deleted, when
  *  the record itself belongs to someone else. */
-const ACTOR_FIELDS = ["by", "bannedBy", "resolvedBy", "decidedBy", "actorId", "suggestedBy", "reportedBy"];
+const ACTOR_FIELDS = [
+  "by",
+  "bannedBy",
+  "resolvedBy",
+  "decidedBy",
+  "actorId",
+  "suggestedBy",
+  "reportedBy",
+];
 
 type Item = Record<string, unknown> & { PK: string; SK: string };
 
@@ -73,6 +81,7 @@ export type ItemKind =
   | "ban"
   | "rsvp"
   | "waitlist"
+  | "decline"
   | "checkIn"
   | "review"
   | "reviewDismissed"
@@ -115,6 +124,7 @@ export function classify(item: Item, sub: string): ItemKind {
   if (item.userId === sub) {
     if (SK.includes("#RSVP#")) return "rsvp";
     if (SK.includes("#WAITLIST#")) return "waitlist";
+    if (SK.includes("#DECLINE#")) return "decline";
     if (SK.includes("#CHECKIN#")) return "checkIn";
     if (SK.includes("#REVIEW_DISMISSED#")) return "reviewDismissed";
     if (SK.includes("#REVIEW#")) return "review";
@@ -175,6 +185,7 @@ export async function exportPersonalData(sub: string): Promise<Record<string, un
     groups: list("membership"),
     rsvps: list("rsvp"),
     waitlist: list("waitlist"),
+    notGoing: list("decline"),
     rsvpHistory: list("rsvpHistory", ["by"]),
     checkIns: list("checkIn", ["by"]),
     facilitatorNotesAboutYou: list("facilitatorNote", ["by"]),
@@ -200,6 +211,7 @@ const DELETE_KINDS: ReadonlySet<ItemKind> = new Set([
   "ban",
   "rsvp",
   "waitlist",
+  "decline",
   "checkIn",
   "review",
   "reviewDismissed",
@@ -233,7 +245,9 @@ export async function deletePersonalData(sub: string): Promise<DeletionSummary> 
       continue;
     }
     if (DELETE_KINDS.has(kind)) {
-      await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: { PK: item.PK, SK: item.SK } }));
+      await ddb.send(
+        new DeleteCommand({ TableName: TABLE_NAME, Key: { PK: item.PK, SK: item.SK } }),
+      );
       summary.deleted += 1;
       continue;
     }

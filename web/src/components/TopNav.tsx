@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { api, NOTIFICATIONS_CHANGED_EVENT, PROFILE_UPDATED_EVENT } from "../lib/api";
+import {
+  api,
+  INBOX_CHANGED_EVENT,
+  NOTIFICATIONS_CHANGED_EVENT,
+  PROFILE_UPDATED_EVENT,
+} from "../lib/api";
 import { getIdToken, decodeClaims, isAdmin } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { signOut } from "../lib/signOut";
@@ -54,6 +59,7 @@ export function TopNav() {
   // instead of a broken image. Reset whenever the URL changes.
   const [photoFailed, setPhotoFailed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [inboxUnread, setInboxUnread] = useState(0);
   // A Facilitator leads at least one chapter (independent of the Admin
   // tier) - same check AdminTopicCatalog.tsx uses to gate the full topic
   // catalog server-side. Nav-level equivalent here: a plain Member (no
@@ -109,6 +115,25 @@ export function TopNav() {
     };
   }, [token, pathname]);
 
+  // The Inbox's badge - recounted the same way as the bell's above.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const recount = () =>
+      api
+        .listInbox()
+        .then((r) => {
+          if (!cancelled) setInboxUnread(r.unreadCount);
+        })
+        .catch(() => {});
+    recount();
+    window.addEventListener(INBOX_CHANGED_EVENT, recount);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(INBOX_CHANGED_EVENT, recount);
+    };
+  }, [token, pathname]);
+
   useEffect(() => {
     if (!token || admin) return;
     api
@@ -160,8 +185,20 @@ export function TopNav() {
     </Link>
   );
 
+  // Direct messages, just left of the bell (Inbox.tsx).
+  const inboxLink = (
+    <Link to="/inbox" className="topnav-bell" aria-label={t("nav.inbox")}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v.51l8 5.33 8-5.33V6H4Zm16 2.9-7.45 4.97a1 1 0 0 1-1.1 0L4 8.9V18h16V8.9Z" />
+      </svg>
+      {inboxUnread > 0 && (
+        <span className="topnav-bell-badge">{inboxUnread > 9 ? "9+" : inboxUnread}</span>
+      )}
+    </Link>
+  );
+
   // Anyone but an Admin - Member or Facilitator: the top bar keeps only
-  // the wordmark and the bell, and BottomNav.tsx carries all the
+  // the wordmark, the Inbox and the bell, and BottomNav.tsx carries all the
   // navigation (plus a Topics tab for a Facilitator). Sign out lives on
   // Profile.tsx; the Guide is a button on Home.tsx.
   if (!admin) {
@@ -171,7 +208,10 @@ export function TopNav() {
           <Link to="/" style={{ textDecoration: "none" }}>
             <Wordmark />
           </Link>
-          <div className="topnav-right">{bell}</div>
+          <div className="topnav-right">
+            {inboxLink}
+            {bell}
+          </div>
         </header>
         <BottomNav showTopics={isFacilitator === true} />
       </>
@@ -222,6 +262,7 @@ export function TopNav() {
 
       <div className="topnav-right">
         {admin && <span className="admin-badge">{t("nav.adminBadge")}</span>}
+        {inboxLink}
         {bell}
         <div className="topnav-menu" ref={menuRef}>
           <button

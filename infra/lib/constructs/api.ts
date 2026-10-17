@@ -43,7 +43,9 @@ export class PhilosophyApi extends Construct {
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
-      timeout: cdk.Duration.seconds(10),
+      // Room for a big group's announcement (inbox/send.ts's fan-out),
+      // still under API Gateway's own 30s limit.
+      timeout: cdk.Duration.seconds(29),
       environment: {
         TABLE_NAME: props.table.tableName,
         USER_POOL_ID: props.userPool.userPoolId,
@@ -166,6 +168,12 @@ export class PhilosophyApi extends Construct {
         methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.DELETE],
       },
       { path: "/me/onboarding-complete", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/me/intro-seen", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/me/inbox", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/inbox/{threadId}", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/me/inbox/{threadId}/messages", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/chapters/{chapterId}/facilitator-messages", methods: [apigwv2.HttpMethod.POST] },
+      { path: "/chapters/{chapterId}/announcements", methods: [apigwv2.HttpMethod.POST] },
       { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/profile", methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT] },
       { path: "/me/profile/photo-upload-url", methods: [apigwv2.HttpMethod.GET] },
@@ -331,6 +339,7 @@ export class PhilosophyApi extends Construct {
       { path: "/chapters/{chapterId}/meetings/{date}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/chapters/{chapterId}/topic", methods: [apigwv2.HttpMethod.GET] },
       { path: "/feature-flags", methods: [apigwv2.HttpMethod.GET] },
+      { path: "/stats/last-week", methods: [apigwv2.HttpMethod.GET] },
     ];
     for (const route of publicRoutes) {
       this.api.addRoutes({ path: route.path, methods: route.methods, integration });

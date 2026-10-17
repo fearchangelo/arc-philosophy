@@ -17,6 +17,15 @@ function clean(fields: { name: unknown; address: unknown }): { name: string; add
   return { name, address };
 }
 
+/** The saved venue's name for a meeting's address, or null. A meeting
+ *  keeps only its own copy of the address (see types.ts's
+ *  MeetingLocation), so the name is matched back by address at read time,
+ *  the same way LocationPicker.tsx shows which saved venue is picked. */
+export function venueNameFor(venues: MeetingLocation[], address: string): string | null {
+  const wanted = address.trim().toLowerCase();
+  return venues.find((v) => v.address.trim().toLowerCase() === wanted)?.name ?? null;
+}
+
 /** Alphabetical by name. */
 export async function listLocations(chapterId: string): Promise<MeetingLocation[]> {
   const result = await ddb.send(

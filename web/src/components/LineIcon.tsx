@@ -17,6 +17,7 @@ export function LineIcon({
     | "trash"
     | "book"
     | "question"
+    | "mail"
     | "chevronDown";
 }) {
   return (
@@ -84,6 +85,12 @@ export function LineIcon({
         </>
       )}
       {name === "chevronDown" && <path d="m6 9 6 6 6-6" />}
+      {name === "mail" && (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3.5 6.5 8.5 6 8.5-6" />
+        </>
+      )}
       {name === "trash" && (
         <>
           <path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" />
