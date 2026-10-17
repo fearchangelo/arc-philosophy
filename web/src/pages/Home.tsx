@@ -321,7 +321,17 @@ export function Home() {
                       {formatMeetingDate(r.date)} &middot; {formatTime12h(r.time)}
                     </span>
                   </span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <span
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <button type="button" className="btn" onClick={() => setOpenReview(r)}>
+                      {t("home.review")}
+                    </button>
                     <button
                       type="button"
                       className="link-btn"
@@ -329,9 +339,6 @@ export function Home() {
                       onClick={() => handleDismissReview(r)}
                     >
                       {t("home.dismiss")}
-                    </button>
-                    <button type="button" className="btn" onClick={() => setOpenReview(r)}>
-                      {t("home.review")}
                     </button>
                   </span>
                 </li>
