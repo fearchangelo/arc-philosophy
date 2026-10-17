@@ -5,10 +5,9 @@ import { locale, t } from "../i18n";
 
 // The three intro screens ("You're already a philosopher" / "A discussion
 // group, not a lecture" / "Find a conversation near you") shown over the
-// app the first time it's opened - and once to every account that existed
-// before them. Seen-ness is kept per account (UserProfile.introSeenAt via
-// POST /me/intro-seen) and per device (localStorage, so a signed-out
-// first open counts too and isn't repeated once they sign in).
+// app the first time it's opened on a device, before sign-in. Seen-ness
+// is kept per device (localStorage); POST /me/intro-seen still records it
+// on the account for reference.
 
 const SEEN_KEY = "introSeen";
 
@@ -40,34 +39,13 @@ function markSeenOnThisDevice(): void {
   }
 }
 
-/** Whether to show the intro, settled once the profile (if any) loads. */
+/** Whether to show the intro: once per device, from the very first open
+ *  (before sign-in) - plus every sign-in/open for ALWAYS_SHOW_EMAILS. */
 export function useIntroOnboarding(signedIn: boolean): [boolean, () => void] {
-  const [show, setShow] = useState(() => !signedIn && !seenOnThisDevice());
+  const [show, setShow] = useState(() => !seenOnThisDevice() || (signedIn && alwaysShow()));
 
   useEffect(() => {
-    if (!signedIn) return;
-    if (alwaysShow()) {
-      setShow(true);
-      return;
-    }
-    let cancelled = false;
-    api
-      .getMyProfile()
-      .then((p) => {
-        if (cancelled) return;
-        if (p.introSeen) {
-          markSeenOnThisDevice();
-        } else if (seenOnThisDevice()) {
-          // Seen signed out on this device, before this account existed.
-          void api.markIntroSeen().catch(() => {});
-        } else {
-          setShow(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    if (signedIn && alwaysShow()) setShow(true);
   }, [signedIn]);
 
   function done() {
