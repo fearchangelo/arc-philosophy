@@ -32,9 +32,12 @@ admin oversight) across ~100 chapters in 30 countries.
   the audit log, analytics, and the weekly photo collation.
 - **RSVP** — a Member's stated intent to attend a Meeting (known to be
   unreliable; Leaders separately report actual attendance).
-- **Weekly Topic** — the global image+text published every Sunday and
-  auto-posted to every chapter. No per-chapter override exists (removed
-  2026-10) — every chapter gets the same weekly topic.
+- **Weekly Topic** — the image+text an Admin publishes each week and
+  auto-posts to chapters' chats. "All groups" publishes the global topic;
+  "Select groups" (added 2026-10) publishes to chosen chapters only,
+  stored as their `TopicOverride` for that week, which wins over the
+  global one — so distinct topics can run simultaneously. Leaders still
+  can't set their own.
 - **Announcement-only** — a per-chapter chat mode where only
   Leaders/Admins can post.
 - **Audit Log** — a record of every admin/leader action, visible only to

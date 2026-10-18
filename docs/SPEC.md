@@ -115,8 +115,10 @@ Everything a Member can do in their own group, plus:
 ## Weekly Topic
 
 - An image + text description, published globally every Sunday and
-  auto-posted to every group's chat. There is no per-group override —
-  every group gets the same weekly topic.
+  auto-posted to every group's chat. An Admin can instead publish a topic
+  to selected groups only ("Select groups"); those groups get that topic
+  for the week instead of the all-groups one, so two or more distinct
+  topics can run the same week.
 
 ## Topic Catalog
 
