@@ -218,36 +218,95 @@ export function IntroOnboarding({ onDone }: { onDone: () => void }) {
   }, []);
 
   const last = step === 2;
+  const viewport = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  // Which way this touch goes, settled once it has moved a little.
+  const axis = useRef<"x" | "y" | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
 
   function onTouchStart(e: React.TouchEvent) {
     const touch = e.touches[0];
     touchStart.current = { x: touch.clientX, y: touch.clientY };
+    axis.current = null;
+  }
+
+  // The slides follow the finger, with resistance past the first/last.
+  function onTouchMove(e: React.TouchEvent) {
+    const start = touchStart.current;
+    if (!start) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (!axis.current) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    }
+    if (axis.current !== "x") return;
+    const atEdge = (dx > 0 && step === 0) || (dx < 0 && last);
+    setDrag(atEdge ? dx / 3 : dx);
   }
 
   // Swipe left for the next page, right for the previous one.
-  function onTouchEnd(e: React.TouchEvent) {
-    const start = touchStart.current;
+  function onTouchEnd() {
+    const dx = drag ?? 0;
     touchStart.current = null;
-    if (!start) return;
-    const touch = e.changedTouches[0];
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    axis.current = null;
+    setDrag(null);
+    const width = viewport.current?.offsetWidth ?? 390;
+    if (Math.abs(dx) < Math.min(SWIPE_PX, width * 0.2)) return;
     if (dx < 0 && !last) setStep(step + 1);
     if (dx > 0 && step > 0) setStep(step - 1);
   }
 
+  const slides = [
+    <>
+      <div className="intro-brand">
+        Practical
+        <br />
+        Philosophy
+      </div>
+      <div className="intro-art intro-art-0">
+        <TempleArt />
+      </div>
+      <div className="intro-copy">
+        <h1>{t("intro.hookTitle")}</h1>
+        <p>{t("intro.hookBody")}</p>
+      </div>
+    </>,
+    <>
+      <div className="intro-art intro-art-1">
+        <DiscussionArt />
+      </div>
+      <div className="intro-copy">
+        <h1>{t("intro.whatTitle")}</h1>
+        <p>{t("intro.whatBody")}</p>
+        {reach && reach.attendance > 0 && (
+          <div className="intro-stat">
+            <strong>{reach.attendance.toLocaleString(locale())}</strong>
+            <span>
+              {reach.countries > 1
+                ? t("intro.statCountries", { countries: reach.countries })
+                : t("intro.statOneCountry")}
+            </span>
+          </div>
+        )}
+      </div>
+    </>,
+    <>
+      <div className="intro-art intro-art-2">
+        <GlobeArt />
+      </div>
+      <div className="intro-copy">
+        <h1>{t("intro.startTitle")}</h1>
+        <p>{t("intro.startBody")}</p>
+      </div>
+    </>,
+  ];
+
   return (
     <div className="intro-overlay" role="dialog" aria-modal="true" aria-label={t("intro.label")}>
-      <div className="intro-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {step === 0 ? (
-          <div className="intro-brand">
-            Practical
-            <br />
-            Philosophy
-          </div>
-        ) : (
+      <div className="intro-screen">
+        {step > 0 && (
           <button
             type="button"
             className="intro-back"
@@ -258,41 +317,24 @@ export function IntroOnboarding({ onDone }: { onDone: () => void }) {
           </button>
         )}
 
-        <div className={`intro-art intro-art-${step}`}>
-          {step === 0 && <TempleArt />}
-          {step === 1 && <DiscussionArt />}
-          {step === 2 && <GlobeArt />}
-        </div>
-
-        <div className="intro-copy">
-          {step === 0 && (
-            <>
-              <h1>{t("intro.hookTitle")}</h1>
-              <p>{t("intro.hookBody")}</p>
-            </>
-          )}
-          {step === 1 && (
-            <>
-              <h1>{t("intro.whatTitle")}</h1>
-              <p>{t("intro.whatBody")}</p>
-              {reach && reach.attendance > 0 && (
-                <div className="intro-stat">
-                  <strong>{reach.attendance.toLocaleString(locale())}</strong>
-                  <span>
-                    {reach.countries > 1
-                      ? t("intro.statCountries", { countries: reach.countries })
-                      : t("intro.statOneCountry")}
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <h1>{t("intro.startTitle")}</h1>
-              <p>{t("intro.startBody")}</p>
-            </>
-          )}
+        <div
+          className="intro-viewport"
+          ref={viewport}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
+        >
+          <div
+            className={drag === null ? "intro-track" : "intro-track dragging"}
+            style={{ transform: `translateX(calc(${-step * 100}% + ${drag ?? 0}px))` }}
+          >
+            {slides.map((slide, i) => (
+              <div key={i} className="intro-slide" aria-hidden={i !== step}>
+                {slide}
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="intro-footer">

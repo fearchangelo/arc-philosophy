@@ -3467,6 +3467,35 @@ button.md-row:last-child {
   color: #0e1a22;
 }
 
+/* The three slides side by side, slid along by step and the finger. */
+.intro-viewport {
+  flex: 1;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.intro-track {
+  display: flex;
+  align-items: flex-start;
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
+  will-change: transform;
+}
+
+.intro-track.dragging {
+  transition: none;
+}
+
+.intro-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-track {
+    transition: none;
+  }
+}
+
 .intro-brand {
   padding: 48px 24px 0;
   text-align: center;
