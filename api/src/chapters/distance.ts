@@ -8,7 +8,10 @@ function toRadians(deg: number): number {
 // over the full directory rather than maintaining a geospatial index (see
 // docs/PLAN.md's Stack section) - revisit if the chapter count grows by an
 // order of magnitude.
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export function distanceKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
   const dLat = toRadians(b.lat - a.lat);
   const dLng = toRadians(b.lng - a.lng);
   const lat1 = toRadians(a.lat);

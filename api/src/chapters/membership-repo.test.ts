@@ -69,11 +69,18 @@ describe("joinChapter", () => {
   it("stores a profile picture (e.g. from Google federation) when one is given", async () => {
     ddbMock.on(GetCommand).resolves({});
 
-    const result = await joinChapter("c1", "u2", "Alice", "https://lh3.googleusercontent.com/a/abc");
+    const result = await joinChapter(
+      "c1",
+      "u2",
+      "Alice",
+      "https://lh3.googleusercontent.com/a/abc",
+    );
 
     expect(result.profilePictureUrl).toBe("https://lh3.googleusercontent.com/a/abc");
     const put = ddbMock.commandCalls(PutCommand)[0];
-    expect(put.args[0].input.Item).toMatchObject({ profilePictureUrl: "https://lh3.googleusercontent.com/a/abc" });
+    expect(put.args[0].input.Item).toMatchObject({
+      profilePictureUrl: "https://lh3.googleusercontent.com/a/abc",
+    });
   });
 
   it("omits profilePictureUrl entirely when none is given (phone/OTP accounts)", async () => {
@@ -202,7 +209,14 @@ describe("listLeaderships", () => {
   it("queries GSI2 for this user and returns only leader memberships", async () => {
     ddbMock.on(QueryCommand).resolves({
       Items: [
-        { chapterId: "c1", userId: "u1", role: "leader", mutedByLeader: false, selfMuted: false, joinedAt: "x" },
+        {
+          chapterId: "c1",
+          userId: "u1",
+          role: "leader",
+          mutedByLeader: false,
+          selfMuted: false,
+          joinedAt: "x",
+        },
       ],
     });
 
@@ -212,7 +226,10 @@ describe("listLeaderships", () => {
     expect(result[0].chapterId).toBe("c1");
     const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
     expect(call?.IndexName).toBe("GSI2");
-    expect(call?.ExpressionAttributeValues).toMatchObject({ ":pk": "MEMBER#u1", ":leader": "leader" });
+    expect(call?.ExpressionAttributeValues).toMatchObject({
+      ":pk": "MEMBER#u1",
+      ":leader": "leader",
+    });
   });
 
   it("returns an empty array when the user leads nothing", async () => {
@@ -240,8 +257,18 @@ describe("seedFakeMembers", () => {
     ddbMock.on(BatchWriteCommand).resolves({});
 
     await seedFakeMembers("c1", [
-      { userId: "fake-1", userName: "Alice Smith", joinedAt: "2025-01-01T00:00:00.000Z", meetingsAttended: 3 },
-      { userId: "fake-2", userName: "Bob Jones", joinedAt: "2025-02-01T00:00:00.000Z", meetingsAttended: 0 },
+      {
+        userId: "fake-1",
+        userName: "Alice Smith",
+        joinedAt: "2025-01-01T00:00:00.000Z",
+        meetingsAttended: 3,
+      },
+      {
+        userId: "fake-2",
+        userName: "Bob Jones",
+        joinedAt: "2025-02-01T00:00:00.000Z",
+        meetingsAttended: 0,
+      },
     ]);
 
     const call = ddbMock.commandCalls(BatchWriteCommand)[0]?.args[0].input;
@@ -282,7 +309,10 @@ describe("syncProfileToMemberships", () => {
     });
     ddbMock.on(UpdateCommand).resolves({});
 
-    await syncProfileToMemberships("u1", { userName: "Alice", profilePictureUrl: "https://x/a.jpg" });
+    await syncProfileToMemberships("u1", {
+      userName: "Alice",
+      profilePictureUrl: "https://x/a.jpg",
+    });
 
     const calls = ddbMock.commandCalls(UpdateCommand);
     expect(calls).toHaveLength(2);
@@ -322,7 +352,9 @@ describe("banMember", () => {
     const del = ddbMock.commandCalls(DeleteCommand)[0]?.args[0].input;
     expect(del?.Key).toEqual({ PK: "CHAPTER#c1", SK: "MEMBER#u2" });
     const transact = ddbMock.commandCalls(TransactWriteCommand)[0]?.args[0].input;
-    expect(transact?.TransactItems?.[0]?.Update?.ExpressionAttributeValues).toEqual({ ":delta": -1 });
+    expect(transact?.TransactItems?.[0]?.Update?.ExpressionAttributeValues).toEqual({
+      ":delta": -1,
+    });
     const put = ddbMock.commandCalls(PutCommand)[0]?.args[0].input;
     expect(put?.Item).toMatchObject({
       PK: "CHAPTER#c1",
@@ -369,7 +401,9 @@ describe("isBanned", () => {
 
 describe("listBanned", () => {
   it("queries the BANNED# prefix under the chapter", async () => {
-    ddbMock.on(QueryCommand).resolves({ Items: [{ chapterId: "c1", userId: "u2", userName: "Bob" }] });
+    ddbMock
+      .on(QueryCommand)
+      .resolves({ Items: [{ chapterId: "c1", userId: "u2", userName: "Bob" }] });
 
     const result = await listBanned("c1");
 

@@ -14,7 +14,10 @@ export interface GeocodeResult {
   lng: number;
 }
 
-export async function geocodeCity(city: string, country: string): Promise<GeocodeResult | undefined> {
+export async function geocodeCity(
+  city: string,
+  country: string,
+): Promise<GeocodeResult | undefined> {
   const params = new URLSearchParams({
     q: `${city}, ${country}`,
     format: "json",

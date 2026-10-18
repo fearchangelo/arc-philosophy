@@ -38,7 +38,9 @@ describe("create-challenge handler", () => {
       StringValue: "Transactional",
     });
     expect(result?.response.privateChallengeParameters.answer).toMatch(/^\d{6}$/);
-    expect(publish?.Message).toContain(result?.response.privateChallengeParameters.answer as string);
+    expect(publish?.Message).toContain(
+      result?.response.privateChallengeParameters.answer as string,
+    );
   });
 
   it("never exposes the code in the public challenge parameters", async () => {
@@ -54,7 +56,9 @@ describe("create-challenge handler", () => {
 
     const result = await sendChallenge(makeEvent());
 
-    expect(Number(result?.response.privateChallengeParameters.expiresAt)).toBeGreaterThan(Date.now());
+    expect(Number(result?.response.privateChallengeParameters.expiresAt)).toBeGreaterThan(
+      Date.now(),
+    );
   });
 
   it("generates a fresh code on a retry round, not reusing the prior one", async () => {

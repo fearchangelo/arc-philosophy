@@ -43,7 +43,10 @@ describe("listReports", () => {
 
     expect(result.map((r) => r.id)).toEqual(["b", "a"]);
     const call = ddbMock.commandCalls(QueryCommand)[0]?.args[0].input;
-    expect(call?.ExpressionAttributeValues).toMatchObject({ ":pk": "CHAPTER#c1", ":prefix": "REPORT#" });
+    expect(call?.ExpressionAttributeValues).toMatchObject({
+      ":pk": "CHAPTER#c1",
+      ":prefix": "REPORT#",
+    });
   });
 });
 
@@ -54,7 +57,10 @@ describe("resolveReport", () => {
     const result = await resolveReport("c1", "r1", "admin1");
 
     const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
-    expect(call?.ExpressionAttributeValues).toMatchObject({ ":status": "resolved", ":resolvedBy": "admin1" });
+    expect(call?.ExpressionAttributeValues).toMatchObject({
+      ":status": "resolved",
+      ":resolvedBy": "admin1",
+    });
     expect(result.status).toBe("resolved");
   });
 });

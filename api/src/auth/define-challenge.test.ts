@@ -19,7 +19,10 @@ describe("decide", () => {
   });
 
   it("issues tokens after failed rounds followed by a success", () => {
-    expect(decide([round(false), round(true)])).toEqual({ issueTokens: true, failAuthentication: false });
+    expect(decide([round(false), round(true)])).toEqual({
+      issueTokens: true,
+      failAuthentication: false,
+    });
   });
 
   it("issues another challenge after a wrong code, while attempts remain", () => {

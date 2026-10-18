@@ -24,7 +24,14 @@ describe("postMessage", () => {
 
   it("rejects a non-Google link", async () => {
     await expect(
-      postMessage("c1", "u1", "Alex", null, "member", "check this out https://spam-site.xyz/promo"),
+      postMessage(
+        "c1",
+        "u1",
+        "Alex",
+        null,
+        "member",
+        "check this out https://spam-site.xyz/promo",
+      ),
     ).rejects.toThrow(/Google/);
     expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
   });

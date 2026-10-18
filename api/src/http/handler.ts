@@ -1856,29 +1856,68 @@ export async function handler(
         requireAdmin(claims);
         const b = body(event);
         const weekId = topicWeekId();
+        const imageUrl = b.imageUrl as string;
+        const text = b.text as string;
+        const jumpOffQuestions = (b.jumpOffQuestions as string | undefined) ?? null;
+        const allChapters = await chapters.listChapters();
+        const announce = (chapterId: string) =>
+          chat.postMessage(
+            chapterId,
+            userId,
+            userName,
+            myProfilePictureUrl,
+            "admin",
+            `This week's topic: ${text}`,
+          );
+
+        // "Select groups" (AdminWeeklyTopic.tsx): the topic goes only to
+        // these groups, as their override for this week - so a different
+        // topic can run elsewhere the same week (the global one, or another
+        // selected-groups publish).
+        if (b.chapterIds !== undefined) {
+          if (
+            !Array.isArray(b.chapterIds) ||
+            b.chapterIds.length === 0 ||
+            !b.chapterIds.every((id) => typeof id === "string")
+          ) {
+            throw new HttpError(400, "chapterIds must be a non-empty list of group ids");
+          }
+          const chapterIds = [...new Set(b.chapterIds as string[])];
+          const known = new Set(allChapters.map((c) => c.id));
+          const unknown = chapterIds.filter((id) => !known.has(id));
+          if (unknown.length > 0) throw new HttpError(400, `Unknown group: ${unknown.join(", ")}`);
+          await Promise.all(
+            chapterIds.map(async (chapterId) => {
+              await topics.setChapterOverride(
+                chapterId,
+                weekId,
+                imageUrl,
+                text,
+                userId,
+                jumpOffQuestions,
+              );
+              await announce(chapterId);
+              await audit.record(userId, "topic.publish", `${weekId} ${chapterId}`);
+            }),
+          );
+          return json(201, { weekId, imageUrl, text, jumpOffQuestions, chapterIds });
+        }
+
         const topic = await topics.publishGlobalTopic(
           weekId,
-          b.imageUrl as string,
-          b.text as string,
+          imageUrl,
+          text,
           userId,
-          (b.jumpOffQuestions as string | undefined) ?? null,
+          jumpOffQuestions,
         );
-        // Announce to every chapter that hasn't set its own override for
-        // this week yet (SPEC.md's Weekly Topic: a Leader override takes
-        // precedence, so their chat already got their own announcement).
-        const allChapters = await chapters.listChapters();
+        // Announce to every chapter that doesn't already have its own topic
+        // for this week (a selected-groups publish above) - that takes
+        // precedence, so their chat already got its own announcement.
         await Promise.all(
           allChapters.map(async (c) => {
             const override = await topics.getChapterOverride(c.id, weekId);
             if (override) return;
-            await chat.postMessage(
-              c.id,
-              userId,
-              userName,
-              myProfilePictureUrl,
-              "admin",
-              `This week's topic: ${topic.text}`,
-            );
+            await announce(c.id);
           }),
         );
         await audit.record(userId, "topic.publish", weekId);
@@ -2089,12 +2128,23 @@ export async function handler(
         // 1,600+ meetings (see the rsvpCount comment above), anything
         // per-row risks the same timeout.
         const currentWeekId = topicWeekId();
-        const currentWeekTopic = (await topics.getGlobalTopic(currentWeekId))?.text ?? null;
-        function weeklyTopicFor(m: { date: string; topic: string | null }): string | null {
-          if (m.topic || !currentWeekTopic) return null;
-          return topicWeekId(new Date(`${m.date}T00:00:00Z`)) === currentWeekId
-            ? currentWeekTopic
-            : null;
+        // Plus one BatchGet for the groups that got their own topic this
+        // week (a selected-groups publish), which wins over the global one.
+        const [currentWeekGlobal, currentWeekOverrides] = await Promise.all([
+          topics.getGlobalTopic(currentWeekId),
+          topics.getChapterOverrides(
+            [...stored, ...virtual].map((m) => m.chapterId),
+            currentWeekId,
+          ),
+        ]);
+        function weeklyTopicFor(m: {
+          chapterId: string;
+          date: string;
+          topic: string | null;
+        }): string | null {
+          if (m.topic) return null;
+          if (topicWeekId(new Date(`${m.date}T00:00:00Z`)) !== currentWeekId) return null;
+          return currentWeekOverrides.get(m.chapterId)?.text ?? currentWeekGlobal?.text ?? null;
         }
 
         const withRsvpCounts = await Promise.all(
@@ -2119,7 +2169,7 @@ export async function handler(
           attendanceCount: null,
           photoUrl: null,
           topic: null,
-          weeklyTopic: weeklyTopicFor({ date: m.date, topic: null }),
+          weeklyTopic: weeklyTopicFor({ chapterId: m.chapterId, date: m.date, topic: null }),
           hasStarted: hasStarted(m),
           rsvpCount: 0,
         }));

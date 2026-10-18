@@ -1,4 +1,7 @@
-import type { CreateAuthChallengeTriggerEvent, CreateAuthChallengeTriggerHandler } from "aws-lambda";
+import type {
+  CreateAuthChallengeTriggerEvent,
+  CreateAuthChallengeTriggerHandler,
+} from "aws-lambda";
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 import { generateOtp, otpExpiresAt } from "./otp.js";
 

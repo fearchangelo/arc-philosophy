@@ -1,4 +1,4 @@
-import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { EffectiveTopic, TopicOverride, WeeklyTopic } from "../types.js";
 
@@ -69,6 +69,63 @@ export async function getChapterOverride(
     new GetCommand({ TableName: TABLE_NAME, Key: overrideKey(chapterId, weekId) }),
   );
   return result.Item as TopicOverride | undefined;
+}
+
+// An Admin publishing the weekly topic to selected groups only (handler.ts's
+// POST /admin/weekly-topic with chapterIds) - stored as that group's
+// override for the week, which getEffectiveTopic already prefers over the
+// global topic. That's what lets two different topics run the same week.
+export async function setChapterOverride(
+  chapterId: string,
+  weekId: string,
+  imageUrl: string,
+  text: string,
+  setBy: string,
+  jumpOffQuestions: string | null = null,
+): Promise<TopicOverride> {
+  const override: TopicOverride = {
+    chapterId,
+    weekId,
+    imageUrl,
+    text,
+    jumpOffQuestions,
+    setBy,
+    setAt: new Date().toISOString(),
+  };
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...override, ...overrideKey(chapterId, weekId) },
+    }),
+  );
+  return override;
+}
+
+// One week's overrides for many chapters at once, keyed by chapterId -
+// BatchGet in chunks of 100 (DynamoDB's per-call cap) rather than one Get
+// per chapter, for handler.ts's GET /admin/meetings.
+export async function getChapterOverrides(
+  chapterIds: string[],
+  weekId: string,
+): Promise<Map<string, TopicOverride>> {
+  const found = new Map<string, TopicOverride>();
+  const unique = [...new Set(chapterIds)];
+  for (let i = 0; i < unique.length; i += 100) {
+    let keys: Record<string, unknown>[] | undefined = unique
+      .slice(i, i + 100)
+      .map((id) => overrideKey(id, weekId));
+    while (keys && keys.length > 0) {
+      const result = await ddb.send(
+        new BatchGetCommand({ RequestItems: { [TABLE_NAME]: { Keys: keys } } }),
+      );
+      for (const item of result.Responses?.[TABLE_NAME] ?? []) {
+        const o = item as TopicOverride;
+        found.set(o.chapterId, o);
+      }
+      keys = result.UnprocessedKeys?.[TABLE_NAME]?.Keys;
+    }
+  }
+  return found;
 }
 
 export async function getEffectiveTopic(

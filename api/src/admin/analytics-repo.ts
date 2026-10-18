@@ -58,7 +58,10 @@ const DEFAULT_WEEKS = 8;
 // See docs/PLAN.md's Stack section: this queries GSI1 (meetings/repo.ts's
 // listMeetingsInRange) rather than scanning the table, so cost stays flat
 // as chat/audit volume grows independently of meeting count.
-export async function getAnalyticsSummary(weeks = DEFAULT_WEEKS, now = new Date()): Promise<AnalyticsSummary> {
+export async function getAnalyticsSummary(
+  weeks = DEFAULT_WEEKS,
+  now = new Date(),
+): Promise<AnalyticsSummary> {
   const toDate = now.toISOString().slice(0, 10);
   const fromDate = new Date(now.getTime() - weeks * 7 * DAY_MS).toISOString().slice(0, 10);
 

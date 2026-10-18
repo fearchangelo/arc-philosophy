@@ -25,7 +25,9 @@ describe("nextRecurringDates - weekly (intervalWeeks omitted/1)", () => {
   });
 
   it("returns an empty array when count is 0", () => {
-    expect(nextRecurringDates(rule({ dayOfWeek: 2 }), 0, new Date("2026-01-01T00:00:00Z"))).toEqual([]);
+    expect(nextRecurringDates(rule({ dayOfWeek: 2 }), 0, new Date("2026-01-01T00:00:00Z"))).toEqual(
+      [],
+    );
   });
 
   it("rejects an out-of-range weekday", () => {

@@ -32,7 +32,10 @@ export async function createReport(input: {
     resolvedBy: null,
   };
   await ddb.send(
-    new PutCommand({ TableName: TABLE_NAME, Item: { ...report, ...key(input.chapterId, report.id) } }),
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: { ...report, ...key(input.chapterId, report.id) },
+    }),
   );
   return report;
 }
@@ -49,7 +52,11 @@ export async function listReports(chapterId: string): Promise<Report[]> {
   return ((result.Items ?? []) as Report[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function resolveReport(chapterId: string, id: string, resolvedBy: string): Promise<Report> {
+export async function resolveReport(
+  chapterId: string,
+  id: string,
+  resolvedBy: string,
+): Promise<Report> {
   const result = await ddb.send(
     new UpdateCommand({
       TableName: TABLE_NAME,

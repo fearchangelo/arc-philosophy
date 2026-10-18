@@ -17,7 +17,12 @@ describe("record", () => {
     await record("admin1", "chapter.create", "c1");
 
     const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
-    expect(item).toMatchObject({ PK: "ADMIN#AUDIT", actorId: "admin1", action: "chapter.create", target: "c1" });
+    expect(item).toMatchObject({
+      PK: "ADMIN#AUDIT",
+      actorId: "admin1",
+      action: "chapter.create",
+      target: "c1",
+    });
     expect(item?.SK).toBe(item?.id);
   });
 });
@@ -74,7 +79,12 @@ describe("recordActivity", () => {
     await recordActivity("u1", "meeting.rsvp", "c1:2026-10-20");
 
     const item = ddbMock.commandCalls(PutCommand)[0]?.args[0].input.Item;
-    expect(item).toMatchObject({ PK: "ADMIN#ACTIVITY", actorId: "u1", action: "meeting.rsvp", target: "c1:2026-10-20" });
+    expect(item).toMatchObject({
+      PK: "ADMIN#ACTIVITY",
+      actorId: "u1",
+      action: "meeting.rsvp",
+      target: "c1:2026-10-20",
+    });
     expect(item?.SK).toBe(item?.id);
     expect(item?.ttl).toBeGreaterThanOrEqual(before + ACTIVITY_RETENTION_DAYS * 86400);
   });

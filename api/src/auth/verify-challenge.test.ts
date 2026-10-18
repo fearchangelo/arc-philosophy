@@ -12,9 +12,12 @@ describe("isCorrect", () => {
   });
 
   it("rejects an expired code even if it matches", () => {
-    expect(isCorrect("123456", { answer: "123456", expiresAt: otpExpiresAt(Date.now() - 10 * 60 * 1000) })).toBe(
-      false,
-    );
+    expect(
+      isCorrect("123456", {
+        answer: "123456",
+        expiresAt: otpExpiresAt(Date.now() - 10 * 60 * 1000),
+      }),
+    ).toBe(false);
   });
 
   it("rejects when the private parameters are missing (malformed/tampered session)", () => {

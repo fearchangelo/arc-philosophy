@@ -12,12 +12,7 @@ import { getChapter } from "../chapters/repo.js";
 import { leaveChapter } from "../chapters/membership-repo.js";
 import { deleteCognitoUser, getUserSummary } from "../admin/users-repo.js";
 import { deleteProfilePhotos } from "../media/presign.js";
-import {
-  classify,
-  DELETED_USER,
-  deletePersonalData,
-  exportPersonalData,
-} from "./personal-data.js";
+import { classify, DELETED_USER, deletePersonalData, exportPersonalData } from "./personal-data.js";
 
 const ddbMock = mockClient(ddb);
 const SUB = "u1";
@@ -28,25 +23,84 @@ const ITEMS = [
   { PK: "USER#u1", SK: "PROFILE", userId: "u1", displayName: "Priya Shah" },
   { PK: "USER#u1", SK: "NOTIFICATION#n1", userId: "u1", title: "Hi" },
   { PK: "USER#u1", SK: "DEVICE#d1", userId: "u1", platform: "android", token: "secret" },
-  { PK: "CHAPTER#c1", SK: "MEMBER#u1", chapterId: "c1", userId: "u1", role: "member", GSI2PK: "MEMBER#u1" },
+  {
+    PK: "CHAPTER#c1",
+    SK: "MEMBER#u1",
+    chapterId: "c1",
+    userId: "u1",
+    role: "member",
+    GSI2PK: "MEMBER#u1",
+  },
   { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#RSVP#u1", chapterId: "c1", userId: "u1" },
   { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#WAITLIST#u1", chapterId: "c1", userId: "u1" },
-  { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#CHECKIN#u1", chapterId: "c1", userId: "u1", by: "lead1" },
-  { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#REVIEW#u1", chapterId: "c1", userId: "u1", rating: 5 },
+  {
+    PK: "CHAPTER#c1",
+    SK: "MEETING#2026-10-10#CHECKIN#u1",
+    chapterId: "c1",
+    userId: "u1",
+    by: "lead1",
+  },
+  {
+    PK: "CHAPTER#c1",
+    SK: "MEETING#2026-10-10#REVIEW#u1",
+    chapterId: "c1",
+    userId: "u1",
+    rating: 5,
+  },
   { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#REVIEW_DISMISSED#u1", chapterId: "c1", userId: "u1" },
-  { PK: "CHAPTER#c1", SK: "RSVPLOG#u1#2026-09-21T09:00:00Z#2026-10-10", chapterId: "c1", userId: "u1", action: "going" },
+  {
+    PK: "CHAPTER#c1",
+    SK: "RSVPLOG#u1#2026-09-21T09:00:00Z#2026-10-10",
+    chapterId: "c1",
+    userId: "u1",
+    action: "going",
+  },
   { PK: "CHAPTER#c1", SK: "FACNOTE#u1", note: "Late cancels", by: "lead1" },
   { PK: "CHAPTER#c1", SK: "MESSAGE#m1", chapterId: "c1", senderId: "u1", text: "Hello" },
-  { PK: "CHAPTER#c1", SK: "REPORT#r1", chapterId: "c1", reportedUserId: "u1", reportedBy: "other", reportedByName: "Other" },
-  { PK: "CHAPTER#c1", SK: "REPORT#r2", chapterId: "c1", reportedUserId: "other", reportedBy: "u1", reportedByName: "Priya" },
-  { PK: "CHAPTER#c1", SK: "BANNED#u1", chapterId: "c1", userId: "u1", bannedBy: "lead1", reason: "spam" },
+  {
+    PK: "CHAPTER#c1",
+    SK: "REPORT#r1",
+    chapterId: "c1",
+    reportedUserId: "u1",
+    reportedBy: "other",
+    reportedByName: "Other",
+  },
+  {
+    PK: "CHAPTER#c1",
+    SK: "REPORT#r2",
+    chapterId: "c1",
+    reportedUserId: "other",
+    reportedBy: "u1",
+    reportedByName: "Priya",
+  },
+  {
+    PK: "CHAPTER#c1",
+    SK: "BANNED#u1",
+    chapterId: "c1",
+    userId: "u1",
+    bannedBy: "lead1",
+    reason: "spam",
+  },
   { PK: "TOPIC_SUGGESTIONS", SK: "s1", suggestedBy: "u1", suggestedByName: "Priya", name: "Luck" },
   { PK: "ADMIN#AUDIT", SK: "a1", actorId: "u1", action: "meeting.update", target: "c1:2026-10-10" },
   { PK: "ADMIN#AUDIT", SK: "a2", actorId: "admin", action: "member.mute", target: "c1:u1" },
-  { PK: "ADMIN#ACTIVITY", SK: "v1", actorId: "u1", action: "meeting.rsvp", target: "c1:2026-10-10", ttl: 1 },
+  {
+    PK: "ADMIN#ACTIVITY",
+    SK: "v1",
+    actorId: "u1",
+    action: "meeting.rsvp",
+    target: "c1:2026-10-10",
+    ttl: 1,
+  },
   { PK: "ADMIN#ACTIVITY", SK: "v2", actorId: "other", action: "report.create", target: "c1:u1" },
   // Someone else's records u1 only acted on, as a Facilitator.
-  { PK: "CHAPTER#c1", SK: "MEETING#2026-10-10#CHECKIN#other", chapterId: "c1", userId: "other", by: "u1" },
+  {
+    PK: "CHAPTER#c1",
+    SK: "MEETING#2026-10-10#CHECKIN#other",
+    chapterId: "c1",
+    userId: "other",
+    by: "u1",
+  },
   { PK: "CHAPTER#c1", SK: "FACNOTE#other", note: "Great host", by: "u1" },
 ];
 
@@ -149,8 +203,14 @@ describe("deletePersonalData", () => {
         .commandCalls(UpdateCommand)
         .map((c) => [c.args[0].input.Key?.SK, c.args[0].input.ExpressionAttributeValues]),
     );
-    expect(updates["REPORT#r2"]).toEqual({ ":reportedBy": DELETED_USER, ":reportedByName": "Deleted member" });
-    expect(updates["s1"]).toEqual({ ":suggestedBy": DELETED_USER, ":suggestedByName": "Deleted member" });
+    expect(updates["REPORT#r2"]).toEqual({
+      ":reportedBy": DELETED_USER,
+      ":reportedByName": "Deleted member",
+    });
+    expect(updates["s1"]).toEqual({
+      ":suggestedBy": DELETED_USER,
+      ":suggestedByName": "Deleted member",
+    });
     expect(updates["a1"]).toEqual({ ":actorId": DELETED_USER });
     expect(updates["a2"]).toEqual({ ":target": `c1:${DELETED_USER}` });
     expect(updates["v2"]).toEqual({ ":target": `c1:${DELETED_USER}` });

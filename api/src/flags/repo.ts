@@ -7,7 +7,9 @@ import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type FeatureFlags } from "../ty
 // on/off switch an Admin throws, not a per-chapter setting.
 const KEY = { PK: "CONFIG", SK: "FEATURE_FLAGS" };
 
-const ALL_OFF: FeatureFlags = Object.fromEntries(FEATURE_FLAG_KEYS.map((k) => [k, false])) as FeatureFlags;
+const ALL_OFF: FeatureFlags = Object.fromEntries(
+  FEATURE_FLAG_KEYS.map((k) => [k, false]),
+) as FeatureFlags;
 
 // A key absent from the stored item (never toggled on, or added after this
 // item was last written) defaults to false - "off" is always the safe

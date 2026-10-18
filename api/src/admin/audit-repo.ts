@@ -25,16 +25,34 @@ function key(log: AuditLogName, id: string) {
 }
 
 export async function record(actorId: string, action: string, target: string): Promise<void> {
-  const entry: AuditLogEntry = { id: ulid(), actorId, action, target, at: new Date().toISOString() };
-  await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: { ...entry, ...key("audit", entry.id) } }));
+  const entry: AuditLogEntry = {
+    id: ulid(),
+    actorId,
+    action,
+    target,
+    at: new Date().toISOString(),
+  };
+  await ddb.send(
+    new PutCommand({ TableName: TABLE_NAME, Item: { ...entry, ...key("audit", entry.id) } }),
+  );
 }
 
 // A Member's own action - same entry shape as record(), its own log.
 // Never throws: a lost activity entry isn't worth failing the RSVP/join
 // /profile edit it describes.
-export async function recordActivity(actorId: string, action: string, target: string): Promise<void> {
+export async function recordActivity(
+  actorId: string,
+  action: string,
+  target: string,
+): Promise<void> {
   const now = Date.now();
-  const entry: AuditLogEntry = { id: ulid(now), actorId, action, target, at: new Date(now).toISOString() };
+  const entry: AuditLogEntry = {
+    id: ulid(now),
+    actorId,
+    action,
+    target,
+    at: new Date(now).toISOString(),
+  };
   try {
     await ddb.send(
       new PutCommand({
@@ -58,7 +76,11 @@ export interface AuditPage {
 }
 
 // Most-recent-first, since that's what an Admin reviewing the log wants.
-export async function list(limit = 50, before?: string, log: AuditLogName = "audit"): Promise<AuditPage> {
+export async function list(
+  limit = 50,
+  before?: string,
+  log: AuditLogName = "audit",
+): Promise<AuditPage> {
   const pk = PARTITION[log];
   const result = await ddb.send(
     new QueryCommand({

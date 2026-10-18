@@ -2847,6 +2847,52 @@ describe("POST /admin/weekly-topic", () => {
     );
   });
 
+  it("publishes to selected groups only, as their override, without touching the global topic", async () => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([
+      { id: "c1" } as never,
+      { id: "c2" } as never,
+      { id: "c3" } as never,
+    ]);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /admin/weekly-topic",
+        claims: asAdmin,
+        body: { imageUrl: "https://x/t.jpg", text: "Justice", chapterIds: ["c1", "c3"] },
+      }),
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(topics.publishGlobalTopic).not.toHaveBeenCalled();
+    expect(
+      vi
+        .mocked(topics.setChapterOverride)
+        .mock.calls.map((c) => c[0])
+        .sort(),
+    ).toEqual(["c1", "c3"]);
+    expect(
+      vi
+        .mocked(chat.postMessage)
+        .mock.calls.map((c) => c[0])
+        .sort(),
+    ).toEqual(["c1", "c3"]);
+  });
+
+  it("rejects an empty or unknown group selection with 400", async () => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([{ id: "c1" } as never]);
+    for (const chapterIds of [[], ["nope"]]) {
+      const res = await handler(
+        makeEvent({
+          routeKey: "POST /admin/weekly-topic",
+          claims: asAdmin,
+          body: { imageUrl: "y", text: "x", chapterIds },
+        }),
+      );
+      expect(res.statusCode).toBe(400);
+    }
+    expect(topics.setChapterOverride).not.toHaveBeenCalled();
+  });
+
   it("rejects a non-Admin with 403", async () => {
     const res = await handler(
       makeEvent({
@@ -3376,6 +3422,39 @@ describe("GET /admin/meetings", () => {
     // hasMeetingStarted (the rsvpCount switch below) needs each row's own
     // chapter - defaults to UTC for every id unless a test overrides it.
     vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
+    vi.mocked(topics.getChapterOverrides).mockResolvedValue(new Map());
+  });
+
+  it("shows a selected-groups topic over the global one for this week's meetings", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-10T12:00:00Z"));
+    try {
+      vi.mocked(meetings.listMeetingsInRange).mockResolvedValue([
+        { chapterId: "c1", date: "2026-02-12", time: "19:00", topic: null } as never,
+        { chapterId: "c2", date: "2026-02-12", time: "19:00", topic: null } as never,
+      ]);
+      vi.mocked(meetings.countRsvps).mockResolvedValue(0);
+      vi.mocked(topics.getGlobalTopic).mockResolvedValue({ text: "Free will" } as never);
+      vi.mocked(topics.getChapterOverrides).mockResolvedValue(
+        new Map([["c2", { chapterId: "c2", text: "Justice" } as never]]),
+      );
+
+      const res = await handler(
+        makeEvent({
+          routeKey: "GET /admin/meetings",
+          claims: asAdmin,
+          queryStringParameters: { from: "2026-02-10", to: "2026-02-14" },
+        }),
+      );
+
+      const body = JSON.parse(res.body ?? "[]") as { chapterId: string; weeklyTopic: string }[];
+      expect(Object.fromEntries(body.map((m) => [m.chapterId, m.weeklyTopic]))).toEqual({
+        c1: "Free will",
+        c2: "Justice",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("includes not-yet-materialized recurring occurrences for active chapters in an upcoming range, with 0 RSVPs", async () => {

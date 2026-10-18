@@ -69,7 +69,11 @@ export function matchesRecurrence(rule: RecurrenceRule, date: string): boolean {
 
 // Returns the next `count` ISO dates (YYYY-MM-DD, UTC) that are live
 // occurrences of `rule`, starting from `from` (inclusive).
-export function nextRecurringDates(rule: RecurrenceRule, count: number, from = new Date()): string[] {
+export function nextRecurringDates(
+  rule: RecurrenceRule,
+  count: number,
+  from = new Date(),
+): string[] {
   if (rule.dayOfWeek < 0 || rule.dayOfWeek > 6) throw new Error("dayOfWeek must be 0-6");
   if (count < 0) throw new Error("count must be >= 0");
 

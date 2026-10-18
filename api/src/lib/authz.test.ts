@@ -49,9 +49,9 @@ describe("userIdOf", () => {
 
 describe("displayNameOf", () => {
   it("prefers the given+family name from Google federation", () => {
-    expect(displayNameOf({ given_name: "Alex", family_name: "Example", email: "f@x.com" })).toBe(
-      "Alex Example",
-    );
+    expect(
+      displayNameOf({ given_name: "Alex", family_name: "Example", email: "f@x.com" }),
+    ).toBe("Alex Example");
   });
 
   it("falls back to email when no name claims are present", () => {

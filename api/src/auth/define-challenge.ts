@@ -1,4 +1,7 @@
-import type { DefineAuthChallengeTriggerEvent, DefineAuthChallengeTriggerHandler } from "aws-lambda";
+import type {
+  DefineAuthChallengeTriggerEvent,
+  DefineAuthChallengeTriggerHandler,
+} from "aws-lambda";
 import { MAX_ATTEMPTS } from "./otp.js";
 
 // Cognito's DefineAuthChallenge trigger - decides what happens next in the
@@ -8,7 +11,10 @@ import { MAX_ATTEMPTS } from "./otp.js";
 // into the trigger's event/response shape.
 export function decide(
   session: DefineAuthChallengeTriggerEvent["request"]["session"],
-): Pick<DefineAuthChallengeTriggerEvent["response"], "challengeName" | "issueTokens" | "failAuthentication"> {
+): Pick<
+  DefineAuthChallengeTriggerEvent["response"],
+  "challengeName" | "issueTokens" | "failAuthentication"
+> {
   const last = session.at(-1);
 
   if (!last) {
