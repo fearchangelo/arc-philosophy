@@ -483,10 +483,17 @@ export const api = {
     ),
 
   getChapterTopic: (chapterId: string) => request<EffectiveTopic>(`/chapters/${chapterId}/topic`),
-  publishWeeklyTopic: (imageUrl: string, text: string, jumpOffQuestions: string | null = null) =>
+  // chapterIds: publish to just these groups (as their topic for this
+  // week) instead of every group - see handler.ts's POST /admin/weekly-topic.
+  publishWeeklyTopic: (
+    imageUrl: string,
+    text: string,
+    jumpOffQuestions: string | null = null,
+    chapterIds?: string[],
+  ) =>
     request("/admin/weekly-topic", {
       method: "POST",
-      body: JSON.stringify({ imageUrl, text, jumpOffQuestions }),
+      body: JSON.stringify({ imageUrl, text, jumpOffQuestions, chapterIds }),
     }),
   getWeeklyTopicPhotoUploadUrl: (contentType: string) =>
     request<{ uploadUrl: string; photoUrl: string }>(

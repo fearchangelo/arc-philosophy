@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
+import { flagForCountryName } from "../lib/countryCodes";
+import type { ChapterSummary } from "../lib/types";
 import { useTopicCatalog } from "../lib/useTopicCatalog";
 import { t } from "../i18n";
 
@@ -17,6 +19,10 @@ import { t } from "../i18n";
 // enough on its own, but every field stays a plain editable input - typing
 // over any of them (or never picking one at all) is the other path, not a
 // separate mode.
+//
+// "All groups" publishes the global topic; "Select groups" publishes to
+// just the ticked groups as their own topic for the week, which wins over
+// the global one - so two (or more) different topics can run the same week.
 export function AdminWeeklyTopic() {
   const catalog = useTopicCatalog();
   const [selectedSlug, setSelectedSlug] = useState("");
@@ -27,6 +33,29 @@ export function AdminWeeklyTopic() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [target, setTarget] = useState<"all" | "selected">("all");
+  const [groups, setGroups] = useState<ChapterSummary[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    api
+      .listChapters()
+      .then((all) =>
+        setGroups(
+          all.filter((c) => c.status === "active").sort((a, b) => a.name.localeCompare(b.name)),
+        ),
+      )
+      .catch(() => setGroups([]));
+  }, []);
+
+  function toggleGroup(id: string) {
+    setSelectedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function handlePickCatalogEntry(slug: string) {
     setSelectedSlug(slug);
@@ -59,12 +88,22 @@ export function AdminWeeklyTopic() {
       setError(t("weeklyTopic.needImage"));
       return;
     }
+    if (target === "selected" && selectedGroups.size === 0) {
+      setError(t("weeklyTopic.needGroups"));
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setStatus(null);
     try {
-      await api.publishWeeklyTopic(photoUrl, text, jumpOffQuestions || null);
-      setStatus(t("weeklyTopic.published"));
+      if (target === "selected") {
+        await api.publishWeeklyTopic(photoUrl, text, jumpOffQuestions || null, [...selectedGroups]);
+        setStatus(t("weeklyTopic.publishedSelected", { count: String(selectedGroups.size) }));
+        setSelectedGroups(new Set());
+      } else {
+        await api.publishWeeklyTopic(photoUrl, text, jumpOffQuestions || null);
+        setStatus(t("weeklyTopic.published"));
+      }
       setSelectedSlug("");
       setText("");
       setJumpOffQuestions("");
@@ -120,6 +159,45 @@ export function AdminWeeklyTopic() {
           />
         </label>
         {photoUrl && <img src={photoUrl} alt="" style={{ maxWidth: 240 }} />}
+        <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
+          <legend className="form-field" style={{ padding: 0, marginBottom: 8 }}>
+            {t("weeklyTopic.appliesTo")}
+          </legend>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <label className="choice-card">
+              <input type="radio" checked={target === "all"} onChange={() => setTarget("all")} />
+              <span>
+                <strong>{t("weeklyTopic.allGroups")}</strong>
+                <span>{t("weeklyTopic.allGroupsHint")}</span>
+              </span>
+            </label>
+            <label className="choice-card">
+              <input
+                type="radio"
+                checked={target === "selected"}
+                onChange={() => setTarget("selected")}
+              />
+              <span>
+                <strong>{t("weeklyTopic.selectGroups")}</strong>
+                <span>{t("weeklyTopic.selectGroupsHint")}</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+        {target === "selected" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {groups.map((g) => (
+              <label key={g.id} className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={selectedGroups.has(g.id)}
+                  onChange={() => toggleGroup(g.id)}
+                />
+                {`${flagForCountryName(g.country)} ${g.name}`.trim()}
+              </label>
+            ))}
+          </div>
+        )}
         <button className="btn" type="submit" disabled={submitting || uploading}>
           {submitting ? t("weeklyTopic.publishing") : t("weeklyTopic.publish")}
         </button>
