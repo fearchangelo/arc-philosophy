@@ -36,9 +36,17 @@
      opts it into viewport-fit=cover); Capacitor injects the
      --safe-area-inset-* values there, since older Android WebViews
      report env() wrong. Everywhere else this falls back to env(), which
-     is 0 without viewport-fit=cover. */
-  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+     is 0 without viewport-fit=cover. --android-inset-* is the Android
+     app's own reading of the bars (MainActivity.java), for phones where
+     Capacitor's bottom value comes through as 0. */
+  --inset-top: max(
+    var(--safe-area-inset-top, env(safe-area-inset-top, 0px)),
+    var(--android-inset-top, 0px)
+  );
+  --inset-bottom: max(
+    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)),
+    var(--android-inset-bottom, 0px)
+  );
 }
 
 * {
