@@ -3453,14 +3453,19 @@ button.md-row:last-child {
   inset: 0;
   z-index: 1000;
   background: #ffffff;
-  overflow-y: auto;
+  /* Doesn't scroll as a whole: on a short phone (Android, under the
+     system bars) the footer used to start below the fold, behind the
+     navigation buttons. The screen is exactly the space between the
+     bars instead, the footer always shows, and only a slide that still
+     doesn't fit scrolls inside itself. */
+  overflow: hidden;
   padding: var(--inset-top) 0 var(--inset-bottom);
 }
 
 .intro-screen {
   position: relative;
   max-width: 480px;
-  min-height: 100%;
+  height: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -3470,13 +3475,15 @@ button.md-row:last-child {
 /* The three slides side by side, slid along by step and the finger. */
 .intro-viewport {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   touch-action: pan-y;
 }
 
 .intro-track {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
+  height: 100%;
   transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
   will-change: transform;
 }
@@ -3488,6 +3495,7 @@ button.md-row:last-child {
 .intro-slide {
   flex: 0 0 100%;
   min-width: 0;
+  overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3529,9 +3537,25 @@ button.md-row:last-child {
   height: 22px;
 }
 
+/* Capped by the height left between the system bars once the brand,
+   copy and footer are in, so the art, not the text, gives way on a short
+   screen - width-limited, so it keeps its aspect ratio. */
 .intro-art {
   flex-shrink: 0;
   width: 100%;
+  max-width: max(160px, calc(100vh - var(--inset-top) - var(--inset-bottom) - 470px));
+  margin: 0 auto;
+}
+
+@media (max-height: 700px) {
+  .intro-brand {
+    padding-top: 24px;
+    font-size: 24px;
+  }
+
+  .intro-copy h1 {
+    font-size: 26px;
+  }
 }
 
 .intro-art svg,
@@ -3613,11 +3637,11 @@ button.md-row:last-child {
 }
 
 .intro-footer {
-  margin-top: auto;
-  padding: 28px 32px 36px;
+  flex-shrink: 0;
+  padding: 20px 32px 28px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
 }
 
 .intro-dots {
