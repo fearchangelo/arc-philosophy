@@ -1,4 +1,10 @@
-import { BatchGetCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  BatchGetCommand,
+  type BatchGetCommandOutput,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { EffectiveTopic, TopicOverride, WeeklyTopic } from "../types.js";
 
@@ -115,7 +121,7 @@ export async function getChapterOverrides(
       .slice(i, i + 100)
       .map((id) => overrideKey(id, weekId));
     while (keys && keys.length > 0) {
-      const result = await ddb.send(
+      const result: BatchGetCommandOutput = await ddb.send(
         new BatchGetCommand({ RequestItems: { [TABLE_NAME]: { Keys: keys } } }),
       );
       for (const item of result.Responses?.[TABLE_NAME] ?? []) {
