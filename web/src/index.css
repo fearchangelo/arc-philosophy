@@ -931,6 +931,21 @@ h3 {
   object-fit: cover;
 }
 
+.chat-message .avatar.anonymous {
+  background: var(--line-strong);
+  color: #fff;
+}
+
+.chat-message .avatar.anonymous svg {
+  width: 20px;
+  height: 20px;
+}
+
+.chat-message.deleted .text {
+  font-style: italic;
+  color: var(--muted);
+}
+
 .chat-message .bubble {
   flex: 1;
   min-width: 0;

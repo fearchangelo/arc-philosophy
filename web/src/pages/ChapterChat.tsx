@@ -32,6 +32,19 @@ import { usePageLoading } from "../lib/pageReady";
 // largest (5,000-member) chapters proves it wrong.
 const POLL_INTERVAL_MS = 5000;
 
+// What the API sends for a deleted message, applied locally right away
+// (the moderator's own delete, or a deletion picked up by a poll).
+function asDeleted(m: ChatMessage): ChatMessage {
+  return {
+    ...m,
+    senderId: "",
+    senderName: "",
+    senderProfilePictureUrl: null,
+    text: "",
+    deleted: true,
+  };
+}
+
 // The --avatar-N colors in index.css.
 const AVATAR_COUNT = 6;
 
@@ -54,6 +67,8 @@ export function ChapterChat() {
   const [leaving, setLeaving] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [deletingMessage, setDeletingMessage] = useState<ChatMessage | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
@@ -138,6 +153,17 @@ export function ChapterChat() {
           setMessages((prev) => [...prev, ...page.messages]);
           cursor.current = page.nextCursor;
         }
+        // A moderator deleted something already on screen - swap it for
+        // the placeholder (leaving the list untouched otherwise, so the
+        // scroll-to-bottom effect doesn't fire on every poll).
+        const deletedIds = new Set(page.deletedIds ?? []);
+        if (deletedIds.size > 0) {
+          setMessages((prev) =>
+            prev.some((m) => deletedIds.has(m.id) && !m.deleted)
+              ? prev.map((m) => (deletedIds.has(m.id) && !m.deleted ? asDeleted(m) : m))
+              : prev,
+          );
+        }
       } catch (err) {
         if (!cancelled) setError(String(err));
       }
@@ -155,6 +181,21 @@ export function ChapterChat() {
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [messages]);
+
+  async function confirmDeleteMessage() {
+    if (!chapterId || !deletingMessage) return;
+    setDeleteBusy(true);
+    try {
+      await api.deleteMessage(chapterId, deletingMessage.id);
+      const id = deletingMessage.id;
+      setMessages((prev) => prev.map((m) => (m.id === id ? asDeleted(m) : m)));
+      setDeletingMessage(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
 
   async function handleJoin() {
     if (!chapterId) return;
@@ -555,6 +596,19 @@ export function ChapterChat() {
             // there was no per-message error isolation) - falling back to
             // the sender's role keeps old messages displayable.
             const senderName = m.senderName || roleLabel(m.senderRole);
+            if (m.deleted) {
+              return (
+                <div className="chat-message deleted" key={m.id}>
+                  <div className="avatar anonymous" aria-hidden="true">
+                    <LineIcon name="person" />
+                  </div>
+                  <div className="bubble">
+                    <div className="meta">{new Date(m.sentAt).toLocaleTimeString(locale())}</div>
+                    <div className="text">{t("chat.deletedByModerator")}</div>
+                  </div>
+                </div>
+              );
+            }
             return (
               <div className="chat-message" key={m.id}>
                 {m.senderProfilePictureUrl ? (
@@ -582,6 +636,11 @@ export function ChapterChat() {
                     {canModerate && m.senderRole === "member" && (
                       <button className="text-btn" onClick={() => handleMute(m.senderId)}>
                         {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
+                      </button>
+                    )}
+                    {canModerate && (
+                      <button className="text-btn" onClick={() => setDeletingMessage(m)}>
+                        {t("common.delete")}
                       </button>
                     )}
                     {flags.reporting && m.senderId !== userId && (
@@ -618,6 +677,16 @@ export function ChapterChat() {
       </div>
       {error && <p className="error">{error}</p>}
       {reportDone && <p className="hint">{t("chat.reportSent")}</p>}
+
+      <ConfirmDialog
+        open={deletingMessage !== null}
+        message={t("chat.deleteConfirm")}
+        confirmLabel={deleteBusy ? t("common.deleting") : t("common.delete")}
+        danger
+        busy={deleteBusy}
+        onConfirm={confirmDeleteMessage}
+        onCancel={() => setDeletingMessage(null)}
+      />
 
       <ConfirmDialog
         open={confirmingLeave}

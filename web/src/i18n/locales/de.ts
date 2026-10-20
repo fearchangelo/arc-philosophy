@@ -125,6 +125,9 @@ export const de: Messages = {
   "chat.enabledForAll": "Der Chat ist für alle Mitglieder offen.",
   "chat.limited": "Der Chat ist auf Moderatoren und Admins beschränkt.",
   "chat.limitedNow": "Der Chat ist gerade auf Moderatoren und Admins beschränkt.",
+  "chat.deleteConfirm":
+    "Diese Nachricht löschen? Alle sehen stattdessen „Diese Nachricht wurde von einer Moderation gelöscht.“",
+  "chat.deletedByModerator": "Diese Nachricht wurde von einer Moderation gelöscht.",
   "chat.mute": "Stummschalten",
   "chat.noMessages": "Noch keine Nachrichten.",
   "chat.onlyLeaderMessages": "Nur Nachrichten von Moderatoren/Admins anzeigen",
@@ -184,6 +187,7 @@ export const de: Messages = {
   "common.copied": "Kopiert!",
   "common.couldNotUploadPhoto": "Das Foto konnte nicht hochgeladen werden",
   "common.delete": "Löschen",
+  "common.deleting": "Wird gelöscht…",
   "common.edit": "Bearbeiten",
   "common.hide": "Ausblenden",
   "common.linkCopied": "Link kopiert!",

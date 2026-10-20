@@ -159,11 +159,17 @@ export interface ChatMessage {
   senderRole: "member" | "leader" | "admin";
   text: string;
   sentAt: string;
+  /** Deleted by a Facilitator/Admin - the API sends it with no text and
+   *  no author (senderId/senderName empty). */
+  deleted?: boolean;
 }
 
 export interface MessagePage {
   messages: ChatMessage[];
   nextCursor: string | undefined;
+  /** Messages deleted in the last few minutes - on a poll, to swap out of
+   *  what's already on screen. */
+  deletedIds?: string[];
 }
 
 export interface AuditLogEntry {

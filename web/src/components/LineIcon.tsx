@@ -8,6 +8,7 @@ export function LineIcon({
     | "calendarAdd"
     | "pin"
     | "people"
+    | "person"
     | "edit"
     | "share"
     | "cancel"
@@ -41,6 +42,12 @@ export function LineIcon({
         <>
           <path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" />
           <circle cx="12" cy="9.8" r="2.4" />
+        </>
+      )}
+      {name === "person" && (
+        <>
+          <circle cx="12" cy="8" r="3.6" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
         </>
       )}
       {name === "people" && (

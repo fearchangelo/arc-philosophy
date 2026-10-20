@@ -273,6 +273,8 @@ export const api = {
     const q = since ? `?since=${since}` : "";
     return request<MessagePage>(`/chapters/${chapterId}/messages${q}`);
   },
+  deleteMessage: (chapterId: string, messageId: string) =>
+    request<void>(`/chapters/${chapterId}/messages/${messageId}`, { method: "DELETE" }),
   postMessage: (chapterId: string, text: string) =>
     request<ChatMessage>(`/chapters/${chapterId}/messages`, {
       method: "POST",

@@ -123,6 +123,9 @@ export const es: Messages = {
   "chat.enabledForAll": "El chat está abierto a todos los miembros.",
   "chat.limited": "El chat está limitado a Facilitadores y Admins.",
   "chat.limitedNow": "Ahora mismo el chat está limitado a Facilitadores y Admins.",
+  "chat.deleteConfirm":
+    "¿Eliminar este mensaje? Todos verán «Un moderador eliminó este mensaje.» en su lugar.",
+  "chat.deletedByModerator": "Un moderador eliminó este mensaje.",
   "chat.mute": "Silenciar",
   "chat.noMessages": "Aún no hay mensajes.",
   "chat.onlyLeaderMessages": "Mostrar solo mensajes de Facilitadores/Admins",
@@ -181,6 +184,7 @@ export const es: Messages = {
   "common.copied": "¡Copiado!",
   "common.couldNotUploadPhoto": "No se pudo subir la foto",
   "common.delete": "Eliminar",
+  "common.deleting": "Eliminando…",
   "common.edit": "Editar",
   "common.hide": "Ocultar",
   "common.linkCopied": "¡Enlace copiado!",

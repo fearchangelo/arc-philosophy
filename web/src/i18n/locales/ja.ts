@@ -124,6 +124,9 @@ export const ja: Messages = {
   "chat.enabledForAll": "チャットはすべてのメンバーに開放されています。",
   "chat.limited": "チャットはファシリテーターと管理者に限定されています。",
   "chat.limitedNow": "現在、チャットはファシリテーターと管理者に限定されています。",
+  "chat.deleteConfirm":
+    "このメッセージを削除しますか？全員に「このメッセージはモデレーターによって削除されました。」と表示されます。",
+  "chat.deletedByModerator": "このメッセージはモデレーターによって削除されました。",
   "chat.mute": "ミュート",
   "chat.noMessages": "まだメッセージはありません。",
   "chat.onlyLeaderMessages": "ファシリテーター／管理者のメッセージのみ表示",
@@ -181,6 +184,7 @@ export const ja: Messages = {
   "common.copied": "コピーしました！",
   "common.couldNotUploadPhoto": "写真をアップロードできませんでした",
   "common.delete": "削除",
+  "common.deleting": "削除中…",
   "common.edit": "編集",
   "common.hide": "閉じる",
   "common.linkCopied": "リンクをコピーしました！",

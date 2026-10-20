@@ -126,6 +126,9 @@ export const fr: Messages = {
   "chat.enabledForAll": "Le chat est ouvert à tous les membres.",
   "chat.limited": "Le chat est réservé aux Animateurs et aux Admins.",
   "chat.limitedNow": "Le chat est actuellement réservé aux Animateurs et aux Admins.",
+  "chat.deleteConfirm":
+    "Supprimer ce message ? Tout le monde verra « Ce message a été supprimé par un modérateur. » à la place.",
+  "chat.deletedByModerator": "Ce message a été supprimé par un modérateur.",
   "chat.mute": "Masquer",
   "chat.noMessages": "Aucun message pour l'instant.",
   "chat.onlyLeaderMessages": "Afficher seulement les messages des Animateurs/Admins",
@@ -185,6 +188,7 @@ export const fr: Messages = {
   "common.copied": "Copié !",
   "common.couldNotUploadPhoto": "Impossible d'envoyer la photo",
   "common.delete": "Supprimer",
+  "common.deleting": "Suppression…",
   "common.edit": "Modifier",
   "common.hide": "Masquer",
   "common.linkCopied": "Lien copié !",

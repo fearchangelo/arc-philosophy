@@ -124,6 +124,9 @@ export const en = {
   "chat.enabledForAll": "Chat is enabled for all members.",
   "chat.limited": "Chat is limited to Facilitators and Admins.",
   "chat.limitedNow": "Chat is limited to Facilitators and Admins right now.",
+  "chat.deleteConfirm":
+    'Delete this message? Everyone will see "This message was deleted by a moderator." instead.',
+  "chat.deletedByModerator": "This message was deleted by a moderator.",
   "chat.mute": "Mute",
   "chat.noMessages": "No messages yet.",
   "chat.onlyLeaderMessages": "Only show Facilitator/Admin messages",
@@ -181,6 +184,7 @@ export const en = {
   "common.copied": "Copied!",
   "common.couldNotUploadPhoto": "Could not upload photo",
   "common.delete": "Delete",
+  "common.deleting": "Deleting…",
   "common.edit": "Edit",
   "common.hide": "Hide",
   "common.linkCopied": "Link copied!",
