@@ -533,8 +533,6 @@ export const en = {
   "meetings.imGoing": "I'm going",
   "meetings.includingYou": "including you",
   "meetings.joinGroupToRsvp": "Join the group to RSVP",
-  "meetings.joinThem": "Join them",
-  "meetings.newHereShort": "New here?",
   "meetings.seeDatesAndRsvp": "See the dates and RSVP",
   "meetings.couldNotCreate": "Could not create meeting",
   "meetings.couldNotLoad": "Could not load meetings",

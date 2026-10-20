@@ -168,7 +168,7 @@ export function TopNav() {
     return (
       <header className="topnav">
         <Link to="/chapters" style={{ textDecoration: "none" }}>
-          <Wordmark compact />
+          <Wordmark />
         </Link>
       </header>
     );
@@ -208,7 +208,7 @@ export function TopNav() {
       <>
         <header className="topnav">
           <Link to="/" style={{ textDecoration: "none" }}>
-            <Wordmark compact />
+            <Wordmark />
           </Link>
           <div className="topnav-right">
             {inboxLink}
@@ -223,7 +223,7 @@ export function TopNav() {
   return (
     <header className="topnav">
       <Link to="/" style={{ textDecoration: "none" }}>
-        <Wordmark compact />
+        <Wordmark />
       </Link>
 
       <div className="topnav-links">

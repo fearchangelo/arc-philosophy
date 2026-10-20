@@ -538,8 +538,6 @@ export const es: Messages = {
   "meetings.imGoing": "Voy",
   "meetings.includingYou": "incluido tú",
   "meetings.joinGroupToRsvp": "Únete al grupo para confirmar",
-  "meetings.joinThem": "Súmate",
-  "meetings.newHereShort": "¿Eres nuevo?",
   "meetings.seeDatesAndRsvp": "Ver fechas y confirmar",
   "meetings.couldNotCreate": "No se pudo crear el encuentro",
   "meetings.couldNotLoad": "No se pudieron cargar los encuentros",

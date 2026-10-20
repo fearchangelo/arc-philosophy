@@ -1,4 +1,5 @@
 import { t, Trans } from "../i18n";
+import { BackLink } from "../components/BackLink";
 
 // Content from the org's own "Practical Philosophy Meetup Guide" graphics
 // (a 6-slide set shared for meetup hosts/attendees) - reproduced here as
@@ -9,6 +10,7 @@ import { t, Trans } from "../i18n";
 export function MeetupGuide() {
   return (
     <div className="page">
+      <BackLink to="/" />
       <h2>{t("guide.title")}</h2>
       <p className="hint" style={{ marginTop: -8 }}>
         {t("guide.subtitle")}

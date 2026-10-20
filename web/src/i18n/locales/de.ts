@@ -544,8 +544,6 @@ export const de: Messages = {
   "meetings.imGoing": "Ich komme",
   "meetings.includingYou": "du auch",
   "meetings.joinGroupToRsvp": "Tritt der Gruppe bei, um zuzusagen",
-  "meetings.joinThem": "Sei dabei",
-  "meetings.newHereShort": "Neu hier?",
   "meetings.seeDatesAndRsvp": "Termine ansehen und zusagen",
   "meetings.couldNotCreate": "Das Treffen konnte nicht erstellt werden",
   "meetings.couldNotLoad": "Treffen konnten nicht geladen werden",

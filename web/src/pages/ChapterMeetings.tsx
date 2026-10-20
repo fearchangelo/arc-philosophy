@@ -139,16 +139,6 @@ export function ChapterMeetings() {
     }
   }
 
-  async function handleDecline() {
-    if (!chapterId || !selected) return;
-    try {
-      await api.declineRsvp(chapterId, selected.date);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
-    }
-  }
-
   async function handleAddToCalendar() {
     if (!chapterId || !selected || !chapter) return;
     try {
@@ -181,16 +171,32 @@ export function ChapterMeetings() {
 
   const topic =
     (selected?.materialized ? selected.topic : null) ?? selected?.effectiveTopic?.text ?? null;
+  // Some meetings store the venue's name as their address (no street) -
+  // when it's the group's saved venue, show the group's saved street
+  // address under it, and use that for the map and directions too.
+  const isSavedVenueName =
+    !selected?.locationName &&
+    Boolean(chapter?.defaultMeetingLocationName) &&
+    selected?.address.trim().toLowerCase() ===
+      chapter?.defaultMeetingLocationName?.trim().toLowerCase();
   const venue = selected?.locationName ?? selected?.address ?? "";
-  // Under the venue name, one per line: its street address (when the venue
-  // has a name of its own), then any directions/notes ("Near Fatburger").
-  const notes = [
-    selected?.locationName ? selected.address : null,
-    chapter?.meetingInstructions,
-    selected?.instructions,
-  ].filter(Boolean) as string[];
+  const street = selected?.locationName
+    ? selected.address
+    : isSavedVenueName
+      ? (chapter?.defaultMeetingAddress ?? null)
+      : null;
+  const mapQuery = selected
+    ? street && isSavedVenueName
+      ? `${selected.address}, ${street}, ${chapter?.city ?? ""}`
+      : selected.address
+    : "";
+  // Under the venue name, one per line: its street address, then any
+  // directions/notes ("Near Fatburger").
+  const notes = [street, chapter?.meetingInstructions, selected?.instructions].filter(
+    Boolean,
+  ) as string[];
   const directionsUrl = selected
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selected.address)}`
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
     : "#";
 
   // The action bar's main button - the same states as RsvpButton.tsx.
@@ -217,17 +223,11 @@ export function ChapterMeetings() {
   }
   const answered = selected ? hasRsvpOrPlace(selected) : false;
   if (selected && !answered && selected.declined) hint = t("rsvp.youreNotGoing");
-  const canDecline =
-    Boolean(selected && member && !selected.facilitating) &&
-    !answered &&
-    !selected?.declined &&
-    !selected?.rsvpsClosed;
 
   return (
     <div className="page cm-page">
       <div className="cm-title-row">
         <h2>{t("nav.meetings")}</h2>
-        <Link to="/guide">{t("meetings.newHereShort")}</Link>
       </div>
       {chapter && <p className="cm-group">{chapter.name}</p>}
 
@@ -267,36 +267,21 @@ export function ChapterMeetings() {
               {topic ?? t("meeting.toBeAnnounced")}
             </Link>
             <div className="cm-going">
-              {selected.rsvpCount > 0 && (
-                <span className="cm-avatars" aria-hidden="true">
-                  {Array.from({ length: Math.min(3, selected.rsvpCount) }, (_, i) => (
-                    <span key={i} style={{ background: `var(--avatar-${i})` }} />
-                  ))}
-                </span>
-              )}
               <span>
                 <strong>{tn("meetings.going", selected.rsvpCount)}</strong>
-                {member && !selected.facilitating && (
-                  <>
-                    {" · "}
-                    {selected.rsvped ? t("meetings.includingYou") : t("meetings.joinThem")}
-                  </>
+                {member && !selected.facilitating && selected.rsvped && (
+                  <> · {t("meetings.includingYou")}</>
                 )}
                 {selected.facilitating && <> · {t("meeting.youreFacilitating")}</>}
               </span>
             </div>
             {hint && <p className="hint cm-hint">{hint}</p>}
-            {canDecline && (
-              <button type="button" className="link-btn cm-decline" onClick={handleDecline}>
-                {t("rsvp.notGoing")}
-              </button>
-            )}
           </div>
 
           <div className="cm-map">
             <iframe
               title={t("meeting.mapFor", { address: selected.address })}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(selected.address)}&output=embed`}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />

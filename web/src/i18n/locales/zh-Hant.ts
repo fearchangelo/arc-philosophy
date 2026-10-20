@@ -509,8 +509,6 @@ export const zhHant: Messages = {
   "meetings.imGoing": "我要參加",
   "meetings.includingYou": "包括你",
   "meetings.joinGroupToRsvp": "加入小組後即可報名",
-  "meetings.joinThem": "一起參加",
-  "meetings.newHereShort": "第一次來？",
   "meetings.seeDatesAndRsvp": "查看日期並報名",
   "meetings.couldNotCreate": "無法建立聚會",
   "meetings.couldNotLoad": "無法載入聚會",

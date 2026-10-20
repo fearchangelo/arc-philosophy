@@ -533,8 +533,6 @@ export const ja: Messages = {
   "meetings.imGoing": "参加する",
   "meetings.includingYou": "あなたを含む",
   "meetings.joinGroupToRsvp": "参加登録するにはグループに参加してください",
-  "meetings.joinThem": "参加しましょう",
-  "meetings.newHereShort": "はじめての方",
   "meetings.seeDatesAndRsvp": "日程を見て参加登録",
   "meetings.couldNotCreate": "ミートアップを作成できませんでした",
   "meetings.couldNotLoad": "ミートアップを読み込めませんでした",
