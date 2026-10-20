@@ -682,16 +682,36 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
 describe("DELETE /chapters/{chapterId}/messages/{messageId}", () => {
   const route = "DELETE /chapters/{chapterId}/messages/{messageId}";
   const pathParameters = { chapterId: "c1", messageId: "m1" };
+  const someoneElses = {
+    chapterId: "c1",
+    id: "m1",
+    senderId: "other",
+    senderName: "Other",
+    senderProfilePictureUrl: null,
+    senderRole: "member" as const,
+    text: "hi",
+    sentAt: "x",
+  };
 
-  it("lets a Facilitator delete a message, and audits it", async () => {
+  it("lets a Facilitator delete someone else's message, and audits it", async () => {
+    vi.mocked(chat.getMessage).mockResolvedValue(someoneElses);
     vi.mocked(membership.getMembership).mockResolvedValue({ role: "leader" } as Membership);
     const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
     expect(res.statusCode).toBe(204);
-    expect(chat.deleteMessage).toHaveBeenCalledWith("c1", "m1", "member1");
+    expect(chat.deleteMessage).toHaveBeenCalledWith("c1", "m1", "member1", false);
     expect(audit.record).toHaveBeenCalledWith("member1", "message.delete", "c1:m1");
   });
 
-  it("rejects a plain Member with 403", async () => {
+  it("lets anyone delete their own message, as an author delete", async () => {
+    vi.mocked(chat.getMessage).mockResolvedValue({ ...someoneElses, senderId: "member1" });
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+    expect(res.statusCode).toBe(204);
+    expect(chat.deleteMessage).toHaveBeenCalledWith("c1", "m1", "member1", true);
+  });
+
+  it("rejects a plain Member deleting someone else's with 403", async () => {
+    vi.mocked(chat.getMessage).mockResolvedValue(someoneElses);
     vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
     const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
     expect(res.statusCode).toBe(403);
@@ -701,6 +721,12 @@ describe("DELETE /chapters/{chapterId}/messages/{messageId}", () => {
 
 describe("GET /chapters/{chapterId}/messages", () => {
   const route = "GET /chapters/{chapterId}/messages";
+  const base = {
+    chapterId: "c1",
+    senderProfilePictureUrl: null,
+    senderRole: "member" as const,
+    sentAt: "x",
+  };
 
   beforeEach(async () => {
     const actual = await vi.importActual<typeof chat>("../chat/repo.js");
@@ -708,35 +734,37 @@ describe("GET /chapters/{chapterId}/messages", () => {
     vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
     vi.mocked(chat.listMessagesSince).mockResolvedValue({
       messages: [
+        { ...base, id: "m2", senderId: "u9", senderName: "Rude", text: "bad", deletedAt: "y" },
         {
-          chapterId: "c1",
-          id: "m2",
-          senderId: "u9",
-          senderName: "Rude",
-          senderProfilePictureUrl: null,
-          senderRole: "member",
-          text: "bad",
-          sentAt: "x",
+          ...base,
+          id: "m3",
+          senderId: "u8",
+          senderName: "Gone",
+          text: "regret",
           deletedAt: "y",
-          deletedBy: "leader1",
+          deletedByAuthor: true,
         },
       ],
-      nextCursor: "m2",
+      nextCursor: "m3",
     });
-    vi.mocked(chat.listRecentDeletions).mockResolvedValue(["m1"]);
+    vi.mocked(chat.listRecentChanges).mockResolvedValue([
+      { ...base, id: "m1", senderId: "u7", senderName: "Ed", text: "fixed", editedAt: "z" },
+    ]);
   });
 
-  it("never sends a deleted message's text or author", async () => {
+  it("never sends a deleted message's text or author, and drops author-deleted ones", async () => {
     const res = await handler(
       makeEvent({ routeKey: route, claims: asMember, pathParameters: { chapterId: "c1" } }),
     );
     const body = JSON.parse(res.body ?? "{}");
-    expect(body.messages[0]).toMatchObject({ text: "", senderName: "", deleted: true });
+    expect(body.messages).toHaveLength(1);
+    expect(body.messages[0]).toMatchObject({ id: "m2", text: "", senderName: "", deleted: true });
     expect(res.body).not.toContain("Rude");
-    expect(body.deletedIds).toEqual([]);
+    expect(res.body).not.toContain("regret");
+    expect(body.changed).toEqual([]);
   });
 
-  it("lists recent deletions on a poll", async () => {
+  it("returns recent edits and deletions on a poll", async () => {
     const res = await handler(
       makeEvent({
         routeKey: route,
@@ -745,7 +773,40 @@ describe("GET /chapters/{chapterId}/messages", () => {
         queryStringParameters: { since: "m1" },
       }),
     );
-    expect(JSON.parse(res.body ?? "{}").deletedIds).toEqual(["m1"]);
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.changed).toEqual([expect.objectContaining({ id: "m1", text: "fixed" })]);
+    expect(body.deletedIds).toEqual([]);
+  });
+});
+
+describe("PUT /chapters/{chapterId}/messages/{messageId}", () => {
+  it("edits the caller's own message without leaking its history", async () => {
+    const actual = await vi.importActual<typeof chat>("../chat/repo.js");
+    vi.mocked(chat.redactDeleted).mockImplementation(actual.redactDeleted);
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
+    vi.mocked(chat.editMessage).mockResolvedValue({
+      chapterId: "c1",
+      id: "m1",
+      senderId: "member1",
+      senderName: "Me",
+      senderProfilePictureUrl: null,
+      senderRole: "member",
+      text: "fixed",
+      sentAt: "x",
+      editedAt: "y",
+      editHistory: ["typo"],
+    });
+    const res = await handler(
+      makeEvent({
+        routeKey: "PUT /chapters/{chapterId}/messages/{messageId}",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", messageId: "m1" },
+        body: { text: "fixed" },
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    expect(chat.editMessage).toHaveBeenCalledWith("c1", "m1", "member1", "fixed");
+    expect(res.body).not.toContain("typo");
   });
 });
 

@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { deleteMessage, listMessagesSince, postMessage, redactDeleted } from "./repo.js";
+import {
+  deleteMessage,
+  editMessage,
+  listMessagesSince,
+  postMessage,
+  redactDeleted,
+} from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -159,11 +165,13 @@ describe("deleteMessage", () => {
   it("marks the message without touching its text, and logs the deletion", async () => {
     ddbMock.on(UpdateCommand).resolves({});
     ddbMock.on(PutCommand).resolves({});
-    await deleteMessage("c1", "m1", "leader1", new Date("2026-10-20T10:00:00Z"));
+    await deleteMessage("c1", "m1", "leader1", false, new Date("2026-10-20T10:00:00Z"));
 
     const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
     expect(update.Key).toEqual({ PK: "CHAPTER#c1", SK: "MESSAGE#m1" });
-    expect(update.UpdateExpression).toBe("SET deletedAt = :at, deletedBy = :by");
+    expect(update.UpdateExpression).toBe(
+      "SET deletedAt = :at, deletedBy = :by, deletedByAuthor = :author",
+    );
     const log = ddbMock.commandCalls(PutCommand)[0].args[0].input.Item;
     expect(log).toMatchObject({
       PK: "MSGDEL#c1",
@@ -194,7 +202,7 @@ describe("redactDeleted", () => {
   };
 
   it("leaves a normal message alone", () => {
-    expect(redactDeleted(message)).toBe(message);
+    expect(redactDeleted(message)).toEqual(message);
   });
 
   it("strips the text and author from a deleted one", () => {
@@ -202,5 +210,151 @@ describe("redactDeleted", () => {
     expect(out).toMatchObject({ id: "m1", text: "", senderId: "", senderName: "", deleted: true });
     expect(out.senderProfilePictureUrl).toBeNull();
     expect(out).not.toHaveProperty("deletedBy");
+  });
+});
+
+describe("editMessage", () => {
+  const original = {
+    chapterId: "c1",
+    id: "m1",
+    senderId: "u1",
+    senderName: "Alex",
+    senderProfilePictureUrl: null,
+    senderRole: "member",
+    text: "first try",
+    sentAt: "x",
+  };
+
+  it("keeps the earlier wording and logs the change", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: original });
+    ddbMock.on(UpdateCommand).resolves({ Attributes: { ...original, text: "fixed" } });
+    ddbMock.on(PutCommand).resolves({});
+
+    const out = await editMessage("c1", "m1", "u1", " fixed ");
+
+    expect(out.text).toBe("fixed");
+    const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
+    expect(update.ExpressionAttributeValues).toMatchObject({
+      ":previous": ["first try"],
+      ":old": "first try",
+      ":text": "fixed",
+    });
+    expect(ddbMock.commandCalls(PutCommand)[0].args[0].input.Item).toMatchObject({
+      PK: "MSGDEL#c1",
+      messageId: "m1",
+    });
+  });
+
+  it("refuses someone else's message", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: original });
+    await expect(editMessage("c1", "m1", "u2", "hijack")).rejects.toThrow(/own messages/);
+    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+
+  it("refuses a deleted message", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: { ...original, deletedAt: "y" } });
+    await expect(editMessage("c1", "m1", "u1", "x")).rejects.toThrow(/not found/);
+  });
+});
+
+describe("redactDeleted for an author's own delete", () => {
+  it("marks it removed and never exposes the text", () => {
+    const out = redactDeleted({
+      chapterId: "c1",
+      id: "m1",
+      senderId: "u1",
+      senderName: "Alex",
+      senderProfilePictureUrl: null,
+      senderRole: "member",
+      text: "oops",
+      sentAt: "x",
+      deletedAt: "y",
+      deletedByAuthor: true,
+    });
+    expect(out).toMatchObject({ removed: true, deleted: true, text: "" });
+  });
+
+  it("never sends edit history", () => {
+    const out = redactDeleted({
+      chapterId: "c1",
+      id: "m1",
+      senderId: "u1",
+      senderName: "Alex",
+      senderProfilePictureUrl: null,
+      senderRole: "member",
+      text: "now",
+      sentAt: "x",
+      editedAt: "y",
+      editHistory: ["before"],
+    });
+    expect(out).not.toHaveProperty("editHistory");
+    expect(out.editedAt).toBe("y");
+  });
+});
+
+describe("editMessage", () => {
+  const original = {
+    chapterId: "c1",
+    id: "m1",
+    senderId: "u1",
+    senderName: "Alex",
+    senderProfilePictureUrl: null,
+    senderRole: "member",
+    text: "first try",
+    sentAt: "x",
+  };
+
+  it("keeps the earlier wording and logs the change", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: original });
+    ddbMock.on(UpdateCommand).resolves({ Attributes: { ...original, text: "fixed" } });
+    ddbMock.on(PutCommand).resolves({});
+
+    const out = await editMessage("c1", "m1", "u1", " fixed ");
+
+    expect(out.text).toBe("fixed");
+    const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
+    expect(update.ExpressionAttributeValues).toMatchObject({
+      ":previous": ["first try"],
+      ":old": "first try",
+      ":text": "fixed",
+    });
+    expect(ddbMock.commandCalls(PutCommand)[0].args[0].input.Item).toMatchObject({
+      PK: "MSGDEL#c1",
+      messageId: "m1",
+    });
+  });
+
+  it("refuses someone else's message", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: original });
+    await expect(editMessage("c1", "m1", "u2", "hijack")).rejects.toThrow(/own messages/);
+    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+
+  it("refuses a deleted message", async () => {
+    ddbMock.on(GetCommand).resolves({ Item: { ...original, deletedAt: "y" } });
+    await expect(editMessage("c1", "m1", "u1", "x")).rejects.toThrow(/not found/);
+  });
+});
+
+describe("redactDeleted for an author's own delete", () => {
+  const msg = {
+    chapterId: "c1",
+    id: "m1",
+    senderId: "u1",
+    senderName: "Alex",
+    senderProfilePictureUrl: null,
+    senderRole: "member" as const,
+    sentAt: "x",
+  };
+
+  it("marks it removed and never exposes the text", () => {
+    const out = redactDeleted({ ...msg, text: "oops", deletedAt: "y", deletedByAuthor: true });
+    expect(out).toMatchObject({ removed: true, deleted: true, text: "" });
+  });
+
+  it("never sends edit history", () => {
+    const out = redactDeleted({ ...msg, text: "now", editedAt: "y", editHistory: ["before"] });
+    expect(out).not.toHaveProperty("editHistory");
+    expect(out.editedAt).toBe("y");
   });
 });

@@ -197,8 +197,17 @@ export interface ChatMessage {
    *  reaches any client. */
   deletedAt?: string;
   deletedBy?: string;
-  /** On the wire only, in place of deletedAt/deletedBy. */
+  /** Deleted by its own sender - hidden from everyone, not replaced with
+   *  the moderator placeholder. */
+  deletedByAuthor?: boolean;
+  /** Set when its sender edited it; each earlier wording is kept in
+   *  editHistory, which is never sent to a client. */
+  editedAt?: string;
+  editHistory?: string[];
+  /** On the wire only, in place of deletedAt/deletedBy: `removed` means
+   *  drop it entirely (its author deleted it). */
   deleted?: boolean;
+  removed?: boolean;
 }
 
 export interface AuditLogEntry {

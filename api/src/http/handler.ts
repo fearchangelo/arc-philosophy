@@ -783,24 +783,53 @@ export async function handler(
             ? messages.filter((msg) => msg.senderRole !== "member")
             : messages
         ).map(chat.redactDeleted);
-        // A poll (`since` set) only returns new messages, so it also lists
-        // what moderators deleted in the last few minutes - the client
-        // swaps those out of what it already has. A first load doesn't
-        // need it: every message there is already redacted above.
-        const deletedIds = q.since
-          ? await chat.listRecentDeletions(
-              p.chapterId!,
-              new Date(Date.now() - RECENT_DELETION_WINDOW_MS).toISOString(),
-            )
+        // A poll (`since` set) only returns new messages, so it also hands
+        // back, as they are now, the messages edited or deleted in the last
+        // few minutes - the client swaps those into what it already has
+        // (or drops them, for `removed`). deletedIds is kept for app builds
+        // from before edits existed. A first load needs neither: everything
+        // there is already current and redacted.
+        const changed = q.since
+          ? (
+              await chat.listRecentChanges(
+                p.chapterId!,
+                new Date(Date.now() - RECENT_DELETION_WINDOW_MS).toISOString(),
+              )
+            ).map(chat.redactDeleted)
           : [];
-        return json(200, { messages: visible, nextCursor, deletedIds });
+        const deletedIds = changed.filter((msg) => msg.deleted).map((msg) => msg.id);
+        return json(200, {
+          messages: visible.filter((msg) => !msg.removed),
+          nextCursor,
+          changed,
+          deletedIds,
+        });
       }
 
       case "DELETE /chapters/{chapterId}/messages/{messageId}": {
-        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        await toHttpError(() => chat.deleteMessage(p.chapterId!, p.messageId!, userId), 404);
-        await audit.record(userId, "message.delete", `${p.chapterId}:${p.messageId}`);
+        // Your own message: gone for everyone. Someone else's: Facilitator/
+        // Admin only, and it shows as "deleted by a moderator".
+        const message = await chat.getMessage(p.chapterId!, p.messageId!);
+        if (!message || message.deletedAt) throw new HttpError(404, "Message not found");
+        const byAuthor = message.senderId === userId;
+        if (!byAuthor) await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await toHttpError(
+          () => chat.deleteMessage(p.chapterId!, p.messageId!, userId, byAuthor),
+          404,
+        );
+        if (!byAuthor) {
+          await audit.record(userId, "message.delete", `${p.chapterId}:${p.messageId}`);
+        }
         return json(204, {});
+      }
+
+      case "PUT /chapters/{chapterId}/messages/{messageId}": {
+        await senderRoleFor(claims, p.chapterId!, userId);
+        const message = await toHttpError(
+          () => chat.editMessage(p.chapterId!, p.messageId!, userId, body(event).text as string),
+          400,
+        );
+        return json(200, chat.redactDeleted(message));
       }
 
       case "POST /chapters/{chapterId}/messages": {
