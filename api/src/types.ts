@@ -192,6 +192,13 @@ export interface ChatMessage {
   senderRole: SenderRole;
   text: string;
   sentAt: string;
+  /** Set when a Facilitator/Admin deleted it - the item keeps its text
+   *  and author, but chat/repo.ts's redactDeleted strips both before it
+   *  reaches any client. */
+  deletedAt?: string;
+  deletedBy?: string;
+  /** On the wire only, in place of deletedAt/deletedBy. */
+  deleted?: boolean;
 }
 
 export interface AuditLogEntry {

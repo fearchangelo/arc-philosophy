@@ -679,6 +679,76 @@ describe("PUT /admin/users/{sub}/test-new-user", () => {
   });
 });
 
+describe("DELETE /chapters/{chapterId}/messages/{messageId}", () => {
+  const route = "DELETE /chapters/{chapterId}/messages/{messageId}";
+  const pathParameters = { chapterId: "c1", messageId: "m1" };
+
+  it("lets a Facilitator delete a message, and audits it", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "leader" } as Membership);
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+    expect(res.statusCode).toBe(204);
+    expect(chat.deleteMessage).toHaveBeenCalledWith("c1", "m1", "member1");
+    expect(audit.record).toHaveBeenCalledWith("member1", "message.delete", "c1:m1");
+  });
+
+  it("rejects a plain Member with 403", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+    expect(res.statusCode).toBe(403);
+    expect(chat.deleteMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /chapters/{chapterId}/messages", () => {
+  const route = "GET /chapters/{chapterId}/messages";
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof chat>("../chat/repo.js");
+    vi.mocked(chat.redactDeleted).mockImplementation(actual.redactDeleted);
+    vi.mocked(membership.getMembership).mockResolvedValue({ role: "member" } as Membership);
+    vi.mocked(chat.listMessagesSince).mockResolvedValue({
+      messages: [
+        {
+          chapterId: "c1",
+          id: "m2",
+          senderId: "u9",
+          senderName: "Rude",
+          senderProfilePictureUrl: null,
+          senderRole: "member",
+          text: "bad",
+          sentAt: "x",
+          deletedAt: "y",
+          deletedBy: "leader1",
+        },
+      ],
+      nextCursor: "m2",
+    });
+    vi.mocked(chat.listRecentDeletions).mockResolvedValue(["m1"]);
+  });
+
+  it("never sends a deleted message's text or author", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asMember, pathParameters: { chapterId: "c1" } }),
+    );
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.messages[0]).toMatchObject({ text: "", senderName: "", deleted: true });
+    expect(res.body).not.toContain("Rude");
+    expect(body.deletedIds).toEqual([]);
+  });
+
+  it("lists recent deletions on a poll", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asMember,
+        pathParameters: { chapterId: "c1" },
+        queryStringParameters: { since: "m1" },
+      }),
+    );
+    expect(JSON.parse(res.body ?? "{}").deletedIds).toEqual(["m1"]);
+  });
+});
+
 describe("POST /chapters/{chapterId}/messages", () => {
   const route = "POST /chapters/{chapterId}/messages";
   const pathParameters = { chapterId: "c1" };

@@ -1,5 +1,5 @@
 import { monotonicFactory } from "ulid";
-import { PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import type { ChatMessage, SenderRole } from "../types.js";
 
@@ -121,4 +121,80 @@ export async function listMessagesSince(chapterId: string, since?: string): Prom
   );
   const messages = (result.Items ?? []) as ChatMessage[];
   return { messages, nextCursor: messages.at(-1)?.id };
+}
+
+// A Facilitator/Admin deleting a message (DELETE .../messages/{id}) only
+// marks it: the original text and author stay on the item (for the audit
+// trail), and redactDeleted below is what keeps them from ever being sent
+// to a client. A second item, PK=MSGDEL#<chapterId>, logs the deletion by
+// time so the 5-second poll can tell clients that already have the
+// message to swap it out (listRecentDeletions) - the cursor-based poll
+// only ever returns *new* messages, never an edit to an old one. Its
+// `ttl` lets DynamoDB clear the log once no live client could need it.
+const DELETION_LOG_TTL_SECONDS = 24 * 60 * 60;
+
+export async function deleteMessage(
+  chapterId: string,
+  messageId: string,
+  deletedBy: string,
+  now = new Date(),
+): Promise<void> {
+  const deletedAt = now.toISOString();
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: key(chapterId, messageId),
+        UpdateExpression: "SET deletedAt = :at, deletedBy = :by",
+        ConditionExpression: "attribute_exists(PK)",
+        ExpressionAttributeValues: { ":at": deletedAt, ":by": deletedBy },
+      }),
+    );
+  } catch (err) {
+    if ((err as { name?: string }).name === "ConditionalCheckFailedException") {
+      throw new Error("Message not found");
+    }
+    throw err;
+  }
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE_NAME,
+      Item: {
+        PK: `MSGDEL#${chapterId}`,
+        SK: `${deletedAt}#${messageId}`,
+        messageId,
+        ttl: Math.floor(now.getTime() / 1000) + DELETION_LOG_TTL_SECONDS,
+      },
+    }),
+  );
+}
+
+// Ids of messages deleted at or after `sinceIso`.
+export async function listRecentDeletions(chapterId: string, sinceIso: string): Promise<string[]> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: "PK = :pk AND SK >= :since",
+      ExpressionAttributeValues: { ":pk": `MSGDEL#${chapterId}`, ":since": sinceIso },
+    }),
+  );
+  return (result.Items ?? []).map((item) => item.messageId as string);
+}
+
+// What a client sees for a deleted message: no text and no author - the
+// web app shows "This message was deleted by a moderator." with a
+// nameless avatar.
+export function redactDeleted(message: ChatMessage): ChatMessage {
+  if (!message.deletedAt) return message;
+  return {
+    chapterId: message.chapterId,
+    id: message.id,
+    senderId: "",
+    senderName: "",
+    senderProfilePictureUrl: null,
+    senderRole: message.senderRole,
+    text: "",
+    sentAt: message.sentAt,
+    deleted: true,
+  };
 }

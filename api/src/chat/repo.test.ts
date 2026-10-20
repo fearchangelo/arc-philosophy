@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import { PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { listMessagesSince, postMessage } from "./repo.js";
+import { deleteMessage, listMessagesSince, postMessage, redactDeleted } from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -152,5 +152,55 @@ describe("listMessagesSince", () => {
     const page = await listMessagesSince("c1");
 
     expect(page.nextCursor).toBe("01BBB");
+  });
+});
+
+describe("deleteMessage", () => {
+  it("marks the message without touching its text, and logs the deletion", async () => {
+    ddbMock.on(UpdateCommand).resolves({});
+    ddbMock.on(PutCommand).resolves({});
+    await deleteMessage("c1", "m1", "leader1", new Date("2026-10-20T10:00:00Z"));
+
+    const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
+    expect(update.Key).toEqual({ PK: "CHAPTER#c1", SK: "MESSAGE#m1" });
+    expect(update.UpdateExpression).toBe("SET deletedAt = :at, deletedBy = :by");
+    const log = ddbMock.commandCalls(PutCommand)[0].args[0].input.Item;
+    expect(log).toMatchObject({
+      PK: "MSGDEL#c1",
+      SK: "2026-10-20T10:00:00.000Z#m1",
+      messageId: "m1",
+    });
+  });
+
+  it("reports a missing message as not found", async () => {
+    ddbMock
+      .on(UpdateCommand)
+      .rejects(Object.assign(new Error("x"), { name: "ConditionalCheckFailedException" }));
+    await expect(deleteMessage("c1", "nope", "leader1")).rejects.toThrow("Message not found");
+    expect(ddbMock.commandCalls(PutCommand)).toHaveLength(0);
+  });
+});
+
+describe("redactDeleted", () => {
+  const message = {
+    chapterId: "c1",
+    id: "m1",
+    senderId: "u1",
+    senderName: "Alex",
+    senderProfilePictureUrl: "https://x/p.jpg",
+    senderRole: "member" as const,
+    text: "something rude",
+    sentAt: "2026-10-20T09:00:00.000Z",
+  };
+
+  it("leaves a normal message alone", () => {
+    expect(redactDeleted(message)).toBe(message);
+  });
+
+  it("strips the text and author from a deleted one", () => {
+    const out = redactDeleted({ ...message, deletedAt: "x", deletedBy: "leader1" });
+    expect(out).toMatchObject({ id: "m1", text: "", senderId: "", senderName: "", deleted: true });
+    expect(out.senderProfilePictureUrl).toBeNull();
+    expect(out).not.toHaveProperty("deletedBy");
   });
 });

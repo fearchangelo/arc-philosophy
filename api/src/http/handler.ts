@@ -53,6 +53,11 @@ import { publishMeetingOgSnapshots } from "../meetings/og-snapshot.js";
 import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
+
+// How far back each chat poll looks for moderator deletions - comfortably
+// longer than the 5s poll interval, so a client that missed a poll or two
+// (backgrounded tab, flaky network) still catches up.
+const RECENT_DELETION_WINDOW_MS = 10 * 60 * 1000;
 import { OG_LANGUAGES, type OgLanguage } from "../i18n/og.js";
 
 // Routed by `event.routeKey` (each route below is registered against this
@@ -770,11 +775,29 @@ export async function handler(
       case "GET /chapters/{chapterId}/messages": {
         const { messages, nextCursor } = await chat.listMessagesSince(p.chapterId!, q.since);
         const { role, m } = await senderRoleFor(claims, p.chapterId!, userId);
-        const visible =
+        const visible = (
           role === "member" && m?.selfMuted
             ? messages.filter((msg) => msg.senderRole !== "member")
-            : messages;
-        return json(200, { messages: visible, nextCursor });
+            : messages
+        ).map(chat.redactDeleted);
+        // A poll (`since` set) only returns new messages, so it also lists
+        // what moderators deleted in the last few minutes - the client
+        // swaps those out of what it already has. A first load doesn't
+        // need it: every message there is already redacted above.
+        const deletedIds = q.since
+          ? await chat.listRecentDeletions(
+              p.chapterId!,
+              new Date(Date.now() - RECENT_DELETION_WINDOW_MS).toISOString(),
+            )
+          : [];
+        return json(200, { messages: visible, nextCursor, deletedIds });
+      }
+
+      case "DELETE /chapters/{chapterId}/messages/{messageId}": {
+        await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+        await toHttpError(() => chat.deleteMessage(p.chapterId!, p.messageId!, userId), 404);
+        await audit.record(userId, "message.delete", `${p.chapterId}:${p.messageId}`);
+        return json(204, {});
       }
 
       case "POST /chapters/{chapterId}/messages": {
