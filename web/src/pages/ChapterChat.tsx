@@ -72,6 +72,12 @@ export function ChapterChat() {
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
+  // Set while the chat reloads after toggling "only show Facilitator/
+  // Admin messages" - the log shows a spinner and the checkbox is locked
+  // until the new list is in. The ref lets the 5s poll stand aside
+  // meanwhile, so it can't append to a list that's being replaced.
+  const [reloadingChat, setReloadingChat] = useState(false);
+  const reloadingRef = useRef(false);
   const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string } | null>(null);
@@ -146,6 +152,7 @@ export function ChapterChat() {
     let cancelled = false;
 
     async function poll() {
+      if (reloadingRef.current) return;
       try {
         const page = await api.listMessages(chapterId!, cursor.current);
         if (cancelled) return;
@@ -165,7 +172,12 @@ export function ChapterChat() {
           );
         }
       } catch (err) {
-        if (!cancelled) setError(String(err));
+        // One failed poll is usually just a dropped connection (the
+        // browser's bare "TypeError: Failed to fetch" - a phone switching
+        // networks or waking from the background) and the next poll 5s
+        // later picks up where this left off, so it isn't worth a
+        // permanent error on the page. Only a real API error is shown.
+        if (!cancelled && err instanceof ApiError) setError(err.message);
       }
       if (!cancelled) setMessagesLoaded(true);
     }
@@ -270,13 +282,19 @@ export function ChapterChat() {
   async function toggleSelfMute() {
     if (!chapterId) return;
     const next = !selfMuted;
+    reloadingRef.current = true;
+    setReloadingChat(true);
     try {
       await api.setSelfMute(chapterId, next);
       setSelfMuted(next);
-      setMessages([]);
-      cursor.current = undefined;
+      const page = await api.listMessages(chapterId);
+      setMessages(page.messages);
+      cursor.current = page.nextCursor;
     } catch (err) {
       setError(err instanceof Error ? err.message : t("group.couldNotUpdateMutePref"));
+    } finally {
+      reloadingRef.current = false;
+      setReloadingChat(false);
     }
   }
 
@@ -581,12 +599,18 @@ export function ChapterChat() {
         )}
 
         <label className="muted-toggle">
-          <input type="checkbox" checked={selfMuted} onChange={toggleSelfMute} />{" "}
+          <input
+            type="checkbox"
+            checked={selfMuted}
+            onChange={toggleSelfMute}
+            disabled={reloadingChat}
+          />{" "}
           {t("chat.onlyLeaderMessages")}
         </label>
 
         <div className="chat-log" ref={logRef}>
-          {messages.map((m) => {
+          {reloadingChat && <p className="loading">{t("common.loading")}</p>}
+          {(reloadingChat ? [] : messages).map((m) => {
             // senderName was added after chat launched - messages written
             // before that migration have no such field in DynamoDB (it's
             // not backfilled), so this can genuinely be undefined for real
@@ -660,7 +684,9 @@ export function ChapterChat() {
               </div>
             );
           })}
-          {messages.length === 0 && <p className="muted">{t("chat.noMessages")}</p>}
+          {!reloadingChat && messages.length === 0 && (
+            <p className="muted">{t("chat.noMessages")}</p>
+          )}
         </div>
 
         <form className="chat-form" onSubmit={handleSend}>
