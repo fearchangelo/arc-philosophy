@@ -88,7 +88,7 @@ describe("listNearbyMeetings", () => {
     expect(chapters.listChapters).toHaveBeenCalledWith({ lat: 51.05, lng: -114.07 });
   });
 
-  it("excludes the reference chapter itself, even if listChapters echoes it back", async () => {
+  it("excludes the reference chapter itself when searching around it (no location)", async () => {
     vi.mocked(chapters.getChapter).mockResolvedValue(chapter());
     vi.mocked(chapters.listChapters).mockResolvedValue([
       summary({ id: "home", distanceKm: 0 }),
@@ -98,6 +98,18 @@ describe("listNearbyMeetings", () => {
 
     const result = await listNearbyMeetings("home");
     expect(result.map((m) => m.chapterId)).toEqual(["c2"]);
+  });
+
+  it("includes the reference chapter when searching around the member's location", async () => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(chapter());
+    vi.mocked(chapters.listChapters).mockResolvedValue([
+      summary({ id: "home", distanceKm: 0 }),
+      summary({ id: "c2", distanceKm: 60 }),
+    ]);
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([meeting()]);
+
+    const result = await listNearbyMeetings("home", { lat: 1, lng: 1 });
+    expect(result.map((m) => m.chapterId)).toEqual(expect.arrayContaining(["home", "c2"]));
   });
 
   it("filters out chapters beyond the regional radius", async () => {

@@ -27,7 +27,8 @@ export interface NearbyMeeting {
 }
 
 // Home.tsx's "Find more meetings" link (Get Started panel) - the soonest
-// upcoming meeting from every *other* active chapter within
+// upcoming meeting from every active chapter (see the filter below for
+// when the reference chapter itself is included) within
 // NEARBY_RADIUS_KM of the given origin, each paired with the topic that'll
 // actually be live that week (a meeting 2 weeks out doesn't necessarily
 // share this week's topic - getEffectiveTopic is keyed by the meeting's
@@ -52,7 +53,12 @@ export async function listNearbyMeetings(
   if (!home) return [];
 
   const nearby = (await listChapters(origin ?? { lat: home.lat, lng: home.lng }))
-    .filter((c) => c.id !== chapterId)
+    // Searching around the member's real location, their own group's next
+    // meeting counts too (a member with nothing booked was otherwise shown
+    // nothing, even with their own group meeting next week). Searching
+    // around the group's own coordinates (no location), it's "other groups
+    // near mine", so it's left out.
+    .filter((c) => origin !== undefined || c.id !== chapterId)
     .filter((c) => c.status !== "inactive")
     .filter((c) => (c.distanceKm ?? Infinity) <= NEARBY_RADIUS_KM)
     .slice(0, MAX_CHAPTERS_CHECKED);
