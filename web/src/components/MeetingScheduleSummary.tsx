@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { Meeting, RecurrenceRule } from "../lib/types";
 import { formatTime12h, weekdayName } from "../lib/formatMeeting";
-import { locale, t, tn } from "../i18n";
+import { locale, t } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
 
 const INTERVAL_KEYS = {
@@ -64,8 +64,7 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
           {t("schedule.nextMeeting", {
             date: formatPillDate(nextMeeting.date),
             time: formatTime12h(nextMeeting.time),
-          })}{" "}
-          &middot; {tn("meeting.rsvps", nextMeeting.rsvpCount)}
+          })}
         </div>
       )}
     </div>
