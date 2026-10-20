@@ -6,7 +6,7 @@ import type { PendingReport } from "../lib/types";
 import { t } from "../i18n";
 
 // Home.tsx's "Pending reports" row opens this instead of the meeting's
-// page - the same report MeetingReportForm.tsx saves (count + photo
+// page - the attendance report (count + photo
 // together via PUT .../attendance), laid out as a labelled form for a
 // Facilitator catching up on a meeting from the dashboard.
 export function PendingReportModal({

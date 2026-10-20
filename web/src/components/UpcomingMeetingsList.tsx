@@ -2,7 +2,6 @@ import { RsvpButton } from "./RsvpButton";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { MeetingReportForm } from "./MeetingReportForm";
 import { formatTime12h } from "../lib/formatMeeting";
 import { GoogleMapsLink } from "./GoogleMapsLink";
 import type { Meeting, RsvpEntry } from "../lib/types";
@@ -206,8 +205,6 @@ function MeetingDetailCard({
           )}
         </div>
       </div>
-
-      {canModerate && <MeetingReportForm meeting={meeting} />}
 
       {canModerate && meeting.materialized && (
         <button
