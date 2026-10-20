@@ -2846,6 +2846,29 @@ describe("POST /chapters/{chapterId}/meetings/{date}/review", () => {
       "Good session",
     );
   });
+
+  it("refuses to change an existing review with 409", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c1",
+      date: "2026-01-01",
+      userId: "member1",
+      rsvpAt: "x",
+    });
+    vi.mocked(reviews.getReview).mockResolvedValue({ rating: 3 } as never);
+
+    const res = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/review",
+        claims: asMember,
+        pathParameters: { chapterId: "c1", date: "2026-01-01" },
+        body: { rating: 5, comment: "edited" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(409);
+    expect(reviews.submitReview).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /admin/weekly-topic", () => {
@@ -3459,6 +3482,7 @@ describe("GET /me/pending-reviews", () => {
           date: "2026-01-15",
           time: "19:00",
           photoUrl: "https://x/p.jpg",
+          donationUrl: null,
         },
       ]);
       expect(chapters.getChapter).toHaveBeenCalledTimes(1);

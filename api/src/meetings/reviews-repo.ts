@@ -1,11 +1,5 @@
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
-import {
-  GetCommand,
-  PutCommand,
-  QueryCommand,
-  TransactWriteCommand,
-  UpdateCommand,
-} from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE_NAME } from "../lib/dynamo.js";
 import { membershipKey } from "../chapters/membership-repo.js";
 import type { MeetingReview } from "../types.js";
@@ -138,30 +132,12 @@ export async function submitReview(
   } catch (err) {
     if (!(err instanceof TransactionCanceledException)) throw err;
 
-    // Either this is a resubmission (the review already exists - the
-    // common case) or the membership item is missing entirely. Re-fetching
-    // distinguishes them without parsing CancellationReasons: if a review
-    // is there, update it in place; if not, the membership condition must
-    // be what failed, so this genuinely isn't a member.
+    // Either a review already exists (reviews can't be edited - the
+    // handler checks first, so this is only a race) or the membership item
+    // is missing entirely. Re-fetching tells the two apart without parsing
+    // CancellationReasons.
     const existing = await getReview(chapterId, date, userId);
-    if (!existing)
-      throw new Error(`Cannot review: ${userId} is not a member of chapter ${chapterId}`);
-
-    const updated: MeetingReview = { ...existing, rating, comment, updatedAt: now };
-    await ddb.send(
-      new UpdateCommand({
-        TableName: TABLE_NAME,
-        Key: reviewKey(chapterId, date, userId),
-        // "comment" is a DynamoDB reserved keyword (and "rating" one of the
-        // words the docs warn is reserved in some SDK/API versions) - both
-        // need ExpressionAttributeNames or this throws
-        // ValidationException: Invalid UpdateExpression at request time,
-        // not at compile time, so nothing catches it without a real test.
-        UpdateExpression: "SET #rating = :r, #comment = :c, updatedAt = :u",
-        ExpressionAttributeNames: { "#rating": "rating", "#comment": "comment" },
-        ExpressionAttributeValues: { ":r": rating, ":c": comment, ":u": now },
-      }),
-    );
-    return updated;
+    if (existing) throw new Error("You've already reviewed this meeting");
+    throw new Error(`Cannot review: ${userId} is not a member of chapter ${chapterId}`);
   }
 }

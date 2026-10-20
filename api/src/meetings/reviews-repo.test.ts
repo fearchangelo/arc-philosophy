@@ -37,37 +37,16 @@ describe("submitReview", () => {
     expect(call?.TransactItems?.[1].Update?.UpdateExpression).toBe("ADD meetingsAttended :one");
   });
 
-  it("updates rating/comment without re-incrementing attendance on resubmission", async () => {
+  it("refuses a second review instead of editing the first", async () => {
     ddbMock
       .on(TransactWriteCommand)
       .rejects(new TransactionCanceledException({ message: "cancelled", $metadata: {} }));
-    ddbMock.on(GetCommand).resolves({
-      Item: {
-        chapterId: "c1",
-        date: "2026-01-01",
-        userId: "u1",
-        userName: "Alice",
-        rating: 3,
-        comment: "It was ok",
-        createdAt: "2026-01-01T00:00:00.000Z",
-        updatedAt: "2026-01-01T00:00:00.000Z",
-      },
-    });
-    ddbMock.on(UpdateCommand).resolves({});
+    ddbMock.on(GetCommand).resolves({ Item: { chapterId: "c1", userId: "u1", rating: 3 } });
 
-    const result = await submitReview("c1", "2026-01-01", "u1", "Alice", 5, "Actually great!");
-
-    expect(result.rating).toBe(5);
-    expect(result.comment).toBe("Actually great!");
-    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(1);
-    // Regression check: "rating" and "comment" are DynamoDB reserved
-    // keywords - aws-sdk-client-mock doesn't validate that, so this only
-    // catches a regression by asserting the expression aliases them via
-    // ExpressionAttributeNames rather than using the bare words.
-    const update = ddbMock.commandCalls(UpdateCommand)[0].args[0].input;
-    expect(update.ExpressionAttributeNames).toEqual({ "#rating": "rating", "#comment": "comment" });
-    expect(update.UpdateExpression).toContain("#rating");
-    expect(update.UpdateExpression).toContain("#comment");
+    await expect(submitReview("c1", "2026-01-01", "u1", "Alice", 5, "x")).rejects.toThrow(
+      /already reviewed/,
+    );
+    expect(ddbMock.commandCalls(UpdateCommand)).toHaveLength(0);
   });
 
   it("throws a clear error when the transaction fails and there's no existing review (not a member)", async () => {
