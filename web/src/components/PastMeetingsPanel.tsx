@@ -74,23 +74,22 @@ function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: Pa
       ? meeting.reviews.reduce((sum, r) => sum + r.rating, 0) / meeting.reviews.length
       : null;
 
+  // Always the same two lines - the date, then attendance · rating ·
+  // topic - so every row looks alike whatever it has to say.
+  const details = [
+    meeting.attendanceCount !== null
+      ? t("meeting.attended", { count: meeting.attendanceCount })
+      : t("meeting.attendanceNotReported"),
+    avgRating !== null ? `${avgRating.toFixed(1)}★ (${meeting.reviews.length})` : null,
+    meeting.topic ? t("pastMeetings.topic", { topic: meeting.topic }) : null,
+  ].filter(Boolean);
+
   return (
-    <li className="link-row">
+    <li className="link-row stacked">
       <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
         {formatPastDate(meeting.date)}
-        {meeting.topic && (
-          <span className="distance">
-            {" "}
-            &mdash; {t("pastMeetings.topic", { topic: meeting.topic })}
-          </span>
-        )}
       </Link>
-      <span className="distance">
-        {meeting.attendanceCount !== null
-          ? t("meeting.attended", { count: meeting.attendanceCount })
-          : t("meeting.attendanceNotReported")}
-        {avgRating !== null && ` · ${avgRating.toFixed(1)}★ (${meeting.reviews.length})`}
-      </span>
+      <span className="distance">{details.join(" · ")}</span>
     </li>
   );
 }

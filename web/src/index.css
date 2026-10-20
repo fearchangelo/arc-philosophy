@@ -799,6 +799,13 @@ h3 {
   row-gap: 4px;
 }
 
+/* Name on top, details always on the line below (PastMeetingsPanel.tsx) -
+   rather than beside it when they happen to fit. */
+.chapter-list li.link-row.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .chapter-list li.link-row > a {
   flex: 1 1 auto;
 }
