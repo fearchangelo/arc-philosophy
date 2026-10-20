@@ -953,6 +953,13 @@ h3 {
   color: var(--muted);
 }
 
+.chat-message .chat-actions {
+  display: flex;
+  gap: 14px;
+  margin: -2px 0 6px;
+  font-size: 12px;
+}
+
 .chat-message .bubble {
   flex: 1;
   min-width: 0;
@@ -1364,6 +1371,11 @@ select:focus {
 
 .chat-message .text-btn {
   margin-left: 8px;
+}
+
+.chat-message .chat-actions .text-btn {
+  margin-left: 0;
+  padding: 0;
 }
 
 .meeting-pills {

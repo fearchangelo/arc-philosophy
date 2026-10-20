@@ -657,28 +657,34 @@ export function ChapterChat() {
                     <strong>{firstNameLastInitial(senderName)}</strong>
                     {m.senderRole !== "member" && ` · ${roleLabel(m.senderRole)}`} &middot;{" "}
                     {new Date(m.sentAt).toLocaleTimeString(locale())}
-                    {canModerate && m.senderRole === "member" && (
-                      <button className="text-btn" onClick={() => handleMute(m.senderId)}>
-                        {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
-                      </button>
-                    )}
-                    {canModerate && (
-                      <button className="text-btn" onClick={() => setDeletingMessage(m)}>
-                        {t("common.delete")}
-                      </button>
-                    )}
-                    {flags.reporting && m.senderId !== userId && (
-                      <button
-                        className="text-btn"
-                        onClick={() => {
-                          setReportTarget({ userId: m.senderId, name: senderName });
-                          setReportError(null);
-                        }}
-                      >
-                        {t("chat.report")}
-                      </button>
-                    )}
                   </div>
+                  {/* Always their own line under the name, never squeezed
+                      in beside the time. */}
+                  {(canModerate || (flags.reporting && m.senderId !== userId)) && (
+                    <div className="chat-actions">
+                      {canModerate && m.senderRole === "member" && (
+                        <button className="text-btn" onClick={() => handleMute(m.senderId)}>
+                          {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
+                        </button>
+                      )}
+                      {canModerate && (
+                        <button className="text-btn" onClick={() => setDeletingMessage(m)}>
+                          {t("common.delete")}
+                        </button>
+                      )}
+                      {flags.reporting && m.senderId !== userId && (
+                        <button
+                          className="text-btn"
+                          onClick={() => {
+                            setReportTarget({ userId: m.senderId, name: senderName });
+                            setReportError(null);
+                          }}
+                        >
+                          {t("chat.report")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="text">{m.text}</div>
                 </div>
               </div>
