@@ -7,6 +7,7 @@ import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { AnnouncementAudience, Chapter, ChapterSummary, Membership } from "../lib/types";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { t, tn } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 type AudienceType = AnnouncementAudience["type"];
@@ -38,9 +39,7 @@ function PickGroup() {
 
   return (
     <div className="page">
-      <Link className="link-btn" style={{ display: "inline-block", marginBottom: 12 }} to="/inbox">
-        {t("inbox.back")}
-      </Link>
+      <BackLink to="/inbox" />
       <h2>{t("inbox.contactMembers")}</h2>
       {error && <p className="error">{error}</p>}
       {groups && groups.length === 0 && <p className="muted">{t("inbox.noGroupsToContact")}</p>}
@@ -204,13 +203,7 @@ function ContactForm({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="page">
-      <Link
-        className="link-btn"
-        style={{ display: "inline-block", marginBottom: 12 }}
-        to={`/chapters/${chapterId}`}
-      >
-        {t("inbox.backToGroup")}
-      </Link>
+      <BackLink to={`/chapters/${chapterId}`} />
       <h2>
         {t("inbox.contactMembersIn", { group: chapter.name })} {flag}
       </h2>

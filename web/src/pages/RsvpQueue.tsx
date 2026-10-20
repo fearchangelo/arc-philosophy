@@ -7,6 +7,7 @@ import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistorySt
 import { MemberHistoryModal } from "../components/MemberHistoryModal";
 import type { Chapter, MeetingWithReviews, MemberHistory, RsvpQueue as Queue } from "../lib/types";
 import { t } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 type Sort = "risk" | "time" | "name";
@@ -87,9 +88,10 @@ export function RsvpQueue() {
 
   return (
     <div className="page">
-      <Link className="link-btn" to={`/chapters/${chapterId}/meetings/${date}`}>
-        {t("meeting.backToMeeting")}
-      </Link>
+      <BackLink
+        to={`/chapters/${chapterId}/meetings/${date}`}
+        style={{ display: "inline-block" }}
+      />
       <div className="page-header" style={{ marginTop: 8 }}>
         <div>
           <h2>{t("rsvpQueue.title")}</h2>

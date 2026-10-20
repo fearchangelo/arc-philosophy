@@ -48,6 +48,7 @@ import { NewMeeting } from "./pages/NewMeeting";
 import { RsvpQueue } from "./pages/RsvpQueue";
 import { CheckIn } from "./pages/CheckIn";
 import { RsvpReport } from "./pages/RsvpReport";
+import { HistoryTracker } from "./components/BackLink";
 import { Profile } from "./pages/Profile";
 
 // A shared link in the sharer's language - /pt/chapters/<id>[/meetings/<date>]
@@ -91,6 +92,7 @@ export function App() {
             fresh boundary instead of staying stuck on the error screen. */}
         <ErrorBoundary key={location.pathname}>
           <PageReadyGate key={location.pathname}>
+            <HistoryTracker />
             <Routes>
               <Route
                 path="/"

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, INBOX_CHANGED_EVENT } from "../lib/api";
 import type { ChapterSummary } from "../lib/types";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { t } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 // A Member's feedback or question to one of their groups' Facilitators
@@ -48,9 +49,7 @@ export function NewInboxMessage() {
 
   return (
     <div className="page">
-      <Link className="link-btn" style={{ display: "inline-block", marginBottom: 12 }} to="/inbox">
-        {t("inbox.back")}
-      </Link>
+      <BackLink to="/inbox" />
       <h2>{t("inbox.messageFacilitators")}</h2>
       <p className="hint" style={{ marginTop: -8 }}>
         {t("inbox.messageFacilitatorsHint")}

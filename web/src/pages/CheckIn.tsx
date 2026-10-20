@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatMeetingDate } from "../lib/formatMeeting";
 import { recordPill } from "../lib/rsvpHistory";
 import type { Chapter, CheckInData, CheckInPerson } from "../lib/types";
 import { t } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 type Outcome = "no_show" | "excused" | "here";
@@ -167,9 +168,7 @@ export function CheckIn() {
 
   return (
     <div className="page" style={{ maxWidth: 640 }}>
-      <Link className="link-btn" to={meetingPath}>
-        {t("meeting.backToMeeting")}
-      </Link>
+      <BackLink to={meetingPath} style={{ display: "inline-block" }} />
       <h2 style={{ marginBottom: 0 }}>
         {step === "list" ? t("checkIn.title") : t("checkIn.finishTitle")}
       </h2>

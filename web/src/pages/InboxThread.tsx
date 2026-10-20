@@ -7,6 +7,7 @@ import { renderMarkdown } from "../lib/renderMarkdown";
 import type { InboxMessage, InboxThread as Thread } from "../lib/types";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { locale, t, tn } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 function formatWhen(at: string): string {
@@ -70,9 +71,7 @@ export function InboxThread() {
 
   return (
     <div className="page">
-      <Link className="link-btn" style={{ display: "inline-block", marginBottom: 12 }} to="/inbox">
-        {t("inbox.back")}
-      </Link>
+      <BackLink to="/inbox" />
       <h2 style={{ marginBottom: 4 }}>{thread.subject}</h2>
       <p className="hint" style={{ marginTop: 0 }}>
         {thread.kind === "announcement"

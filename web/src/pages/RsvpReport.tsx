@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { buildCsv, patternText } from "../lib/rsvpHistory";
 import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistoryStrip";
 import { MemberHistoryModal } from "../components/MemberHistoryModal";
 import type { Chapter, RsvpReport as Report } from "../lib/types";
 import { t } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 const PERIODS = [8, 12, 26, 52];
@@ -70,9 +71,7 @@ export function RsvpReport() {
 
   return (
     <div className="page">
-      <Link className="link-btn" to={`/chapters/${chapterId}`}>
-        {t("meeting.backToGroup")}
-      </Link>
+      <BackLink to={`/chapters/${chapterId}`} style={{ display: "inline-block" }} />
       <div className="page-header" style={{ marginTop: 8 }}>
         <div>
           <h2>{t("rsvpReport.title")}</h2>

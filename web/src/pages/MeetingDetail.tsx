@@ -34,6 +34,7 @@ import { LineIcon as Icon } from "../components/LineIcon";
 import { RsvpButton, hasRsvpOrPlace } from "../components/RsvpButton";
 import { flagForCountryName } from "../lib/countryCodes";
 import { locale, t, tn, Trans } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 function formatPillDate(date: string): string {
@@ -398,15 +399,7 @@ export function MeetingDetail() {
         : null;
     return (
       <div className="page md-page">
-        {token && (
-          <Link
-            className="link-btn"
-            style={{ display: "inline-block", marginBottom: 12 }}
-            to="/meetings/mine"
-          >
-            {t("nav.backToMeetings")}
-          </Link>
-        )}
+        {token && <BackLink to="/meetings/mine" />}
         {groupCard}
 
         {pastPhoto && (
@@ -524,15 +517,7 @@ export function MeetingDetail() {
     <div className="page md-page">
       {/* /meetings/mine needs sign-in - a signed-out visitor from a shared
           link has nowhere to go back to. */}
-      {token && (
-        <Link
-          className="link-btn"
-          style={{ display: "inline-block", marginBottom: 12 }}
-          to="/meetings/mine"
-        >
-          {t("nav.backToMeetings")}
-        </Link>
-      )}
+      {token && <BackLink to="/meetings/mine" />}
       {(heroImage || canceled || (token && meeting.facilitating)) && (
         <div className="md-hero">
           {heroImage && <img src={heroImage} alt={t("meeting.groupPhotoAlt")} />}

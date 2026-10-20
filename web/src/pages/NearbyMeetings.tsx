@@ -5,6 +5,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { NearbyMeeting } from "../lib/types";
 import { t, tn } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
@@ -70,9 +71,7 @@ export function NearbyMeetings() {
     <div className="page">
       <div className="page-header">
         <h2>{t("nearby.title")}</h2>
-        <Link className="link-btn" to="/">
-          {t("nearby.backHome")}
-        </Link>
+        <BackLink to="/" style={{}} />
       </div>
       {originLabel && (
         <p className="hint" style={{ marginTop: -8 }}>
