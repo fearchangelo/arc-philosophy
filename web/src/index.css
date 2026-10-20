@@ -809,11 +809,15 @@ h3 {
    date and attendance on their own lines underneath. */
 .chapter-list li.link-row.past-meeting-row {
   flex-wrap: nowrap;
+  /* Not .chapter-list li's space-between - that pushed a short title's
+     text block to the far right while long ones filled the row. */
+  justify-content: flex-start;
   align-items: center;
   gap: 14px;
 }
 
 .past-meeting-row .past-meeting-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
