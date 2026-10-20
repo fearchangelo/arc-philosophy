@@ -10,7 +10,7 @@ import {
 } from "../lib/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
-import { MeetingReportForm } from "../components/MeetingReportForm";
+import { PendingReportModal } from "../components/PendingReportModal";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { StarRating } from "../components/StarRating";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
@@ -86,6 +86,7 @@ export function MeetingDetail() {
   const [upcoming, setUpcoming] = useState<Meeting[]>([]);
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const topicRef = useRef<HTMLElement>(null);
   const [topicFlash, setTopicFlash] = useState(false);
 
@@ -406,14 +407,16 @@ export function MeetingDetail() {
             {t("nav.backToMeetings")}
           </Link>
         )}
+        {groupCard}
+
         {pastPhoto && (
           <div className="md-hero">
             <img src={pastPhoto} alt={t("meeting.groupPhotoAlt")} />
           </div>
         )}
 
-        {groupCard}
-
+        {/* Date and topic as two compact rows - no time, no topic
+            questions; the topic's picture is just the row's thumbnail. */}
         <div className="md-rows">
           <div className="md-row">
             <span className="md-row-icon">
@@ -421,17 +424,25 @@ export function MeetingDetail() {
             </span>
             <div className="md-row-text">
               <strong>{formatFullDate(meeting.date)}</strong>
-              <span>{formatTime12h(meeting.time)}</span>
+            </div>
+          </div>
+          <div className="md-row">
+            {topicImage ? (
+              <span className="md-row-icon thumb">
+                <img src={topicImage} alt="" />
+              </span>
+            ) : (
+              <span className="md-row-icon">
+                <Icon name="book" />
+              </span>
+            )}
+            <div className="md-row-text">
+              <strong>
+                {t("meeting.topicLine", { topic: displayTopicName ?? t("meeting.tbd") })}
+              </strong>
             </div>
           </div>
         </div>
-
-        <section className="md-section md-topic-section">
-          <h3>
-            {t("meeting.topic")}: {displayTopicName ?? t("meeting.tbd")}
-          </h3>
-          {topicImage && <img className="md-topic-image" src={topicImage} alt="" />}
-        </section>
 
         {people}
 
@@ -460,29 +471,48 @@ export function MeetingDetail() {
           )}
         </section>
 
-        {canModerate && (
-          <div className="admin-panel">
-            <h3>{t("meeting.attendanceAndPhoto")}</h3>
-            <MeetingReportForm
-              key={`${meeting.materialized}-${meeting.materialized ? meeting.attendanceCount : ""}`}
-              meeting={meeting}
-              onSaved={refresh}
+        {(meeting.rsvped || meeting.reviews.length > 0) && (
+          <section className="md-section">
+            <h3>{t("meeting.reviewsTitle")}</h3>
+            <MeetingReviewSection
+              reviews={meeting.reviews}
+              userId={userId}
+              canReview={meeting.rsvped}
+              onRate={handleRate}
+              donationUrl={flags.donations ? (chapter?.donationUrl ?? null) : null}
+              hideIneligibleNote
             />
-          </div>
+          </section>
         )}
 
-        <section className="md-section">
-          <h3>{t("meeting.rateAndReview")}</h3>
-          <MeetingReviewSection
-            reviews={meeting.reviews}
-            userId={userId}
-            canReview={meeting.rsvped}
-            onRate={handleRate}
-            donationUrl={flags.donations ? (chapter?.donationUrl ?? null) : null}
-          />
-        </section>
+        {/* Same popup a Facilitator reports from on Home - the last thing
+            on the page, since it's only for whoever ran the meeting. */}
+        {canModerate && chapter && (
+          <button type="button" className="btn md-report-btn" onClick={() => setReportOpen(true)}>
+            {t("meeting.attendanceAndPhoto")}
+          </button>
+        )}
 
         {error && <p className="error">{error}</p>}
+
+        {reportOpen && chapter && (
+          <PendingReportModal
+            report={{
+              chapterId: chapter.id,
+              chapterName: chapter.name,
+              country: chapter.country,
+              date: meeting.date,
+              time: meeting.time,
+              rsvpCount: meeting.rsvpCount,
+              attendanceCount: attendance,
+              photoUrl: meeting.materialized ? meeting.photoUrl : null,
+              attendanceReported: attendance !== null,
+              photoUploaded: Boolean(meeting.materialized && meeting.photoUrl),
+            }}
+            onClose={() => setReportOpen(false)}
+            onSaved={refresh}
+          />
+        )}
       </div>
     );
   }
@@ -739,49 +769,6 @@ export function MeetingDetail() {
         )}
         <GoogleMapsLink address={meeting.address} />
       </section>
-
-      {isPast && meeting.status !== "canceled" && canModerate && (
-        <div className="admin-panel">
-          <h3>{t("meeting.attendanceAndPhoto")}</h3>
-          {/* Keyed by what's saved so a refresh after Save re-seeds the
-              form from the server's copy. */}
-          <MeetingReportForm
-            key={`${meeting.materialized}-${meeting.materialized ? meeting.attendanceCount : ""}`}
-            meeting={meeting}
-            onSaved={refresh}
-          />
-        </div>
-      )}
-
-      {isPast && meeting.status !== "canceled" && (
-        <div className="admin-panel">
-          <h3>{t("meeting.rateAndReview")}</h3>
-          <p className="muted" style={{ marginTop: 0 }}>
-            {meeting.materialized && meeting.attendanceCount !== null
-              ? t("meeting.attended", { count: meeting.attendanceCount })
-              : t("meeting.attendanceNotReported")}
-          </p>
-          {meeting.materialized && meeting.photoUrl && (
-            <img
-              src={meeting.photoUrl}
-              alt={t("meeting.groupPhotoAlt")}
-              style={{
-                maxWidth: "100%",
-                display: "block",
-                marginBottom: 14,
-                borderRadius: "var(--radius-md)",
-              }}
-            />
-          )}
-          <MeetingReviewSection
-            reviews={meeting.reviews}
-            userId={userId}
-            canReview={meeting.rsvped}
-            onRate={handleRate}
-            donationUrl={flags.donations ? (chapter?.donationUrl ?? null) : null}
-          />
-        </div>
-      )}
 
       {error && <p className="error">{error}</p>}
 

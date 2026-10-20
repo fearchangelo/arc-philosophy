@@ -19,6 +19,7 @@ export function MeetingReviewSection({
   canReview,
   onRate,
   donationUrl,
+  hideIneligibleNote,
 }: {
   reviews: MeetingReview[];
   userId: string;
@@ -28,6 +29,9 @@ export function MeetingReviewSection({
    *  offer to donate" - null when the donations flag is off or this
    *  chapter has no Zeffy URL set, in which case nothing renders. */
   donationUrl?: string | null;
+  /** Skips the "only members who RSVP'd can review" note (MeetingDetail.tsx's
+   *  past-meeting view, which just shows the reviews). */
+  hideIneligibleNote?: boolean;
 }) {
   const myReview = reviews.find((r) => r.userId === userId);
   const otherReviews = reviews.filter((r) => r.userId !== userId);
@@ -90,7 +94,8 @@ export function MeetingReviewSection({
           {error && <p className="error">{error}</p>}
         </form>
       ) : (
-        !myReview && (
+        !myReview &&
+        !hideIneligibleNote && (
           <p className="muted" style={{ margin: 0 }}>
             {t("review.onlyRsvped")}
           </p>

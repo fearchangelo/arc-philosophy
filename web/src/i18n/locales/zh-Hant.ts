@@ -475,6 +475,7 @@ export const zhHant: Messages = {
   "meeting.rateAndReview": "評分與心得",
   "meeting.rsvps_one": "{count} 人報名",
   "meeting.rsvps_other": "{count} 人報名",
+  "meeting.reviewsTitle": "評論",
   "meeting.reviews_one": "{count} 則評論",
   "meeting.reviews_other": "{count} 則評論",
   "meeting.seeTopic": "查看問題",

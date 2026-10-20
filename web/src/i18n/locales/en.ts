@@ -498,6 +498,7 @@ export const en = {
   "meeting.rateAndReview": "Rate & Review",
   "meeting.rsvps_one": "{count} RSVP",
   "meeting.rsvps_other": "{count} RSVPs",
+  "meeting.reviewsTitle": "Reviews",
   "meeting.reviews_one": "{count} review",
   "meeting.reviews_other": "{count} reviews",
   "meeting.seeTopic": "See the questions",

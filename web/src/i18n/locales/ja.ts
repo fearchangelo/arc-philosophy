@@ -499,6 +499,7 @@ export const ja: Messages = {
   "meeting.rateAndReview": "評価とレビュー",
   "meeting.rsvps_one": "参加表明 {count}人",
   "meeting.rsvps_other": "参加表明 {count}人",
+  "meeting.reviewsTitle": "レビュー",
   "meeting.reviews_one": "{count}件のレビュー",
   "meeting.reviews_other": "{count}件のレビュー",
   "meeting.seeTopic": "質問を見る",

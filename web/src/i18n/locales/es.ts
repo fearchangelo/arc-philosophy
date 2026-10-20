@@ -504,6 +504,7 @@ export const es: Messages = {
   "meeting.rateAndReview": "Valorar y opinar",
   "meeting.rsvps_one": "{count} confirmación",
   "meeting.rsvps_other": "{count} confirmaciones",
+  "meeting.reviewsTitle": "Reseñas",
   "meeting.reviews_one": "{count} reseña",
   "meeting.reviews_other": "{count} reseñas",
   "meeting.seeTopic": "Ver las preguntas",

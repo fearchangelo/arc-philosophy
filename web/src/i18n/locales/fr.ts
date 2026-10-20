@@ -513,6 +513,7 @@ export const fr: Messages = {
   "meeting.rateAndReview": "Noter et commenter",
   "meeting.rsvps_one": "{count} inscrit",
   "meeting.rsvps_other": "{count} inscrits",
+  "meeting.reviewsTitle": "Avis",
   "meeting.reviews_one": "{count} avis",
   "meeting.reviews_other": "{count} avis",
   "meeting.seeTopic": "Voir les questions",

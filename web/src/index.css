@@ -2665,6 +2665,12 @@ h2.meeting-date {
   font-size: 17px;
 }
 
+.md-report-btn {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+}
+
 .md-rating {
   display: flex;
   align-items: center;
