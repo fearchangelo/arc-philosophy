@@ -483,6 +483,8 @@ export const fr: Messages = {
   "meeting.attendanceAndPhoto": "Présence et photo de groupe",
   "meeting.attendanceNotReported": "Présence non déclarée",
   "meeting.attended": "{count} présents",
+  "meeting.peopleAttended_one": "{count} personne a participé à cette rencontre.",
+  "meeting.peopleAttended_other": "{count} personnes ont participé à cette rencontre.",
   "meeting.backToGroup": "Retour au groupe",
   "meeting.backToMeeting": "Retour à la rencontre",
   "meeting.calendarTitle": "Rencontre {name}",
@@ -511,6 +513,8 @@ export const fr: Messages = {
   "meeting.rateAndReview": "Noter et commenter",
   "meeting.rsvps_one": "{count} inscrit",
   "meeting.rsvps_other": "{count} inscrits",
+  "meeting.reviews_one": "{count} avis",
+  "meeting.reviews_other": "{count} avis",
   "meeting.seeTopic": "Voir les questions",
   "meeting.seeTopicImage": "Voir l'image en entier",
   "meeting.shareTitle": "Rencontre {name}",
@@ -817,7 +821,8 @@ export const fr: Messages = {
   "users.role": "Rôle",
   "users.testNewUser": "Utilisateur de test",
   "weeklyTopic.allGroups": "Tous les groupes",
-  "weeklyTopic.allGroupsHint": "Tous les groupes reçoivent ce sujet, sauf ceux qui ont déjà leur propre sujet cette semaine.",
+  "weeklyTopic.allGroupsHint":
+    "Tous les groupes reçoivent ce sujet, sauf ceux qui ont déjà leur propre sujet cette semaine.",
   "weeklyTopic.appliesTo": "Appliquer à",
   "weeklyTopic.couldNotPublish": "Impossible de publier le sujet",
   "weeklyTopic.intro":
@@ -832,7 +837,8 @@ export const fr: Messages = {
   "weeklyTopic.publishedSelected": "Publié dans {count} groupes sélectionnés.",
   "weeklyTopic.publishing": "Publication…",
   "weeklyTopic.selectGroups": "Choisir des groupes",
-  "weeklyTopic.selectGroupsHint": "Seuls les groupes cochés reçoivent ce sujet. Utile pour proposer un autre sujet dans certains groupes.",
+  "weeklyTopic.selectGroupsHint":
+    "Seuls les groupes cochés reçoivent ce sujet. Utile pour proposer un autre sujet dans certains groupes.",
   "weeklyTopic.title": "Publier le sujet de la semaine",
   "weeklyTopic.topicTitle": "Titre du sujet",
   "editGroup.logoHint": "Affiché sur la page du groupe.",

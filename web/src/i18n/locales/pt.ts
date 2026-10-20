@@ -477,6 +477,8 @@ export const pt: Messages = {
   "meeting.attendanceAndPhoto": "Presença e foto do grupo",
   "meeting.attendanceNotReported": "Presença não informada",
   "meeting.attended": "{count} presentes",
+  "meeting.peopleAttended_one": "{count} pessoa participou deste encontro.",
+  "meeting.peopleAttended_other": "{count} pessoas participaram deste encontro.",
   "meeting.backToGroup": "Voltar ao grupo",
   "meeting.backToMeeting": "Voltar ao encontro",
   "meeting.calendarTitle": "Encontro de {name}",
@@ -504,6 +506,8 @@ export const pt: Messages = {
   "meeting.rateAndReview": "Avaliar",
   "meeting.rsvps_one": "{count} confirmação",
   "meeting.rsvps_other": "{count} confirmações",
+  "meeting.reviews_one": "{count} avaliação",
+  "meeting.reviews_other": "{count} avaliações",
   "meeting.seeTopic": "Ver as perguntas",
   "meeting.seeTopicImage": "Ver a imagem completa",
   "meeting.shareTitle": "Encontro de {name}",
@@ -807,11 +811,12 @@ export const pt: Messages = {
   "users.role": "Papel",
   "users.testNewUser": "Usuário de teste",
   "weeklyTopic.allGroups": "Todos os grupos",
-  "weeklyTopic.allGroupsHint": "Todos os grupos recebem este tema, exceto os que já têm um tema próprio esta semana.",
+  "weeklyTopic.allGroupsHint":
+    "Todos os grupos recebem este tema, exceto os que já têm um tema próprio esta semana.",
   "weeklyTopic.appliesTo": "Aplicar a",
   "weeklyTopic.couldNotPublish": "Não foi possível publicar o tema",
   "weeklyTopic.intro":
-    "Publicado no chat de cada grupo e exibido nos encontros desta semana. Um grupo que já recebeu um tema próprio esta semana por \"Selecionar grupos\" continua com ele.",
+    'Publicado no chat de cada grupo e exibido nos encontros desta semana. Um grupo que já recebeu um tema próprio esta semana por "Selecionar grupos" continua com ele.',
   "weeklyTopic.manageCatalog": "Gerenciar o catálogo de temas",
   "weeklyTopic.needGroups": "Selecione pelo menos um grupo",
   "weeklyTopic.needImage":
@@ -822,7 +827,8 @@ export const pt: Messages = {
   "weeklyTopic.publishedSelected": "Publicado em {count} grupos selecionados.",
   "weeklyTopic.publishing": "Publicando…",
   "weeklyTopic.selectGroups": "Selecionar grupos",
-  "weeklyTopic.selectGroupsHint": "Só os grupos marcados recebem este tema. Use para ter um tema diferente em alguns grupos.",
+  "weeklyTopic.selectGroupsHint":
+    "Só os grupos marcados recebem este tema. Use para ter um tema diferente em alguns grupos.",
   "weeklyTopic.title": "Publicar tema da semana",
   "weeklyTopic.topicTitle": "Título do tema",
   "editGroup.logoHint": "Aparece na página do grupo.",

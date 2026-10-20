@@ -475,6 +475,8 @@ export const es: Messages = {
   "meeting.attendanceAndPhoto": "Asistencia y foto del grupo",
   "meeting.attendanceNotReported": "Asistencia sin reportar",
   "meeting.attended": "{count} asistieron",
+  "meeting.peopleAttended_one": "{count} persona asistió a esta reunión.",
+  "meeting.peopleAttended_other": "{count} personas asistieron a esta reunión.",
   "meeting.backToGroup": "Volver al grupo",
   "meeting.backToMeeting": "Volver al encuentro",
   "meeting.calendarTitle": "Encuentro de {name}",
@@ -502,6 +504,8 @@ export const es: Messages = {
   "meeting.rateAndReview": "Valorar y opinar",
   "meeting.rsvps_one": "{count} confirmación",
   "meeting.rsvps_other": "{count} confirmaciones",
+  "meeting.reviews_one": "{count} reseña",
+  "meeting.reviews_other": "{count} reseñas",
   "meeting.seeTopic": "Ver las preguntas",
   "meeting.seeTopicImage": "Ver la imagen completa",
   "meeting.shareTitle": "Encuentro de {name}",
@@ -805,7 +809,8 @@ export const es: Messages = {
   "users.role": "Rol",
   "users.testNewUser": "Usuario de prueba",
   "weeklyTopic.allGroups": "Todos los grupos",
-  "weeklyTopic.allGroupsHint": "Todos los grupos reciben este tema, salvo los que ya tienen su propio tema esta semana.",
+  "weeklyTopic.allGroupsHint":
+    "Todos los grupos reciben este tema, salvo los que ya tienen su propio tema esta semana.",
   "weeklyTopic.appliesTo": "Aplicar a",
   "weeklyTopic.couldNotPublish": "No se pudo publicar el tema",
   "weeklyTopic.intro":
@@ -819,7 +824,8 @@ export const es: Messages = {
   "weeklyTopic.publishedSelected": "Publicado en {count} grupos seleccionados.",
   "weeklyTopic.publishing": "Publicando…",
   "weeklyTopic.selectGroups": "Seleccionar grupos",
-  "weeklyTopic.selectGroupsHint": "Solo los grupos que marques reciben este tema. Úsalo para tener un tema distinto en algunos grupos.",
+  "weeklyTopic.selectGroupsHint":
+    "Solo los grupos que marques reciben este tema. Úsalo para tener un tema distinto en algunos grupos.",
   "weeklyTopic.title": "Publicar tema semanal",
   "weeklyTopic.topicTitle": "Título del tema",
   "editGroup.logoHint": "Se muestra en la página del grupo.",

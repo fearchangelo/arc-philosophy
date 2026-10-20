@@ -481,6 +481,8 @@ export const de: Messages = {
   "meeting.attendanceAndPhoto": "Teilnahme & Gruppenfoto",
   "meeting.attendanceNotReported": "Teilnahme nicht gemeldet",
   "meeting.attended": "{count} teilgenommen",
+  "meeting.peopleAttended_one": "{count} Person hat an diesem Treffen teilgenommen.",
+  "meeting.peopleAttended_other": "{count} Personen haben an diesem Treffen teilgenommen.",
   "meeting.backToGroup": "Zurück zur Gruppe",
   "meeting.backToMeeting": "Zurück zum Treffen",
   "meeting.calendarTitle": "Treffen: {name}",
@@ -508,6 +510,8 @@ export const de: Messages = {
   "meeting.rateAndReview": "Bewerten",
   "meeting.rsvps_one": "{count} Zusage",
   "meeting.rsvps_other": "{count} Zusagen",
+  "meeting.reviews_one": "{count} Bewertung",
+  "meeting.reviews_other": "{count} Bewertungen",
   "meeting.seeTopic": "Zu den Fragen",
   "meeting.seeTopicImage": "Zur ganzen Grafik",
   "meeting.shareTitle": "Treffen: {name}",
@@ -813,7 +817,8 @@ export const de: Messages = {
   "users.role": "Rolle",
   "users.testNewUser": "Test-Neunutzer",
   "weeklyTopic.allGroups": "Alle Gruppen",
-  "weeklyTopic.allGroupsHint": "Jede Gruppe bekommt dieses Thema, außer Gruppen, die diese Woche schon ein eigenes Thema haben.",
+  "weeklyTopic.allGroupsHint":
+    "Jede Gruppe bekommt dieses Thema, außer Gruppen, die diese Woche schon ein eigenes Thema haben.",
   "weeklyTopic.appliesTo": "Gilt für",
   "weeklyTopic.couldNotPublish": "Das Thema konnte nicht veröffentlicht werden",
   "weeklyTopic.intro":
@@ -829,7 +834,8 @@ export const de: Messages = {
   "weeklyTopic.publishedSelected": "In {count} ausgewählten Gruppen veröffentlicht.",
   "weeklyTopic.publishing": "Wird veröffentlicht…",
   "weeklyTopic.selectGroups": "Gruppen auswählen",
-  "weeklyTopic.selectGroupsHint": "Nur die angekreuzten Gruppen bekommen dieses Thema. So kann in einigen Gruppen ein anderes Thema laufen.",
+  "weeklyTopic.selectGroupsHint":
+    "Nur die angekreuzten Gruppen bekommen dieses Thema. So kann in einigen Gruppen ein anderes Thema laufen.",
   "weeklyTopic.title": "Wochenthema veröffentlichen",
   "weeklyTopic.topicTitle": "Titel des Themas",
   "editGroup.logoHint": "Wird auf der Gruppenseite angezeigt.",

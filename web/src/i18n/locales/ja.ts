@@ -470,6 +470,8 @@ export const ja: Messages = {
   "meeting.attendanceAndPhoto": "参加者数とグループ写真",
   "meeting.attendanceNotReported": "参加者数は未報告",
   "meeting.attended": "{count}人参加",
+  "meeting.peopleAttended_one": "このミーティングには{count}人が参加しました。",
+  "meeting.peopleAttended_other": "このミーティングには{count}人が参加しました。",
   "meeting.backToGroup": "グループに戻る",
   "meeting.backToMeeting": "ミートアップに戻る",
   "meeting.calendarTitle": "{name}のミートアップ",
@@ -497,6 +499,8 @@ export const ja: Messages = {
   "meeting.rateAndReview": "評価とレビュー",
   "meeting.rsvps_one": "参加表明 {count}人",
   "meeting.rsvps_other": "参加表明 {count}人",
+  "meeting.reviews_one": "{count}件のレビュー",
+  "meeting.reviews_other": "{count}件のレビュー",
   "meeting.seeTopic": "質問を見る",
   "meeting.seeTopicImage": "画像を大きく見る",
   "meeting.shareTitle": "{name}のミートアップ",
@@ -797,7 +801,8 @@ export const ja: Messages = {
   "users.role": "役割",
   "users.testNewUser": "テスト用新規ユーザー",
   "weeklyTopic.allGroups": "すべてのグループ",
-  "weeklyTopic.allGroupsHint": "今週すでに独自のテーマがあるグループを除き、すべてのグループにこのテーマを適用します。",
+  "weeklyTopic.allGroupsHint":
+    "今週すでに独自のテーマがあるグループを除き、すべてのグループにこのテーマを適用します。",
   "weeklyTopic.appliesTo": "適用先",
   "weeklyTopic.couldNotPublish": "テーマを公開できませんでした",
   "weeklyTopic.intro":
@@ -813,7 +818,8 @@ export const ja: Messages = {
   "weeklyTopic.publishedSelected": "選択した{count}グループに公開しました。",
   "weeklyTopic.publishing": "公開中…",
   "weeklyTopic.selectGroups": "グループを選択",
-  "weeklyTopic.selectGroupsHint": "チェックしたグループだけにこのテーマを適用します。一部のグループで別のテーマを行うときに使います。",
+  "weeklyTopic.selectGroupsHint":
+    "チェックしたグループだけにこのテーマを適用します。一部のグループで別のテーマを行うときに使います。",
   "weeklyTopic.title": "今週のテーマを公開",
   "weeklyTopic.topicTitle": "テーマのタイトル",
   "editGroup.logoHint": "グループページに表示されます。",

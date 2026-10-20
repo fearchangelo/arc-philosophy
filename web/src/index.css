@@ -2659,6 +2659,20 @@ h2.meeting-date {
   margin: 16px 0 6px;
 }
 
+/* MeetingDetail.tsx's past-meeting view. */
+.md-attendance {
+  margin: 0;
+  font-size: 17px;
+}
+
+.md-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
 .md-topic-image {
   display: block;
   width: 100%;

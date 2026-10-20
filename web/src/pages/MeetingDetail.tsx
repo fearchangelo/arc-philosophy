@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GoogleMapsLink } from "../components/GoogleMapsLink";
 import { MeetingReportForm } from "../components/MeetingReportForm";
 import { MeetingReviewSection } from "../components/MeetingReviewSection";
+import { StarRating } from "../components/StarRating";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
 import { renderMarkdown } from "../lib/renderMarkdown";
@@ -32,7 +33,7 @@ import { initials } from "../lib/initials";
 import { LineIcon as Icon } from "../components/LineIcon";
 import { RsvpButton, hasRsvpOrPlace } from "../components/RsvpButton";
 import { flagForCountryName } from "../lib/countryCodes";
-import { locale, t, tn } from "../i18n";
+import { locale, t, tn, Trans } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
 
 function formatPillDate(date: string): string {
@@ -329,6 +330,163 @@ export function MeetingDetail() {
   const instructions = [chapter?.meetingInstructions, meeting.instructions].filter(Boolean);
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meeting.address)}`;
 
+  const groupCard = chapter && (
+    <Link className="md-group-card" to={`/chapters/${chapterId}`}>
+      {chapter.logoUrl || chapter.groupPhotoUrl ? (
+        <img src={chapter.logoUrl ?? chapter.groupPhotoUrl!} alt="" />
+      ) : (
+        <span className="md-group-card-placeholder" aria-hidden="true">
+          {initials(chapter.name)}
+        </span>
+      )}
+      <div>
+        <strong>
+          {flagForCountryName(chapter.country)} {chapter.name}
+        </strong>
+        <span>{tn("groups.members", chapter.memberCount)}</span>
+      </div>
+    </Link>
+  );
+
+  const people = (
+    <div className="md-people">
+      {facilitators && (
+        <div>
+          <h3>
+            {t("group.facilitators")} <span className="md-count">{facilitators.length}</span>
+          </h3>
+          <div className="md-avatars">
+            {facilitators.map((f) => (
+              <Avatar key={f.userId} name={f.userName} src={f.profilePictureUrl} />
+            ))}
+          </div>
+          {facilitators.length > 0 && (
+            <p className="muted">{facilitators.map((f) => f.userName).join(", ")}</p>
+          )}
+        </div>
+      )}
+      <div>
+        <h3>
+          {t("adminMeetings.rsvps")} <span className="md-count">{meeting.rsvpCount}</span>
+        </h3>
+        {/* Names are Facilitator/Admin-only - everyone else gets the
+            count in the heading above. */}
+        {rsvps && rsvps.length > 0 && (
+          <div className="md-avatars">
+            {rsvps.slice(0, 4).map((r) => (
+              <Avatar key={r.userId} name={r.userName} />
+            ))}
+            {rsvps.length > 4 && <span className="md-avatar more">+{rsvps.length - 4}</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // A past meeting gets a pared-down page: the photo from that meeting if
+  // a Facilitator uploaded one (else the group photo), the group, date,
+  // topic, who facilitated/RSVP'd, how many came, and the reviews. No map,
+  // description, share or RSVP controls - all that's left to do is report
+  // it (Facilitators) and review it (members who RSVP'd).
+  if (isPast && !canceled) {
+    const pastPhoto = (meeting.materialized ? meeting.photoUrl : null) ?? chapter?.groupPhotoUrl;
+    const attendance = meeting.materialized ? meeting.attendanceCount : null;
+    const avgRating =
+      meeting.reviews.length > 0
+        ? meeting.reviews.reduce((sum, r) => sum + r.rating, 0) / meeting.reviews.length
+        : null;
+    return (
+      <div className="page md-page">
+        {token && (
+          <Link
+            className="link-btn"
+            style={{ display: "inline-block", marginBottom: 12 }}
+            to="/meetings/mine"
+          >
+            {t("nav.backToMeetings")}
+          </Link>
+        )}
+        {pastPhoto && (
+          <div className="md-hero">
+            <img src={pastPhoto} alt={t("meeting.groupPhotoAlt")} />
+          </div>
+        )}
+
+        {groupCard}
+
+        <div className="md-rows">
+          <div className="md-row">
+            <span className="md-row-icon">
+              <Icon name="calendar" />
+            </span>
+            <div className="md-row-text">
+              <strong>{formatFullDate(meeting.date)}</strong>
+              <span>{formatTime12h(meeting.time)}</span>
+            </div>
+          </div>
+        </div>
+
+        <section className="md-section md-topic-section">
+          <h3>
+            {t("meeting.topic")}: {displayTopicName ?? t("meeting.tbd")}
+          </h3>
+          {topicImage && <img className="md-topic-image" src={topicImage} alt="" />}
+        </section>
+
+        {people}
+
+        <section className="md-section">
+          <p className="md-attendance">
+            {attendance === null ? (
+              t("meeting.attendanceNotReported")
+            ) : (
+              <Trans
+                k={
+                  new Intl.PluralRules(locale()).select(attendance) === "one"
+                    ? "meeting.peopleAttended_one"
+                    : "meeting.peopleAttended_other"
+                }
+                values={{ count: <strong>{attendance}</strong> }}
+              />
+            )}
+          </p>
+          {avgRating !== null && (
+            <p className="md-rating">
+              <StarRating value={Math.round(avgRating)} readOnly />
+              <span>
+                {avgRating.toFixed(1)} &middot; {tn("meeting.reviews", meeting.reviews.length)}
+              </span>
+            </p>
+          )}
+        </section>
+
+        {canModerate && (
+          <div className="admin-panel">
+            <h3>{t("meeting.attendanceAndPhoto")}</h3>
+            <MeetingReportForm
+              key={`${meeting.materialized}-${meeting.materialized ? meeting.attendanceCount : ""}`}
+              meeting={meeting}
+              onSaved={refresh}
+            />
+          </div>
+        )}
+
+        <section className="md-section">
+          <h3>{t("meeting.rateAndReview")}</h3>
+          <MeetingReviewSection
+            reviews={meeting.reviews}
+            userId={userId}
+            canReview={meeting.rsvped}
+            onRate={handleRate}
+            donationUrl={flags.donations ? (chapter?.donationUrl ?? null) : null}
+          />
+        </section>
+
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+
   // Laid out like a Meetup event page: hero photo with a status strip,
   // title, the group's upcoming dates as pills, date/place rows, action
   // tiles, the group card, the group's description, the topic, Hosting/Going, then the map.
@@ -519,23 +677,7 @@ export function MeetingDetail() {
         )}
       </div>
 
-      {chapter && (
-        <Link className="md-group-card" to={`/chapters/${chapterId}`}>
-          {chapter.logoUrl || chapter.groupPhotoUrl ? (
-            <img src={chapter.logoUrl ?? chapter.groupPhotoUrl!} alt="" />
-          ) : (
-            <span className="md-group-card-placeholder" aria-hidden="true">
-              {initials(chapter.name)}
-            </span>
-          )}
-          <div>
-            <strong>
-              {flagForCountryName(chapter.country)} {chapter.name}
-            </strong>
-            <span>{tn("groups.members", chapter.memberCount)}</span>
-          </div>
-        </Link>
-      )}
+      {groupCard}
 
       {chapter?.description && (
         <section className="md-section">
@@ -565,38 +707,7 @@ export function MeetingDetail() {
         )}
       </section>
 
-      <div className="md-people">
-        {facilitators && (
-          <div>
-            <h3>
-              {t("group.facilitators")} <span className="md-count">{facilitators.length}</span>
-            </h3>
-            <div className="md-avatars">
-              {facilitators.map((f) => (
-                <Avatar key={f.userId} name={f.userName} src={f.profilePictureUrl} />
-              ))}
-            </div>
-            {facilitators.length > 0 && (
-              <p className="muted">{facilitators.map((f) => f.userName).join(", ")}</p>
-            )}
-          </div>
-        )}
-        <div>
-          <h3>
-            {t("adminMeetings.rsvps")} <span className="md-count">{meeting.rsvpCount}</span>
-          </h3>
-          {/* Names are Facilitator/Admin-only - everyone else gets the
-              count in the heading above. */}
-          {rsvps && rsvps.length > 0 && (
-            <div className="md-avatars">
-              {rsvps.slice(0, 4).map((r) => (
-                <Avatar key={r.userId} name={r.userName} />
-              ))}
-              {rsvps.length > 4 && <span className="md-avatar more">+{rsvps.length - 4}</span>}
-            </div>
-          )}
-        </div>
-      </div>
+      {people}
 
       <section className="md-section">
         <h3>{t("editMeeting.location")}</h3>
