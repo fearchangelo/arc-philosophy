@@ -162,14 +162,18 @@ export interface ChatMessage {
   /** Deleted by a Facilitator/Admin - the API sends it with no text and
    *  no author (senderId/senderName empty). */
   deleted?: boolean;
+  /** Its author deleted it - drop it rather than show a placeholder. */
+  removed?: boolean;
+  /** Set once its sender edited it ("edited" next to the time). */
+  editedAt?: string;
 }
 
 export interface MessagePage {
   messages: ChatMessage[];
   nextCursor: string | undefined;
-  /** Messages deleted in the last few minutes - on a poll, to swap out of
-   *  what's already on screen. */
-  deletedIds?: string[];
+  /** On a poll: messages edited or deleted in the last few minutes, as they
+   *  are now, to swap into what's already on screen. */
+  changed?: ChatMessage[];
 }
 
 export interface AuditLogEntry {

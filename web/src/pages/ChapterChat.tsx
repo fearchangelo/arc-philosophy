@@ -24,6 +24,7 @@ import { renderMarkdown } from "../lib/renderMarkdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 import { locale, roleLabel, t, tn } from "../i18n";
+import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
@@ -69,6 +70,9 @@ export function ChapterChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [deletingMessage, setDeletingMessage] = useState<ChatMessage | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  // The message being edited in place (its id and the draft text).
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [selfMuted, setSelfMuted] = useState(false);
@@ -161,16 +165,22 @@ export function ChapterChat() {
           setMessages((prev) => [...prev, ...page.messages]);
           cursor.current = page.nextCursor;
         }
-        // A moderator deleted something already on screen - swap it for
-        // the placeholder (leaving the list untouched otherwise, so the
-        // scroll-to-bottom effect doesn't fire on every poll).
-        const deletedIds = new Set(page.deletedIds ?? []);
-        if (deletedIds.size > 0) {
-          setMessages((prev) =>
-            prev.some((m) => deletedIds.has(m.id) && !m.deleted)
-              ? prev.map((m) => (deletedIds.has(m.id) && !m.deleted ? asDeleted(m) : m))
-              : prev,
-          );
+        // Messages edited or deleted since they were loaded come back as
+        // they are now: swap each in (or drop it, when its author deleted
+        // it). Only touches the list when something actually changed, so
+        // the scroll-to-bottom effect doesn't fire on every poll.
+        const changed = new Map((page.changed ?? []).map((c) => [c.id, c]));
+        if (changed.size > 0) {
+          setMessages((prev) => {
+            const differs = prev.some((m) => {
+              const c = changed.get(m.id);
+              return c && (c.removed || c.text !== m.text || c.deleted !== m.deleted);
+            });
+            if (!differs) return prev;
+            return prev
+              .filter((m) => !changed.get(m.id)?.removed)
+              .map((m) => changed.get(m.id) ?? m);
+          });
         }
       } catch (err) {
         // One failed poll is usually just a dropped connection (the
@@ -195,13 +205,33 @@ export function ChapterChat() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [messages]);
 
+  async function saveEdit() {
+    if (!chapterId || !editing) return;
+    setEditBusy(true);
+    try {
+      const updated = await api.editMessage(chapterId, editing.id, editing.text);
+      setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      setEditing(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
   async function confirmDeleteMessage() {
     if (!chapterId || !deletingMessage) return;
     setDeleteBusy(true);
     try {
       await api.deleteMessage(chapterId, deletingMessage.id);
-      const id = deletingMessage.id;
-      setMessages((prev) => prev.map((m) => (m.id === id ? asDeleted(m) : m)));
+      const { id, senderId } = deletingMessage;
+      // Your own message is gone for everyone; someone else's (a
+      // moderator's delete) becomes the placeholder.
+      setMessages((prev) =>
+        senderId === userId
+          ? prev.filter((m) => m.id !== id)
+          : prev.map((m) => (m.id === id ? asDeleted(m) : m)),
+      );
       setDeletingMessage(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -385,13 +415,7 @@ export function ChapterChat() {
     );
     return (
       <>
-        <Link
-          className="link-btn"
-          style={{ display: "inline-block", marginBottom: 12 }}
-          to="/chapters"
-        >
-          {t("nav.backToGroups")}
-        </Link>
+        <BackLink to="/chapters" />
         {heroImage && (
           <div className="md-hero">
             <img src={heroImage} alt={t("group.logoAlt", { name: chapter.name })} />
@@ -667,17 +691,28 @@ export function ChapterChat() {
                     <strong>{firstNameLastInitial(senderName)}</strong>
                     {m.senderRole !== "member" && ` · ${roleLabel(m.senderRole)}`} &middot;{" "}
                     {new Date(m.sentAt).toLocaleTimeString(locale())}
+                    {m.editedAt && ` · ${t("chat.edited")}`}
                   </div>
                   {/* Always their own line under the name, never squeezed
                       in beside the time. */}
-                  {(canModerate || (flags.reporting && m.senderId !== userId)) && (
+                  {(canModerate ||
+                    m.senderId === userId ||
+                    (flags.reporting && m.senderId !== userId)) && (
                     <div className="chat-actions">
+                      {m.senderId === userId && editing?.id !== m.id && (
+                        <button
+                          className="text-btn"
+                          onClick={() => setEditing({ id: m.id, text: m.text })}
+                        >
+                          {t("common.edit")}
+                        </button>
+                      )}
                       {canModerate && m.senderRole === "member" && (
                         <button className="text-btn" onClick={() => handleMute(m.senderId)}>
                           {mutedSenders.has(m.senderId) ? t("chat.unmute") : t("chat.mute")}
                         </button>
                       )}
-                      {canModerate && (
+                      {(canModerate || m.senderId === userId) && (
                         <button className="text-btn" onClick={() => setDeletingMessage(m)}>
                           {t("common.delete")}
                         </button>
@@ -695,7 +730,38 @@ export function ChapterChat() {
                       )}
                     </div>
                   )}
-                  <div className="text">{m.text}</div>
+                  {editing?.id === m.id ? (
+                    <form
+                      className="chat-edit"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        saveEdit();
+                      }}
+                    >
+                      <input
+                        value={editing.text}
+                        onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+                        maxLength={2000}
+                        autoFocus
+                      />
+                      <button
+                        className="btn"
+                        type="submit"
+                        disabled={editBusy || !editing.text.trim()}
+                      >
+                        {editBusy ? t("common.saving") : t("common.save")}
+                      </button>
+                      <button
+                        className="btn outline"
+                        type="button"
+                        onClick={() => setEditing(null)}
+                      >
+                        {t("common.cancel")}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="text">{m.text}</div>
+                  )}
                 </div>
               </div>
             );
@@ -722,7 +788,11 @@ export function ChapterChat() {
 
       <ConfirmDialog
         open={deletingMessage !== null}
-        message={t("chat.deleteConfirm")}
+        message={
+          deletingMessage?.senderId === userId
+            ? t("chat.deleteOwnConfirm")
+            : t("chat.deleteConfirm")
+        }
         confirmLabel={deleteBusy ? t("common.deleting") : t("common.delete")}
         danger
         busy={deleteBusy}

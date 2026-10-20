@@ -273,6 +273,11 @@ export const api = {
     const q = since ? `?since=${since}` : "";
     return request<MessagePage>(`/chapters/${chapterId}/messages${q}`);
   },
+  editMessage: (chapterId: string, messageId: string, text: string) =>
+    request<ChatMessage>(`/chapters/${chapterId}/messages/${messageId}`, {
+      method: "PUT",
+      body: JSON.stringify({ text }),
+    }),
   deleteMessage: (chapterId: string, messageId: string) =>
     request<void>(`/chapters/${chapterId}/messages/${messageId}`, { method: "DELETE" }),
   postMessage: (chapterId: string, text: string) =>
