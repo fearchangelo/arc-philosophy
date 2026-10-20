@@ -230,7 +230,7 @@ function ContactForm({ chapterId }: { chapterId: string }) {
       </div>
 
       <form className="form-grid" onSubmit={handleSend}>
-        <div className="form-field">
+        <div className="form-field contact-from">
           <span>
             {t("inbox.from")} <strong>{myName}</strong>
           </span>

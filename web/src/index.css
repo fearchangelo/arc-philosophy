@@ -4086,6 +4086,47 @@ button.md-row:last-child {
   gap: 2px;
 }
 
+/* Inside .form-grid, whose label rule (stacked, small caps) would
+   otherwise apply - same escape as label.checkbox-label. Radio/checkbox
+   beside its text, the explanation underneath in normal case. */
+.form-grid .form-field.contact-from {
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+.form-grid .form-field.contact-from strong {
+  color: var(--ink);
+}
+
+.form-grid label.contact-option,
+.form-grid label.contact-check {
+  flex-direction: row;
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.form-grid label.contact-option strong {
+  font-weight: 600;
+}
+
+.form-grid label.contact-option .hint {
+  font-size: 13px;
+  margin: 0;
+}
+
+.form-grid label.contact-option input,
+.form-grid label.contact-check input {
+  padding: 0;
+  width: 18px;
+  height: 18px;
+}
+
 .contact-sub {
   display: flex;
   flex-direction: column;
