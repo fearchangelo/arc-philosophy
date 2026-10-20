@@ -884,6 +884,8 @@ h3 {
 }
 
 .nearby-meeting-card {
+  position: relative;
+  cursor: pointer;
   display: flex;
   gap: 14px;
   padding: 14px;
@@ -912,6 +914,12 @@ h3 {
 .nearby-meeting-title {
   font-weight: 700;
   text-decoration: none;
+}
+
+.nearby-meeting-title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .nearby-meeting-topic {

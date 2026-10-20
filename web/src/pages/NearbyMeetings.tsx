@@ -102,7 +102,11 @@ function NearbyMeetingCard({ meeting }: { meeting: NearbyMeeting }) {
         <img className="nearby-meeting-thumb" src={meeting.topicImageUrl} alt="" />
       )}
       <div className="nearby-meeting-info">
-        <Link to={`/chapters/${meeting.chapterId}`} className="nearby-meeting-title">
+        {/* The whole card opens this meeting (the link's ::before covers it). */}
+        <Link
+          to={`/chapters/${meeting.chapterId}/meetings/${meeting.date}`}
+          className="nearby-meeting-title"
+        >
           {flag ? `${flag} ` : ""}
           {meeting.chapterName}
         </Link>
