@@ -15,7 +15,6 @@ import { ChapterMembersPanel } from "../components/ChapterMembersPanel";
 import { FacilitatorsPanel } from "../components/FacilitatorsPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MeetingScheduleSummary } from "../components/MeetingScheduleSummary";
-import { MeetingsPanel } from "../components/MeetingsPanel";
 import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
 import { LineIcon } from "../components/LineIcon";
@@ -453,16 +452,12 @@ export function ChapterChat() {
               </div>
             </div>
           )}
-          {/* Tapping the schedule opens the next meeting itself, once
-              there is one. */}
+          {/* Tapping the schedule opens the group's Meetings screen on its
+              next meeting. */}
           {chapterId && (
             <Link
               className="md-row"
-              to={nextMeetingDate ? `/chapters/${chapterId}/meetings/${nextMeetingDate}` : "#"}
-              onClick={(e) => {
-                if (!nextMeetingDate) e.preventDefault();
-              }}
-              style={nextMeetingDate ? undefined : { cursor: "default" }}
+              to={`/chapters/${chapterId}/meetings${nextMeetingDate ? `?date=${nextMeetingDate}` : ""}`}
             >
               <span className="md-row-icon">
                 <LineIcon name="calendar" />
@@ -606,12 +601,20 @@ export function ChapterChat() {
           next session date/time/location) above the fold, not the
           Leaders/Members roster - moved below both panels now. */}
       {chapterId && <TopicBanner chapterId={chapterId} />}
+      {/* The group's upcoming meetings have their own screen
+          (ChapterMeetings.tsx) - a date strip, the selected meeting and
+          RSVP - with Facilitators' scheduling tools there too. */}
       {chapterId && (
-        <MeetingsPanel
-          chapterId={chapterId}
-          canModerate={canModerate}
-          instructions={chapter?.meetingInstructions}
-        />
+        <Link className="admin-panel cm-entry" to={`/chapters/${chapterId}/meetings`}>
+          <LineIcon name="calendar" />
+          <span>
+            <strong>{t("nav.upcomingMeetings")}</strong>
+            <span className="hint">{t("meetings.seeDatesAndRsvp")}</span>
+          </span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="cm-guide-chevron">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </Link>
       )}
       {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
       {!canModerate && chapterId && <FacilitatorsPanel chapterId={chapterId} />}

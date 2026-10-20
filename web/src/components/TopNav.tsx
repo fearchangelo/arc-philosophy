@@ -168,7 +168,7 @@ export function TopNav() {
     return (
       <header className="topnav">
         <Link to="/chapters" style={{ textDecoration: "none" }}>
-          <Wordmark />
+          <Wordmark compact />
         </Link>
       </header>
     );
@@ -177,7 +177,8 @@ export function TopNav() {
   const bell = (
     <Link to="/notifications" className="topnav-bell" aria-label={t("nav.notifications")}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4.28l1.7 2.55a1 1 0 0 1-.83 1.55H4.13a1 1 0 0 1-.83-1.55L5 15.28V11a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm0 20a2.5 2.5 0 0 1-2.45-2h4.9A2.5 2.5 0 0 1 12 22Z" />
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
       {unreadCount > 0 && (
         <span className="topnav-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
@@ -189,7 +190,8 @@ export function TopNav() {
   const inboxLink = (
     <Link to="/inbox" className="topnav-bell" aria-label={t("nav.inbox")}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v.51l8 5.33 8-5.33V6H4Zm16 2.9-7.45 4.97a1 1 0 0 1-1.1 0L4 8.9V18h16V8.9Z" />
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3 7 9 6 9-6" />
       </svg>
       {inboxUnread > 0 && (
         <span className="topnav-bell-badge">{inboxUnread > 9 ? "9+" : inboxUnread}</span>
@@ -206,7 +208,7 @@ export function TopNav() {
       <>
         <header className="topnav">
           <Link to="/" style={{ textDecoration: "none" }}>
-            <Wordmark />
+            <Wordmark compact />
           </Link>
           <div className="topnav-right">
             {inboxLink}
@@ -221,7 +223,7 @@ export function TopNav() {
   return (
     <header className="topnav">
       <Link to="/" style={{ textDecoration: "none" }}>
-        <Wordmark />
+        <Wordmark compact />
       </Link>
 
       <div className="topnav-links">

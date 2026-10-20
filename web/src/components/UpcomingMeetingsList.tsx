@@ -24,12 +24,10 @@ function formatFullDate(date: string): string {
   });
 }
 
-// The pill-date-selector + single expanded detail card, shared by every
-// place that shows a group's upcoming meetings: the full group page
-// (MeetingsPanel.tsx, which adds Leader/Admin scheduling on top),
-// OnboardingWelcome.tsx's "join a meeting" step, and the signed-out/
-// non-member preview gate (ChapterChat.tsx) - previously each of these
-// had its own, visually different meeting list. onRsvp is omitted
+// The pill-date-selector + single expanded detail card, for
+// OnboardingWelcome.tsx's "join a meeting" step and the signed-out/
+// non-member preview gate (ChapterChat.tsx). A member's own view of a
+// group's meetings is its Meetings screen (ChapterMeetings.tsx). onRsvp is omitted
 // entirely for the non-member gate (no membership, nothing to RSVP to
 // yet) - the detail card just hides the Attend/Withdraw button rather
 // than rendering one that can't work.
@@ -235,7 +233,13 @@ function MeetingDetailCard({
 // oversight information, same tier as the member roster (SPEC.md's
 // Meetings section). Fetched lazily on first expand, not alongside the
 // meeting itself, since most visits to this card never open it.
-function RsvpListDisclosure({ chapterId, meeting }: { chapterId: string; meeting: Meeting }) {
+export function RsvpListDisclosure({
+  chapterId,
+  meeting,
+}: {
+  chapterId: string;
+  meeting: Meeting;
+}) {
   const [open, setOpen] = useState(false);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);

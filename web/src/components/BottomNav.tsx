@@ -94,7 +94,7 @@ const ROUTE_OWNERS: Array<{ icon: TabIconName; test: (p: string) => boolean }> =
   { icon: "home", test: (p) => p === "/" || p === "/guide" },
   {
     icon: "meetings",
-    test: (p) => p.startsWith("/meetings") || /^\/chapters\/[^/]+\/meetings\//.test(p),
+    test: (p) => p.startsWith("/meetings") || /^\/chapters\/[^/]+\/meetings(\/|$)/.test(p),
   },
   { icon: "groups", test: (p) => p.startsWith("/chapters") },
   { icon: "topics", test: (p) => p.startsWith("/topic-catalog") },

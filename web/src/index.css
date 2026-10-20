@@ -30,6 +30,7 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
   --font-display: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* How far the phone's status bar (top) and button/gesture bar (bottom)
      overlap the page. Only the Android app draws under them (index.html
@@ -117,6 +118,29 @@ a {
   letter-spacing: -0.01em;
   margin: 0;
   line-height: 1.15;
+  white-space: nowrap;
+}
+
+.wordmark.compact .mark-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.wordmark.compact .name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -288,26 +312,32 @@ a {
   border-top: 1px solid var(--line);
 }
 
+/* Inbox and notifications: light 44px icon buttons, not filled circles. */
 .topnav-bell {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   text-decoration: none;
-  background: var(--accent);
+  background: transparent;
+  color: #3b4652;
 }
 
 .topnav-bell svg {
-  width: 18px;
-  height: 18px;
-  fill: #fff;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .topnav-bell:hover {
-  background: var(--accent-hover);
+  background: var(--paper);
 }
 
 .topnav-bell-badge {
@@ -4204,4 +4234,366 @@ button.md-row:last-child {
   max-height: 260px;
   overflow-y: auto;
   padding: 4px 2px;
+}
+
+/* ChapterMeetings.tsx - a group's Meetings screen: date strip, one card
+   for the selected meeting, and a sticky action bar above the tab bar. */
+.cm-page {
+  /* Room for the sticky action bar. */
+  padding-bottom: 96px;
+}
+
+.cm-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cm-title-row h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cm-title-row a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cm-group {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cm-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0 16px;
+  scrollbar-width: none;
+}
+
+.cm-tile {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 72px;
+  border: 1px solid #dde1e6;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cm-tile span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.cm-tile strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cm-tile.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cm-tile.selected span {
+  color: #fff;
+  opacity: 0.9;
+}
+
+.cm-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.cm-card-top {
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-when {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cm-topic {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.cm-going {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+  font-size: 14px;
+  color: #3b4652;
+}
+
+.cm-going strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cm-avatars {
+  display: flex;
+}
+
+.cm-avatars span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  opacity: 0.45;
+}
+
+.cm-avatars span + span {
+  margin-left: -8px;
+}
+
+.cm-hint {
+  margin: 0;
+}
+
+.cm-decline {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.cm-map {
+  height: 132px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #dce6ee;
+}
+
+.cm-map iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.cm-venue {
+  padding: 16px 20px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cm-venue > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cm-venue strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cm-venue span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cm-directions {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cm-directions svg,
+.cm-guide svg,
+.cm-entry svg,
+.cm-actionbar svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cm-directions svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cm-guide,
+.cm-entry {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+.cm-guide > span,
+.cm-entry > span {
+  flex: 1;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.cm-entry > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cm-entry > svg:first-child {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.cm-guide strong {
+  font-weight: 600;
+}
+
+.cm-guide-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+  stroke-width: 1.8;
+}
+
+.cm-guide-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.cm-moderate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cm-moderate-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cm-actionbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 19;
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px calc(12px + var(--inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+/* Above the tab bar when there is one (it owns the bottom inset then). */
+.app-shell:has(.bottomnav) .cm-actionbar {
+  bottom: calc(64px + var(--inset-bottom));
+  padding-bottom: 12px;
+}
+
+.cm-actionbar .cm-main {
+  flex: 1;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.cm-actionbar .cm-going-btn {
+  border: 1.5px solid #2e7d4f;
+  background: #eaf5ee;
+  color: #1f5e3a;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cm-actionbar .cm-going-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+
+.cm-actionbar .cm-facilitating {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cm-calendar {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border: 1px solid #dde1e6;
+  border-radius: 26px;
+  background: var(--surface);
+  color: #3b4652;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cm-calendar svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
 }

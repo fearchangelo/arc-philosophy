@@ -49,6 +49,7 @@ import { RsvpQueue } from "./pages/RsvpQueue";
 import { CheckIn } from "./pages/CheckIn";
 import { RsvpReport } from "./pages/RsvpReport";
 import { HistoryTracker } from "./components/BackLink";
+import { ChapterMeetings } from "./pages/ChapterMeetings";
 import { Profile } from "./pages/Profile";
 
 // A shared link in the sharer's language - /pt/chapters/<id>[/meetings/<date>]
@@ -149,6 +150,7 @@ export function App() {
                   </RequireAuth>
                 }
               />
+              <Route path="/chapters/:chapterId/meetings" element={<ChapterMeetings />} />
               <Route
                 path="/chapters/:chapterId/meetings/:date"
                 // Public - see the /chapters route's comment above. A
