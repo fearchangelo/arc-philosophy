@@ -113,8 +113,10 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     return meetings.filter((m) => (mode === "upcoming" ? !m.hasStarted : Boolean(m.hasStarted)));
   }, [meetings, mode]);
 
+  // Soonest first for upcoming, most recent first for past.
   const visible = useMemo(() => {
     if (!inMode) return inMode;
+    const dir = mode === "upcoming" ? 1 : -1;
     return inMode
       .filter((m) => {
         const chapter = chapterById.get(m.chapterId);
@@ -133,8 +135,17 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         if (overriddenOnly && !m.topic) return false;
         return true;
       })
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [inMode, chapterById, chapterFilter, countryFilter, cityFilter, topicFilter, overriddenOnly]);
+      .sort((a, b) => dir * (a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+  }, [
+    mode,
+    inMode,
+    chapterById,
+    chapterFilter,
+    countryFilter,
+    cityFilter,
+    topicFilter,
+    overriddenOnly,
+  ]);
 
   // Upcoming meetings never have a reported attendanceCount yet (nobody
   // can report on something that hasn't happened) - RSVPs are the number
