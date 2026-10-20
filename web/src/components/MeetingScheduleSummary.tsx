@@ -23,7 +23,15 @@ function formatPillDate(date: string): string {
 // chapter, and a fully signed-out visitor alike - a chapter's recurring
 // schedule and its next meeting's RSVP count are both fully public (see
 // infra/lib/constructs/api.ts's publicRoutes).
-export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
+export function MeetingScheduleSummary({
+  chapterId,
+  onNextMeeting,
+}: {
+  chapterId: string;
+  /** The next meeting's date (or null) once known - ChapterChat.tsx links
+   *  the whole schedule row to it. */
+  onNextMeeting?: (date: string | null) => void;
+}) {
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null | undefined>(undefined);
   const [nextMeeting, setNextMeeting] = useState<Meeting | null | undefined>(undefined);
 
@@ -35,8 +43,12 @@ export function MeetingScheduleSummary({ chapterId }: { chapterId: string }) {
       .catch(() => setRecurrence(null));
     api
       .listMeetings(chapterId)
-      .then((meetings) => setNextMeeting(meetings[0] ?? null))
+      .then((meetings) => {
+        setNextMeeting(meetings[0] ?? null);
+        onNextMeeting?.(meetings[0]?.date ?? null);
+      })
       .catch(() => setNextMeeting(null));
+    // onNextMeeting is a state setter from the parent - stable.
   }, [chapterId]);
 
   if (recurrence === undefined && nextMeeting === undefined) return null;

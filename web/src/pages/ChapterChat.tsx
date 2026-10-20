@@ -77,6 +77,7 @@ export function ChapterChat() {
   // until the new list is in. The ref lets the 5s poll stand aside
   // meanwhile, so it can't append to a list that's being replaced.
   const [reloadingChat, setReloadingChat] = useState(false);
+  const [nextMeetingDate, setNextMeetingDate] = useState<string | null>(null);
   const reloadingRef = useRef(false);
   const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -428,15 +429,24 @@ export function ChapterChat() {
               </div>
             </div>
           )}
+          {/* Tapping the schedule opens the next meeting itself, once
+              there is one. */}
           {chapterId && (
-            <div className="md-row">
+            <Link
+              className="md-row"
+              to={nextMeetingDate ? `/chapters/${chapterId}/meetings/${nextMeetingDate}` : "#"}
+              onClick={(e) => {
+                if (!nextMeetingDate) e.preventDefault();
+              }}
+              style={nextMeetingDate ? undefined : { cursor: "default" }}
+            >
               <span className="md-row-icon">
                 <LineIcon name="calendar" />
               </span>
               <div className="md-row-text md-schedule">
-                <MeetingScheduleSummary chapterId={chapterId} />
+                <MeetingScheduleSummary chapterId={chapterId} onNextMeeting={setNextMeetingDate} />
               </div>
-            </div>
+            </Link>
           )}
           <div className="md-row">
             <span className="md-row-icon">
