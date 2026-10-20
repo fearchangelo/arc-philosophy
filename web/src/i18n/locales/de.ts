@@ -680,7 +680,6 @@ export const de: Messages = {
   "review.submit": "Bewertung senden",
   "review.submitted": "Danke! Deine Bewertung wurde gesendet.",
   "review.thoughts": "Teile deine Gedanken",
-  "review.update": "Bewertung aktualisieren",
   "roles.admin": "Admin",
   "roles.facilitator": "Moderator:in",
   "roles.member": "Mitglied",

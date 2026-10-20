@@ -668,7 +668,6 @@ export const ja: Messages = {
   "review.submit": "レビューを送信",
   "review.submitted": "ありがとうございます！レビューを送信しました。",
   "review.thoughts": "感想をシェア",
-  "review.update": "レビューを更新",
   "roles.admin": "管理者",
   "roles.facilitator": "ファシリテーター",
   "roles.member": "メンバー",

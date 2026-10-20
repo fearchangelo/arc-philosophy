@@ -672,7 +672,6 @@ export const es: Messages = {
   "review.submit": "Enviar opinión",
   "review.submitted": "¡Gracias! Tu reseña se envió.",
   "review.thoughts": "Comparte tu opinión",
-  "review.update": "Actualizar tu opinión",
   "roles.admin": "Admin",
   "roles.facilitator": "Facilitador",
   "roles.member": "Miembro",

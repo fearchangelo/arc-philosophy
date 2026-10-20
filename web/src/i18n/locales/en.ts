@@ -666,7 +666,6 @@ export const en = {
   "review.submit": "Submit review",
   "review.submitted": "Thanks! Your review was submitted.",
   "review.thoughts": "Share your thoughts",
-  "review.update": "Update your review",
   "roles.admin": "Admin",
   "roles.facilitator": "Facilitator",
   "roles.member": "Member",

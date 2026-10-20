@@ -639,7 +639,6 @@ export const zhHant: Messages = {
   "review.submit": "送出心得",
   "review.submitted": "謝謝！你的評價已送出。",
   "review.thoughts": "分享你的想法",
-  "review.update": "更新你的心得",
   "roles.admin": "管理員",
   "roles.facilitator": "引導者",
   "roles.member": "成員",

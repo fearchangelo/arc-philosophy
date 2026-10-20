@@ -4,6 +4,8 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import { StarRating } from "./StarRating";
 import type { PendingReview } from "../lib/types";
+import { ReviewThanksContent } from "./ReviewThanksDialog";
+import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { t } from "../i18n";
 
 // Home.tsx's "Pending reviews" Review button - the same review
@@ -25,6 +27,7 @@ export function PendingReviewModal({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const flag = flagForCountryName(review.country);
+  const flags = useFeatureFlags();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,14 +63,10 @@ export function PendingReviewModal({
         </p>
 
         {submitted ? (
-          <>
-            <p className="modal-message">{t("review.submitted")}</p>
-            <div className="modal-actions">
-              <button className="btn" type="button" onClick={onClose}>
-                {t("common.close")}
-              </button>
-            </div>
-          </>
+          <ReviewThanksContent
+            donationUrl={flags.donations ? (review.donationUrl ?? null) : null}
+            onClose={onClose}
+          />
         ) : (
           <form className="form-grid" onSubmit={handleSubmit}>
             {review.photoUrl && (

@@ -674,7 +674,6 @@ export const pt: Messages = {
   "review.submit": "Enviar avaliação",
   "review.submitted": "Obrigado! Sua avaliação foi enviada.",
   "review.thoughts": "Compartilhe sua opinião",
-  "review.update": "Atualizar sua avaliação",
   "roles.admin": "Admin",
   "roles.facilitator": "Facilitador",
   "roles.member": "Membro",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StarRating } from "./StarRating";
+import { ReviewThanksDialog } from "./ReviewThanksDialog";
 import type { MeetingReview } from "../lib/types";
 import { t } from "../i18n";
 
@@ -25,18 +26,23 @@ export function MeetingReviewSection({
   userId: string;
   canReview: boolean;
   onRate: (rating: number, comment: string) => Promise<void>;
-  /** App Notes: "once an event happens, ask how they enjoyed it, then
-   *  offer to donate" - null when the donations flag is off or this
-   *  chapter has no Zeffy URL set, in which case nothing renders. */
+  /** Offered in the thank-you popup right after submitting (App Notes:
+   *  "once an event happens, ask how they enjoyed it, then offer to
+   *  donate") - null when the donations flag is off or this chapter has
+   *  no Zeffy URL set. */
   donationUrl?: string | null;
   /** Skips the "only members who RSVP'd can review" note (MeetingDetail.tsx's
    *  past-meeting view, which just shows the reviews). */
   hideIneligibleNote?: boolean;
 }) {
+  // A review can't be edited once it's in (POST .../review refuses a
+  // second one) - so there's a form only until you've reviewed, and your
+  // own review is listed first with everyone else's after that.
   const myReview = reviews.find((r) => r.userId === userId);
-  const otherReviews = reviews.filter((r) => r.userId !== userId);
-  const [rating, setRating] = useState(myReview?.rating ?? 0);
-  const [comment, setComment] = useState(myReview?.comment ?? "");
+  const ordered = myReview ? [myReview, ...reviews.filter((r) => r !== myReview)] : reviews;
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [thanksOpen, setThanksOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +53,7 @@ export function MeetingReviewSection({
     setError(null);
     try {
       await onRate(rating, comment);
+      setThanksOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("review.couldNotSave"));
     } finally {
@@ -67,7 +74,7 @@ export function MeetingReviewSection({
         gap: 14,
       }}
     >
-      {canReview ? (
+      {canReview && !myReview ? (
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <StarRating value={rating} onChange={setRating} />
           <textarea
@@ -89,7 +96,7 @@ export function MeetingReviewSection({
             disabled={submitting || rating === 0}
             style={{ alignSelf: "flex-start" }}
           >
-            {submitting ? t("common.saving") : myReview ? t("review.update") : t("review.submit")}
+            {submitting ? t("common.saving") : t("review.submit")}
           </button>
           {error && <p className="error">{error}</p>}
         </form>
@@ -102,31 +109,9 @@ export function MeetingReviewSection({
         )
       )}
 
-      {/* Own review, read-only - only reachable if RSVP status changed
-          after submitting (canReview false but myReview still exists);
-          the form above already covers the normal editable case. */}
-      {!canReview && myReview && (
-        <div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <strong>{myReview.userName}</strong>
-            <StarRating value={myReview.rating} readOnly />
-          </div>
-          {myReview.comment && <p style={{ margin: "2px 0 0" }}>{myReview.comment}</p>}
-        </div>
-      )}
-
-      {myReview && donationUrl && (
-        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-          <p style={{ margin: "0 0 8px" }}>{t("review.donatePrompt")}</p>
-          <a className="btn outline" href={donationUrl} target="_blank" rel="noreferrer">
-            {t("group.donate")}
-          </a>
-        </div>
-      )}
-
-      {otherReviews.length > 0 && (
+      {ordered.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {otherReviews.map((r) => (
+          {ordered.map((r) => (
             <div key={r.userId}>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <strong>{r.userName}</strong>
@@ -136,6 +121,12 @@ export function MeetingReviewSection({
             </div>
           ))}
         </div>
+      )}
+      {thanksOpen && (
+        <ReviewThanksDialog
+          donationUrl={donationUrl ?? null}
+          onClose={() => setThanksOpen(false)}
+        />
       )}
     </div>
   );
