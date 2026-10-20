@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { PastMeeting } from "../lib/types";
-import { locale, t } from "../i18n";
+import { locale, t, tn } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
@@ -69,27 +69,21 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
 }
 
 function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: PastMeeting }) {
-  const avgRating =
-    meeting.reviews.length > 0
-      ? meeting.reviews.reduce((sum, r) => sum + r.rating, 0) / meeting.reviews.length
-      : null;
-
-  // Always the same two lines - the date, then attendance · rating ·
-  // topic - so every row looks alike whatever it has to say.
-  const details = [
-    meeting.attendanceCount !== null
-      ? t("meeting.attended", { count: meeting.attendanceCount })
-      : t("meeting.attendanceNotReported"),
-    avgRating !== null ? `${avgRating.toFixed(1)}★ (${meeting.reviews.length})` : null,
-    meeting.topic ? t("pastMeetings.topic", { topic: meeting.topic }) : null,
-  ].filter(Boolean);
-
+  // The date, then the topic's title (its own, else that week's weekly topic), then how many
+  // came - each on its own line.
   return (
     <li className="link-row stacked">
       <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
         {formatPastDate(meeting.date)}
       </Link>
-      <span className="distance">{details.join(" · ")}</span>
+      {(meeting.topic ?? meeting.weeklyTopic) && (
+        <span className="distance">{meeting.topic ?? meeting.weeklyTopic}</span>
+      )}
+      <span className="distance">
+        {meeting.attendanceCount !== null
+          ? tn("meeting.peopleAttendedShort", meeting.attendanceCount)
+          : t("meeting.attendanceNotReported")}
+      </span>
     </li>
   );
 }

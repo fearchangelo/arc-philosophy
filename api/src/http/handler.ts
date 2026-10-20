@@ -1068,6 +1068,16 @@ export async function handler(
             // POST .../review's matching check) - the caller's own web
             // client needs this to know whether to show that form at all.
             rsvped: Boolean(await meetings.getRsvp(p.chapterId!, m.date, userId)),
+            // No topic of its own: the weekly topic that week instead, so
+            // PastMeetingsPanel.tsx can title every row.
+            weeklyTopic: m.topic
+              ? null
+              : ((
+                  await topics.getEffectiveTopic(
+                    p.chapterId!,
+                    topicWeekId(new Date(`${m.date}T00:00:00Z`)),
+                  )
+                )?.text ?? null),
           })),
         );
         return json(200, withReviews);
