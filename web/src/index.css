@@ -1479,6 +1479,128 @@ select:focus {
   margin-top: 6px;
 }
 
+/* AdminMeetingsView.tsx (Admin Upcoming/Past Meetings) - a compact
+   date range on one line, filters in a 2-column grid on a phone, and the
+   totals as one strip instead of three big tiles. */
+.am-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.am-range input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.am-range span {
+  color: var(--muted);
+}
+
+.filter-bar.am-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.filter-bar.am-filters select,
+.filter-bar.am-filters input {
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .filter-bar.am-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.muted-toggle.am-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.am-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+}
+
+.am-stats .stat {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 14px;
+}
+
+.am-stats .stat + .stat {
+  border-left: 1px solid var(--line);
+}
+
+.am-stats .stat .num {
+  font-size: 1.4rem;
+}
+
+.am-stats .stat .label {
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.am-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.am-table th:first-child,
+.am-table td:first-child {
+  width: 40px;
+}
+
+.am-table .am-date {
+  width: 76px;
+}
+
+.am-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-table th:nth-child(2) {
+  width: 76px;
+}
+
+.am-table .am-num {
+  width: 84px;
+  text-align: right;
+}
+
+.am-table .am-main span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-table .am-topic {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* Tables */
 
 .table-scroll {

@@ -5,7 +5,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { FilterSummary } from "./FilterSummary";
 import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, HistoricalMeeting } from "../lib/types";
-import { t, tn } from "../i18n";
+import { locale, t } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
 
 function rowKey(m: HistoricalMeeting): string {
@@ -32,6 +32,18 @@ function daysFromNowIso(days: number): string {
 // chapter/city/country/topic filters and totals are computed client-side
 // over that already-fetched range rather than round-tripping per filter
 // change.
+// "Oct 17" - plus the year when it isn't this one - so the date column
+// stays narrow on a phone.
+function formatShortDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return d.toLocaleDateString(locale(), {
+    month: "short",
+    day: "numeric",
+    year: d.getUTCFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
   const navigate = useNavigate();
   const [meetings, setMeetings] = useState<HistoricalMeeting[] | null>(null);
@@ -70,11 +82,6 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         setMeetings(mode === "upcoming" ? list.filter((m) => m.status !== "canceled") : list),
       )
       .catch((err: unknown) => setError(String(err)));
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    load();
   }
 
   function handleCountryChange(country: string) {
@@ -237,8 +244,6 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
   }
 
   const heading = mode === "upcoming" ? t("nav.upcomingMeetings") : t("nav.pastMeetings");
-  const rangeHint =
-    mode === "upcoming" ? t("adminMeetings.rangeUpcoming") : t("adminMeetings.rangePast");
   const bulkActionLabel =
     mode === "upcoming" ? t("adminMeetings.cancelSelected") : t("adminMeetings.deleteSelected");
   // "Cancel" alone would collide with ConfirmDialog's own Cancel (abort)
@@ -272,19 +277,31 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         </div>
       </div>
 
-      <form className="inline-form" onSubmit={handleSubmit}>
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <span style={{ alignSelf: "center" }}>{t("adminMeetings.to")}</span>
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        <button className="btn outline" type="submit">
-          {t("adminMeetings.filter")}
-        </button>
-      </form>
-      <p className="hint" style={{ marginTop: -8 }}>
-        {rangeHint}
-      </p>
+      {/* Picking either date reloads straight away - no separate Filter
+          step. Defaults to the last/next 90 days. */}
+      <div className="am-range">
+        <input
+          type="date"
+          aria-label={t("adminMeetings.from")}
+          value={from}
+          onChange={(e) => {
+            setFrom(e.target.value);
+            load(e.target.value, to);
+          }}
+        />
+        <span aria-hidden="true">–</span>
+        <input
+          type="date"
+          aria-label={t("adminMeetings.to")}
+          value={to}
+          onChange={(e) => {
+            setTo(e.target.value);
+            load(from, e.target.value);
+          }}
+        />
+      </div>
 
-      <div className="filter-bar">
+      <div className="filter-bar am-filters">
         <select value={countryFilter} onChange={(e) => handleCountryChange(e.target.value)}>
           <option value="">{t("groups.allCountries")}</option>
           {countries.map((c) => (
@@ -322,7 +339,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
         />
       </div>
 
-      <label className="muted-toggle">
+      <label className="muted-toggle am-toggle">
         <input
           type="checkbox"
           checked={overriddenOnly}
@@ -345,7 +362,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
       {(!visible || !chapters) && !error && <p className="loading">{t("common.loading")}</p>}
       {visible && chapters && (
         <>
-          <div className="stats">
+          <div className="am-stats">
             <div className="stat">
               <div className="num">{totals.meetings}</div>
               <div className="label">{t("filter.meetings")}</div>
@@ -372,7 +389,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
           </div>
 
           <div className="table-scroll">
-            <table className="nowrap-rows">
+            <table className="am-table">
               <thead>
                 <tr>
                   <th>
@@ -385,9 +402,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                   </th>
                   <th>{t("form.date")}</th>
                   <th>{t("group.group")}</th>
-                  <th>{t("meeting.topic")}</th>
-                  <th>{countColumnLabel}</th>
-                  {mode === "past" && <th>{t("adminMeetings.photo")}</th>}
+                  <th className="am-num">{countColumnLabel}</th>
                 </tr>
               </thead>
               <tbody>
@@ -409,23 +424,23 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                           aria-label={t("adminMeetings.selectMeeting", { date: m.date })}
                         />
                       </td>
-                      <td>{m.date}</td>
-                      <td>
-                        {chapter
-                          ? `${flagForCountryName(chapter.country)} ${chapter.name}`.trim()
-                          : m.chapterId}
+                      <td className="am-date">{formatShortDate(m.date)}</td>
+                      {/* Group with the topic underneath, both cut short with
+                          "…" rather than widening the table past a phone. */}
+                      <td className="am-main">
+                        <span className="am-group">
+                          {chapter
+                            ? `${flagForCountryName(chapter.country)} ${chapter.name}`.trim()
+                            : m.chapterId}
+                        </span>
+                        <span
+                          className="am-topic"
+                          title={m.topic ? undefined : t("adminMeetings.weeklyTopicHint")}
+                        >
+                          {m.topic ?? m.weeklyTopic ?? "—"}
+                        </span>
                       </td>
-                      <td>
-                        {m.topic ??
-                          (m.weeklyTopic ? (
-                            <span className="muted" title={t("adminMeetings.weeklyTopicHint")}>
-                              {m.weeklyTopic}
-                            </span>
-                          ) : (
-                            "—"
-                          ))}
-                      </td>
-                      <td>
+                      <td className="am-num">
                         {mode === "upcoming" ? (
                           (m.rsvpCount ?? "—")
                         ) : m.attendanceCount !== null ? (
@@ -435,29 +450,16 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
                             style={{ color: "var(--danger)" }}
                             title={t("adminMeetings.notReported")}
                           >
-                            {tn("meeting.rsvps", m.rsvpCount ?? 0)}
+                            {m.rsvpCount ?? 0}
                           </span>
                         )}
                       </td>
-                      {mode === "past" && (
-                        <td>
-                          {m.photoUrl ? (
-                            <img
-                              src={m.photoUrl}
-                              alt=""
-                              style={{ width: 40, height: 40, objectFit: "cover" }}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      )}
                     </tr>
                   );
                 })}
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={mode === "past" ? 6 : 5}>{t("adminMeetings.noMatch")}</td>
+                    <td colSpan={4}>{t("adminMeetings.noMatch")}</td>
                   </tr>
                 )}
               </tbody>
