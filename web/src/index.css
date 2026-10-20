@@ -799,11 +799,30 @@ h3 {
   row-gap: 4px;
 }
 
-/* Name on top, details always on the line below (PastMeetingsPanel.tsx) -
-   rather than beside it when they happen to fit. */
-.chapter-list li.link-row.stacked {
+/* PastMeetingsPanel.tsx: topic thumbnail, then the topic's title with the
+   date and attendance on their own lines underneath. */
+.chapter-list li.link-row.past-meeting-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.past-meeting-row .past-meeting-text {
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The whole card stays tappable, as with other .link-row cards. */
+.past-meeting-row .past-meeting-text > a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.past-meeting-row .past-meeting-text .distance {
+  white-space: normal;
 }
 
 .chapter-list li.link-row > a {

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { PastMeeting } from "../lib/types";
 import { locale, t, tn } from "../i18n";
+import { LineIcon } from "./LineIcon";
 import { usePageLoading } from "../lib/pageReady";
 
 // "Thu, Sep 8 2026" - no time, since a past meeting's exact hour isn't
@@ -69,21 +70,32 @@ export function PastMeetingsPanel({ chapterId }: { chapterId: string }) {
 }
 
 function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: PastMeeting }) {
-  // The date, then the topic's title (its own, else that week's weekly topic), then how many
-  // came - each on its own line.
+  // The topic's picture on the left; the topic's title in bold, then the
+  // date and how many came underneath. A week with no topic at all has
+  // the date as its title instead.
+  const topic = meeting.topic ?? meeting.weeklyTopic ?? null;
   return (
-    <li className="link-row stacked">
-      <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
-        {formatPastDate(meeting.date)}
-      </Link>
-      {(meeting.topic ?? meeting.weeklyTopic) && (
-        <span className="distance">{meeting.topic ?? meeting.weeklyTopic}</span>
+    <li className="link-row past-meeting-row">
+      {meeting.topicImageUrl ? (
+        <span className="md-row-icon thumb">
+          <img src={meeting.topicImageUrl} alt="" />
+        </span>
+      ) : (
+        <span className="md-row-icon">
+          <LineIcon name="book" />
+        </span>
       )}
-      <span className="distance">
-        {meeting.attendanceCount !== null
-          ? tn("meeting.peopleAttendedShort", meeting.attendanceCount)
-          : t("meeting.attendanceNotReported")}
-      </span>
+      <div className="past-meeting-text">
+        <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
+          {topic ?? formatPastDate(meeting.date)}
+        </Link>
+        {topic && <span className="distance">{formatPastDate(meeting.date)}</span>}
+        <span className="distance">
+          {meeting.attendanceCount !== null
+            ? tn("meeting.peopleAttendedShort", meeting.attendanceCount)
+            : t("meeting.attendanceNotReported")}
+        </span>
+      </div>
     </li>
   );
 }

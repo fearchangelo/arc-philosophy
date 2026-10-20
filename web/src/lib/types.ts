@@ -270,6 +270,7 @@ export interface PendingReview {
   date: string;
   time: string;
   photoUrl: string | null;
+  donationUrl?: string | null;
 }
 
 export interface MeetingBase {
@@ -349,6 +350,9 @@ export interface MeetingReview {
 
 export type PastMeeting = HistoricalMeeting & {
   reviews: MeetingReview[];
+  /** The row's topic picture - its own topic's catalog image, else that
+   *  week's weekly topic image. */
+  topicImageUrl?: string | null;
   /** Whether the caller RSVP'd - only a member who did can rate/review
    *  this meeting (POST .../review enforces this server-side too). */
   rsvped: boolean;
