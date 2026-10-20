@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { hasRsvpOrPlace } from "../components/RsvpButton";
 import { RsvpListDisclosure } from "../components/UpcomingMeetingsList";
 import type { Chapter, Meeting } from "../lib/types";
+import { MeetingActionBar, rsvpHint } from "../components/MeetingActionBar";
 import { locale, t, tn } from "../i18n";
 
 function utcDate(date: string): Date {
@@ -199,30 +200,7 @@ export function ChapterMeetings() {
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
     : "#";
 
-  // The action bar's main button - the same states as RsvpButton.tsx.
-  let action: { label: string; going?: boolean; outline?: boolean; disabled?: boolean } | null =
-    null;
-  let hint: string | null = null;
-  if (selected && member && !selected.facilitating) {
-    if (selected.waitlistPosition !== null) {
-      action = { label: t("rsvp.leaveWaitlist"), outline: true };
-      hint = t("rsvp.onWaitlist", { position: selected.waitlistPosition });
-    } else if (selected.rsvped) {
-      action = { label: t("meetings.goingCancel"), going: true };
-    } else if (selected.rsvpsClosed) {
-      action = { label: t("rsvp.closed"), disabled: true };
-    } else if (selected.spotsLeft === 0) {
-      action = selected.rsvpSettings.waitlist
-        ? { label: t("rsvp.joinWaitlist") }
-        : { label: t("rsvp.full"), disabled: true };
-      if (selected.rsvpSettings.waitlist) hint = tn("rsvp.fullWaiting", selected.waitlistCount);
-    } else {
-      action = { label: t("meetings.imGoing") };
-      if (selected.spotsLeft !== null) hint = tn("rsvp.spotsLeft", selected.spotsLeft);
-    }
-  }
-  const answered = selected ? hasRsvpOrPlace(selected) : false;
-  if (selected && !answered && selected.declined) hint = t("rsvp.youreNotGoing");
+  const hint = selected && member ? rsvpHint(selected) : null;
 
   return (
     <div className="page cm-page">
@@ -346,50 +324,20 @@ export function ChapterMeetings() {
       {error && <p className="error">{error}</p>}
 
       {selected && (
-        <div className="cm-actionbar">
-          {member === false ? (
-            <Link className="btn cm-main" to={`/chapters/${chapterId}`}>
-              {t("meetings.joinGroupToRsvp")}
-            </Link>
-          ) : selected.facilitating ? (
-            <span className="cm-main cm-facilitating">{t("meeting.youreFacilitating")}</span>
-          ) : action ? (
-            <button
-              type="button"
-              className={
-                action.going
-                  ? "cm-main cm-going-btn"
-                  : action.outline
-                    ? "btn outline cm-main"
-                    : "btn cm-main"
-              }
-              onClick={handleRsvp}
-              disabled={busy || action.disabled}
-            >
-              {action.going && (
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              )}
-              {action.label}
-            </button>
-          ) : (
-            <span className="cm-main" />
-          )}
-          <button
-            type="button"
-            className="cm-calendar"
-            onClick={handleAddToCalendar}
-            aria-label={t("meeting.addToCalendar")}
-            title={t("meeting.addToCalendar")}
-            disabled={!chapter}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4" />
-            </svg>
-          </button>
-        </div>
+        <MeetingActionBar
+          meeting={selected}
+          busy={busy}
+          onRsvp={handleRsvp}
+          onAddToCalendar={handleAddToCalendar}
+          calendarDisabled={!chapter}
+          instead={
+            member === false ? (
+              <Link className="btn cm-main" to={`/chapters/${chapterId}`}>
+                {t("meetings.joinGroupToRsvp")}
+              </Link>
+            ) : undefined
+          }
+        />
       )}
 
       <ConfirmDialog

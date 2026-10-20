@@ -21,29 +21,15 @@ import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { hasMeetingStarted } from "../lib/timezone";
-import type {
-  Chapter,
-  Facilitator,
-  Meeting,
-  Membership,
-  MeetingWithReviews,
-  RsvpEntry,
-} from "../lib/types";
+import type { Chapter, Facilitator, Membership, MeetingWithReviews, RsvpEntry } from "../lib/types";
 import { initials } from "../lib/initials";
 import { LineIcon as Icon } from "../components/LineIcon";
-import { RsvpButton, hasRsvpOrPlace } from "../components/RsvpButton";
+import { hasRsvpOrPlace } from "../components/RsvpButton";
 import { flagForCountryName } from "../lib/countryCodes";
 import { locale, t, tn, Trans } from "../i18n";
 import { BackLink } from "../components/BackLink";
+import { MeetingActionBar } from "../components/MeetingActionBar";
 import { usePageLoading } from "../lib/pageReady";
-
-function formatPillDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 function Avatar({ name, src }: { name: string; src?: string | null }) {
   return src ? (
@@ -84,7 +70,6 @@ export function MeetingDetail() {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [upcoming, setUpcoming] = useState<Meeting[]>([]);
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -148,15 +133,10 @@ export function MeetingDetail() {
     if (meetingLoaded && window.location.hash === "#topic") scrollToTopic(false);
   }, [meetingLoaded]);
 
-  // The date pills (the group's other upcoming meetings) and who's
-  // hosting - Facilitators are a signed-in-only list (API's GET
+  // Who's hosting - Facilitators are a signed-in-only list (API's GET
   // .../facilitators), so a signed-out visitor just doesn't get that row.
   useEffect(() => {
     if (!chapterId) return;
-    api
-      .listMeetings(chapterId)
-      .then(setUpcoming)
-      .catch(() => setUpcoming([]));
     if (token) {
       api
         .listFacilitators(chapterId)
@@ -174,20 +154,6 @@ export function MeetingDetail() {
       .then(setRsvps)
       .catch(() => setRsvps(null));
   }, [chapterId, date, canModerate, meeting?.rsvpCount]);
-
-  async function handleDecline() {
-    if (!chapterId || !date) return;
-    setRsvpBusy(true);
-    setError(null);
-    try {
-      await api.declineRsvp(chapterId, date);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("meeting.couldNotUpdateRsvp"));
-    } finally {
-      setRsvpBusy(false);
-    }
-  }
 
   async function handleToggleRsvp() {
     if (!chapterId || !date || !meeting) return;
@@ -511,10 +477,10 @@ export function MeetingDetail() {
   }
 
   // Laid out like a Meetup event page: hero photo with a status strip,
-  // title, the group's upcoming dates as pills, date/place rows, action
+  // title, date/place rows, action
   // tiles, the group card, the group's description, the topic, Hosting/Going, then the map.
   return (
-    <div className="page md-page">
+    <div className={`page md-page${!isPast && !canceled ? " cm-page" : ""}`}>
       {/* /meetings/mine needs sign-in - a signed-out visitor from a shared
           link has nowhere to go back to. */}
       {token && <BackLink to="/meetings/mine" />}
@@ -546,22 +512,6 @@ export function MeetingDetail() {
         </Link>
       )}
 
-      {!isPast && upcoming.length > 0 && (
-        <div className="md-pills" role="list">
-          {upcoming.map((m) => (
-            <Link
-              key={m.date}
-              role="listitem"
-              className={`md-pill${m.date === meeting.date ? " selected" : ""}`}
-              to={`/chapters/${chapterId}/meetings/${m.date}`}
-              replace
-            >
-              {formatPillDate(m.date)}, {formatTime12h(m.time)}
-            </Link>
-          ))}
-        </div>
-      )}
-
       <div className="md-rows">
         <div className="md-row">
           <span className="md-row-icon">
@@ -573,17 +523,6 @@ export function MeetingDetail() {
               {formatTime12h(meeting.time)} &middot; {tn("meeting.rsvps", meeting.rsvpCount)}
             </span>
           </div>
-          {chapter && !isPast && !canceled && (
-            <button
-              type="button"
-              className="md-row-action"
-              onClick={handleAddToCalendar}
-              aria-label={t("meeting.addToCalendar")}
-              title={t("meeting.addToCalendar")}
-            >
-              <Icon name="calendarAdd" />
-            </button>
-          )}
         </div>
         <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
           <span className="md-row-icon">
@@ -632,25 +571,6 @@ export function MeetingDetail() {
         )}
       </div>
 
-      {!isPast && !canceled && (
-        <div className="md-primary">
-          {token && meeting.facilitating ? null : token ? (
-            <RsvpButton
-              meeting={meeting}
-              onClick={handleToggleRsvp}
-              onDecline={handleDecline}
-              busy={rsvpBusy}
-              joinLabel={t("meeting.join")}
-              leaveLabel={t("meeting.leave")}
-            />
-          ) : (
-            <button className="btn" onClick={handleSignUpToJoin}>
-              {t("group.signUpToJoin")}
-            </button>
-          )}
-        </div>
-      )}
-
       <div className="md-tiles">
         {canModerate && (
           <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/rsvps`}>
@@ -674,12 +594,6 @@ export function MeetingDetail() {
           <Icon name="share" />
           <span>{shareStatus === "copied" ? t("common.linkCopied") : t("common.share")}</span>
         </button>
-        {!canModerate && chapter && !isPast && !canceled && (
-          <button type="button" className="md-tile" onClick={handleAddToCalendar}>
-            <Icon name="calendarAdd" />
-            <span>{t("meeting.addToCalendar")}</span>
-          </button>
-        )}
         {canModerate && !isPast && !canceled && (
           <button
             type="button"
@@ -756,6 +670,25 @@ export function MeetingDetail() {
       </section>
 
       {error && <p className="error">{error}</p>}
+
+      {/* RSVP lives in the sticky bar above the tab bar, as on the group's
+          Meetings screen. */}
+      {!isPast && !canceled && (
+        <MeetingActionBar
+          meeting={meeting}
+          busy={rsvpBusy}
+          onRsvp={handleToggleRsvp}
+          onAddToCalendar={handleAddToCalendar}
+          calendarDisabled={!chapter}
+          instead={
+            token ? undefined : (
+              <button type="button" className="btn cm-main" onClick={handleSignUpToJoin}>
+                {t("group.signUpToJoin")}
+              </button>
+            )
+          }
+        />
+      )}
 
       <ConfirmDialog
         open={confirmingCancel}
