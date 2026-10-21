@@ -4226,8 +4226,8 @@ button.md-row:last-child {
 
 /* ChapterMeetings.tsx - a group's Meetings screen: date strip, one card
    for the selected meeting, and a sticky action bar above the tab bar. */
-.cm-page {
-  /* Room for the sticky action bar. */
+.cm-page:has(.cm-actionbar:not(.inline)) {
+  /* Room for the sticky action bar (the meeting page). */
   padding-bottom: 96px;
 }
 
@@ -4502,6 +4502,17 @@ button.md-row:last-child {
   padding-bottom: 12px;
 }
 
+/* Group page and Next meetings: the same bar, right under the meeting card. */
+.cm-actionbar.inline,
+.app-shell:has(.bottomnav) .cm-actionbar.inline {
+  position: static;
+  z-index: auto;
+  padding: 0;
+  background: none;
+  border-top: 0;
+  margin-bottom: 16px;
+}
+
 .cm-actionbar .cm-main {
   flex: 1;
   height: 52px;
@@ -4686,4 +4697,3 @@ button.md-row:last-child {
 .mc-box .md-tiles {
   margin: 0;
 }
-

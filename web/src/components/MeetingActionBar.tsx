@@ -17,8 +17,9 @@ export function rsvpHint(meeting: Meeting): string | null {
   return meeting.spotsLeft !== null ? tn("rsvp.spotsLeft", meeting.spotsLeft) : null;
 }
 
-// The sticky bar above the tab bar on a meeting (ChapterMeetings.tsx,
-// MeetingDetail.tsx): a full-width "I'm going" that turns green - "You're
+// The "I'm going" bar for a meeting: sticky above the tab bar on a meeting's
+// own page (MeetingDetail.tsx); `inline` puts it right under the meeting's
+// card instead (group page, Next meetings). A full-width "I'm going" that turns green - "You're
 // going · Cancel" - once RSVP'd, and an Add to calendar button beside it.
 // Waitlist, full and closed follow RsvpButton.tsx. `instead` replaces the
 // main button for someone who can't RSVP here (not a member / signed out).
@@ -29,6 +30,7 @@ export function MeetingActionBar({
   onAddToCalendar,
   calendarDisabled,
   instead,
+  inline = false,
 }: {
   meeting: Meeting;
   busy?: boolean;
@@ -36,6 +38,8 @@ export function MeetingActionBar({
   onAddToCalendar: () => void;
   calendarDisabled?: boolean;
   instead?: ReactNode;
+  /** Under the meeting card rather than stuck to the bottom of the screen. */
+  inline?: boolean;
 }) {
   let main: ReactNode;
   if (instead) {
@@ -79,7 +83,7 @@ export function MeetingActionBar({
   }
 
   return (
-    <div className="cm-actionbar">
+    <div className={inline ? "cm-actionbar inline" : "cm-actionbar"}>
       {main}
       <button
         type="button"

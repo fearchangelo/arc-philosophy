@@ -225,6 +225,25 @@ export function ChapterMeetings() {
         />
       )}
 
+      {selected && (
+        <MeetingActionBar
+          meeting={selected}
+          busy={busy}
+          onRsvp={handleRsvp}
+          onAddToCalendar={handleAddToCalendar}
+          calendarDisabled={!chapter}
+          inline
+          instead={
+            member === false ? (
+              <Link className="btn cm-main" to={`/chapters/${chapterId}`}>
+                {t("meetings.joinGroupToRsvp")}
+              </Link>
+            ) : undefined
+          }
+        />
+      )}
+      {error && <p className="error">{error}</p>}
+
       <RowLink to="/guide" icon="info">
         <strong>{t("meetings.firstTime")}</strong> {t("meetings.howItWorks")}
       </RowLink>
@@ -251,25 +270,6 @@ export function ChapterMeetings() {
             </Link>
           </div>
         </div>
-      )}
-
-      {error && <p className="error">{error}</p>}
-
-      {selected && (
-        <MeetingActionBar
-          meeting={selected}
-          busy={busy}
-          onRsvp={handleRsvp}
-          onAddToCalendar={handleAddToCalendar}
-          calendarDisabled={!chapter}
-          instead={
-            member === false ? (
-              <Link className="btn cm-main" to={`/chapters/${chapterId}`}>
-                {t("meetings.joinGroupToRsvp")}
-              </Link>
-            ) : undefined
-          }
-        />
       )}
 
       <ConfirmDialog

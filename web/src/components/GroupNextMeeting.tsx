@@ -13,8 +13,8 @@ import { t } from "../i18n";
 
 // The group page's "Next meeting": the shared meeting card (with the venue
 // name under "N going"), "View all upcoming meetings" to the group's Next
-// meetings screen, and - for a member - the same sticky "I'm going" bar as
-// the other two screens, for this next meeting.
+// meetings screen, and - for a member - the same "I'm going" bar as the
+// other two screens, right under the card, for this next meeting.
 export function GroupNextMeeting({ chapter, isMember }: { chapter: Chapter; isMember: boolean }) {
   const navigate = useNavigate();
   const [next, setNext] = useState<Meeting | null | undefined>(undefined);
@@ -98,18 +98,19 @@ export function GroupNextMeeting({ chapter, isMember }: { chapter: Chapter; isMe
       ) : (
         <p className="muted">{t("meeting.noUpcomingScheduled")}</p>
       )}
-      <RowLink to={`/chapters/${chapter.id}/meetings`} icon="calendar">
-        <strong>{t("meetings.viewAllUpcoming")}</strong>
-      </RowLink>
-      {error && <p className="error">{error}</p>}
       {next && isMember && (
         <MeetingActionBar
           meeting={next}
           busy={busy}
           onRsvp={handleRsvp}
           onAddToCalendar={handleAddToCalendar}
+          inline
         />
       )}
+      {error && <p className="error">{error}</p>}
+      <RowLink to={`/chapters/${chapter.id}/meetings`} icon="calendar">
+        <strong>{t("meetings.viewAllUpcoming")}</strong>
+      </RowLink>
     </section>
   );
 }
