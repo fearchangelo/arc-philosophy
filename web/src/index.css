@@ -4659,7 +4659,8 @@ button.md-row:last-child {
 }
 
 .mc-picture {
-  width: 100%;
+  /* Square, like the topic's logo itself. */
+  width: 200px;
   height: 200px;
   border-radius: 14px;
   object-fit: cover;
