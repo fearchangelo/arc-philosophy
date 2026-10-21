@@ -11,7 +11,6 @@ import { usePageLoading } from "../lib/pageReady";
 // when to show up).
 function formatPastDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
-    weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -89,8 +88,8 @@ function PastMeetingRow({ chapterId, meeting }: { chapterId: string; meeting: Pa
         <Link to={`/chapters/${chapterId}/meetings/${meeting.date}`}>
           {topic ?? formatPastDate(meeting.date)}
         </Link>
-        {topic && <span className="distance">{formatPastDate(meeting.date)}</span>}
         <span className="distance">
+          {topic && <>{formatPastDate(meeting.date)} &middot; </>}
           {meeting.attendanceCount !== null
             ? tn("meeting.peopleAttendedShort", meeting.attendanceCount)
             : t("meeting.attendanceNotReported")}

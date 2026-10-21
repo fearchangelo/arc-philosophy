@@ -24,6 +24,8 @@ import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 import { locale, roleLabel, t, tn } from "../i18n";
 import { BackLink } from "../components/BackLink";
+import { GroupTitle } from "../components/MeetingCard";
+import { GroupNextMeeting } from "../components/GroupNextMeeting";
 import { usePageLoading } from "../lib/pageReady";
 
 // Short polling, not a WebSocket - a deliberate cost/ops tradeoff (see
@@ -80,7 +82,6 @@ export function ChapterChat() {
   // until the new list is in. The ref lets the 5s poll stand aside
   // meanwhile, so it can't append to a list that's being replaced.
   const [reloadingChat, setReloadingChat] = useState(false);
-  const [nextMeetingDate, setNextMeetingDate] = useState<string | null>(null);
   const reloadingRef = useRef(false);
   const [mutedSenders, setMutedSenders] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -390,10 +391,6 @@ export function ChapterChat() {
     // The group page shows the logo; the group photo (the members'
     // picture) belongs to its meetings (MeetingDetail.tsx).
     const heroImage = chapter.logoUrl ?? chapter.groupPhotoUrl;
-    const place = [chapter.city, chapter.stateProvince, chapter.country].filter(Boolean).join(", ");
-    const mapsUrl = chapter.defaultMeetingAddress
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(chapter.defaultMeetingAddress)}`
-      : null;
     const share = (
       <button type="button" className="md-tile" onClick={handleShare}>
         <LineIcon name="share" />
@@ -420,60 +417,13 @@ export function ChapterChat() {
             <img src={heroImage} alt={t("group.logoAlt", { name: chapter.name })} />
           </div>
         )}
-        <h2 className="md-title">{chapter.name}</h2>
-
-        <div className="md-rows">
-          {mapsUrl ? (
-            <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
-              <span className="md-row-icon">
-                <LineIcon name="pin" />
-              </span>
-              <div className="md-row-text">
-                {chapter.defaultMeetingLocationName ? (
-                  <>
-                    <strong>{chapter.defaultMeetingLocationName}</strong>
-                    <span>{chapter.defaultMeetingAddress}</span>
-                  </>
-                ) : (
-                  <>
-                    <strong>{chapter.defaultMeetingAddress}</strong>
-                    <span>{place}</span>
-                  </>
-                )}
-              </div>
-            </a>
-          ) : (
-            <div className="md-row">
-              <span className="md-row-icon">
-                <LineIcon name="pin" />
-              </span>
-              <div className="md-row-text">
-                <strong>{place}</strong>
-              </div>
-            </div>
-          )}
-          {/* Tapping the schedule opens the group's Meetings screen on its
-              next meeting. */}
-          {chapterId && (
-            <Link
-              className="md-row"
-              to={`/chapters/${chapterId}/meetings${nextMeetingDate ? `?date=${nextMeetingDate}` : ""}`}
-            >
-              <span className="md-row-icon">
-                <LineIcon name="calendar" />
-              </span>
-              <div className="md-row-text md-schedule">
-                <MeetingScheduleSummary chapterId={chapterId} onNextMeeting={setNextMeetingDate} />
-              </div>
-            </Link>
-          )}
-          <div className="md-row">
-            <span className="md-row-icon">
-              <LineIcon name="people" />
-            </span>
-            <div className="md-row-text">
-              <strong>{tn("groups.members", chapter.memberCount)}</strong>
-            </div>
+        {/* Same title as the group's Next meetings screen and its meeting
+            pages (MeetingCard.tsx's GroupTitle), then the group's facts. */}
+        <div className="gp-section">
+          <GroupTitle chapter={chapter} />
+          <div className="gp-facts">
+            <span>{tn("groups.members", chapter.memberCount)}</span>
+            {chapterId && <MeetingScheduleSummary chapterId={chapterId} scheduleOnly />}
           </div>
         </div>
 
@@ -594,31 +544,14 @@ export function ChapterChat() {
   }
 
   return (
-    <div className="page md-page">
+    <div className="page md-page cm-page">
       {renderHero("member")}
 
-      {/* App Notes: lead with the meeting itself (topic, jump-off points,
-          next session date/time/location) above the fold, not the
-          Leaders/Members roster - moved below both panels now. */}
-      {chapterId && <TopicBanner chapterId={chapterId} />}
-      {/* The group's upcoming meetings have their own screen
-          (ChapterMeetings.tsx) - a date strip, the selected meeting and
-          RSVP - with Facilitators' scheduling tools there too. */}
-      {chapterId && (
-        <Link className="admin-panel cm-entry" to={`/chapters/${chapterId}/meetings`}>
-          <LineIcon name="calendar" />
-          <span>
-            <strong>{t("nav.upcomingMeetings")}</strong>
-            <span className="hint">{t("meetings.seeDatesAndRsvp")}</span>
-          </span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="cm-guide-chevron">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
-        </Link>
-      )}
-      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
-      {!canModerate && chapterId && <FacilitatorsPanel chapterId={chapterId} />}
+      {/* Next meeting (the shared meeting card, as on Next meetings and the
+          meeting page), then past meetings and who runs the group. */}
+      {chapter && <GroupNextMeeting chapter={chapter} isMember={Boolean(membership)} />}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
+      {chapterId && <FacilitatorsPanel chapterId={chapterId} />}
 
       <div className="admin-panel">
         <h3>{t("chat.title")}</h3>
@@ -788,6 +721,9 @@ export function ChapterChat() {
       </div>
       {error && <p className="error">{error}</p>}
       {reportDone && <p className="hint">{t("chat.reportSent")}</p>}
+
+      {/* The member roster stays Facilitator/Admin-only (GET .../members). */}
+      {canModerate && chapterId && <ChapterMembersPanel chapterId={chapterId} admin={admin} />}
 
       <ConfirmDialog
         open={deletingMessage !== null}

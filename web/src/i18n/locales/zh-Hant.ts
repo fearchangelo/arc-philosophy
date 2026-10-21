@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 
 // Traditional Chinese - see en.ts.
 export const zhHant: Messages = {
+  "back.nextMeetings": "← 返回接下來的聚會",
   "back.generic": "← 返回",
   "back.group": "← 返回小組",
   "back.groups": "← 返回小組列表",
@@ -135,7 +136,7 @@ export const zhHant: Messages = {
   "chat.edited": "已編輯",
   "chat.mute": "靜音",
   "chat.noMessages": "還沒有訊息。",
-  "chat.onlyLeaderMessages": "只顯示引導者／管理員的訊息",
+  "chat.onlyLeaderMessages": "只顯示官方訊息",
   "chat.placeholder": "訊息（僅限文字與表情符號）",
   "chat.report": "檢舉",
   "chat.reportName": "檢舉 {name}",
@@ -500,6 +501,9 @@ export const zhHant: Messages = {
   "meeting.viewRsvps": "查看報名名單",
   "meeting.withdraw": "取消報名",
   "meeting.youreFacilitating": "由你引導",
+  "meetings.nextMeeting": "下一場聚會",
+  "meetings.nextMeetings": "接下來的聚會",
+  "meetings.viewAllUpcoming": "查看所有即將舉行的聚會",
   "meetings.directions": "路線",
   "meetings.firstTime": "第一次參加？",
   "meetings.goingCancel": "你會參加 · 取消",

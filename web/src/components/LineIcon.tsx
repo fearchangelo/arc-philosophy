@@ -9,6 +9,7 @@ export function LineIcon({
     | "pin"
     | "people"
     | "person"
+    | "print"
     | "edit"
     | "share"
     | "cancel"
@@ -58,6 +59,13 @@ export function LineIcon({
         </>
       )}
       {name === "edit" && <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />}
+      {name === "print" && (
+        <>
+          <path d="M6 9V3h12v6" />
+          <rect x="3" y="9" width="18" height="8" rx="2" />
+          <path d="M6 14h12v7H6z" />
+        </>
+      )}
       {name === "share" && (
         <>
           <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />

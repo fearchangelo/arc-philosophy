@@ -29,6 +29,8 @@ import { flagForCountryName } from "../lib/countryCodes";
 import { locale, t, tn, Trans } from "../i18n";
 import { BackLink } from "../components/BackLink";
 import { MeetingActionBar } from "../components/MeetingActionBar";
+import { GroupTitle, MeetingCard } from "../components/MeetingCard";
+import { FacilitatorsPanel } from "../components/FacilitatorsPanel";
 import { usePageLoading } from "../lib/pageReady";
 
 function Avatar({ name, src }: { name: string; src?: string | null }) {
@@ -472,6 +474,164 @@ export function MeetingDetail() {
             onSaved={refresh}
           />
         )}
+      </div>
+    );
+  }
+
+  // An upcoming meeting: the same layout as the group page and its Next
+  // meetings screen - group title, the group's action tiles, the shared
+  // meeting card (large topic picture, map, venue), the jump-off questions
+  // with Print and Share, then the Facilitators. RSVP is the sticky bar.
+  // (Canceled meetings keep the older layout below.)
+  if (!isPast && !canceled) {
+    const questions = topic?.jumpOffQuestions ?? null;
+    async function shareTopic() {
+      const text = [displayTopicName, questions].filter(Boolean).join("\n\n");
+      if (!text) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: displayTopicName ?? undefined, text });
+        } catch {
+          // The share sheet was dismissed.
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        setShareStatus("copied");
+        setTimeout(() => setShareStatus("idle"), 2000);
+      } catch {
+        // Clipboard access denied - nothing more to fall back to.
+      }
+    }
+    return (
+      <div className="page md-page cm-page">
+        {token && <BackLink to={`/chapters/${chapterId}/meetings`} />}
+        {chapter && (
+          <div className="gp-section">
+            <GroupTitle chapter={chapter} />
+          </div>
+        )}
+
+        <div className="md-tiles">
+          {token && chapterId && canModerate && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/contact`}>
+              <Icon name="mail" />
+              <span>{t("inbox.contactMembers")}</span>
+            </Link>
+          )}
+          {token && chapterId && !canModerate && membership && (
+            <Link className="md-tile" to={`/inbox/new?chapterId=${chapterId}`}>
+              <Icon name="mail" />
+              <span>{t("inbox.messageFacilitators")}</span>
+            </Link>
+          )}
+          <button type="button" className="md-tile" onClick={handleShare}>
+            <Icon name="share" />
+            <span>
+              {shareStatus === "copied" ? t("common.linkCopied") : t("group.inviteFriends")}
+            </span>
+          </button>
+          {flags.donations && chapter?.donationUrl && (
+            <a className="md-tile" href={chapter.donationUrl} target="_blank" rel="noreferrer">
+              <Icon name="heart" />
+              <span>{t("group.donate")}</span>
+            </a>
+          )}
+          {canModerate && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/rsvps`}>
+              <Icon name="people" />
+              <span>{t("rsvpQueue.tile")}</span>
+            </Link>
+          )}
+          {canModerate && meeting.rsvpSettings.checkIn && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/check-in`}>
+              <Icon name="checklist" />
+              <span>{t("checkIn.title")}</span>
+            </Link>
+          )}
+          {canModerate && (
+            <Link className="md-tile" to={`/chapters/${chapterId}/meetings/${date}/edit`}>
+              <Icon name="edit" />
+              <span>{t("common.edit")}</span>
+            </Link>
+          )}
+          {canModerate && (
+            <button
+              type="button"
+              className="md-tile danger"
+              onClick={() => setConfirmingCancel(true)}
+            >
+              <Icon name="cancel" />
+              <span>{t("meeting.cancelThis")}</span>
+            </button>
+          )}
+        </div>
+
+        <MeetingCard
+          meeting={meeting}
+          chapter={chapter}
+          topicName={displayTopicName}
+          topicImageUrl={topicImage}
+          largePicture
+          showVenue
+          goingNote={
+            token && meeting.facilitating
+              ? t("meeting.youreFacilitating")
+              : token && meeting.rsvped
+                ? t("meetings.includingYou")
+                : undefined
+          }
+        />
+
+        {questions && (
+          <section className="gp-section" id="topic" ref={topicRef}>
+            <h3 className="gp-subtitle">{t("topic.jumpOffQuestions")}</h3>
+            <div className="mc-box">
+              <p style={{ whiteSpace: "pre-line", margin: 0 }}>{questions}</p>
+              <div className="md-tiles">
+                <button type="button" className="md-tile" onClick={() => window.print()}>
+                  <Icon name="print" />
+                  <span>{t("topic.print")}</span>
+                </button>
+                <button type="button" className="md-tile" onClick={shareTopic}>
+                  <Icon name="share" />
+                  <span>{t("common.share")}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* The same Facilitators panel as the group page. */}
+        {token && chapterId && <FacilitatorsPanel chapterId={chapterId} />}
+
+        {error && <p className="error">{error}</p>}
+
+        <MeetingActionBar
+          meeting={meeting}
+          busy={rsvpBusy}
+          onRsvp={handleToggleRsvp}
+          onAddToCalendar={handleAddToCalendar}
+          calendarDisabled={!chapter}
+          instead={
+            token ? undefined : (
+              <button type="button" className="btn cm-main" onClick={handleSignUpToJoin}>
+                {t("group.signUpToJoin")}
+              </button>
+            )
+          }
+        />
+
+        <ConfirmDialog
+          open={confirmingCancel}
+          message={t("meeting.cancelConfirm")}
+          confirmLabel={canceling ? t("meeting.canceling") : t("meeting.cancelMeeting")}
+          danger
+          busy={canceling}
+          onConfirm={handleCancel}
+          onCancel={() => setConfirmingCancel(false)}
+        />
       </div>
     );
   }

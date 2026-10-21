@@ -2,6 +2,7 @@
 // exactly these keys (Messages), so a missing translation fails the
 // typecheck instead of showing up in the app.
 export const en = {
+  "back.nextMeetings": "← Back to Next meetings",
   "back.generic": "← Back",
   "back.group": "← Back to Group",
   "back.groups": "← Back to Groups",
@@ -139,7 +140,7 @@ export const en = {
   "chat.edited": "edited",
   "chat.mute": "Mute",
   "chat.noMessages": "No messages yet.",
-  "chat.onlyLeaderMessages": "Only show Facilitator/Admin messages",
+  "chat.onlyLeaderMessages": "Only show official messages",
   "chat.placeholder": "Message (text and emoji only)",
   "chat.report": "Report",
   "chat.reportName": "Report {name}",
@@ -524,6 +525,9 @@ export const en = {
   "meeting.viewRsvps": "View RSVPs",
   "meeting.withdraw": "Withdraw from Meeting",
   "meeting.youreFacilitating": "You're facilitating",
+  "meetings.nextMeeting": "Next meeting",
+  "meetings.nextMeetings": "Next meetings",
+  "meetings.viewAllUpcoming": "View all upcoming meetings",
   "meetings.directions": "Directions",
   "meetings.firstTime": "First time?",
   "meetings.goingCancel": "You're going · Cancel",

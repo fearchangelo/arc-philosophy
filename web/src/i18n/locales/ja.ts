@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 
 // Japanese - see en.ts.
 export const ja: Messages = {
+  "back.nextMeetings": "← 今後のミーティングに戻る",
   "back.generic": "← 戻る",
   "back.group": "← グループに戻る",
   "back.groups": "← グループ一覧に戻る",
@@ -139,7 +140,7 @@ export const ja: Messages = {
   "chat.edited": "編集済み",
   "chat.mute": "ミュート",
   "chat.noMessages": "まだメッセージはありません。",
-  "chat.onlyLeaderMessages": "ファシリテーター／管理者のメッセージのみ表示",
+  "chat.onlyLeaderMessages": "公式メッセージのみ表示",
   "chat.placeholder": "メッセージ（テキストと絵文字のみ）",
   "chat.report": "報告",
   "chat.reportName": "{name}さんを報告",
@@ -524,6 +525,9 @@ export const ja: Messages = {
   "meeting.viewRsvps": "参加表明を見る",
   "meeting.withdraw": "参加を取り消す",
   "meeting.youreFacilitating": "あなたがファシリテーター",
+  "meetings.nextMeeting": "次のミーティング",
+  "meetings.nextMeetings": "今後のミーティング",
+  "meetings.viewAllUpcoming": "今後のミーティングをすべて見る",
   "meetings.directions": "経路",
   "meetings.firstTime": "はじめてですか？",
   "meetings.goingCancel": "参加予定 · キャンセル",

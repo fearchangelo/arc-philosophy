@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
-import { formatTime12h } from "../lib/formatMeeting";
 import { addToCalendar } from "../lib/native";
 import { publicUrl } from "../lib/platform";
 import { localizedPath } from "../lib/share";
@@ -13,7 +12,9 @@ import { hasRsvpOrPlace } from "../components/RsvpButton";
 import { RsvpListDisclosure } from "../components/UpcomingMeetingsList";
 import type { Chapter, Meeting } from "../lib/types";
 import { MeetingActionBar, rsvpHint } from "../components/MeetingActionBar";
-import { locale, t, tn } from "../i18n";
+import { BackLink } from "../components/BackLink";
+import { GroupTitle, MeetingCard, RowLink } from "../components/MeetingCard";
+import { locale, t } from "../i18n";
 
 function utcDate(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
@@ -27,18 +28,6 @@ function dateParts(date: string) {
     day: d.toLocaleDateString(locale(), { ...opts, day: "numeric" }),
     dow: d.toLocaleDateString(locale(), { ...opts, weekday: "short" }),
   };
-}
-
-// "Thursday · October 22 · 6:30 PM" - shown in accent caps on the card.
-function whenLine(meeting: Meeting): string {
-  const d = utcDate(meeting.date);
-  const weekday = d.toLocaleDateString(locale(), { timeZone: "UTC", weekday: "long" });
-  const monthDay = d.toLocaleDateString(locale(), {
-    timeZone: "UTC",
-    month: "long",
-    day: "numeric",
-  });
-  return `${weekday} · ${monthDay} · ${formatTime12h(meeting.time)}`;
 }
 
 // A group's upcoming meetings as their own screen (/chapters/:id/meetings,
@@ -170,44 +159,24 @@ export function ChapterMeetings() {
     }
   }
 
-  const topic =
+  const topicName =
     (selected?.materialized ? selected.topic : null) ?? selected?.effectiveTopic?.text ?? null;
-  // Some meetings store the venue's name as their address (no street) -
-  // when it's the group's saved venue, show the group's saved street
-  // address under it, and use that for the map and directions too.
-  const isSavedVenueName =
-    !selected?.locationName &&
-    Boolean(chapter?.defaultMeetingLocationName) &&
-    selected?.address.trim().toLowerCase() ===
-      chapter?.defaultMeetingLocationName?.trim().toLowerCase();
-  const venue = selected?.locationName ?? selected?.address ?? "";
-  const street = selected?.locationName
-    ? selected.address
-    : isSavedVenueName
-      ? (chapter?.defaultMeetingAddress ?? null)
+  // Its own topic has no picture in this list; the week's topic does.
+  const topicImageUrl =
+    selected && !(selected.materialized && selected.topic)
+      ? (selected.effectiveTopic?.imageUrl ?? null)
       : null;
-  const mapQuery = selected
-    ? street && isSavedVenueName
-      ? `${selected.address}, ${street}, ${chapter?.city ?? ""}`
-      : selected.address
-    : "";
-  // Under the venue name, one per line: its street address, then any
-  // directions/notes ("Near Fatburger").
-  const notes = [street, chapter?.meetingInstructions, selected?.instructions].filter(
-    Boolean,
-  ) as string[];
-  const directionsUrl = selected
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
-    : "#";
-
   const hint = selected && member ? rsvpHint(selected) : null;
 
   return (
     <div className="page cm-page">
-      <div className="cm-title-row">
-        <h2>{t("nav.meetings")}</h2>
-      </div>
-      {chapter && <p className="cm-group">{chapter.name}</p>}
+      <BackLink to={`/chapters/${chapterId}`} />
+      {chapter && (
+        <div className="gp-section">
+          <GroupTitle chapter={chapter} />
+          <h3 className="gp-subtitle">{t("meetings.nextMeetings")}</h3>
+        </div>
+      )}
 
       {meetings && meetings.length === 0 && (
         <p className="muted">{t("meeting.noUpcomingScheduled")}</p>
@@ -238,64 +207,27 @@ export function ChapterMeetings() {
       )}
 
       {selected && (
-        <article className="cm-card">
-          <div className="cm-card-top">
-            <div className="cm-when">{whenLine(selected)}</div>
-            <Link className="cm-topic" to={`/chapters/${chapterId}/meetings/${selected.date}`}>
-              {topic ?? t("meeting.toBeAnnounced")}
-            </Link>
-            <div className="cm-going">
-              <span>
-                <strong>{tn("meetings.going", selected.rsvpCount)}</strong>
-                {member && !selected.facilitating && selected.rsvped && (
-                  <> · {t("meetings.includingYou")}</>
-                )}
-                {selected.facilitating && <> · {t("meeting.youreFacilitating")}</>}
-              </span>
-            </div>
-            {hint && <p className="hint cm-hint">{hint}</p>}
-          </div>
-
-          <div className="cm-map">
-            <iframe
-              title={t("meeting.mapFor", { address: selected.address })}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
-
-          <div className="cm-venue">
-            <div>
-              <strong>{venue}</strong>
-              {notes.map((line, i) => (
-                <span key={i} style={{ whiteSpace: "pre-line" }}>
-                  {line}
-                </span>
-              ))}
-            </div>
-            <a className="cm-directions" href={directionsUrl} target="_blank" rel="noreferrer">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m3 11 19-9-9 19-2-8-8-2z" />
-              </svg>
-              {t("meetings.directions")}
-            </a>
-          </div>
-        </article>
+        <MeetingCard
+          meeting={selected}
+          chapter={chapter}
+          topicName={topicName}
+          topicImageUrl={topicImageUrl}
+          linkTo={`/chapters/${chapterId}/meetings/${selected.date}`}
+          showVenue
+          goingNote={
+            selected.facilitating
+              ? t("meeting.youreFacilitating")
+              : member && selected.rsvped
+                ? t("meetings.includingYou")
+                : undefined
+          }
+          footer={hint && <p className="hint">{hint}</p>}
+        />
       )}
 
-      <Link className="cm-guide" to="/guide">
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="cm-guide-icon">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 16v-4M12 8h.01" />
-        </svg>
-        <span>
-          <strong>{t("meetings.firstTime")}</strong> {t("meetings.howItWorks")}
-        </span>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="cm-guide-chevron">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
-      </Link>
+      <RowLink to="/guide" icon="info">
+        <strong>{t("meetings.firstTime")}</strong> {t("meetings.howItWorks")}
+      </RowLink>
 
       {/* Facilitator/Admin tools for the selected meeting - unchanged. */}
       {canModerate && selected && chapterId && (

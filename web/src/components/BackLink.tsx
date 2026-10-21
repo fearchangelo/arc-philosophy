@@ -34,7 +34,7 @@ function labelKeyFor(path: string): MessageKey {
   if (p === "/" || p === "") return "back.home";
   if (/^\/chapters\/?$/.test(p)) return "back.groups";
   if (/^\/chapters\/[^/]+\/?$/.test(p)) return "back.group";
-  if (/^\/chapters\/[^/]+\/meetings\/?$/.test(p)) return "back.meetings";
+  if (/^\/chapters\/[^/]+\/meetings\/?$/.test(p)) return "back.nextMeetings";
   if (/^\/chapters\/[^/]+\/meetings\/[^/]+\/?$/.test(p)) return "back.meeting";
   if (/^\/meetings\/mine\/?$/.test(p)) return "back.meetings";
   if (/^\/inbox\/?$/.test(p)) return "back.inbox";

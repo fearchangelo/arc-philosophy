@@ -4321,7 +4321,7 @@ button.md-row:last-child {
 
 .cm-topic {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -4553,3 +4553,137 @@ button.md-row:last-child {
   height: 20px;
   stroke-width: 1.8;
 }
+
+/* MeetingCard.tsx - shared by the group page, Next meetings and the
+   meeting page. */
+.gp-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.gp-title span {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.gp-subtitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.gp-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.gp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.mc-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mc-topic-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mc-thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.mc-thumb.placeholder {
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.mc-topic-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mc-going {
+  font-size: 14px;
+  color: #3b4652;
+}
+
+.mc-going strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mc-location {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.mc-picture {
+  width: 100%;
+  height: 200px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+}
+
+.mc-footer {
+  padding: 0 20px 16px;
+}
+
+.mc-footer .hint {
+  margin: 0;
+}
+
+.cm-card,
+.cm-guide {
+  margin-bottom: 16px;
+}
+
+.mc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* The action tiles under the group title, the same gap on all three. */
+.cm-page .md-tiles {
+  margin-bottom: 20px;
+}
+
+.mc-box .md-tiles {
+  margin: 0;
+}
+

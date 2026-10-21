@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 
 // French - see en.ts.
 export const fr: Messages = {
+  "back.nextMeetings": "← Retour aux prochaines rencontres",
   "back.generic": "← Retour",
   "back.group": "← Retour au groupe",
   "back.groups": "← Retour aux groupes",
@@ -141,7 +142,7 @@ export const fr: Messages = {
   "chat.edited": "modifié",
   "chat.mute": "Masquer",
   "chat.noMessages": "Aucun message pour l'instant.",
-  "chat.onlyLeaderMessages": "Afficher seulement les messages des Animateurs/Admins",
+  "chat.onlyLeaderMessages": "Afficher seulement les messages officiels",
   "chat.placeholder": "Message (texte et emoji uniquement)",
   "chat.report": "Signaler",
   "chat.reportName": "Signaler {name}",
@@ -538,6 +539,9 @@ export const fr: Messages = {
   "meeting.viewRsvps": "Voir les inscriptions",
   "meeting.withdraw": "Se désinscrire",
   "meeting.youreFacilitating": "Vous animez",
+  "meetings.nextMeeting": "Prochaine rencontre",
+  "meetings.nextMeetings": "Prochaines rencontres",
+  "meetings.viewAllUpcoming": "Voir toutes les rencontres à venir",
   "meetings.directions": "Itinéraire",
   "meetings.firstTime": "Première fois ?",
   "meetings.goingCancel": "Vous y allez · Annuler",

@@ -26,8 +26,12 @@ function formatPillDate(date: string): string {
 export function MeetingScheduleSummary({
   chapterId,
   onNextMeeting,
+  scheduleOnly = false,
 }: {
   chapterId: string;
+  /** Just "Meets every Thursday at 6:30 PM", no next-meeting line (the
+   *  group page shows its next meeting as a card). */
+  scheduleOnly?: boolean;
   /** The next meeting's date (or null) once known - ChapterChat.tsx links
    *  the whole schedule row to it. */
   onNextMeeting?: (date: string | null) => void;
@@ -55,7 +59,10 @@ export function MeetingScheduleSummary({
   if (!recurrence && !nextMeeting) return null;
 
   return (
-    <div className="muted" style={{ marginTop: 4 }}>
+    <div
+      className={scheduleOnly ? undefined : "muted"}
+      style={scheduleOnly ? undefined : { marginTop: 4 }}
+    >
       {recurrence && (
         <div>
           {recurrence.alternateDayOfWeek != null
@@ -71,7 +78,7 @@ export function MeetingScheduleSummary({
               )}
         </div>
       )}
-      {nextMeeting && (
+      {nextMeeting && !scheduleOnly && (
         <div>
           {t("schedule.nextMeeting", {
             date: formatPillDate(nextMeeting.date),
