@@ -21,8 +21,13 @@ export function GroupTitle({ chapter }: { chapter: Pick<Chapter, "name" | "count
   );
 }
 
+// What a card needs from a meeting - a full Meeting, or a Meetings near me
+// entry (no venue name or notes there).
+type CardMeeting = Pick<Meeting, "date" | "time" | "rsvpCount" | "address"> &
+  Partial<Pick<Meeting, "locationName" | "instructions">>;
+
 // "Thursday · October 22 · 6:30 PM", shown in accent caps.
-function whenLine(meeting: Meeting): string {
+function whenLine(meeting: CardMeeting): string {
   const d = new Date(`${meeting.date}T00:00:00Z`);
   const weekday = d.toLocaleDateString(locale(), { timeZone: "UTC", weekday: "long" });
   const monthDay = d.toLocaleDateString(locale(), {
@@ -36,7 +41,7 @@ function whenLine(meeting: Meeting): string {
 // Some meetings store the venue's name as their address (no street) - when
 // it's the group's saved venue, the group's saved street address goes under
 // it and is what the map and Directions use.
-export function meetingVenue(meeting: Meeting, chapter: Chapter | null) {
+export function meetingVenue(meeting: CardMeeting, chapter: Chapter | null) {
   const isSavedVenueName =
     !meeting.locationName &&
     Boolean(chapter?.defaultMeetingLocationName) &&
@@ -70,17 +75,22 @@ export function MeetingCard({
   chapter,
   topicName,
   topicImageUrl,
+  heading,
   linkTo,
   largePicture = false,
   showLocationLine = false,
   showVenue = false,
   goingNote,
+  locationNote,
   footer,
 }: {
-  meeting: Meeting;
+  meeting: CardMeeting;
   chapter: Chapter | null;
   topicName: string | null;
   topicImageUrl: string | null;
+  /** Replaces the topic as the headline - "🇨🇦 Vancouver" on Meetings near
+   *  me, where topicImageUrl is the group's logo instead. */
+  heading?: ReactNode;
   /** The topic/summary links here (the meeting's page) when set. */
   linkTo?: string;
   /** The meeting's own page: the topic picture large, above the title. */
@@ -91,6 +101,8 @@ export function MeetingCard({
   showVenue?: boolean;
   /** After "N going" - "including you", "You're facilitating". */
   goingNote?: ReactNode;
+  /** After the venue's name on the location line - "12 km away". */
+  locationNote?: ReactNode;
   /** Under the summary - RSVP hints and the like. */
   footer?: ReactNode;
 }) {
@@ -110,12 +122,17 @@ export function MeetingCard({
             </span>
           ))}
         <span className="mc-topic-text">
-          <span className="cm-topic">{title}</span>
+          <span className="cm-topic">{heading ?? title}</span>
           <span className="mc-going">
             <strong>{tn("meetings.going", meeting.rsvpCount)}</strong>
             {goingNote && <> · {goingNote}</>}
           </span>
-          {showLocationLine && <span className="mc-location">{venue.name}</span>}
+          {showLocationLine && (
+            <span className="mc-location">
+              {venue.name}
+              {locationNote && <> · {locationNote}</>}
+            </span>
+          )}
         </span>
       </span>
     </>

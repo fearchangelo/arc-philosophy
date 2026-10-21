@@ -184,6 +184,20 @@ describe("listNearbyMeetings", () => {
     expect(result[0].topicImageUrl).toBeNull();
   });
 
+  it("includes each group's logo and the meeting's address", async () => {
+    vi.mocked(chapters.getChapter).mockResolvedValue(
+      chapter({ logoUrl: "https://media.example/logo.png" }),
+    );
+    vi.mocked(chapters.listChapters).mockResolvedValue([summary()]);
+    vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
+      meeting({ address: "Food Court" }),
+    ]);
+
+    const result = await listNearbyMeetings("home");
+    expect(result[0].logoUrl).toBe("https://media.example/logo.png");
+    expect(result[0].address).toBe("Food Court");
+  });
+
   it("includes the RSVP count for each meeting", async () => {
     vi.mocked(chapters.getChapter).mockResolvedValue(chapter());
     vi.mocked(chapters.listChapters).mockResolvedValue([summary()]);

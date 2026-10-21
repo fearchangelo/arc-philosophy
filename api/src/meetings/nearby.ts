@@ -16,11 +16,15 @@ const MAX_RESULTS = 20;
 export interface NearbyMeeting {
   chapterId: string;
   chapterName: string;
+  /** The group's logo - the card's picture on Meetings near me. */
+  logoUrl: string | null;
   city: string;
   country: string;
   distanceKm: number;
   date: string;
   time: string;
+  /** Where the meeting is (a venue name or a street address). */
+  address: string;
   rsvpCount: number;
   topicText: string | null;
   topicImageUrl: string | null;
@@ -83,11 +87,13 @@ export async function listNearbyMeetings(
       return {
         chapterId: c.id,
         chapterName: c.name,
+        logoUrl: full.logoUrl,
         city: c.city,
         country: c.country,
         distanceKm: c.distanceKm!,
         date: next.date,
         time: next.time,
+        address: next.address,
         rsvpCount,
         topicText: topic?.text ?? null,
         topicImageUrl: topic?.imageUrl ?? null,

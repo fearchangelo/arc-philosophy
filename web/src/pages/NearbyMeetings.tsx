@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { flagForCountryName } from "../lib/countryCodes";
-import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import type { NearbyMeeting } from "../lib/types";
-import { t, tn } from "../i18n";
+import { t } from "../i18n";
 import { BackLink } from "../components/BackLink";
+import { MeetingCard } from "../components/MeetingCard";
 import { usePageLoading } from "../lib/pageReady";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
@@ -84,42 +83,35 @@ export function NearbyMeetings() {
       {meetings && meetings.length === 0 && <p className="muted">{t("nearby.none")}</p>}
 
       {meetings && meetings.length > 0 && (
-        <ul className="nearby-meeting-list">
+        <div>
           {meetings.map((m) => (
             <NearbyMeetingCard key={m.chapterId} meeting={m} />
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
 }
 
+// The same card as the group page's Next meeting, with the group (flag and
+// name, its logo) in place of the topic.
 function NearbyMeetingCard({ meeting }: { meeting: NearbyMeeting }) {
   const flag = flagForCountryName(meeting.country);
   return (
-    <li className="nearby-meeting-card">
-      {meeting.topicImageUrl && (
-        <img className="nearby-meeting-thumb" src={meeting.topicImageUrl} alt="" />
-      )}
-      <div className="nearby-meeting-info">
-        {/* The whole card opens this meeting (the link's ::before covers it). */}
-        <Link
-          to={`/chapters/${meeting.chapterId}/meetings/${meeting.date}`}
-          className="nearby-meeting-title"
-        >
-          {flag ? `${flag} ` : ""}
+    <MeetingCard
+      meeting={meeting}
+      chapter={null}
+      topicName={meeting.chapterName}
+      topicImageUrl={meeting.logoUrl}
+      heading={
+        <>
+          {flag && <span aria-hidden="true">{flag} </span>}
           {meeting.chapterName}
-        </Link>
-        <span className="distance">
-          {meeting.city}, {meeting.country} &middot;{" "}
-          {t("groups.kmAway", { km: Math.round(meeting.distanceKm) })}
-        </span>
-        <span className="distance">
-          {formatMeetingDate(meeting.date)} &middot; {formatTime12h(meeting.time)} &middot;{" "}
-          {tn("meeting.rsvps", meeting.rsvpCount)}
-        </span>
-        {meeting.topicText && <span className="nearby-meeting-topic">{meeting.topicText}</span>}
-      </div>
-    </li>
+        </>
+      }
+      linkTo={`/chapters/${meeting.chapterId}/meetings/${meeting.date}`}
+      showLocationLine
+      locationNote={t("groups.kmAway", { km: Math.round(meeting.distanceKm) })}
+    />
   );
 }

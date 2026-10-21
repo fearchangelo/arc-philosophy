@@ -392,11 +392,13 @@ export interface EffectiveTopic {
 export interface NearbyMeeting {
   chapterId: string;
   chapterName: string;
+  logoUrl: string | null;
   city: string;
   country: string;
   distanceKm: number;
   date: string;
   time: string;
+  address: string;
   rsvpCount: number;
   topicText: string | null;
   topicImageUrl: string | null;

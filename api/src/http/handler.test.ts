@@ -1654,11 +1654,13 @@ describe("GET /chapters/{chapterId}/nearby-meetings", () => {
       {
         chapterId: "c2",
         chapterName: "Toronto",
+        logoUrl: null,
         city: "Toronto",
         country: "Canada",
         distanceKm: 60,
         date: "2026-10-01",
         time: "18:30",
+        address: "123 Main St",
         rsvpCount: 4,
         topicText: "Stoicism",
         topicImageUrl: "https://media.example/topic.jpg",
