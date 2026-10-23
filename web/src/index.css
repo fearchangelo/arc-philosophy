@@ -4646,16 +4646,41 @@ button.md-row:last-child {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 14px;
   font-weight: 400;
   color: inherit;
 }
 
-.notification-row .notification-head {
+.notification-row .notification-logo {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.notification-row .notification-logo-placeholder {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.notification-row .notification-copy {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notification-row .notification-when {
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 .notification-row .notification-delete {

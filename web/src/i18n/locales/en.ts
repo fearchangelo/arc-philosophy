@@ -614,6 +614,8 @@ export const en = {
   "newMeeting.title": "Create Meeting",
   "notifications.confirmDelete": "Delete this notification?",
   "notifications.couldNotDelete": "Could not delete this notification",
+  "notifications.meetingThisWeek": "{name} is meeting this week.",
+  "notifications.confirmAttendance": "Confirm your attendance!",
   "notifications.empty": "Nothing here yet.",
   "onboarding.continueTo": "Continue to {name}",
   "onboarding.guideIntro":

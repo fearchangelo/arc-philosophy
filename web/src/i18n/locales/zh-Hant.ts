@@ -589,6 +589,8 @@ export const zhHant: Messages = {
   "newMeeting.title": "建立聚會",
   "notifications.confirmDelete": "要刪除這則通知嗎？",
   "notifications.couldNotDelete": "無法刪除這則通知",
+  "notifications.meetingThisWeek": "{name} 本週有聚會。",
+  "notifications.confirmAttendance": "確認你的出席！",
   "notifications.empty": "目前還沒有內容。",
   "onboarding.continueTo": "繼續前往 {name}",
   "onboarding.guideIntro": "閱讀聚會指南，了解聚會怎麼進行、可以期待什麼，以及我們的討論守則。",

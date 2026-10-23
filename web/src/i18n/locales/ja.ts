@@ -614,6 +614,8 @@ export const ja: Messages = {
   "newMeeting.title": "ミートアップを作成",
   "notifications.confirmDelete": "このお知らせを削除しますか？",
   "notifications.couldNotDelete": "このお知らせを削除できませんでした",
+  "notifications.meetingThisWeek": "{name}は今週集まります。",
+  "notifications.confirmAttendance": "参加を確定しましょう！",
   "notifications.empty": "まだ何もありません。",
   "onboarding.continueTo": "{name}へ進む",
   "onboarding.guideIntro":

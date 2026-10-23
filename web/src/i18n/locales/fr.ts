@@ -629,6 +629,8 @@ export const fr: Messages = {
   "newMeeting.title": "Créer une rencontre",
   "notifications.confirmDelete": "Supprimer cette notification ?",
   "notifications.couldNotDelete": "Impossible de supprimer cette notification",
+  "notifications.meetingThisWeek": "{name} se réunit cette semaine.",
+  "notifications.confirmAttendance": "Confirmez votre présence !",
   "notifications.empty": "Rien pour l'instant.",
   "onboarding.continueTo": "Continuer vers {name}",
   "onboarding.guideIntro":

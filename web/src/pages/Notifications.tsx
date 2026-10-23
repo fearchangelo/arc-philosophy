@@ -1,30 +1,63 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, NOTIFICATIONS_CHANGED_EVENT } from "../lib/api";
-import type { Notification } from "../lib/types";
+import type { Chapter, Notification } from "../lib/types";
+import { initials } from "../lib/initials";
 import { locale, t } from "../i18n";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { usePageLoading } from "../lib/pageReady";
 import { LineIcon } from "../components/LineIcon";
 
-function formatWhen(createdAt: string): string {
-  return new Date(createdAt).toLocaleString(locale(), {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+// "3 hours ago", "2 days ago" - in the app's language.
+function formatAgo(createdAt: string, now = Date.now()): string {
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
+  const minutes = Math.max(0, Math.round((now - new Date(createdAt).getTime()) / 60000));
+  if (minutes < 60) return rtf.format(-minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return rtf.format(-hours, "hour");
+  return rtf.format(-Math.floor(hours / 24), "day");
 }
 
-function NotificationText({ n }: { n: Notification }) {
+// meeting_reminder links are /chapters/{chapterId}/meetings/{date}.
+function reminderChapterId(n: Notification): string | null {
+  if (n.type !== "meeting_reminder" || !n.link) return null;
+  return /^\/chapters\/([^/]+)\/meetings\//.exec(n.link)?.[1] ?? null;
+}
+
+function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }) {
+  const when = <span className="notification-when">{formatAgo(n.createdAt)}</span>;
+  // A meeting reminder is rendered here rather than from its stored
+  // title/body (those are the English push text), with the group's logo.
+  if (n.type === "meeting_reminder" && chapter) {
+    return (
+      <>
+        {chapter.logoUrl || chapter.groupPhotoUrl ? (
+          <img
+            className="notification-logo"
+            src={chapter.logoUrl ?? chapter.groupPhotoUrl!}
+            alt=""
+          />
+        ) : (
+          <span className="notification-logo notification-logo-placeholder" aria-hidden="true">
+            {initials(chapter.name)}
+          </span>
+        )}
+        <span className="notification-copy">
+          <span>
+            <strong>{t("notifications.meetingThisWeek", { name: chapter.name })}</strong>{" "}
+            {t("notifications.confirmAttendance")}
+          </span>
+          {when}
+        </span>
+      </>
+    );
+  }
   return (
-    <>
-      <span className="notification-head">
-        <strong>{n.title}</strong>
-        <span className="distance">{formatWhen(n.createdAt)}</span>
-      </span>
-      {n.body && <span className="notification-body">{n.body}</span>}
-    </>
+    <span className="notification-copy">
+      <strong>{n.title}</strong>
+      {n.body && <span>{n.body}</span>}
+      {when}
+    </span>
   );
 }
 
@@ -39,6 +72,7 @@ export function Notifications() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [chapters, setChapters] = useState<Record<string, Chapter>>({});
 
   usePageLoading(!items && !error);
   useEffect(() => {
@@ -46,6 +80,13 @@ export function Notifications() {
       .listNotifications()
       .then(async (list) => {
         setItems(list);
+        // Each reminded group's name and logo - usually just one or two.
+        const ids = [...new Set(list.map(reminderChapterId).filter((id) => id !== null))];
+        void Promise.allSettled(ids.map((id) => api.getChapter(id))).then((results) => {
+          const byId: Record<string, Chapter> = {};
+          for (const r of results) if (r.status === "fulfilled") byId[r.value.id] = r.value;
+          setChapters(byId);
+        });
         // Opening this page marks everything read. The list keeps this
         // visit's unread highlight, so it still shows what was new.
         const unread = list.filter((n) => !n.read);
@@ -89,11 +130,11 @@ export function Notifications() {
                   overlay); the trash button sits above that overlay. */}
               {n.link ? (
                 <Link to={n.link} className="notification-text">
-                  <NotificationText n={n} />
+                  <NotificationText n={n} chapter={chapters[reminderChapterId(n) ?? ""]} />
                 </Link>
               ) : (
                 <div className="notification-text">
-                  <NotificationText n={n} />
+                  <NotificationText n={n} chapter={chapters[reminderChapterId(n) ?? ""]} />
                 </div>
               )}
               <button

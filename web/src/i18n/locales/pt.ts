@@ -621,6 +621,8 @@ export const pt: Messages = {
   "newMeeting.title": "Criar encontro",
   "notifications.confirmDelete": "Excluir esta notificação?",
   "notifications.couldNotDelete": "Não foi possível excluir esta notificação",
+  "notifications.meetingThisWeek": "{name} se reúne esta semana.",
+  "notifications.confirmAttendance": "Confirme sua presença!",
   "notifications.empty": "Nada por aqui ainda.",
   "onboarding.continueTo": "Continuar para {name}",
   "onboarding.guideIntro":
