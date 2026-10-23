@@ -4634,3 +4634,31 @@ button.md-row:last-child {
 .mc-box .md-tiles {
   margin: 0;
 }
+
+/* Notifications.tsx: title + time, body underneath, trash on the right.
+   A linked row opens its target from anywhere on the card. */
+.chapter-list li.notification-row {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.chapter-list li.notification-row .notification-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 400;
+  color: inherit;
+}
+
+.notification-row .notification-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notification-row .notification-delete {
+  position: relative;
+  z-index: 1;
+}

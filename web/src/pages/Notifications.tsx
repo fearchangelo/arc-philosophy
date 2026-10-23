@@ -5,6 +5,7 @@ import type { Notification } from "../lib/types";
 import { locale, t } from "../i18n";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { usePageLoading } from "../lib/pageReady";
+import { LineIcon } from "../components/LineIcon";
 
 function formatWhen(createdAt: string): string {
   return new Date(createdAt).toLocaleString(locale(), {
@@ -13,6 +14,18 @@ function formatWhen(createdAt: string): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+function NotificationText({ n }: { n: Notification }) {
+  return (
+    <>
+      <span className="notification-head">
+        <strong>{n.title}</strong>
+        <span className="distance">{formatWhen(n.createdAt)}</span>
+      </span>
+      {n.body && <span className="notification-body">{n.body}</span>}
+    </>
+  );
 }
 
 // A per-user inbox (api/src/notifications/repo.ts) - not feature-flagged,
@@ -69,36 +82,29 @@ export function Notifications() {
           {items.map((n) => (
             <li
               key={n.id}
-              style={{
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: 6,
-                background: n.read ? undefined : "var(--accent-soft)",
-              }}
+              className={n.link ? "notification-row link-row" : "notification-row"}
+              style={{ background: n.read ? undefined : "var(--accent-soft)" }}
             >
-              <div
-                style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 12 }}
+              {/* With a link, the whole card opens it (link-row's ::before
+                  overlay); the trash button sits above that overlay. */}
+              {n.link ? (
+                <Link to={n.link} className="notification-text">
+                  <NotificationText n={n} />
+                </Link>
+              ) : (
+                <div className="notification-text">
+                  <NotificationText n={n} />
+                </div>
+              )}
+              <button
+                type="button"
+                className="icon-btn notification-delete"
+                aria-label={t("common.delete")}
+                disabled={busyId === n.id}
+                onClick={() => setConfirmingDeleteId(n.id)}
               >
-                {n.link ? (
-                  <Link to={n.link}>
-                    <strong>{n.title}</strong>
-                  </Link>
-                ) : (
-                  <strong>{n.title}</strong>
-                )}
-                <span className="distance">{formatWhen(n.createdAt)}</span>
-              </div>
-              {n.body && <p style={{ margin: 0 }}>{n.body}</p>}
-              <div style={{ display: "flex", gap: 10 }}>
-                <button
-                  className="text-btn"
-                  style={{ color: "var(--danger)" }}
-                  disabled={busyId === n.id}
-                  onClick={() => setConfirmingDeleteId(n.id)}
-                >
-                  {t("common.delete")}
-                </button>
-              </div>
+                <LineIcon name="trash" />
+              </button>
             </li>
           ))}
         </ul>
