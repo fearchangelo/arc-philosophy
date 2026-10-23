@@ -133,6 +133,26 @@ describe("sendMeetingReminders", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("waits until a meeting is 6 days out, not a week from today", async () => {
+    vi.spyOn(chaptersRepo, "listChapters").mockResolvedValue([chapter()]);
+    vi.spyOn(membershipRepo, "listMembers").mockResolvedValue([member()]);
+    vi.spyOn(meetingsRepo, "listUpcomingMeetings").mockResolvedValue([
+      meeting({ date: "2026-09-28" }),
+      meeting({ date: "2026-09-29" }),
+    ]);
+    vi.spyOn(meetingsRepo, "getRsvp").mockResolvedValue(undefined);
+    const create = vi
+      .spyOn(notificationsRepo, "createNotification")
+      .mockResolvedValue({} as Awaited<ReturnType<typeof notificationsRepo.createNotification>>);
+
+    const sent = await sendMeetingReminders(NOW);
+
+    expect(sent).toBe(1);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ idempotencyId: "meeting-reminder-c1-2026-09-28" }),
+    );
+  });
+
   it("skips an inactive chapter entirely", async () => {
     vi.spyOn(chaptersRepo, "listChapters").mockResolvedValue([chapter({ status: "inactive" })]);
     const listMembers = vi.spyOn(membershipRepo, "listMembers");

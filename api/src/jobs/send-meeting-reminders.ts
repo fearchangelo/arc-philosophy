@@ -9,12 +9,16 @@ const REMINDER_WINDOW_DAYS = 7;
 
 function isWithinReminderWindow(date: string, now: Date): boolean {
   const today = now.toISOString().slice(0, 10);
-  const cutoff = new Date(now.getTime() + REMINDER_WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
+  // Today plus the next 6 days - 7 days in all, so a meeting a week from
+  // today isn't "this week" yet.
+  const cutoff = new Date(now.getTime() + (REMINDER_WINDOW_DAYS - 1) * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
   return date >= today && date <= cutoff;
 }
 
 // EventBridge Scheduler target (infra/lib/constructs/meeting-reminder-job.ts),
-// firing daily. For every active chapter's meeting in the next 7 days,
+// firing daily. For every active chapter's meeting in the next 7 days (today included),
 // notifies every member who hasn't RSVP'd yet - "only once for each
 // meeting" is enforced by createNotification's idempotencyId (see
 // notifications/repo.ts), not by this job's own cadence, so running it
@@ -46,8 +50,10 @@ export async function sendMeetingReminders(now = new Date()): Promise<number> {
         const created = await createNotification({
           userId: member.userId,
           type: "meeting_reminder",
-          title: `${chapter.name} is meeting this week`,
-          body: `${meeting.date} at ${meeting.time} — RSVP to let them know you're coming.`,
+          // Also the push text. The app's inbox renders its own localized
+          // version with the group's logo (web/src/pages/Notifications.tsx).
+          title: `${chapter.name} is meeting this week.`,
+          body: "Confirm your attendance!",
           link: `/chapters/${chapter.id}/meetings/${meeting.date}`,
           idempotencyId: `meeting-reminder-${chapter.id}-${meeting.date}`,
         });
