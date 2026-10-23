@@ -345,7 +345,7 @@ export function IntroOnboarding({ onDone }: { onDone: () => void }) {
           </div>
           <div className={last ? "intro-actions intro-actions-last" : "intro-actions"}>
             {!last && (
-              <button type="button" className="intro-skip" onClick={() => setStep(2)}>
+              <button type="button" className="intro-skip" onClick={onDone}>
                 {t("intro.skip")}
               </button>
             )}
