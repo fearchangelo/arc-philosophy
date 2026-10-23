@@ -50,7 +50,7 @@ function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }
         <span className="notification-copy">
           {n.type === "role_elevated" ? (
             <span>
-              {chapter.name} <strong>{t("notifications.promotedFacilitator")}</strong>
+              <strong>{t("notifications.promotedFacilitator", { name: chapter.name })}</strong>
             </span>
           ) : (
             <span>

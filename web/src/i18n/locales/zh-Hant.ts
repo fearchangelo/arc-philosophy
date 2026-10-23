@@ -593,7 +593,7 @@ export const zhHant: Messages = {
   "notifications.confirmAttendance": "確認你的出席！",
   "notifications.meetingToday": "{name} 今天有聚會。",
   "notifications.confirmAttendanceToday": "確認你的出席。",
-  "notifications.promotedFacilitator": "你已被提升為引導者！",
+  "notifications.promotedFacilitator": "你現在是 {name} 的引導者",
   "notifications.empty": "目前還沒有內容。",
   "onboarding.continueTo": "繼續前往 {name}",
   "onboarding.guideIntro": "閱讀聚會指南，了解聚會怎麼進行、可以期待什麼，以及我們的討論守則。",

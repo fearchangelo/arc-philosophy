@@ -618,7 +618,7 @@ export const en = {
   "notifications.confirmAttendance": "Confirm your attendance!",
   "notifications.meetingToday": "{name} is meeting today.",
   "notifications.confirmAttendanceToday": "Confirm your attendance.",
-  "notifications.promotedFacilitator": "You have been promoted to Facilitator!",
+  "notifications.promotedFacilitator": "You're now a Facilitator of {name}",
   "notifications.empty": "Nothing here yet.",
   "onboarding.continueTo": "Continue to {name}",
   "onboarding.guideIntro":

@@ -630,7 +630,7 @@ export const de: Messages = {
   "notifications.confirmAttendance": "Bestätige deine Teilnahme!",
   "notifications.meetingToday": "{name} trifft sich heute.",
   "notifications.confirmAttendanceToday": "Bestätige deine Teilnahme.",
-  "notifications.promotedFacilitator": "Du moderierst jetzt diese Gruppe!",
+  "notifications.promotedFacilitator": "Du moderierst jetzt {name}",
   "notifications.empty": "Hier ist noch nichts.",
   "onboarding.continueTo": "Weiter zu {name}",
   "onboarding.guideIntro":

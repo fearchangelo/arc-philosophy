@@ -625,7 +625,7 @@ export const pt: Messages = {
   "notifications.confirmAttendance": "Confirme sua presença!",
   "notifications.meetingToday": "{name} se reúne hoje.",
   "notifications.confirmAttendanceToday": "Confirme sua presença.",
-  "notifications.promotedFacilitator": "Você foi promovido a Facilitador!",
+  "notifications.promotedFacilitator": "Agora você é Facilitador de {name}",
   "notifications.empty": "Nada por aqui ainda.",
   "onboarding.continueTo": "Continuar para {name}",
   "onboarding.guideIntro":

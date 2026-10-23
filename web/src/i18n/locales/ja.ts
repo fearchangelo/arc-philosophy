@@ -618,7 +618,7 @@ export const ja: Messages = {
   "notifications.confirmAttendance": "参加を確定しましょう！",
   "notifications.meetingToday": "{name}は今日集まります。",
   "notifications.confirmAttendanceToday": "参加を確定しましょう。",
-  "notifications.promotedFacilitator": "ファシリテーターに任命されました！",
+  "notifications.promotedFacilitator": "{name}のファシリテーターになりました",
   "notifications.empty": "まだ何もありません。",
   "onboarding.continueTo": "{name}へ進む",
   "onboarding.guideIntro":

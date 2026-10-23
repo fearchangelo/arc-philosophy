@@ -623,7 +623,7 @@ export const es: Messages = {
   "notifications.confirmAttendance": "¡Confirma tu asistencia!",
   "notifications.meetingToday": "{name} se reúne hoy.",
   "notifications.confirmAttendanceToday": "Confirma tu asistencia.",
-  "notifications.promotedFacilitator": "¡Te han ascendido a Facilitador!",
+  "notifications.promotedFacilitator": "Ahora eres Facilitador de {name}",
   "notifications.empty": "Aún no hay nada aquí.",
   "onboarding.continueTo": "Continuar a {name}",
   "onboarding.guideIntro":

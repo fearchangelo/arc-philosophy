@@ -633,7 +633,7 @@ export const fr: Messages = {
   "notifications.confirmAttendance": "Confirmez votre présence !",
   "notifications.meetingToday": "{name} se réunit aujourd'hui.",
   "notifications.confirmAttendanceToday": "Confirmez votre présence.",
-  "notifications.promotedFacilitator": "Vous êtes maintenant Animateur de ce groupe !",
+  "notifications.promotedFacilitator": "Vous êtes maintenant Animateur de {name}",
   "notifications.empty": "Rien pour l'instant.",
   "onboarding.continueTo": "Continuer vers {name}",
   "onboarding.guideIntro":

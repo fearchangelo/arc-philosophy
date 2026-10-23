@@ -278,7 +278,7 @@ describe("PUT /chapters/{chapterId}/leaders/{userId}", () => {
       expect.objectContaining({
         userId: "u2",
         type: "role_elevated",
-        title: "Vancouver: You have been promoted to Facilitator!",
+        title: "You're now a Facilitator of Vancouver",
         link: "/chapters/c1",
       }),
     );
@@ -4056,7 +4056,7 @@ describe("GET /me/notifications", () => {
         id: "n1",
         userId: "member1",
         type: "role_elevated",
-        title: "Vancouver: You have been promoted to Facilitator!",
+        title: "You're now a Facilitator of Vancouver",
         body: null,
         link: "/chapters/c1",
         read: false,

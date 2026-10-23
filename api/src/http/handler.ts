@@ -761,7 +761,7 @@ export async function handler(
           // "Facilitator" is the UI's name for the leader role. Also the push
           // text; the inbox renders its own localized version with the
           // group's logo (web/src/pages/Notifications.tsx).
-          title: `${promotedChapter?.name ?? "Your group"}: You have been promoted to Facilitator!`,
+          title: `You're now a Facilitator of ${promotedChapter?.name ?? "a group"}`,
           link: `/chapters/${p.chapterId}`,
         });
         return json(200, result);
