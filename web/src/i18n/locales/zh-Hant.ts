@@ -93,6 +93,8 @@ export const zhHant: Messages = {
   "auth.forgotPassword": "忘記密碼？",
   "auth.incorrectEmailOrPassword": "電子郵件或密碼不正確。",
   "auth.newPassword": "新密碼",
+  "auth.showPassword": "顯示密碼",
+  "auth.hidePassword": "隱藏密碼",
   "auth.password": "密碼",
   "auth.passwordsDontMatch": "兩次輸入的密碼不一致。",
   "auth.phoneNumber": "電話號碼",

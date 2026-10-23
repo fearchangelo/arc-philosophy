@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { LegalModal, type LegalDoc } from "../components/LegalModal";
+import { PasswordInput } from "../components/PasswordInput";
 import { RotatingTagline } from "../components/RotatingTagline";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken, navigateAfterSignIn } from "../lib/auth";
@@ -203,8 +204,7 @@ export function EmailLogin() {
             </label>
             <label>
               {t("auth.password")}
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -269,8 +269,7 @@ export function EmailLogin() {
             </label>
             <label>
               {t("auth.password")}
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -280,8 +279,7 @@ export function EmailLogin() {
             </label>
             <label>
               {t("auth.confirmPassword")}
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -359,8 +357,7 @@ export function EmailLogin() {
             </label>
             <label>
               {t("auth.newPassword")}
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -370,8 +367,7 @@ export function EmailLogin() {
             </label>
             <label>
               {t("auth.confirmNewPassword")}
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

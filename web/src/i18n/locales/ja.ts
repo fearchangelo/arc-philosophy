@@ -94,6 +94,8 @@ export const ja: Messages = {
   "auth.forgotPassword": "パスワードをお忘れですか？",
   "auth.incorrectEmailOrPassword": "メールアドレスまたはパスワードが正しくありません。",
   "auth.newPassword": "新しいパスワード",
+  "auth.showPassword": "パスワードを表示",
+  "auth.hidePassword": "パスワードを隠す",
   "auth.password": "パスワード",
   "auth.passwordsDontMatch": "パスワードが一致しません。",
   "auth.phoneNumber": "電話番号",

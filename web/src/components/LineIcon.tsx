@@ -20,7 +20,9 @@ export function LineIcon({
     | "book"
     | "question"
     | "mail"
-    | "chevronDown";
+    | "chevronDown"
+    | "eye"
+    | "eyeOff";
 }) {
   return (
     <svg
@@ -110,6 +112,13 @@ export function LineIcon({
         <>
           <path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" />
           <path d="M10 11v5.5M14 11v5.5" />
+        </>
+      )}
+      {(name === "eye" || name === "eyeOff") && (
+        <>
+          <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+          <circle cx="12" cy="12" r="3" />
+          {name === "eyeOff" && <path d="M4 4l16 16" />}
         </>
       )}
       {name === "cancel" && (

@@ -94,6 +94,8 @@ export const en = {
   "auth.forgotPassword": "Forgot password?",
   "auth.incorrectEmailOrPassword": "Incorrect email or password.",
   "auth.newPassword": "New password",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
   "auth.password": "Password",
   "auth.passwordsDontMatch": "Passwords don't match.",
   "auth.phoneNumber": "Phone number",

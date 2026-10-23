@@ -94,6 +94,8 @@ export const es: Messages = {
   "auth.forgotPassword": "¿Olvidaste tu contraseña?",
   "auth.incorrectEmailOrPassword": "Correo o contraseña incorrectos.",
   "auth.newPassword": "Nueva contraseña",
+  "auth.showPassword": "Mostrar contraseña",
+  "auth.hidePassword": "Ocultar contraseña",
   "auth.password": "Contraseña",
   "auth.passwordsDontMatch": "Las contraseñas no coinciden.",
   "auth.phoneNumber": "Número de teléfono",
