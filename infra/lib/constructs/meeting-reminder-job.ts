@@ -12,13 +12,11 @@ export interface MeetingReminderJobProps {
 }
 
 // A second EventBridge-scheduled job alongside collation-job.ts's -
-// scans every active chapter's meetings in the next 7 days and notifies
-// any member who hasn't RSVP'd yet (api/src/jobs/send-meeting-
-// reminders.ts). Runs daily, not weekly like collation: idempotency
-// (notifications/repo.ts's createNotification, keyed by chapter+date) is
-// what actually prevents duplicate reminders, not the schedule, so a
-// tighter cadence just means less latency between a meeting getting
-// close and someone hearing about it, not more notifications.
+// sends the Monday "meeting this week" and meeting-day "meeting today"
+// reminders to members who haven't RSVP'd (api/src/jobs/send-meeting-
+// reminders.ts). Runs hourly so each group hears in its own local
+// morning; idempotency (notifications/repo.ts's createNotification,
+// keyed by chapter+date) is what prevents duplicates, not the schedule.
 export class MeetingReminderJob extends Construct {
   // Exposed so philosophy-stack.ts can grant it the web bucket and the
   // WEB_BUCKET_NAME/WEB_URL env vars once WebFrontend exists - same
@@ -56,7 +54,22 @@ export class MeetingReminderJob extends Construct {
       name: scheduleGroupName,
     });
 
-    const schedule = new scheduler.CfnSchedule(this, "DailySchedule", {
+    const schedule = new scheduler.CfnSchedule(this, "HourlyReminderSchedule", {
+      scheduleExpression: "cron(0 * * * ? *)",
+      scheduleExpressionTimezone: "UTC",
+      flexibleTimeWindow: { mode: "OFF" },
+      groupName: scheduleGroupName,
+      target: {
+        arn: fn.functionArn,
+        roleArn: schedulerRole.roleArn,
+        input: JSON.stringify({ task: "reminders" }),
+      },
+    });
+    schedule.addResourceDependency(scheduleGroup);
+
+    // Meeting link previews pick up dates newly entering the upcoming
+    // window once a day, as before.
+    const dailySchedule = new scheduler.CfnSchedule(this, "DailySchedule", {
       scheduleExpression: "cron(0 13 * * ? *)",
       scheduleExpressionTimezone: "UTC",
       flexibleTimeWindow: { mode: "OFF" },
@@ -64,9 +77,10 @@ export class MeetingReminderJob extends Construct {
       target: {
         arn: fn.functionArn,
         roleArn: schedulerRole.roleArn,
+        input: JSON.stringify({ task: "og-snapshots" }),
       },
     });
-    schedule.addResourceDependency(scheduleGroup);
+    dailySchedule.addResourceDependency(scheduleGroup);
 
     // Right after the weekly topic goes out (Sunday 9 PM Eastern - see the
     // Facilitator guide), refresh only the meeting link previews so shared

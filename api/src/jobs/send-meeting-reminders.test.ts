@@ -6,7 +6,8 @@ import * as notificationsRepo from "../notifications/repo.js";
 import { sendMeetingReminders } from "./send-meeting-reminders.js";
 import type { Chapter, ChapterSummary, Membership, MeetingOrVirtual, Rsvp } from "../types.js";
 
-const NOW = new Date("2026-09-22T09:00:00.000Z");
+// Monday 2026-09-21, 9 AM in Vancouver.
+const NOW = new Date("2026-09-21T16:00:00.000Z");
 
 function chapter(overrides: Partial<ChapterSummary> = {}): ChapterSummary {
   return {
@@ -83,7 +84,7 @@ beforeEach(() => {
 });
 
 describe("sendMeetingReminders", () => {
-  it("notifies a member who hasn't RSVP'd to a meeting within the next 7 days", async () => {
+  it("on Monday morning, notifies a member who hasn't RSVP'd to a meeting this week", async () => {
     vi.spyOn(chaptersRepo, "listChapters").mockResolvedValue([chapter()]);
     vi.spyOn(membershipRepo, "listMembers").mockResolvedValue([member()]);
     vi.spyOn(meetingsRepo, "listUpcomingMeetings").mockResolvedValue([meeting()]);
@@ -133,12 +134,12 @@ describe("sendMeetingReminders", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("waits until a meeting is 6 days out, not a week from today", async () => {
+  it("on Monday, covers meetings through Sunday, not next Monday", async () => {
     vi.spyOn(chaptersRepo, "listChapters").mockResolvedValue([chapter()]);
     vi.spyOn(membershipRepo, "listMembers").mockResolvedValue([member()]);
     vi.spyOn(meetingsRepo, "listUpcomingMeetings").mockResolvedValue([
+      meeting({ date: "2026-09-27" }),
       meeting({ date: "2026-09-28" }),
-      meeting({ date: "2026-09-29" }),
     ]);
     vi.spyOn(meetingsRepo, "getRsvp").mockResolvedValue(undefined);
     const create = vi
@@ -149,8 +150,63 @@ describe("sendMeetingReminders", () => {
 
     expect(sent).toBe(1);
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ idempotencyId: "meeting-reminder-c1-2026-09-28" }),
+      expect.objectContaining({ idempotencyId: "meeting-reminder-c1-2026-09-27" }),
     );
+  });
+
+  function setup(meetings: MeetingOrVirtual[]) {
+    vi.spyOn(chaptersRepo, "listChapters").mockResolvedValue([chapter()]);
+    vi.spyOn(membershipRepo, "listMembers").mockResolvedValue([member()]);
+    vi.spyOn(meetingsRepo, "listUpcomingMeetings").mockResolvedValue(meetings);
+    vi.spyOn(meetingsRepo, "getRsvp").mockResolvedValue(undefined);
+    return vi
+      .spyOn(notificationsRepo, "createNotification")
+      .mockResolvedValue({} as Awaited<ReturnType<typeof notificationsRepo.createNotification>>);
+  }
+
+  it("sends only 'meeting today' on the meeting's own morning", async () => {
+    const create = setup([meeting({ date: "2026-09-24" })]);
+
+    // Thursday 2026-09-24, 8:30 AM in Vancouver.
+    const sent = await sendMeetingReminders(new Date("2026-09-24T15:30:00.000Z"));
+
+    expect(sent).toBe(1);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "meeting_today",
+        title: "Vancouver is meeting today.",
+        idempotencyId: "meeting-today-c1-2026-09-24",
+      }),
+    );
+  });
+
+  it("sends a Monday meeting only the 'today' reminder", async () => {
+    const create = setup([meeting({ date: "2026-09-21" })]);
+
+    const sent = await sendMeetingReminders(NOW);
+
+    expect(sent).toBe(1);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: "meeting_today" }));
+  });
+
+  it("sends no weekly reminder on other days", async () => {
+    const create = setup([meeting({ date: "2026-09-26" })]);
+
+    // Tuesday 2026-09-22, 9 AM in Vancouver.
+    const sent = await sendMeetingReminders(new Date("2026-09-22T16:00:00.000Z"));
+
+    expect(sent).toBe(0);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("waits for the group's local morning", async () => {
+    const create = setup([meeting({ date: "2026-09-24" })]);
+
+    // Monday 2026-09-21, 7 AM in Vancouver.
+    const sent = await sendMeetingReminders(new Date("2026-09-21T14:00:00.000Z"));
+
+    expect(sent).toBe(0);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("skips an inactive chapter entirely", async () => {

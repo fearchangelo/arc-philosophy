@@ -572,6 +572,7 @@ export interface Report {
 export type NotificationType =
   | "role_elevated"
   | "meeting_reminder"
+  | "meeting_today"
   | "meeting_canceled"
   | "meeting_changed"
   | "waitlist_promoted";
