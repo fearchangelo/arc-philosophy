@@ -616,6 +616,9 @@ export const en = {
   "notifications.couldNotDelete": "Could not delete this notification",
   "notifications.meetingThisWeek": "{name} is meeting this week.",
   "notifications.confirmAttendance": "Confirm your attendance!",
+  "notifications.meetingToday": "{name} is meeting today.",
+  "notifications.confirmAttendanceToday": "Confirm your attendance.",
+  "notifications.promotedFacilitator": "You have been promoted to Facilitator!",
   "notifications.empty": "Nothing here yet.",
   "onboarding.continueTo": "Continue to {name}",
   "onboarding.guideIntro":

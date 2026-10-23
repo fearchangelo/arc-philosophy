@@ -758,8 +758,10 @@ export async function handler(
         await notifications.createNotification({
           userId: p.userId!,
           type: "role_elevated",
-          // "Facilitator" is the UI's name for the leader role.
-          title: `You're now a Facilitator of ${promotedChapter?.name ?? "a group"}`,
+          // "Facilitator" is the UI's name for the leader role. Also the push
+          // text; the inbox renders its own localized version with the
+          // group's logo (web/src/pages/Notifications.tsx).
+          title: `${promotedChapter?.name ?? "Your group"}: You have been promoted to Facilitator!`,
           link: `/chapters/${p.chapterId}`,
         });
         return json(200, result);
@@ -1490,6 +1492,7 @@ export async function handler(
         // reminders.ts) is moot once they've RSVP'd - clear it from their
         // inbox. Same id the job wrote it under; a no-op if none was sent.
         await notifications.deleteNotification(userId, `meeting-reminder-${p.chapterId}-${p.date}`);
+        await notifications.deleteNotification(userId, `meeting-today-${p.chapterId}-${p.date}`);
         return json(204, {});
       }
 

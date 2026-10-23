@@ -628,6 +628,9 @@ export const de: Messages = {
   "notifications.couldNotDelete": "Diese Benachrichtigung konnte nicht gelöscht werden",
   "notifications.meetingThisWeek": "{name} trifft sich diese Woche.",
   "notifications.confirmAttendance": "Bestätige deine Teilnahme!",
+  "notifications.meetingToday": "{name} trifft sich heute.",
+  "notifications.confirmAttendanceToday": "Bestätige deine Teilnahme.",
+  "notifications.promotedFacilitator": "Du moderierst jetzt diese Gruppe!",
   "notifications.empty": "Hier ist noch nichts.",
   "onboarding.continueTo": "Weiter zu {name}",
   "onboarding.guideIntro":

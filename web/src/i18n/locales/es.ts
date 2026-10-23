@@ -621,6 +621,9 @@ export const es: Messages = {
   "notifications.couldNotDelete": "No se pudo eliminar esta notificación",
   "notifications.meetingThisWeek": "{name} se reúne esta semana.",
   "notifications.confirmAttendance": "¡Confirma tu asistencia!",
+  "notifications.meetingToday": "{name} se reúne hoy.",
+  "notifications.confirmAttendanceToday": "Confirma tu asistencia.",
+  "notifications.promotedFacilitator": "¡Te han ascendido a Facilitador!",
   "notifications.empty": "Aún no hay nada aquí.",
   "onboarding.continueTo": "Continuar a {name}",
   "onboarding.guideIntro":

@@ -616,6 +616,9 @@ export const ja: Messages = {
   "notifications.couldNotDelete": "このお知らせを削除できませんでした",
   "notifications.meetingThisWeek": "{name}は今週集まります。",
   "notifications.confirmAttendance": "参加を確定しましょう！",
+  "notifications.meetingToday": "{name}は今日集まります。",
+  "notifications.confirmAttendanceToday": "参加を確定しましょう。",
+  "notifications.promotedFacilitator": "ファシリテーターに任命されました！",
   "notifications.empty": "まだ何もありません。",
   "onboarding.continueTo": "{name}へ進む",
   "onboarding.guideIntro":

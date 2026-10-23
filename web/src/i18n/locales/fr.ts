@@ -631,6 +631,9 @@ export const fr: Messages = {
   "notifications.couldNotDelete": "Impossible de supprimer cette notification",
   "notifications.meetingThisWeek": "{name} se réunit cette semaine.",
   "notifications.confirmAttendance": "Confirmez votre présence !",
+  "notifications.meetingToday": "{name} se réunit aujourd'hui.",
+  "notifications.confirmAttendanceToday": "Confirmez votre présence.",
+  "notifications.promotedFacilitator": "Vous êtes maintenant Animateur de ce groupe !",
   "notifications.empty": "Rien pour l'instant.",
   "onboarding.continueTo": "Continuer vers {name}",
   "onboarding.guideIntro":

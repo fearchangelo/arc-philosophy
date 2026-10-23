@@ -18,17 +18,22 @@ function formatAgo(createdAt: string, now = Date.now()): string {
   return rtf.format(-Math.floor(hours / 24), "day");
 }
 
-// meeting_reminder links are /chapters/{chapterId}/meetings/{date}.
-function reminderChapterId(n: Notification): string | null {
-  if (n.type !== "meeting_reminder" || !n.link) return null;
-  return /^\/chapters\/([^/]+)\/meetings\//.exec(n.link)?.[1] ?? null;
+// The group a notification is about, shown with its logo: meeting
+// reminders link to /chapters/{chapterId}/meetings/{date}, a Facilitator
+// promotion to /chapters/{chapterId} (an Admin one has no link).
+function groupChapterId(n: Notification): string | null {
+  if (!GROUP_TYPES.includes(n.type) || !n.link) return null;
+  return /^\/chapters\/([^/]+)/.exec(n.link)?.[1] ?? null;
 }
+
+const GROUP_TYPES: Notification["type"][] = ["meeting_reminder", "meeting_today", "role_elevated"];
 
 function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }) {
   const when = <span className="notification-when">{formatAgo(n.createdAt)}</span>;
-  // A meeting reminder is rendered here rather than from its stored
+  // Group notifications are rendered here rather than from their stored
   // title/body (those are the English push text), with the group's logo.
-  if (n.type === "meeting_reminder" && chapter) {
+  if (GROUP_TYPES.includes(n.type) && chapter) {
+    const today = n.type === "meeting_today";
     return (
       <>
         {chapter.logoUrl || chapter.groupPhotoUrl ? (
@@ -43,10 +48,22 @@ function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }
           </span>
         )}
         <span className="notification-copy">
-          <span>
-            <strong>{t("notifications.meetingThisWeek", { name: chapter.name })}</strong>{" "}
-            {t("notifications.confirmAttendance")}
-          </span>
+          {n.type === "role_elevated" ? (
+            <span>
+              {chapter.name} <strong>{t("notifications.promotedFacilitator")}</strong>
+            </span>
+          ) : (
+            <span>
+              <strong>
+                {t(today ? "notifications.meetingToday" : "notifications.meetingThisWeek", {
+                  name: chapter.name,
+                })}
+              </strong>{" "}
+              {t(
+                today ? "notifications.confirmAttendanceToday" : "notifications.confirmAttendance",
+              )}
+            </span>
+          )}
           {when}
         </span>
       </>
@@ -81,7 +98,7 @@ export function Notifications() {
       .then(async (list) => {
         setItems(list);
         // Each reminded group's name and logo - usually just one or two.
-        const ids = [...new Set(list.map(reminderChapterId).filter((id) => id !== null))];
+        const ids = [...new Set(list.map(groupChapterId).filter((id) => id !== null))];
         void Promise.allSettled(ids.map((id) => api.getChapter(id))).then((results) => {
           const byId: Record<string, Chapter> = {};
           for (const r of results) if (r.status === "fulfilled") byId[r.value.id] = r.value;
@@ -130,11 +147,11 @@ export function Notifications() {
                   overlay); the trash button sits above that overlay. */}
               {n.link ? (
                 <Link to={n.link} className="notification-text">
-                  <NotificationText n={n} chapter={chapters[reminderChapterId(n) ?? ""]} />
+                  <NotificationText n={n} chapter={chapters[groupChapterId(n) ?? ""]} />
                 </Link>
               ) : (
                 <div className="notification-text">
-                  <NotificationText n={n} chapter={chapters[reminderChapterId(n) ?? ""]} />
+                  <NotificationText n={n} chapter={chapters[groupChapterId(n) ?? ""]} />
                 </div>
               )}
               <button
