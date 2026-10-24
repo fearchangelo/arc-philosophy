@@ -48,14 +48,24 @@ announcement-heavy, not high-throughput).
 - **EventBridge Scheduler → Lambda** for background jobs: recurring
   meeting occurrences are computed on read via RRULE expansion rather
   than a cron that writes rows (simpler, no missed-cron-window risk); the
-  weekly cross-chapter photo collation (Phase 3) is the one true
-  scheduled job. The global weekly topic's Sunday publish is an
-  **Admin-initiated action**, not a cron trigger.
+  scheduled jobs are the weekly cross-chapter photo collation (Phase 3)
+  and the meeting reminders (an hourly run that
+  catches each group's local morning, plus fixed daily and Sunday runs).
+  The weekly topic's Sunday publish is an **Admin-initiated action**,
+  not a cron trigger.
 - **No EC2.** Nothing here needs an always-on external protocol session
   (unlike the sibling project's Baileys/WhatsApp connector), so 100% of
   this system is Lambda/API Gateway/DynamoDB/S3/CloudFront: zero
   always-on compute cost.
-- **Phone/SMS-OTP sign-in: a Cognito custom auth challenge**, not the
+- **Email + password sign-in** uses Cognito's `USER_PASSWORD_AUTH` flow
+  on the same app client (`web/src/lib/email-auth.ts`), with sign-up and
+  password reset in the app. It's the default sign-in screen; Google sits
+  under it.
+- **Phone/SMS-OTP sign-in** is built but **switched off**
+  (`PHONE_SIGNIN_ENABLED` in `infra/lib/constructs/api.ts` and
+  `web/src/lib/phone-auth.ts`); while off, `POST /auth/phone/start`
+  returns 503 before any billed call. When on, it is **a Cognito custom
+  auth challenge**, not the
   newer built-in passwordless `USER_AUTH` flow — the custom-challenge
   Lambda-trigger mechanism (`DefineAuthChallenge`/`CreateAuthChallenge`/
   `VerifyAuthChallengeResponse`) has been stable for years and is fully
@@ -72,7 +82,8 @@ announcement-heavy, not high-throughput).
   password, to skip the `FORCE_CHANGE_PASSWORD` state) before the browser
   talks to Cognito's `InitiateAuth`/`RespondToAuthChallenge` directly —
   the same "public client, no backend proxy" shape as the Hosted UI token
-  exchange already uses.
+  exchange already uses. That endpoint is rate-limited per phone number
+  and per IP (`api/src/auth/rate-limit.ts`).
 - **AWS Budgets** alarm — a notification, not a hard spending cutoff.
   Dollar threshold TBD once real sizing exists (see Open Questions).
 
@@ -104,7 +115,10 @@ Browser <-> [CloudFront -> S3: React/Vite SPA]
 
 Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
 
-[EventBridge Scheduler] -> [Lambda: weekly photo collation] (Phase 3)
+[EventBridge Scheduler] -> [Lambda: weekly photo collation]
+                        -> [Lambda: meeting reminders] -> notifications + push
+
+Android/iOS apps (Capacitor, mobile/) wrap the same SPA.
 ```
 
 ## Operational Concerns
@@ -131,7 +145,7 @@ Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
   `cdk deploy` can do) and the spend limit is raised — add this as a
   deploy prerequisite alongside the ones below, and see Risks for the
   ongoing cost/deliverability picture once that's granted.
-- **Deploying** (once built, not yet run — see Prerequisites below):
+- **Deploying** (first-time setup — see Prerequisites below):
   1. `npm run build --workspace web` (CDK's `WebFrontend` construct deploys
      `web/dist`, so it must exist before `cdk synth`/`cdk deploy`).
   2. `cdk deploy` from `infra/`. First deploy uses a `localhost` OAuth
@@ -157,22 +171,23 @@ Photo/logo upload -> [Lambda: presign] -> [S3 (private)] -> [CloudFront]
 
 ```
 arc-philosophy/
-  docs/
-    SPEC.md
-    PLAN.md
-  api/                 # Lambda handler + business logic (@philosophy/api)
+  docs/                # SPEC, PLAN, BACKLOG, features/ (planned-feature specs)
+  api/                 # Lambda handlers + business logic (@philosophy/api)
     src/
-      chapters/         # chapter directory, membership, nearest-chapter lookup
-      chat/             # short-polling message endpoints
-      admin/            # audit log
       http/             # single Lambda router (routed by event.routeKey)
-      lib/              # dynamo client, JWT-claims authz helpers
-  web/                  # React + Vite SPA (@philosophy/web)
-    src/
-      pages/             # Login, Callback, ChapterDirectory, ChapterChat, AdminAuditLog
-      lib/               # Cognito Hosted UI + PKCE auth, API client, config
-  infra/                # AWS CDK app (@philosophy/infra)
-    lib/constructs/      # Table, Auth, Api, WebFrontend, Budget, Secrets
+      auth/             # phone/OTP custom-auth triggers + rate limit
+      chapters/ chat/ meetings/ locations/ topics/ topic-catalog/
+      topic-suggestions/ reports/ inbox/ notifications/ push/
+      admin/            # audit log, analytics, user management
+      collation/ jobs/  # scheduled jobs (photo collation, reminders)
+      flags/ privacy/ profile/ media/ geocode/ i18n/ lib/
+  web/                 # React + Vite SPA (@philosophy/web)
+    src/ pages/ components/ lib/ i18n/
+  mobile/              # Capacitor Android + iOS apps (see mobile/README.md)
+  e2e/                 # Playwright end-to-end tests
+  scripts/             # seed + maintenance scripts
+  infra/               # AWS CDK app (@philosophy/infra)
+    lib/constructs/     # Table, Auth, Api, WebFrontend, Budget, jobs, ...
 ```
 
 No `connector/` workspace (no multi-channel bot concern — this is a
@@ -211,6 +226,16 @@ Google Hosted UI + phone/OTP custom auth, HTTP API, S3 + CloudFront for
 both the web app and media, EventBridge Scheduler), and every resource
 it creates is tagged `Project=arc-philosophy`.
 
+Since then (see `SPEC.md` for the product view): email + password
+sign-in; attendance controls (capacity, waitlist, RSVP cutoff,
+late-cancel window, check-in) with an RSVP history log and reliability
+report; saved meeting locations; meeting reviews; the Inbox and
+notifications with push; meeting reminders; Select-groups weekly topics;
+the Member activity log; data export and account deletion; UI
+translations; link previews for shared group pages; the Android and iOS
+apps; and five feature-flagged backlog items (donations, topic
+suggestions, meeting instructions, banishment, reporting).
+
 **Deployed and live** as of this writing: `PhilosophyStack` is running in
 `ca-central-1` with a real Google OAuth client wired end-to-end (verified:
 Hosted UI correctly redirects to Google's consent screen). Seeded with
@@ -218,10 +243,9 @@ real content via `scripts/seed/` (see that folder's README): 84 chapters
 (76 with a real group photo) from practicalphilosophy.club's locations
 page, 1,613 historical meetings with real attendance counts and topics
 backfilled from a 38-week attendance spreadsheet, and 38 topics in the
-catalog. **Still open**: no Admin account exists yet (bootstrapped by
-adding a real Cognito user — created on their first Google sign-in — to
-the `Admins` group; nobody had signed in as of this writing), and phone/
-OTP sign-in is still SNS-sandbox-limited to manually-verified numbers.
+catalog. Admin accounts were bootstrapped by adding real Cognito users to
+the `Admins` group. **Still open**: phone/OTP sign-in is switched off and
+would still be SNS-sandbox-limited to manually-verified numbers.
 
 ## Implementation Phases
 
@@ -255,9 +279,8 @@ OTP sign-in is still SNS-sandbox-limited to manually-verified numbers.
 - **Single global Admin tier** is a concentration-of-power / bus-factor
   risk — accepted for MVP simplicity, revisit if the network's Admin
   workload grows.
-- **Google-only SSO** is a lock-in risk for Members without a Google
-  account until other providers are added — phone/OTP sign-in now covers
-  much of this gap.
+- **Google-only SSO** — no longer a lock-in risk: email + password
+  sign-in covers Members without a Google account.
 - **SMS cost and deliverability across 30 countries** is a real,
   unresolved risk for the phone/OTP sign-in path: per-message SNS pricing
   varies enormously by country, some countries require sender-ID or
@@ -266,10 +289,12 @@ OTP sign-in is still SNS-sandbox-limited to manually-verified numbers.
   This directly cuts against the "low cost" constraint in a way Google
   SSO never did (Google sign-in costs nothing per user; every phone
   sign-in costs real money and might just not arrive in some countries).
-  Nothing in this codebase mitigates that today — see Open Questions.
+  Mitigations so far: phone sign-in is switched off, and when on, code
+  requests are rate-limited per number and per IP — see Open Questions.
 - **Localization** — 30 countries means real variance in language and
-  timezone; Phase 1 stores per-chapter language/timezone but does not yet
-  commit to a full UI localization strategy.
+  timezone. The UI is translated into seven languages and times follow
+  each group's timezone, but content (weekly topics, catalog entries) is
+  still written in one language.
 
 ## Open Questions
 
@@ -282,15 +307,11 @@ implements a given phase:
   GDPR-like regimes).
 - **Additional SSO providers**: whether/when to add Facebook or others
   beyond Google.
-- **Meeting-reminder notifications** ahead of a native mobile app
-  existing (email vs. browser push vs. none for MVP).
 - **Exact AWS monthly cost estimate** — deferred until this architecture
   is reviewed and real load/concurrency assumptions exist. Order-of-
   magnitude expectation is tens of dollars/month at the current
   ~100-chapter scale, but that is a placeholder, not a committed number.
-- **SMS OTP cost controls and country scope**: should phone sign-in be
-  offered everywhere, or restricted to countries with reasonable SNS SMS
-  pricing/deliverability? Is a per-number or per-day rate limit needed on
-  `POST /auth/phone/start` beyond Cognito's own 3-attempts-per-code cap,
-  to bound the cost of abuse (someone repeatedly requesting codes to a
-  number they don't own)? None of this is implemented yet.
+- **Phone sign-in: turn it back on?** If so, should it be offered
+  everywhere or only in countries with reasonable SNS SMS
+  pricing/deliverability (no country restriction exists today), and is
+  an SNS spend limit needed on top of the per-number/per-IP rate limits?

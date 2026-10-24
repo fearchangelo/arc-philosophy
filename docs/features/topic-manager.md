@@ -1,8 +1,16 @@
 # Topic Manager (planned feature)
 
 Status: requirements captured 2026-10-24, not yet designed or built.
-Replaces today's simple Topic CRUD with a suggestion → review → approval
-workflow.
+
+**Builds on what exists.** Topic suggestions already ship behind the
+`topicSuggestions` flag (`api/src/topic-suggestions/`,
+`web/src/pages/AdminTopicSuggestions.tsx`): a Member submits a name +
+jump-off questions, it's `pending`, and an Admin approves it into the
+Topic Catalog (`approvedSlug`) or rejects it. This feature extends that
+into a full review workflow: it adds a description, moderation, reasons,
+change requests, notifications, Facilitator reviewers and AI help, and
+renames the states below (existing `pending` items need mapping to
+`PENDING_APPROVAL`).
 
 ## Workflow
 
@@ -17,7 +25,7 @@ workflow.
   that a new Topic Suggestion was sent.
 - **Review.** Any Facilitator/Admin can open the suggestion and edit its
   content with a Before/After view, then:
-  - **Approve** — the topic is inserted into the DB.
+  - **Approve** — the topic is added to the Topic Catalog.
   - **Reject** with a reason, so the submitter knows what was wrong.
   - **Ask for changes** with a reason (only while `PENDING_APPROVAL`) —
     the suggestion goes back to the submitter, who gets a notification,
@@ -38,8 +46,8 @@ workflow.
 
 ## Open questions
 
-- How an approved topic relates to the existing Weekly Topic publishing
-  (All groups / Select groups) — does approval only add it to a library?
+- Should an approved topic do anything beyond joining the catalog, e.g.
+  be offered for the next Weekly Topic publish?
 - Can a submitter withdraw a suggestion, or edit it while
   `PENDING_APPROVAL`?
 - Moderation: a service (e.g. an LLM or AWS Comprehend) vs. a word list,

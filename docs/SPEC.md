@@ -3,7 +3,9 @@
 _Naming note: the app calls this a **Group**. The codebase, API routes,
 and data model still use `Chapter` internally (see `CLAUDE.md`) — this
 doc uses the product-facing name throughout except in Data Model below,
-which documents the actual entity names._
+which documents the actual entity names. Likewise the app calls a
+**Leader** a **Facilitator**; the code and this doc's data model keep
+`leader`._
 
 ## Overview
 
@@ -15,14 +17,15 @@ network-wide visibility across all groups.
 ## Users & Access Control
 
 - Three tiers: **Admin** (global), **Leader** (per group), **Member**.
-- Members sign in one of two ways — both self-service, no password ever
-  collected from or known to the user:
-  - **Google SSO** (Cognito Hosted UI).
-  - **Phone number + SMS one-time code.** The phone number _is_ the
-    account identifier (Cognito `Username`); a fresh 6-digit code is
-    texted on each sign-in attempt, valid for 5 minutes, up to 3 tries
-    before the user has to request a new one. No self-service
-    username/password signup exists for either path.
+- Members sign in, all self-service:
+  - **Email + password** — sign-up, sign-in and password reset in the
+    app (Cognito `USER_PASSWORD_AUTH`). Signed-out visitors land here.
+  - **Google SSO** (Cognito Hosted UI), offered under the email form.
+  - **Phone number + SMS one-time code** — built but **switched off**
+    (`PHONE_SIGNIN_ENABLED`, see `PLAN.md` → Risks). The phone number
+    _is_ the account identifier (Cognito `Username`); a fresh 6-digit code
+    is texted on each attempt, valid for 5 minutes, up to 3 tries, and
+    requests are rate-limited per phone number and per IP.
 - No self-service signup for Leaders/Admins — those are appointments made
   by an Admin.
 - There is a single global Admin tier (no regional/scoped admins). **The
@@ -46,7 +49,12 @@ network-wide visibility across all groups.
 - Send chat messages (text + emoji) if the group's chat is open.
 - Self-mute: hide messages from all other Members, keeping only
   Leader/Admin messages visible.
-- RSVP to meetings.
+- RSVP to meetings, add them to a calendar, browse nearby meetings.
+- Rate and comment on a meeting they attended (visible to the group).
+- Message their group's Facilitators privately (Inbox).
+- Report another member, and suggest topics for the Topic Catalog
+  (both feature-flagged — see Feature Flags).
+- Download their data or delete their account (Profile).
 
 ### Leaders
 
@@ -58,16 +66,24 @@ Everything a Member can do in their own group, plus:
 - Send and moderate chat: mute an individual Member from posting, or
   toggle the whole group to announcement-only.
 - Create and edit meetings, including recurring ones (e.g. "every
-  Thursday").
-- After a meeting: post the group photo and report the actual attendance
-  count (RSVP is known to be unreliable, so this is a separate figure).
+  Thursday"), with the attendance controls described under Meetings.
+- Run check-in, and after a meeting post the group photo and report the
+  actual attendance count (RSVP is known to be unreliable, so this is a
+  separate figure).
+- Message some or all of the group's members (Inbox announcements) and
+  answer members' Inbox threads.
+- Handle member reports and banish a member from the group
+  (feature-flagged).
 
 ### Admins
 
 - Create and edit groups.
 - Appoint and remove Leaders (per group).
 - Appoint and remove other Admins.
-- Publish the global weekly topic.
+- Publish the weekly topic to all groups or to selected groups.
+- Maintain the Topic Catalog and review topic suggestions.
+- Turn feature flags on and off.
+- Manage users (profile details, data export/deletion).
 - View the audit log (admin/leader actions) — visible to Admins only.
 - View network-wide analytics.
 - Generate the weekly cross-group photo collation.
@@ -114,15 +130,17 @@ Everything a Member can do in their own group, plus:
 
 ## Weekly Topic
 
-- An image + text description, published globally every Sunday and
-  auto-posted to every group's chat. An Admin can instead publish a topic
-  to selected groups only ("Select groups"); those groups get that topic
-  for the week instead of the all-groups one, so two or more distinct
-  topics can run the same week.
+- An image + text description (plus jump-off questions when picked from
+  the catalog), published every Sunday and auto-posted to every group's
+  chat. An Admin can instead publish a topic to selected groups only
+  ("Select groups"); those groups get it as their override for the week
+  instead of the all-groups one, so two or more distinct topics can run
+  the same week. Only Admins publish — Leaders can't set their own.
 
 ## Topic Catalog
 
-- A separate, reusable library of discussion topics (name + description),
+- A separate, reusable library of discussion topics (name, description,
+  jump-off questions),
   independent of the Weekly Topic above — this is a reference list to
   pick from (or add to) when writing a topic, not itself something that
   gets published anywhere. Browsable by Leaders (Facilitators) and
@@ -131,6 +149,40 @@ Everything a Member can do in their own group, plus:
 - Each Meeting also carries its own `topic` field (nullable) — a record
   of what was actually discussed, separate from whatever the Weekly
   Topic mechanism published that week.
+- **Topic suggestions** (feature-flagged): any Member can suggest a topic
+  (name + jump-off questions); it waits as `pending` until an Admin
+  approves it into the catalog or rejects it. A fuller review workflow is
+  planned — see [`features/topic-manager.md`](features/topic-manager.md).
+
+## Reviews & Donations
+
+- After a meeting, attendees can leave a 1–5 star rating and a comment,
+  visible to the group.
+- A group can set a donation link; after leaving a review, a member sees
+  a "glad you enjoyed it" prompt offering it (feature-flagged).
+
+## Inbox & Notifications
+
+- **Notifications**: an in-app list plus push on the mobile apps — role
+  appointments, meeting reminders (Monday "this week" and meeting-day
+  "today", in each group's local morning), meeting cancelled/changed, and
+  waitlist promotion.
+- **Inbox**: each Member has a private thread with their group's
+  Facilitators; Facilitators can also send one-way announcements to some
+  or all of the group's members.
+
+## Feature Flags
+
+Some features are built but off until an Admin turns them on (Admin →
+Feature flags): `donations`, `topicSuggestions`, `meetingInstructions`
+(per-meeting guidance beyond the group's address hint), `banishment`, and
+`reporting`.
+
+## Privacy
+
+- "Download my data" and "Delete my account" on the Profile page
+  (GDPR-style access and erasure); Admins can do the same for a member.
+- Legal pages (terms, privacy) are in the app.
 
 ## Audit Log
 
@@ -151,8 +203,12 @@ Everything a Member can do in their own group, plus:
 - The web app is a **permanent, fully-supported option**, not a
   throwaway MVP step: once native iOS/Android apps exist, anyone who
   doesn't want to install an app can keep using the web app instead.
-- The backend is built API-first, so native iOS and Android apps become
-  additional clients later, without rearchitecting.
+- Native **Android and iOS apps** wrap the same web app (Capacitor) and
+  add push notifications.
+- The UI is translated into English, German, Spanish, French, Japanese,
+  Portuguese and Traditional Chinese.
+- Shared group links show a proper preview (image + name) in WhatsApp and
+  other apps.
 
 ## Data Model (conceptual)
 
@@ -171,6 +227,17 @@ Everything a Member can do in their own group, plus:
 - **ChatMessage** — chapter id, sender id, text, timestamp.
 - **WeeklyTopic** — week id, image, text.
 - **AuditLogEntry** — actor id, action, target, timestamp.
+- **TopicCatalogEntry** — slug, name, description, jump-off questions.
+- **TopicOverride** — chapter id, week id, image, text (a Select-groups
+  publish).
+- **TopicSuggestion** — name, jump-off questions, suggested by, status.
+- **MeetingReview** — chapter id, meeting date, member id, rating,
+  comment.
+- **BannedMember** — chapter id, member id, reason, banned by.
+- **Report** — chapter id, reported member, reported by, reason, status.
+- **Notification** — member id, type, title, body, link, read.
+- **InboxThread / InboxMessage** — member or announcement thread and its
+  messages.
 
 ## Non-Functional Requirements
 
@@ -188,12 +255,16 @@ Everything a Member can do in their own group, plus:
 2. **Meetings** — scheduling, RSVP, weekly topic, attendance reporting.
 3. **Insight** — admin analytics, photo collation, expanded audit log.
 
+All three are built. Everything listed above beyond them (email sign-in,
+reviews, inbox, notifications, attendance controls, the mobile apps,
+translations, the flagged features) came after.
+
 Full detail for each phase lives in `PLAN.md` → Implementation Phases.
 
 ## Decisions
 
-1. ✅ Google is the only SSO provider for MVP; other providers (e.g.
-   Facebook) can be added later.
+1. ✅ Google is the only SSO provider; other providers (e.g. Facebook)
+   can be added later. Email + password sign-in sits alongside it.
 2. ✅ No content moderation on uploads for MVP — Leaders and Admins are
    trusted, vetted appointees, not open self-service roles.
 3. ✅ The first Admin account is seeded manually outside the app, not
@@ -211,9 +282,8 @@ Full detail for each phase lives in `PLAN.md` → Implementation Phases.
 8. ✅ The web app is a permanent option for all three roles, not just an
    interim MVP step — native apps are additional clients, not a
    replacement for it.
-9. ✅ Phone number + SMS OTP is a second sign-in method alongside Google,
-   with no password ever collected from the user (see `PLAN.md` → Stack
-   for how this is implemented, and → Risks for SMS deliverability/cost
-   considerations across 30 countries).
+9. ✅ Phone number + SMS OTP is built as a further sign-in method, but is
+   switched off for now (see `PLAN.md` → Stack for how it works, and →
+   Risks for SMS cost/deliverability across 30 countries).
 
 See `PLAN.md` → Open Questions for unresolved items.
