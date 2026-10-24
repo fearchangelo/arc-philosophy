@@ -27,7 +27,8 @@ admin oversight) across ~100 chapters in 30 countries.
 - **Member** — signs in via Google SSO or phone+SMS-OTP, joins a chapter,
   can chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
-  chat and meetings.
+  chat and meetings. Shown to users as **"Facilitator"**; code keeps
+  `leader` (same rule as Chapter/Group).
 - **Admin** — single global tier; manages chapters, Leaders, other Admins,
   the audit log, analytics, and the weekly photo collation.
 - **RSVP** — a Member's stated intent to attend a Meeting (known to be
