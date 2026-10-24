@@ -6,7 +6,8 @@ actually built and [`PLAN.md`](PLAN.md) for the technical plan behind it.
 - **Donations** - a way for groups/the network to accept donations.
 - **Topic suggestion + approval workflow** - let Members suggest a
   discussion topic (rather than only Admins/Leaders publishing one), with
-  some approval step before it goes live.
+  some approval step before it goes live. Requirements captured in
+  [`features/topic-manager.md`](features/topic-manager.md).
 - **Meeting instructions** - richer per-meeting guidance beyond the
   group-level address hint (`Chapter.meetingInstructions`) that already
   exists today.
