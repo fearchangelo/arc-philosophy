@@ -1,6 +1,11 @@
 node_modules/
 dist/
 cdk.out/
+build/
+coverage/
+.venv/
+venv/
+__pycache__/
 cdk.context.json
 *.tsbuildinfo
 .env
