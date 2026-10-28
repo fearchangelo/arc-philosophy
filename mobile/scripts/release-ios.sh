@@ -16,6 +16,17 @@ for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH APPLE_TEAM_ID; do
   [ -n "${!v:-}" ] || { echo "$v is not set in $settings" >&2; exit 1; }
 done
 
+# The distribution certificate lives in its own keychain with its own
+# password (mobile/README.md → Keys), so codesign never stops on a login
+# keychain prompt. Unlock it for this run.
+signing="${SIGNING_KEYCHAIN_SETTINGS:-$HOME/.appstore-keys/signing-keychain.env}"
+if [ -f "$signing" ]; then
+  # shellcheck source=/dev/null
+  source "$signing"
+  security unlock-keychain -p "$SIGNING_KEYCHAIN_PASSWORD" "$SIGNING_KEYCHAIN"
+  security set-keychain-settings -t 3600 "$SIGNING_KEYCHAIN"
+fi
+
 auth=(
   -allowProvisioningUpdates
   -authenticationKeyPath "$ASC_KEY_PATH"
@@ -30,6 +41,11 @@ npm run sync
 
 # Every upload needs a higher build number; a timestamp always is. The
 # user-facing version (MARKETING_VERSION) is still set by hand in Xcode.
+# Release signs manually with the "Apple Distribution" certificate and the
+# "Practical Philosophy App Store" profile (project.pbxproj) - automatic
+# signing wants a development profile first, which needs a registered
+# device the team doesn't have. Both must be in this Mac's keychain /
+# profiles folder (mobile/README.md → Keys).
 xcodebuild archive \
   -project ios/App/App.xcodeproj \
   -scheme App \
@@ -48,7 +64,12 @@ cat > "$out/ExportOptions.plist" <<PLIST
   <key>method</key><string>app-store-connect</string>
   <key>destination</key><string>upload</string>
   <key>teamID</key><string>$APPLE_TEAM_ID</string>
-  <key>signingStyle</key><string>automatic</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>club.practicalphilosophy.app</key><string>Practical Philosophy App Store</string>
+  </dict>
 </dict>
 </plist>
 PLIST

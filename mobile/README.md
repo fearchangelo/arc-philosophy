@@ -126,6 +126,20 @@ Console.
      ASC_KEY_PATH=$HOME/.appstore-keys/AuthKey_ABC123DEFG.p8
      APPLE_TEAM_ID=XXXXXXXXXX   # developer.apple.com → Membership
      ```
+- **iOS distribution signing** - Release builds sign manually (the team
+  has no registered devices, so Xcode's automatic signing can't make the
+  development profile it wants first): the **Apple Distribution**
+  certificate plus the **Practical Philosophy App Store** provisioning
+  profile, both named in `project.pbxproj`'s Release config.
+  - The certificate's key is `~/.appstore-keys/distribution.p12` (password
+    in `distribution.p12.pass`). It's imported into a keychain of its own,
+    `practical-philosophy-signing.keychain-db`, whose password is in
+    `~/.appstore-keys/signing-keychain.env`; the release script unlocks it,
+    so codesign never waits on a login-keychain prompt.
+  - The profile is created through the App Store Connect API (type
+    `IOS_APP_STORE`) and copied into
+    `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`. It
+    expires with the certificate, after a year.
 
 ### Tooling
 
