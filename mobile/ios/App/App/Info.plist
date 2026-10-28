@@ -49,7 +49,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -79,6 +79,10 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Only HTTPS/TLS from the OS - no custom encryption, so App Store
+	     Connect doesn't ask the export-compliance question on each upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- "Add to calendar" on a meeting (@ebarooni/capacitor-calendar). -->
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Add meetings you're attending to your calendar.</string>
