@@ -90,5 +90,11 @@
 	<string>Add meetings you're attending to your calendar.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Add meetings you're attending to your calendar.</string>
+	<!-- Groups and Nearby meetings sort by distance from the phone (the
+	     web app's navigator.geolocation). Without this string a WKWebView
+	     never answers a location request at all - no prompt, no error -
+	     so those screens hung on a spinner. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Show the groups and meetings nearest to you.</string>
 </dict>
 </plist>

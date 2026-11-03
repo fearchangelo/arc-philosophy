@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { BackLink } from "../components/BackLink";
 import { MeetingCard } from "../components/MeetingCard";
 import { usePageLoading } from "../lib/pageReady";
+import { currentPosition } from "../lib/geolocation";
 
 // Home.tsx's "Find more meetings" link (Get Started panel / "Your upcoming
 // meetings") - browses meetings happening soon in *other* groups near
@@ -33,35 +34,18 @@ export function NearbyMeetings() {
         }
         const homeId = chapterIds[0];
 
-        function useDeviceLocation(pos: GeolocationPosition) {
+        // Device location when the browser gives one in time, else the
+        // home group's city (lib/geolocation.ts on why it must not wait).
+        const near = await currentPosition();
+        if (near) {
           setOriginLabel(t("nearby.yourLocation"));
-          api
-            .listNearbyMeetings(homeId, {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-            })
-            .then(setMeetings)
-            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-        }
-
-        function useHomeChapter() {
+        } else {
           api
             .getChapter(homeId)
             .then((home) => setOriginLabel(home.name))
             .catch(() => {});
-          api
-            .listNearbyMeetings(homeId)
-            .then(setMeetings)
-            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
         }
-
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(useDeviceLocation, useHomeChapter, {
-            timeout: 5000,
-          });
-        } else {
-          useHomeChapter();
-        }
+        setMeetings(await api.listNearbyMeetings(homeId, near ?? undefined));
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }, []);

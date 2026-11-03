@@ -7,6 +7,7 @@ import { FilterSummary } from "../components/FilterSummary";
 import type { ChapterSummary } from "../lib/types";
 import { t, tn } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
+import { currentPosition } from "../lib/geolocation";
 
 function ChapterRow({
   chapter,
@@ -89,20 +90,12 @@ export function ChapterDirectory() {
     // Nearest-chapter suggestion via browser geolocation, matched against
     // each chapter's city (see docs/SPEC.md's Chapters section). Falls
     // back to an alphabetical list if the browser denies/lacks geolocation
-    // - it's a suggestion, not a requirement.
-    navigator.geolocation?.getCurrentPosition(
-      (pos) =>
-        api
-          .listChapters({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-          .then(setChapters)
-          .catch((err: unknown) => setError(String(err))),
-      () =>
-        api
-          .listChapters()
-          .then(setChapters)
-          .catch((err: unknown) => setError(String(err))),
-      { timeout: 5000 },
-    );
+    // or doesn't answer in time (lib/geolocation.ts) - it's a suggestion,
+    // not a requirement.
+    currentPosition()
+      .then((near) => api.listChapters(near ?? undefined))
+      .then(setChapters)
+      .catch((err: unknown) => setError(String(err)));
   }, [admin]);
 
   const sorted = useMemo(() => {
