@@ -84,6 +84,21 @@ textarea {
   font-size: inherit;
 }
 
+/* iOS (Safari and the app's WKWebView alike) zooms the whole page in when
+   a text field smaller than 16px gets focus, and the zoom outlives the
+   field: the iPhone app's login form (whose inputs inherit their label's
+   12px) came out zoomed in with no way back, which broke the layout from
+   then on. A viewport lock (useLockViewport.ts) doesn't stop it. On touch
+   screens every text field is 16px, so there is nothing to zoom - the
+   !important is deliberate, it's a floor no later rule should undercut. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 a {
   color: inherit;
 }
