@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { MessageKey } from "../i18n/locales/en";
 import { t } from "../i18n";
@@ -61,7 +61,7 @@ export function BackLink({
       className={className}
       style={style}
       to={target}
-      onClick={(e) => {
+      onClick={(e: MouseEvent<HTMLAnchorElement>) => {
         if (previous) {
           e.preventDefault();
           navigate(-1);
