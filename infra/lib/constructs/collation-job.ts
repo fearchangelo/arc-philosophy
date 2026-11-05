@@ -6,6 +6,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as iam from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
+import { lambdaLogGroup } from "./alerts";
 
 export interface CollationJobProps {
   table: dynamodb.Table;
@@ -16,6 +17,9 @@ export interface CollationJobProps {
 // regeneration) is an explicit Admin action instead. Runs Monday 06:00 UTC
 // so it captures the full Mon-Sun week that just ended.
 export class CollationJob extends Construct {
+  /** For error alarms (philosophy-stack.ts). */
+  public readonly fn: lambdaNode.NodejsFunction;
+
   constructor(scope: Construct, id: string, props: CollationJobProps) {
     super(scope, id);
 
@@ -25,8 +29,10 @@ export class CollationJob extends Construct {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(30),
+      logGroup: lambdaLogGroup(this, "HandlerLogs"),
       environment: { TABLE_NAME: props.table.tableName },
     });
+    this.fn = fn;
     props.table.grantReadWriteData(fn);
 
     const schedulerRole = new iam.Role(this, "SchedulerRole", {

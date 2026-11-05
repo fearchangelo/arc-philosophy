@@ -1,3 +1,5 @@
+import * as crypto from "node:crypto";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import type * as acm from "aws-cdk-lib/aws-certificatemanager";
@@ -17,6 +19,20 @@ export interface WebFrontendProps {
   // domain keeps working alongside it.
   domainName: string;
   certificate: acm.ICertificate;
+  /** The media bucket's S3 host - where presigned photo uploads PUT to (api/src/media/presign.ts). */
+  mediaUploadHost: string;
+}
+
+// The inline <script> blocks in web/index.html (the Android viewport
+// tweak and the config placeholder), hashed so the CSP below can allow
+// exactly those and nothing else inline. Read from the built index.html
+// at synth time, so the hashes can't drift from what's deployed.
+function inlineScriptHashes(indexHtml: string): string[] {
+  const hashes: string[] = [];
+  for (const match of indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    hashes.push(`'sha256-${crypto.createHash("sha256").update(match[1]).digest("base64")}'`);
+  }
+  return hashes;
 }
 
 // React/Vite SPA on S3 + CloudFront (Origin Access Control). Unlike
@@ -46,6 +62,49 @@ export class WebFrontend extends Construct {
     });
     this.bucket = bucket;
 
+    const distRoot = path.join(__dirname, "../../../web/dist");
+
+    // Security headers on every response. The CSP is the one that
+    // matters: session tokens live in localStorage (web/src/lib/auth.ts),
+    // so a script injection is the one thing that could lift a session -
+    // scripts are limited to this origin plus index.html's own two inline
+    // blocks (hashed above). Styles allow inline because React sets
+    // element styles and DOMPurify'd Markdown may carry them; images
+    // come from the media CDN and Google profile photos (any https);
+    // connections go to the API, Cognito and the S3 upload host only;
+    // the only frames are Google Maps embeds.
+    const csp = [
+      "default-src 'self'",
+      `script-src 'self' ${inlineScriptHashes(
+        fs.readFileSync(path.join(distRoot, "index.html"), "utf8"),
+      ).join(" ")}`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data: blob: https:",
+      `connect-src 'self' ${props.apiUrl} https://cognito-idp.${props.region}.amazonaws.com https://${props.cognitoDomain} https://${props.mediaUploadHost}`,
+      // The embedded Google Maps on meeting pages.
+      "frame-src https://www.google.com",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "object-src 'none'",
+    ].join("; ");
+    const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
+      securityHeadersBehavior: {
+        contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
+        strictTransportSecurity: {
+          accessControlMaxAge: cdk.Duration.days(365),
+          includeSubdomains: true,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+      },
+    });
+
     this.distribution = new cloudfront.Distribution(this, "Distribution", {
       domainNames: [props.domainName],
       certificate: props.certificate,
@@ -53,6 +112,7 @@ export class WebFrontend extends Construct {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: securityHeaders,
       },
       // SPA client-side routing - unknown paths fall back to index.html.
       // ttl: 0 on both - CloudFront's ErrorCachingMinTTL otherwise defaults
@@ -81,8 +141,6 @@ export class WebFrontend extends Construct {
         },
       ],
     });
-
-    const distRoot = path.join(__dirname, "../../../web/dist");
 
     // Vite's hashed assets (assets/index-<hash>.js/.css) are safe to cache
     // forever - a content change always produces a new filename, so there's

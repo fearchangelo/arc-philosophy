@@ -6,6 +6,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as iam from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
+import { lambdaLogGroup } from "./alerts";
 
 export interface MeetingReminderJobProps {
   table: dynamodb.Table;
@@ -36,6 +37,7 @@ export class MeetingReminderJob extends Construct {
       // land in the 7-day window - collation-job's 30s default is too
       // tight once there are enough chapters/members for this to matter.
       timeout: cdk.Duration.minutes(5),
+      logGroup: lambdaLogGroup(this, "HandlerLogs"),
       environment: { TABLE_NAME: props.table.tableName },
     });
     this.fn = fn;

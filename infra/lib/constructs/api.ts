@@ -11,6 +11,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { Construct } from "constructs";
+import { lambdaLogGroup } from "./alerts";
 
 export interface PhilosophyApiProps {
   table: dynamodb.Table;
@@ -20,6 +21,8 @@ export interface PhilosophyApiProps {
   testUserPoolClient: cognito.UserPoolClient;
   mediaBucket: s3.Bucket;
   mediaDistribution: cloudfront.Distribution;
+  /** Browser origins allowed to call the API - the site, the apps' local origins, local dev. */
+  allowedOrigins: string[];
 }
 
 // One Lambda behind an HTTP API (Cognito JWT authorizer), routed internally
@@ -34,6 +37,7 @@ export class PhilosophyApi extends Construct {
   // (og-snapshot.ts) - WebFrontend is built after this construct (it needs
   // api.apiEndpoint), so that wiring can't happen inside this constructor.
   public readonly handlerFn: lambdaNode.NodejsFunction;
+  public readonly startPhoneSignInFn: lambdaNode.NodejsFunction;
 
   constructor(scope: Construct, id: string, props: PhilosophyApiProps) {
     super(scope, id);
@@ -46,6 +50,7 @@ export class PhilosophyApi extends Construct {
       // Room for a big group's announcement (inbox/send.ts's fan-out),
       // still under API Gateway's own 30s limit.
       timeout: cdk.Duration.seconds(29),
+      logGroup: lambdaLogGroup(this, "HandlerLogs"),
       environment: {
         TABLE_NAME: props.table.tableName,
         USER_POOL_ID: props.userPool.userPoolId,
@@ -98,6 +103,7 @@ export class PhilosophyApi extends Construct {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(10),
+      logGroup: lambdaLogGroup(this, "StartPhoneSignInLogs"),
       environment: {
         USER_POOL_ID: props.userPool.userPoolId,
         TABLE_NAME: props.table.tableName,
@@ -111,6 +117,7 @@ export class PhilosophyApi extends Construct {
     // unauthenticated, public endpoint that gates the one AWS-billed side
     // effect (an SMS) a signed-out caller can trigger, so it needs its own
     // write access rather than piggybacking on the main handler's grant.
+    this.startPhoneSignInFn = startPhoneSignInFn;
     props.table.grantReadWriteData(startPhoneSignInFn);
     startPhoneSignInFn.addToRolePolicy(
       new iam.PolicyStatement({
@@ -124,8 +131,11 @@ export class PhilosophyApi extends Construct {
     );
 
     this.api = new apigwv2.HttpApi(this, "Api", {
+      // Bearer tokens, not cookies, so this was never a CSRF hole - but
+      // there's no reason any other site should call this API from a
+      // browser. The same list guards the media bucket's upload CORS.
       corsPreflight: {
-        allowOrigins: ["*"],
+        allowOrigins: props.allowedOrigins,
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.POST,

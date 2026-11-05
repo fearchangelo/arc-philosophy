@@ -4,6 +4,7 @@ import * as route53 from "aws-cdk-lib/aws-route53";
 import * as route53Targets from "aws-cdk-lib/aws-route53-targets";
 import type { Construct } from "constructs";
 import { PhilosophyTable } from "./constructs/table";
+import { Alerts } from "./constructs/alerts";
 import { PhilosophyBudget } from "./constructs/budget";
 import { PhilosophySecrets } from "./constructs/secrets";
 import { PhilosophyAuth } from "./constructs/auth";
@@ -51,6 +52,24 @@ export class PhilosophyStack extends cdk.Stack {
 
     const appZone = new route53.PublicHostedZone(this, "AppZone", { zoneName: APP_DOMAIN });
 
+    // Every browser origin this app is served from (API CORS and the media
+    // bucket's upload CORS): the site, whatever webCallbackUrl points at
+    // (the distribution's own *.cloudfront.net, which still serves it),
+    // local dev, and the iOS/Android apps' own origins (see
+    // api/src/lib/client-platform.ts).
+    const allowedOrigins = [
+      ...new Set([
+        APP_URL,
+        new URL(webCallbackUrl).origin,
+        "http://localhost:5173",
+        "capacitor://localhost",
+        "https://localhost",
+        "http://localhost",
+      ]),
+    ];
+
+    const alerts = new Alerts(this, "Alerts", { emailAddress: NOTIFICATION_EMAIL });
+
     const { table } = new PhilosophyTable(this, "Table");
     const secrets = new PhilosophySecrets(this, "Secrets");
     new PhilosophyBudget(this, "Budget", { emailAddress: NOTIFICATION_EMAIL });
@@ -78,7 +97,7 @@ export class PhilosophyStack extends cdk.Stack {
       ],
     });
 
-    const media = new MediaBucket(this, "Media");
+    const media = new MediaBucket(this, "Media", { allowedOrigins });
 
     const api = new PhilosophyApi(this, "Api", {
       table,
@@ -87,9 +106,10 @@ export class PhilosophyStack extends cdk.Stack {
       testUserPoolClient: auth.testClient,
       mediaBucket: media.bucket,
       mediaDistribution: media.distribution,
+      allowedOrigins,
     });
 
-    new CollationJob(this, "CollationJob", { table });
+    const collationJob = new CollationJob(this, "CollationJob", { table });
     const reminderJob = new MeetingReminderJob(this, "MeetingReminderJob", { table });
 
     const web = new WebFrontend(this, "WebFrontend", {
@@ -100,7 +120,26 @@ export class PhilosophyStack extends cdk.Stack {
       region: this.region,
       domainName: APP_DOMAIN,
       certificate: props.appCertificate,
+      mediaUploadHost: media.bucket.bucketRegionalDomainName,
     });
+
+    // "Something is failing" emails - API 5xx and every Lambda's errors.
+    alerts.alarmOnMetric(
+      api.api.metricServerError({ period: cdk.Duration.minutes(5), statistic: "sum" }),
+      "ApiServerErrors",
+      "The API returned a 5xx in the last 5 minutes",
+    );
+    alerts.alarmOnErrors(api.handlerFn, "ApiHandlerErrors", "The API handler Lambda failed");
+    alerts.alarmOnErrors(
+      api.startPhoneSignInFn,
+      "StartPhoneSignInErrors",
+      "The phone sign-in bootstrap Lambda failed",
+    );
+    auth.triggerFns.forEach((fn, i) =>
+      alerts.alarmOnErrors(fn, `AuthTrigger${i}Errors`, "A Cognito custom-auth trigger failed"),
+    );
+    alerts.alarmOnErrors(reminderJob.fn, "ReminderJobErrors", "The meeting reminder job failed");
+    alerts.alarmOnErrors(collationJob.fn, "CollationJobErrors", "The weekly collation job failed");
 
     // Alias (not CNAME) record: Route 53 doesn't charge for alias queries
     // to CloudFront.

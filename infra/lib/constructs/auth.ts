@@ -5,6 +5,7 @@ import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as iam from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
+import { lambdaLogGroup } from "./alerts";
 
 export interface PhilosophyAuthProps {
   /** Public - Google OAuth client IDs are exposed client-side anyway. */
@@ -30,6 +31,8 @@ export class PhilosophyAuth extends Construct {
   public readonly userPoolClient: cognito.UserPoolClient;
   public readonly testClient: cognito.UserPoolClient;
   public readonly domain: cognito.UserPoolDomain;
+  /** The phone/OTP custom-auth triggers, for error alarms (philosophy-stack.ts). */
+  public readonly triggerFns: lambdaNode.NodejsFunction[];
 
   constructor(scope: Construct, id: string, props: PhilosophyAuthProps) {
     super(scope, id);
@@ -81,12 +84,14 @@ export class PhilosophyAuth extends Construct {
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_22_X,
       timeout: cdk.Duration.seconds(5),
+      logGroup: lambdaLogGroup(this, "DefineAuthChallengeLogs"),
     });
     const createAuthChallenge = new lambdaNode.NodejsFunction(this, "CreateAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/create-challenge.ts"),
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_22_X,
       timeout: cdk.Duration.seconds(10),
+      logGroup: lambdaLogGroup(this, "CreateAuthChallengeLogs"),
     });
     // SNS's direct-to-phone-number Publish has no resource-level ARN to
     // scope to - Resource: "*" is the standard, documented IAM shape for
@@ -99,8 +104,10 @@ export class PhilosophyAuth extends Construct {
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_22_X,
       timeout: cdk.Duration.seconds(5),
+      logGroup: lambdaLogGroup(this, "VerifyAuthChallengeLogs"),
     });
 
+    this.triggerFns = [defineAuthChallenge, createAuthChallenge, verifyAuthChallenge];
     this.userPool.addTrigger(cognito.UserPoolOperation.DEFINE_AUTH_CHALLENGE, defineAuthChallenge);
     this.userPool.addTrigger(cognito.UserPoolOperation.CREATE_AUTH_CHALLENGE, createAuthChallenge);
     this.userPool.addTrigger(
@@ -134,11 +141,7 @@ export class PhilosophyAuth extends Construct {
       authFlows: { custom: true, userPassword: true },
       oAuth: {
         flows: { authorizationCodeGrant: true },
-        scopes: [
-          cognito.OAuthScope.OPENID,
-          cognito.OAuthScope.EMAIL,
-          cognito.OAuthScope.PROFILE,
-        ],
+        scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
         callbackUrls: props.callbackUrls,
         logoutUrls: props.logoutUrls,
       },
