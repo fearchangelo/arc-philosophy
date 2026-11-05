@@ -27,8 +27,16 @@ export interface WebFrontendProps {
 // tweak and the config placeholder), hashed so the CSP below can allow
 // exactly those and nothing else inline. Read from the built index.html
 // at synth time, so the hashes can't drift from what's deployed.
+// Group/meeting page snapshots written before 2026-11-05 (api/src/
+// chapters/og-snapshot.ts) carry an inline module script that loads the
+// live bundle; newer ones reference /live-bundle.js instead. The old
+// snapshots stay until each is rewritten (a group's on its next edit, a
+// meeting's by the daily job), so their one inline script is allowed by
+// hash too - without it every shared link to such a page opens blank.
+const LEGACY_SNAPSHOT_LOADER_HASH = "'sha256-/VDZzA86jeaPuPU0FWQkSZiyBZNBUclbSf0/Qg/oxNA='";
+
 function inlineScriptHashes(indexHtml: string): string[] {
-  const hashes: string[] = [];
+  const hashes: string[] = [LEGACY_SNAPSHOT_LOADER_HASH];
   for (const match of indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     hashes.push(`'sha256-${crypto.createHash("sha256").update(match[1]).digest("base64")}'`);
   }
