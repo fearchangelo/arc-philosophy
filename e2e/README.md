@@ -28,8 +28,8 @@ classes of bug only show up by actually loading pages in a browser.
 E2E_TEST_CLIENT_ID=<TestClientId output> npm run test:e2e
 ```
 
-`E2E_BASE_URL` overrides the target site (defaults to the deployed
-CloudFront URL in `playwright.config.ts`). AWS credentials must be
+`E2E_BASE_URL` overrides the target site (defaults to the live
+app.practicalphilosophy.club in `playwright.config.ts`). AWS credentials must be
 available in the environment (same ones used for `cdk deploy`) - both the
 seed script and `global-setup.ts` call Cognito/Secrets Manager directly.
 

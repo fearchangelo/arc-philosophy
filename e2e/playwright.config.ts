@@ -3,8 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Runs against the real deployed site (CloudFront + API Gateway + Cognito +
 // DynamoDB) with a real seeded test account, not a local dev server or
 // mocked backend - see README.md for why. Override E2E_BASE_URL to point
-// at a different deployment (e.g. a preview stack) if one ever exists.
-const baseURL = process.env.E2E_BASE_URL ?? "https://d111111abcdef8.cloudfront.net";
+// at a different deployment (e.g. a preview stack, or the distribution's
+// own *.cloudfront.net address) if one ever exists.
+const baseURL = process.env.E2E_BASE_URL ?? "https://app.practicalphilosophy.club";
 
 export default defineConfig({
   testDir: "./tests",

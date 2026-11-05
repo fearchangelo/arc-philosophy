@@ -8,7 +8,7 @@
 import { access, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const webUrl = process.env.WEB_URL ?? "https://d111111abcdef8.cloudfront.net";
+const webUrl = process.env.WEB_URL ?? "https://app.practicalphilosophy.club";
 const response = await fetch(`${webUrl}/config.js`, { cache: "no-store" });
 if (!response.ok) throw new Error(`Could not fetch ${webUrl}/config.js: ${response.status}`);
 const body = await response.text();

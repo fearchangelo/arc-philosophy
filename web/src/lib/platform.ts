@@ -12,7 +12,7 @@ export const nativePlatform = Capacitor.getPlatform() as "ios" | "android" | "we
 // callback/logout URL in infra/lib/philosophy-stack.ts.
 export const NATIVE_CALLBACK_URL = "club.practicalphilosophy.app://callback";
 
-const DEFAULT_WEB_URL = "https://d111111abcdef8.cloudfront.net";
+const DEFAULT_WEB_URL = "https://app.practicalphilosophy.club";
 
 // A link to this path meant for someone else (Share, Invite Friends): the
 // public site in the app (whose own origin is app-local, e.g.
