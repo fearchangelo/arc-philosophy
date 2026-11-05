@@ -4,9 +4,10 @@ Tech debt and improvements that each need a decision before anyone
 builds them - found in the 2026-11-04 repo-wide review. Everything that
 needed no decision was fixed in that review (request-body 400s, enum
 validation, dependency patches, React hook lint rules, stale docs and
-URL fallbacks). What's here is the rest, with the decision each one
-turns on and a recommendation. See [`BACKLOG.md`](BACKLOG.md) for product
-ideas and [`PLAN.md`](PLAN.md) → Open Questions for the product-level ones.
+URL fallbacks). The items marked **Done** below were decided and built
+on 2026-11-05; the rest are still open. See [`BACKLOG.md`](BACKLOG.md)
+for product ideas and [`PLAN.md`](PLAN.md) -> Open Questions for the
+product-level ones.
 
 Effort: **S** under a day, **M** a few days, **L** a week or more.
 
@@ -24,7 +25,9 @@ Playwright suite (`e2e/`) runs only when someone remembers to.
 - **Recommendation:** add the three checks now; keep e2e manual until the
   OIDC role exists.
 
-### 2. Major dependency upgrades with open advisories (M)
+### 2. Major dependency upgrades with open advisories - **Done** (M)
+
+**Done:** React 19, react-router 7, Vite 8, vitest 5, esbuild 0.28; `npm audit` is clean.
 
 `npm audit` still lists: vitest 3 (two critical advisories in its mock
 server, dev-only), vite 5 / esbuild 0.24 (dev-server advisories,
@@ -40,7 +43,9 @@ blind.
   the app uses `BrowserRouter` + `useNavigate`, which survive the upgrade
   mostly unchanged), then vitest 5 / vite 8 together, React 19 last.
 
-### 3. API CORS is `*` (S)
+### 3. API CORS is `*` - **Done** (S)
+
+**Done:** the API and the media bucket's upload CORS list the six known origins (`infra/lib/philosophy-stack.ts`).
 
 `infra/lib/constructs/api.ts` allows every origin; the media bucket's
 PUT CORS does too. Bearer tokens (not cookies) keep this from being a
@@ -52,7 +57,9 @@ CSRF hole, but any site can call the public routes from a browser.
 - **Recommendation:** restrict. One line each; the four origins are
   already enumerated in `lib/client-platform.ts`.
 
-### 4. No security headers on the site (S)
+### 4. No security headers on the site - **Done** (S)
+
+**Done:** HSTS, nosniff, DENY framing, referrer policy and an enforced CSP on CloudFront (`web-frontend.ts`; inline-script hashes are computed from the built index.html at synth).
 
 The CloudFront distribution has no response headers policy: no HSTS, no
 CSP, no `X-Frame-Options`. Tokens live in `localStorage` (a documented
@@ -64,7 +71,9 @@ expose a session - a CSP is the mitigation that pairs with that choice.
 - **Recommendation:** HSTS + frame-ancestors now (no risk), CSP
   report-only for a week, then enforce.
 
-### 5. Observability is `console.error` plus a budget email (M)
+### 5. Observability is `console.error` plus a budget email - **Done** (M)
+
+**Done:** an SNS topic emails on API 5xx and every Lambda's errors (`constructs/alerts.ts`); logs expire after 90 days. The email subscription must be confirmed once.
 
 No CloudWatch alarms (Lambda errors, API 5xx, p99 latency), no log
 retention set (logs are kept forever), no request id in error logs, no
@@ -78,7 +87,9 @@ structured logging. A broken deploy is noticed by a user.
 
 ## API
 
-### 6. One 2,700-line handler and a 5,200-line test file (M)
+### 6. One 2,700-line handler and a 5,200-line test file - **Done** (M)
+
+**Done:** eight route modules under `api/src/http/routes/` with their own test files; one Lambda, duplicate keys refused at load.
 
 `api/src/http/handler.ts` is a single `switch` over ~90 routes;
 `handler.test.ts` mocks 23 modules. Every change touches the same two
@@ -91,7 +102,9 @@ files, and a 264 kB bundle cold-starts for a `GET /feature-flags`.
 - **Recommendation:** split the file, keep the one Lambda. Mechanical,
   no behavior change, tests move with their routes.
 
-### 7. Request validation is 64 `as` casts (M)
+### 7. Request validation is 64 `as` casts - **Done** (M)
+
+**Done:** every body-reading route parses with a zod schema (`routes/validate.ts`); `GET /admin/meetings` validates its dates.
 
 Bodies are read as `b.name as string`; a number where a string is
 expected is written straight to DynamoDB (`PUT /chapters/{id}` and
@@ -103,7 +116,9 @@ expected is written straight to DynamoDB (`PUT /chapters/{id}` and
 - **Recommendation:** zod, introduced route by route alongside spike 6;
   start with the writes a Member can make (profile, messages, RSVP).
 
-### 8. N+1 DynamoDB reads on the hot paths (M)
+### 8. N+1 DynamoDB reads on the hot paths - **Done** (M)
+
+**Done:** `listMeetingSiblingsInRange` (one sort-key range Query) + `meetings/siblings.ts` serve the meetings list, past meetings and pending reviews. `/admin/users/{sub}` is unchanged (Admin-only, rare).
 
 `GET /chapters/{id}/meetings` does ~5 reads per meeting (RSVP, decline,
 count, state, topic); `/me/pending-reviews` does 3 per past meeting per
@@ -156,7 +171,9 @@ engineering one.
 
 ## Web
 
-### 12. 14 `exhaustive-deps` warnings (S)
+### 12. 14 `exhaustive-deps` warnings - **Done** (S)
+
+**Done:** useCallback where the callback only depends on route params; the mount-only effects keep their semantics with a disable comment.
 
 Now visible after adding `eslint-plugin-react-hooks`. Each is a "load
 once on mount" effect that omits a `load`/`refresh` callback from its
@@ -169,7 +186,9 @@ a prop to change.
 - **Recommendation:** fix them in one pass; most become `useCallback` +
   `[chapterId, date]`.
 
-### 13. No web unit tests; e2e only against production (M)
+### 13. No web unit tests; e2e only against production - **Done** (M)
+
+**Done:** Vitest on the pure helpers and a locale-completeness test (30 tests); a preview stack is still not planned.
 
 `web/` has zero tests. The Playwright suite runs against the live site
 with the live admin account (`e2e/README.md` explains why), so it can't
@@ -182,7 +201,9 @@ broken.
 - **Recommendation:** helper tests now (cheap, catch the date/timezone
   bugs this app keeps finding); a preview stack only if the team grows.
 
-### 14. A 586 kB main bundle and one 4,750-line stylesheet (M)
+### 14. A 586 kB main bundle and one 4,750-line stylesheet - **Done** (M)
+
+**Done:** admin/facilitator pages and the Markdown renderer are lazy chunks; main bundle 425 kB (gzip 122 kB). The stylesheet is untouched.
 
 Vite warns on every build. Every admin page, the markdown renderer, and
 all Capacitor plugins ship to a signed-out visitor opening a shared
@@ -196,7 +217,9 @@ meeting link. `index.css` is one file with 626 rules and 266 inline
   two-hour change, roughly halves the first load); leave the CSS until
   a redesign forces it.
 
-### 15. Chat polling interval and cost (S)
+### 15. Chat polling interval and cost - **Done** (S)
+
+**Done:** no polling while the tab is hidden; one poll on return.
 
 Chat polls every 5 s per open tab (a deliberate non-WebSocket choice,
 CLAUDE.md). Each poll is two DynamoDB Queries. With ~100 groups it is
