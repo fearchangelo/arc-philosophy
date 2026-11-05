@@ -13,10 +13,13 @@ import { matchesRecurrence, nextRecurringDates } from "./occurrences.js";
 import type {
   Meeting,
   MeetingOrVirtual,
+  MeetingReview,
   RecurrenceRule,
   Rsvp,
+  RsvpDecline,
   RsvpSettings,
   VirtualMeeting,
+  WaitlistEntry,
 } from "../types.js";
 
 // Single-table key shapes (see docs/PLAN.md's Stack section):
@@ -733,6 +736,81 @@ function leaderIds(chapterId: string): Promise<string[]> {
   ids.catch(() => leaderCache.delete(chapterId));
   leaderCache.set(chapterId, { at: Date.now(), ids });
   return ids;
+}
+
+/** The group's Facilitators' ids - cached briefly, see leaderIds above. */
+export function listLeaderIds(chapterId: string): Promise<string[]> {
+  return leaderIds(chapterId);
+}
+
+export interface MeetingSiblings {
+  /** Stored RSVPs only - a Facilitator's implicit one isn't an item (siblings.ts folds those in). */
+  rsvps: Rsvp[];
+  declines: RsvpDecline[];
+  waitlist: WaitlistEntry[];
+  reviews: MeetingReview[];
+  dismissedReviews: Array<{ date: string; userId: string }>;
+}
+
+// Everything stored beside the meetings from fromDate to toDate (both
+// inclusive) in one Query: RSVPs, "not going" answers, waitlist entries,
+// reviews and dismissed review nudges - instead of the several Gets per
+// meeting that GET .../meetings, .../meetings/past and /me/pending-reviews
+// each used to make per row. Check-ins are skipped (the check-in screen
+// reads one date). The sort key shapes are the ones in this file's header
+// and rsvp-tracking.ts/reviews-repo.ts: MEETING#<date>#<KIND>#<userId>.
+export async function listMeetingSiblingsInRange(
+  chapterId: string,
+  fromDate: string,
+  toDate: string,
+): Promise<MeetingSiblings> {
+  const out: MeetingSiblings = {
+    rsvps: [],
+    declines: [],
+    waitlist: [],
+    reviews: [],
+    dismissedReviews: [],
+  };
+  let start: Record<string, unknown> | undefined;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: "PK = :pk AND SK BETWEEN :from AND :to",
+        ExpressionAttributeValues: {
+          ":pk": chapterPk(chapterId),
+          // "MEETING#<from>#" sorts after the meeting item itself and
+          // before its siblings; "~" sorts after every sibling kind.
+          ":from": `MEETING#${fromDate}#`,
+          ":to": `MEETING#${toDate}#~`,
+        },
+        ExclusiveStartKey: start,
+      }),
+    );
+    for (const item of (page.Items ?? []) as Array<Record<string, unknown> & { SK: string }>) {
+      const [, date, kind] = item.SK.split("#");
+      const { PK: _pk, SK: _sk, ...rest } = item;
+      switch (kind) {
+        case "RSVP":
+          out.rsvps.push(rest as unknown as Rsvp);
+          break;
+        case "DECLINE":
+          out.declines.push(rest as unknown as RsvpDecline);
+          break;
+        case "WAITLIST":
+          out.waitlist.push(rest as unknown as WaitlistEntry);
+          break;
+        case "REVIEW":
+          out.reviews.push(rest as unknown as MeetingReview);
+          break;
+        case "REVIEW_DISMISSED":
+          out.dismissedReviews.push({ date, userId: String(rest.userId) });
+          break;
+      }
+    }
+    start = page.LastEvaluatedKey;
+  } while (start);
+  return out;
 }
 
 // Members who RSVP'd themselves, Facilitators left out - what a meeting's

@@ -6,7 +6,13 @@ import * as meetings from "./repo.js";
 import * as tracking from "./rsvp-tracking.js";
 import { buildHistories, type HistoryMeeting, type MemberHistory } from "./rsvp-history.js";
 import { effectiveRsvpSettings, hoursBeforeStart, rsvpsClosed } from "./rsvp-settings.js";
-import type { MeetingOrVirtual, RecurrenceRule, RsvpSettings } from "../types.js";
+import type {
+  MeetingOrVirtual,
+  RecurrenceRule,
+  Rsvp,
+  RsvpSettings,
+  WaitlistEntry,
+} from "../types.js";
 
 // Spots, waitlist and RSVP history on top of meetings/repo.ts - the logic
 // handler.ts's RSVP, queue, check-in and report routes share.
@@ -28,6 +34,9 @@ export async function rsvpStateFor(
   rule: RecurrenceRule | undefined,
   timeZone: string | undefined,
   userId: string,
+  // Already-read rows for this meeting (meetings/siblings.ts) - a list
+  // page reads every meeting's at once rather than two Queries per row.
+  preloaded?: { going: Rsvp[]; waitlist: WaitlistEntry[] },
 ): Promise<RsvpState> {
   const settings = effectiveRsvpSettings(meeting, rule);
   const closed = timeZone ? rsvpsClosed(settings, meeting.date, meeting.time, timeZone) : false;
@@ -40,14 +49,16 @@ export async function rsvpStateFor(
       rsvpsClosed: closed,
     };
   }
-  const [going, waitlist] = await Promise.all([
-    settings.capacity !== null
-      ? meetings.listGoingMemberRsvps(meeting.chapterId, meeting.date)
-      : Promise.resolve([]),
-    settings.waitlist
-      ? tracking.listWaitlist(meeting.chapterId, meeting.date)
-      : Promise.resolve([]),
-  ]);
+  const [going, waitlist] = preloaded
+    ? [preloaded.going, preloaded.waitlist]
+    : await Promise.all([
+        settings.capacity !== null
+          ? meetings.listGoingMemberRsvps(meeting.chapterId, meeting.date)
+          : Promise.resolve([]),
+        settings.waitlist
+          ? tracking.listWaitlist(meeting.chapterId, meeting.date)
+          : Promise.resolve([]),
+      ]);
   const position = waitlist.findIndex((w) => w.userId === userId);
   return {
     rsvpSettings: settings,

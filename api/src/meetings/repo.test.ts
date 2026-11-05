@@ -17,6 +17,7 @@ import {
   deleteMeetings,
   getMeetingOrVirtual,
   getRsvp,
+  listMeetingSiblingsInRange,
   listMeetingsInRange,
   listPastMeetings,
   listPendingReports,
@@ -808,5 +809,83 @@ describe("updateMeetingDetails", () => {
     const call = ddbMock.commandCalls(UpdateCommand)[0]?.args[0].input;
     expect(call?.UpdateExpression).toBe("SET #address = :address");
     expect(call?.ExpressionAttributeValues).toEqual({ ":address": "456 New St" });
+  });
+});
+
+describe("listMeetingSiblingsInRange", () => {
+  it("queries one sort-key range and sorts each sibling kind into its list", async () => {
+    ddbMock
+      .on(QueryCommand)
+      .resolvesOnce({
+        Items: [
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-05#RSVP#u1",
+            chapterId: "c1",
+            date: "2026-02-05",
+            userId: "u1",
+            rsvpAt: "a",
+          },
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-05#DECLINE#u2",
+            chapterId: "c1",
+            date: "2026-02-05",
+            userId: "u2",
+            declinedAt: "b",
+          },
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-12#WAITLIST#u3",
+            chapterId: "c1",
+            date: "2026-02-12",
+            userId: "u3",
+            joinedAt: "c",
+          },
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-12#CHECKIN#u3",
+            chapterId: "c1",
+            date: "2026-02-12",
+            userId: "u3",
+            status: "here",
+          },
+        ],
+        LastEvaluatedKey: { PK: "CHAPTER#c1", SK: "x" },
+      })
+      .resolvesOnce({
+        Items: [
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-12#REVIEW#u1",
+            chapterId: "c1",
+            date: "2026-02-12",
+            userId: "u1",
+            rating: 5,
+          },
+          {
+            PK: "CHAPTER#c1",
+            SK: "MEETING#2026-02-12#REVIEW_DISMISSED#u4",
+            chapterId: "c1",
+            date: "2026-02-12",
+            userId: "u4",
+          },
+        ],
+      });
+
+    const out = await listMeetingSiblingsInRange("c1", "2026-02-05", "2026-02-12");
+
+    const calls = ddbMock.commandCalls(QueryCommand);
+    expect(calls).toHaveLength(2);
+    expect(calls[0].args[0].input.ExpressionAttributeValues).toEqual({
+      ":pk": "CHAPTER#c1",
+      ":from": "MEETING#2026-02-05#",
+      ":to": "MEETING#2026-02-12#~",
+    });
+    expect(out.rsvps).toEqual([{ chapterId: "c1", date: "2026-02-05", userId: "u1", rsvpAt: "a" }]);
+    expect(out.declines.map((d) => d.userId)).toEqual(["u2"]);
+    expect(out.waitlist.map((w) => w.userId)).toEqual(["u3"]);
+    expect(out.reviews.map((r) => r.userId)).toEqual(["u1"]);
+    expect(out.dismissedReviews).toEqual([{ date: "2026-02-12", userId: "u4" }]);
   });
 });
