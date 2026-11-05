@@ -43,19 +43,21 @@ blind.
   the app uses `BrowserRouter` + `useNavigate`, which survive the upgrade
   mostly unchanged), then vitest 5 / vite 8 together, React 19 last.
 
-### 3. API CORS is `*` - **Blocked on a decision** (S)
+### 3. API CORS is `*` - **Can't be done as planned** (S to keep, M to change approach)
 
-**Tried 2026-11-05 and rolled back:** API Gateway refuses `capacitor://localhost` (the iOS app's origin under Capacitor's default `iosScheme`) as a CORS origin, so an allow-list can't include the iOS app. Locking CORS first needs `iosScheme: "https"` in `mobile/capacitor.config.ts` (the WebView origin changes, so every iOS user is signed out once and `api/src/lib/client-platform.ts` can no longer tell iOS from Android by origin - a client header would replace that), a new iOS build, and only then the allow-list. Decide whether that one-time sign-out is acceptable, and when.
+**Tried 2026-11-05 and rolled back:** API Gateway refuses `capacitor://localhost` (the iOS app's origin) as a CORS origin, so an allow-list can't include the iOS app. The obvious fix - `iosScheme: "https"` in `mobile/capacitor.config.ts` - does not exist: WKWebView won't let a custom scheme handler take over `http`/`https` (Capacitor's config docs say so, and `CAPInstanceDescriptor.normalize()` silently resets such a value to `capacitor`). The iOS app's origin is therefore permanently one API Gateway can't list. What's left:
+
+1. Keep `*` (recommended). Bearer tokens in storage, no cookies, so no other site can make a browser call this API with a user's credentials; the only thing an allow-list would stop is other sites' JavaScript calling the public routes, which they can do server-side anyway. Near-zero security value for either of the costs below.
+2. Serve CORS from the Lambda: drop `corsPreflight`, add an unauthenticated `OPTIONS /{proxy+}` route and emit the headers (allow-list incl. `capacitor://localhost`) from `handler.ts`. Cost: a 401 from the JWT authorizer never reaches the Lambda, so it carries no CORS headers and the browser sees an opaque network error instead of a 401 (breaks `web/src/lib/api.ts`'s refresh-and-retry / sign-out path in that case); every uncached preflight becomes a Lambda invocation.
+3. Make the apps bypass CORS: `CapacitorHttp: { enabled: true }` routes the WebView's `fetch` through native code (no Origin header, no CORS). Cost: known rough edges with binary bodies (the direct-to-S3 photo PUT in `uploadPhoto`), platform detection moves to a client header, and iOS builds older than that change break outright once the allow-list ships.
 
 `infra/lib/constructs/api.ts` allows every origin; the media bucket's
 PUT CORS does too. Bearer tokens (not cookies) keep this from being a
 CSRF hole, but any site can call the public routes from a browser.
 
-- **Decide:** restrict to `https://app.practicalphilosophy.club`,
-  `capacitor://localhost`, `https://localhost` (Android app) and
-  `http://localhost:5173`, or leave open on purpose.
-- **Recommendation:** restrict. One line each; the four origins are
-  already enumerated in `lib/client-platform.ts`.
+- **Decide:** close as "keep `*` on purpose", or pick option 2 or 3 above.
+- **Recommendation:** keep `*`; the comment in `infra/lib/constructs/api.ts`
+  explains why so nobody "fixes" it again.
 
 ### 4. No security headers on the site - **Done** (S)
 

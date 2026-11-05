@@ -130,14 +130,14 @@ export class PhilosophyApi extends Construct {
 
     this.api = new apigwv2.HttpApi(this, "Api", {
       // Deliberately "*" - not an oversight. The iOS app's origin is
-      // capacitor://localhost (Capacitor's default iosScheme), and API
-      // Gateway refuses that as a CORS origin ("Invalid format for origin
-      // capacitor://localhost", a real failed deploy on 2026-11-05), so
-      // an allow-list can't include the app. Restricting this means first
-      // switching mobile/capacitor.config.ts to iosScheme "https" (which
-      // signs every iOS user out once, since the WebView origin changes)
-      // and shipping that build - docs/DECISION-SPIKES.md item 3. Bearer
-      // tokens, not cookies, so "*" is not a CSRF hole meanwhile.
+      // capacitor://localhost, and API Gateway refuses that as a CORS
+      // origin ("Invalid format for origin capacitor://localhost", a real
+      // failed deploy on 2026-11-05), so an allow-list can't include the
+      // app. The scheme can't be changed either: WKWebView won't hand
+      // http/https to a custom handler, so Capacitor ignores
+      // iosScheme "https". Bearer tokens, not cookies, so "*" is not a
+      // CSRF hole - the alternatives (CORS from the Lambda, or native
+      // fetch in the apps) are in docs/DECISION-SPIKES.md item 3.
       corsPreflight: {
         allowOrigins: ["*"],
         allowMethods: [
