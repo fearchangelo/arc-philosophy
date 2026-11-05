@@ -4,11 +4,6 @@ import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import { Construct } from "constructs";
 
-export interface MediaBucketProps {
-  /** Origins allowed to PUT to a presigned upload URL - same list as the API's CORS. */
-  allowedOrigins: string[];
-}
-
 // Chapter logos/photos and meeting photos. Private bucket + CloudFront
 // (Origin Access Control) for reads, since this product's audience is
 // genuinely global (30 countries) - see docs/PLAN.md's Stack section.
@@ -18,7 +13,7 @@ export class MediaBucket extends Construct {
   public readonly bucket: s3.Bucket;
   public readonly distribution: cloudfront.Distribution;
 
-  constructor(scope: Construct, id: string, props: MediaBucketProps) {
+  constructor(scope: Construct, id: string) {
     super(scope, id);
 
     this.bucket = new s3.Bucket(this, "Bucket", {
@@ -26,7 +21,9 @@ export class MediaBucket extends Construct {
       cors: [
         {
           allowedMethods: [s3.HttpMethods.PUT],
-          allowedOrigins: props.allowedOrigins,
+          // "*" for the same reason as the API's CORS (constructs/api.ts):
+          // the iOS app's capacitor://localhost origin can't be listed.
+          allowedOrigins: ["*"],
           allowedHeaders: ["*"],
         },
       ],

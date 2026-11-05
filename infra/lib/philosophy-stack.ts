@@ -52,22 +52,6 @@ export class PhilosophyStack extends cdk.Stack {
 
     const appZone = new route53.PublicHostedZone(this, "AppZone", { zoneName: APP_DOMAIN });
 
-    // Every browser origin this app is served from (API CORS and the media
-    // bucket's upload CORS): the site, whatever webCallbackUrl points at
-    // (the distribution's own *.cloudfront.net, which still serves it),
-    // local dev, and the iOS/Android apps' own origins (see
-    // api/src/lib/client-platform.ts).
-    const allowedOrigins = [
-      ...new Set([
-        APP_URL,
-        new URL(webCallbackUrl).origin,
-        "http://localhost:5173",
-        "capacitor://localhost",
-        "https://localhost",
-        "http://localhost",
-      ]),
-    ];
-
     const alerts = new Alerts(this, "Alerts", { emailAddress: NOTIFICATION_EMAIL });
 
     const { table } = new PhilosophyTable(this, "Table");
@@ -97,7 +81,7 @@ export class PhilosophyStack extends cdk.Stack {
       ],
     });
 
-    const media = new MediaBucket(this, "Media", { allowedOrigins });
+    const media = new MediaBucket(this, "Media");
 
     const api = new PhilosophyApi(this, "Api", {
       table,
@@ -106,7 +90,6 @@ export class PhilosophyStack extends cdk.Stack {
       testUserPoolClient: auth.testClient,
       mediaBucket: media.bucket,
       mediaDistribution: media.distribution,
-      allowedOrigins,
     });
 
     const collationJob = new CollationJob(this, "CollationJob", { table });

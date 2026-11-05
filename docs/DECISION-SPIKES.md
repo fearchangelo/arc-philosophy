@@ -43,9 +43,9 @@ blind.
   the app uses `BrowserRouter` + `useNavigate`, which survive the upgrade
   mostly unchanged), then vitest 5 / vite 8 together, React 19 last.
 
-### 3. API CORS is `*` - **Done** (S)
+### 3. API CORS is `*` - **Blocked on a decision** (S)
 
-**Done:** the API and the media bucket's upload CORS list the six known origins (`infra/lib/philosophy-stack.ts`).
+**Tried 2026-11-05 and rolled back:** API Gateway refuses `capacitor://localhost` (the iOS app's origin under Capacitor's default `iosScheme`) as a CORS origin, so an allow-list can't include the iOS app. Locking CORS first needs `iosScheme: "https"` in `mobile/capacitor.config.ts` (the WebView origin changes, so every iOS user is signed out once and `api/src/lib/client-platform.ts` can no longer tell iOS from Android by origin - a client header would replace that), a new iOS build, and only then the allow-list. Decide whether that one-time sign-out is acceptable, and when.
 
 `infra/lib/constructs/api.ts` allows every origin; the media bucket's
 PUT CORS does too. Bearer tokens (not cookies) keep this from being a

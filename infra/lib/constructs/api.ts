@@ -21,8 +21,6 @@ export interface PhilosophyApiProps {
   testUserPoolClient: cognito.UserPoolClient;
   mediaBucket: s3.Bucket;
   mediaDistribution: cloudfront.Distribution;
-  /** Browser origins allowed to call the API - the site, the apps' local origins, local dev. */
-  allowedOrigins: string[];
 }
 
 // One Lambda behind an HTTP API (Cognito JWT authorizer), routed internally
@@ -131,11 +129,17 @@ export class PhilosophyApi extends Construct {
     );
 
     this.api = new apigwv2.HttpApi(this, "Api", {
-      // Bearer tokens, not cookies, so this was never a CSRF hole - but
-      // there's no reason any other site should call this API from a
-      // browser. The same list guards the media bucket's upload CORS.
+      // Deliberately "*" - not an oversight. The iOS app's origin is
+      // capacitor://localhost (Capacitor's default iosScheme), and API
+      // Gateway refuses that as a CORS origin ("Invalid format for origin
+      // capacitor://localhost", a real failed deploy on 2026-11-05), so
+      // an allow-list can't include the app. Restricting this means first
+      // switching mobile/capacitor.config.ts to iosScheme "https" (which
+      // signs every iOS user out once, since the WebView origin changes)
+      // and shipping that build - docs/DECISION-SPIKES.md item 3. Bearer
+      // tokens, not cookies, so "*" is not a CSRF hole meanwhile.
       corsPreflight: {
-        allowOrigins: props.allowedOrigins,
+        allowOrigins: ["*"],
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.POST,
