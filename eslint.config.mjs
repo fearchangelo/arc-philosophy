@@ -53,6 +53,12 @@ export default [
     files: ["**/*.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Static browser scripts served as-is (web/public/live-bundle.js, the
+    // loader the group/meeting page snapshots use).
+    files: ["web/public/**/*.js"],
+    languageOptions: { globals: { ...globals.browser } },
+  },
   prettier,
   {
     // mobile/ios and mobile/android are Capacitor's generated native
