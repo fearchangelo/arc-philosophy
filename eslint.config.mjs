@@ -4,6 +4,7 @@ import tseslint from "@typescript-eslint/eslint-plugin";
 import tsparser from "@typescript-eslint/parser";
 import prettier from "eslint-config-prettier";
 import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
   js.configs.recommended,
@@ -33,6 +34,18 @@ export default [
       // plain no-undef doesn't) - the standard typescript-eslint guidance
       // is to turn this off for .ts/.tsx files.
       "no-undef": "off",
+    },
+  },
+  {
+    // React's own hook rules for the web app. rules-of-hooks is a real
+    // bug class (conditional/looped hooks); exhaustive-deps stays a
+    // warning, like no-unused-vars above - the existing misses are
+    // deliberate "load once" effects that each need their own look.
+    files: ["web/src/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
     },
   },
   {
