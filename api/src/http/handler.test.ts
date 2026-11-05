@@ -102,6 +102,31 @@ beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue(true);
 });
 
+describe("request body parsing", () => {
+  it("answers a body that isn't JSON with 400, not 500", async () => {
+    const event = makeEvent({ routeKey: "PUT /chapters/{chapterId}/mode", claims: asAdmin });
+    event.pathParameters = { chapterId: "c1" };
+    event.body = "{not json";
+
+    const res = await handler(event);
+
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body ?? "{}").error).toMatch(/valid JSON/);
+    expect(chapters.setChapterMode).not.toHaveBeenCalled();
+  });
+
+  it("answers a JSON body that isn't an object with 400", async () => {
+    const event = makeEvent({ routeKey: "PUT /chapters/{chapterId}/mode", claims: asAdmin });
+    event.pathParameters = { chapterId: "c1" };
+    event.body = "[1, 2]";
+
+    const res = await handler(event);
+
+    expect(res.statusCode).toBe(400);
+    expect(chapters.setChapterMode).not.toHaveBeenCalled();
+  });
+});
+
 describe("anonymous-caller rate limiting", () => {
   it("checks the per-IP limit for a request with no claims at all, keyed by source IP", async () => {
     vi.mocked(chapters.listChapters).mockResolvedValue([]);
@@ -119,6 +144,15 @@ describe("anonymous-caller rate limiting", () => {
 
     expect(res.statusCode).toBe(429);
     expect(chapters.listChapters).not.toHaveBeenCalled();
+  });
+
+  it("never looks up a profile for an anonymous caller", async () => {
+    vi.mocked(chapters.listChapters).mockResolvedValue([]);
+
+    await handler(makeEvent({ routeKey: "GET /chapters", claims: {} }));
+
+    expect(profile.getProfile).not.toHaveBeenCalled();
+    expect(profile.markFirstSeen).not.toHaveBeenCalled();
   });
 
   it("never checks the rate limit for an authenticated caller", async () => {
@@ -1070,6 +1104,15 @@ describe("PUT /chapters/{chapterId}/mode", () => {
     expect(membership.getMembership).not.toHaveBeenCalled();
     expect(chapters.setChapterMode).toHaveBeenCalledWith("c1", "open");
   });
+
+  it("rejects a mode that isn't open/announcement-only with 400", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { mode: "locked" } }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(chapters.setChapterMode).not.toHaveBeenCalled();
+  });
 });
 
 describe("PUT /chapters/{chapterId}/status", () => {
@@ -1100,6 +1143,15 @@ describe("PUT /chapters/{chapterId}/status", () => {
     expect(res.statusCode).toBe(204);
     expect(chapters.setChapterStatus).toHaveBeenCalledWith("c1", "inactive");
     expect(audit.record).toHaveBeenCalledWith("admin1", "chapter.status.set", "c1:inactive");
+  });
+
+  it("rejects a status that isn't active/inactive with 400", async () => {
+    const res = await handler(
+      makeEvent({ routeKey: route, claims: asAdmin, pathParameters, body: { status: "paused" } }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(chapters.setChapterStatus).not.toHaveBeenCalled();
   });
 });
 

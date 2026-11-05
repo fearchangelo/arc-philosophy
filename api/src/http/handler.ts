@@ -53,20 +53,32 @@ import { publishMeetingOgSnapshots } from "../meetings/og-snapshot.js";
 import { optionalClaims } from "./optional-claims.js";
 import { HttpError, json } from "./respond.js";
 import { FEATURE_FLAG_KEYS, type FeatureFlagKey, type SenderRole } from "../types.js";
+import { OG_LANGUAGES, type OgLanguage } from "../i18n/og.js";
 
 // How far back each chat poll looks for moderator deletions - comfortably
 // longer than the 5s poll interval, so a client that missed a poll or two
 // (backgrounded tab, flaky network) still catches up.
 const RECENT_DELETION_WINDOW_MS = 10 * 60 * 1000;
-import { OG_LANGUAGES, type OgLanguage } from "../i18n/og.js";
 
 // Routed by `event.routeKey` (each route below is registered against this
 // same Lambda in infra/lib/constructs/api.ts - see that file for the exact
 // method+path list). One handler, not one Lambda per route, mirroring
 // arc-personal-assistant/core/src/crud/handler.ts's approach.
 
+// A body that isn't JSON (or isn't a JSON object) is the caller's
+// mistake - 400, not the generic 500 an uncaught JSON.parse throw became.
 function body(event: APIGatewayProxyEventV2WithJWTAuthorizer): Record<string, unknown> {
-  return event.body ? (JSON.parse(event.body) as Record<string, unknown>) : {};
+  if (!event.body) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(event.body);
+  } catch {
+    throw new HttpError(400, "Request body must be valid JSON");
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new HttpError(400, "Request body must be a JSON object");
+  }
+  return parsed as Record<string, unknown>;
 }
 
 // Repo functions throw plain Errors for expected validation failures (not
@@ -173,14 +185,15 @@ async function resolveIdentity(
   userId: string,
   platform: ClientPlatform,
 ): Promise<{ userName: string; profilePictureUrl: string | null }> {
+  // An anonymous caller (publicRoutes, signed out) has no profile to look
+  // up - skip the GetItem rather than reading a USER# key with no id.
+  if (!userId) return { userName: displayNameOf(claims), profilePictureUrl: pictureOf(claims) };
   const saved = await profile.getProfile(userId);
-  if (userId && !saved?.firstSeenAt) await noteSignUp(claims, userId, platform);
-  if (userId) {
-    try {
-      await profile.touchLastActive(userId, saved);
-    } catch {
-      // Best effort - only feeds the "active/inactive members" audiences.
-    }
+  if (!saved?.firstSeenAt) await noteSignUp(claims, userId, platform);
+  try {
+    await profile.touchLastActive(userId, saved);
+  } catch {
+    // Best effort - only feeds the "active/inactive members" audiences.
   }
   return {
     userName: saved?.displayName || displayNameOf(claims),
@@ -861,7 +874,10 @@ export async function handler(
 
       case "PUT /chapters/{chapterId}/mode": {
         await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-        const mode = body(event).mode as "open" | "announcement-only";
+        const mode = body(event).mode;
+        if (mode !== "open" && mode !== "announcement-only") {
+          throw new HttpError(400, "mode must be open or announcement-only");
+        }
         await chapters.setChapterMode(p.chapterId!, mode);
         await audit.record(userId, "chapter.mode.set", `${p.chapterId}:${mode}`);
         return json(204, {});
@@ -872,7 +888,10 @@ export async function handler(
         // concern at all is a network-level call (SPEC.md "Admins: create
         // and edit chapters"), not a per-chapter Leader's to make.
         requireAdmin(claims);
-        const status = body(event).status as "active" | "inactive";
+        const status = body(event).status;
+        if (status !== "active" && status !== "inactive") {
+          throw new HttpError(400, "status must be active or inactive");
+        }
         await chapters.setChapterStatus(p.chapterId!, status);
         await audit.record(userId, "chapter.status.set", `${p.chapterId}:${status}`);
         return json(204, {});
