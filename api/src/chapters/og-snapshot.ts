@@ -114,23 +114,14 @@ async function writeSnapshot(chapter: Chapter): Promise<void> {
 // not pin that deploy's content-hashed bundle (/assets/index-<hash>.js and
 // .css): a shared link would keep opening an old build of the app for as
 // long as the snapshot isn't rewritten (a group's only on a group edit).
-// Those tags are replaced with a tiny loader that reads the live
-// index.html (no-cache - web-frontend.ts) and adds whatever bundle it
-// references now. config.js and everything else in the template stay.
-const LIVE_BUNDLE_LOADER = `<script type="module">
-      fetch("/index.html", { cache: "no-store" })
-        .then((r) => r.text())
-        .then((html) => {
-          const live = new DOMParser().parseFromString(html, "text/html");
-          live
-            .querySelectorAll('script[type="module"][src^="/assets/"], link[href^="/assets/"]')
-            .forEach((el) => {
-              const copy = document.createElement(el.tagName);
-              for (const attr of el.attributes) copy.setAttribute(attr.name, attr.value);
-              document.head.appendChild(copy);
-            });
-        });
-    </script>`;
+// Those tags are replaced with web/public/live-bundle.js, a tiny loader
+// that reads the live index.html (no-cache - web-frontend.ts) and adds
+// whatever bundle it references now. A file, not an inline script: the
+// site's Content-Security-Policy only allows scripts from its own origin
+// plus index.html's hashed inline blocks (web-frontend.ts), and an inline
+// loader here was blocked - every shared link opened blank (2026-11-05).
+// config.js and everything else in the template stay.
+const LIVE_BUNDLE_LOADER = `<script type="module" src="/live-bundle.js"></script>`;
 
 export function withLiveAppBundle(template: string): string {
   return template

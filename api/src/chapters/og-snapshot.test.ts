@@ -257,7 +257,9 @@ describe("withLiveAppBundle", () => {
     expect(html).not.toContain("index-CW4cRcq_.css");
     expect(html).toContain('<script src="/config.js"></script>');
     expect(html).toContain('<link rel="icon" type="image/png" href="/logo-mark.png" />');
-    expect(html).toContain('fetch("/index.html", { cache: "no-store" })');
-    expect(html.indexOf("fetch(")).toBeLessThan(html.indexOf("</head>"));
+    // The loader is a file (CSP: scripts from this origin only), never inline.
+    expect(html).toContain('<script type="module" src="/live-bundle.js"></script>');
+    expect(html).not.toMatch(/<script type="module">/);
+    expect(html.indexOf("/live-bundle.js")).toBeLessThan(html.indexOf("</head>"));
   });
 });
