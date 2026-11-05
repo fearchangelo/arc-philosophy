@@ -43,7 +43,7 @@ blind.
   the app uses `BrowserRouter` + `useNavigate`, which survive the upgrade
   mostly unchanged), then vitest 5 / vite 8 together, React 19 last.
 
-### 3. API CORS is `*` - **Can't be done as planned** (S to keep, M to change approach)
+### 3. API CORS is `*` - **Decided 2026-11-05: keep `*`** (closed)
 
 **Tried 2026-11-05 and rolled back:** API Gateway refuses `capacitor://localhost` (the iOS app's origin) as a CORS origin, so an allow-list can't include the iOS app. The obvious fix - `iosScheme: "https"` in `mobile/capacitor.config.ts` - does not exist: WKWebView won't let a custom scheme handler take over `http`/`https` (Capacitor's config docs say so, and `CAPInstanceDescriptor.normalize()` silently resets such a value to `capacitor`). The iOS app's origin is therefore permanently one API Gateway can't list. What's left:
 
@@ -55,9 +55,9 @@ blind.
 PUT CORS does too. Bearer tokens (not cookies) keep this from being a
 CSRF hole, but any site can call the public routes from a browser.
 
-- **Decide:** close as "keep `*` on purpose", or pick option 2 or 3 above.
-- **Recommendation:** keep `*`; the comment in `infra/lib/constructs/api.ts`
-  explains why so nobody "fixes" it again.
+- **Decided:** keep `*` (option 1). The comment in
+  `infra/lib/constructs/api.ts` explains why, so nobody "fixes" it again;
+  revisit only if the API ever moves to cookie-based sessions.
 
 ### 4. No security headers on the site - **Done** (S)
 
