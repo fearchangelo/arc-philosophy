@@ -8,7 +8,7 @@ import { RecurrenceFields, type RecurrenceFormState } from "../components/Recurr
 import { LocationPicker } from "../components/LocationPicker";
 import { RsvpSettingsFields } from "../components/RsvpSettingsFields";
 import { LANGUAGES, TIMEZONES } from "../lib/formOptions";
-import { renderMarkdown } from "../lib/renderMarkdown";
+import { Markdown } from "../components/Markdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { DEFAULT_RSVP_SETTINGS, type Chapter, type RsvpSettings } from "../lib/types";
 import { t } from "../i18n";
@@ -304,10 +304,10 @@ export function EditChapter() {
             <p className="hint" style={{ margin: "-8px 0 6px" }}>
               {t("editGroup.preview")}
             </p>
-            <div
+            <Markdown
               className="chapter-description"
               style={{ margin: 0, maxWidth: "none" }}
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+              source={chapter.description}
             />
           </div>
         )}

@@ -49,6 +49,7 @@ export function Callback() {
         setError(err instanceof Error ? err.message : t("auth.signInFailed"));
       });
     // Runs once per mount - the authorization code is single-use.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (status === "no-code") return <Navigate to={SIGN_IN_PATH} replace />;

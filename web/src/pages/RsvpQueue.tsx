@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
@@ -32,7 +32,7 @@ export function RsvpQueue() {
   const [promoting, setPromoting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function load() {
+  const load = useCallback(() => {
     if (!chapterId || !date) return;
     api
       .getRsvpQueue(chapterId, date)
@@ -42,7 +42,7 @@ export function RsvpQueue() {
       .getMeeting(chapterId, date)
       .then(setMeeting)
       .catch(() => {});
-  }
+  }, [chapterId, date]);
 
   usePageLoading(!queue && !error);
   useEffect(() => {
@@ -52,7 +52,7 @@ export function RsvpQueue() {
       .then(setChapter)
       .catch(() => {});
     load();
-  }, [chapterId, date]);
+  }, [chapterId, load]);
 
   const going = useMemo(() => {
     if (!queue) return [];

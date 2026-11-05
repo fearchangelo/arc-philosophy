@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
@@ -21,18 +21,18 @@ export function GroupNextMeeting({ chapter, isMember }: { chapter: Chapter; isMe
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
       const meetings = await api.listMeetings(chapter.id);
       setNext(meetings[0] ?? null);
     } catch {
       setNext(null);
     }
-  }
+  }, [chapter.id]);
 
   useEffect(() => {
     refresh();
-  }, [chapter.id]);
+  }, [refresh]);
 
   async function handleRsvp() {
     if (!next) return;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import { MemberCard } from "./MemberCard";
@@ -76,28 +76,28 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   }
 
-  function loadBanned() {
+  const loadBanned = useCallback(() => {
     api
       .listBanned(chapterId)
       .then(setBanned)
       .catch(() => {});
-  }
+  }, [chapterId]);
 
-  function loadReports() {
+  const loadReports = useCallback(() => {
     api
       .listReports(chapterId)
       .then(setReports)
       .catch(() => {});
-  }
+  }, [chapterId]);
 
   usePageLoading(!members && !error);
   useEffect(load, [chapterId]);
   useEffect(() => {
     if (flags.banishment) loadBanned();
-  }, [chapterId, flags.banishment]);
+  }, [flags.banishment, loadBanned]);
   useEffect(() => {
     if (flags.reporting) loadReports();
-  }, [chapterId, flags.reporting]);
+  }, [flags.reporting, loadReports]);
 
   async function handlePromote(userId: string) {
     await api.appointLeader(chapterId, userId);

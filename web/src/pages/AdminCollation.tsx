@@ -31,6 +31,7 @@ export function AdminCollation() {
     load(weekId);
     // Runs once on mount only - `weekId` changes are applied via the Load
     // button instead, not automatically on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleGenerate() {

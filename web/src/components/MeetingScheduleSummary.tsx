@@ -52,7 +52,9 @@ export function MeetingScheduleSummary({
         onNextMeeting?.(meetings[0]?.date ?? null);
       })
       .catch(() => setNextMeeting(null));
-    // onNextMeeting is a state setter from the parent - stable.
+    // onNextMeeting is a state setter from the parent - stable, and a
+    // parent passing a fresh function each render mustn't refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapterId]);
 
   if (recurrence === undefined && nextMeeting === undefined) return null;

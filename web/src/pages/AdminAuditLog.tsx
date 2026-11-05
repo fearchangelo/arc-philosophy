@@ -51,6 +51,7 @@ export function AdminAuditLog() {
   useEffect(() => {
     loadMore();
     // Runs once on mount; subsequent pages are fetched via the button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Matches against everything shown - raw ids as well as the resolved

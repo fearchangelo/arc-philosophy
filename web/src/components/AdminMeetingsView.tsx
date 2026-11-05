@@ -68,6 +68,7 @@ export function AdminMeetingsView({ mode }: { mode: "upcoming" | "past" }) {
     load();
     // Runs once on mount with this screen's default range; the date inputs
     // re-trigger it with an explicit range on submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function load(fromOverride = from, toOverride = to) {

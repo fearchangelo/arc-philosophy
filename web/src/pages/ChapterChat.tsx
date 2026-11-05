@@ -19,7 +19,7 @@ import { PastMeetingsPanel } from "../components/PastMeetingsPanel";
 import { TopicBanner } from "../components/TopicBanner";
 import { LineIcon } from "../components/LineIcon";
 import { UpcomingMeetingsList } from "../components/UpcomingMeetingsList";
-import { renderMarkdown } from "../lib/renderMarkdown";
+import { Markdown } from "../components/Markdown";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
 import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 import { locale, roleLabel, t, tn } from "../i18n";
@@ -193,11 +193,32 @@ export function ChapterChat() {
       if (!cancelled) setMessagesLoaded(true);
     }
 
+    // No polling while the tab is hidden (a backgrounded phone, another
+    // tab): every open chat was two DynamoDB queries every 5s whether or
+    // not anyone was looking. Coming back polls right away, so nothing
+    // that arrived meanwhile waits for the next tick.
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer === null) timer = setInterval(poll, POLL_INTERVAL_MS);
+    };
+    const stop = () => {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else {
+        poll();
+        start();
+      }
+    };
     poll();
-    const timer = setInterval(poll, POLL_INTERVAL_MS);
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [chapterId, canView]);
 
@@ -493,9 +514,9 @@ export function ChapterChat() {
 
         {chapter.description && (
           <section className="md-section">
-            <div
+            <Markdown
               className="chapter-description md-group-description"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+              source={chapter.description}
             />
           </section>
         )}

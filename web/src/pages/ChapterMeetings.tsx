@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
@@ -53,14 +53,14 @@ export function ChapterMeetings() {
   const [canceling, setCanceling] = useState(false);
   const stripRef = useRef<HTMLDivElement>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     if (!chapterId) return;
     try {
       setMeetings(await api.listMeetings(chapterId));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("meetings.couldNotLoad"));
     }
-  }
+  }, [chapterId]);
 
   usePageLoading(!meetings && !error);
   useEffect(() => {
@@ -85,7 +85,8 @@ export function ChapterMeetings() {
     } else {
       setMember(false);
     }
-  }, [chapterId]);
+    // token/admin come from the stored session and only change with it.
+  }, [chapterId, refresh, token, admin]);
 
   const wanted = params.get("date");
   const selected =
@@ -98,6 +99,8 @@ export function ChapterMeetings() {
     stripRef.current
       ?.querySelector(`[data-date="${selected.date}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Only the date matters; `selected` itself is a fresh object every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.date]);
 
   function pick(date: string) {

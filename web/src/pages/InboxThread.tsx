@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, INBOX_CHANGED_EVENT } from "../lib/api";
 import { decodeClaims, getIdToken } from "../lib/auth";
 import { initials } from "../lib/initials";
-import { renderMarkdown } from "../lib/renderMarkdown";
+import { Markdown } from "../components/Markdown";
 import type { InboxMessage, InboxThread as Thread } from "../lib/types";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { locale, t, tn } from "../i18n";
@@ -34,7 +34,7 @@ export function InboxThread() {
   const token = getIdToken();
   const me = token ? decodeClaims(token).sub : undefined;
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!threadId) return;
     const r = await api.getInboxThread(threadId);
     setThread(r.thread);
@@ -42,12 +42,12 @@ export function InboxThread() {
     setCanReply(r.canReply);
     // Opening it marks it read (server side) - the badge follows.
     window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
-  }
+  }, [threadId]);
 
   usePageLoading(!thread && !error);
   useEffect(() => {
     load().catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-  }, [threadId]);
+  }, [load]);
 
   async function handleReply(e: React.FormEvent) {
     e.preventDefault();
@@ -102,10 +102,7 @@ export function InboxThread() {
               )}
               <span className="distance">{formatWhen(m.sentAt)}</span>
             </div>
-            <div
-              className="chapter-description"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(m.body) }}
-            />
+            <Markdown className="chapter-description" source={m.body} />
           </div>
         ))}
       </div>

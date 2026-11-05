@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatMeetingDate } from "../lib/formatMeeting";
@@ -37,13 +37,13 @@ export function CheckIn() {
   const [done, setDone] = useState<{ attendanceCount: number; noShows: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function load() {
+  const load = useCallback(() => {
     if (!chapterId || !date) return;
     api
       .getCheckIn(chapterId, date)
       .then(setData)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-  }
+  }, [chapterId, date]);
 
   usePageLoading(!data && !error);
   useEffect(() => {
@@ -53,7 +53,7 @@ export function CheckIn() {
       .then(setChapter)
       .catch(() => {});
     load();
-  }, [chapterId, date]);
+  }, [chapterId, load]);
 
   const isHere = (p: CheckInPerson) => p.status === "here";
 

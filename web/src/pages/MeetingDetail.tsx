@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import {
@@ -15,7 +15,7 @@ import { MeetingReviewSection } from "../components/MeetingReviewSection";
 import { StarRating } from "../components/StarRating";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
 import { formatTime12h } from "../lib/formatMeeting";
-import { renderMarkdown } from "../lib/renderMarkdown";
+import { Markdown } from "../components/Markdown";
 import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
@@ -84,14 +84,14 @@ export function MeetingDetail() {
   const admin = claims ? isAdminClaim(claims) : false;
   const canModerate = admin || membership?.role === "leader";
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     if (!chapterId || !date) return;
     try {
       setMeeting(await api.getMeeting(chapterId, date));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("meeting.couldNotLoad"));
     }
-  }
+  }, [chapterId, date]);
 
   usePageLoading(!meeting && !error);
   useEffect(() => {
@@ -113,7 +113,7 @@ export function MeetingDetail() {
 
   useEffect(() => {
     refresh();
-  }, [chapterId, date]);
+  }, [refresh]);
 
   // The top Topic row (and a shared ".../meetings/<date>#topic" link) -
   // scrolls to the full graphic and questions, with a brief highlight so
@@ -770,9 +770,9 @@ export function MeetingDetail() {
 
       {chapter?.description && (
         <section className="md-section">
-          <div
+          <Markdown
             className="chapter-description md-group-description"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(chapter.description) }}
+            source={chapter.description}
           />
         </section>
       )}
