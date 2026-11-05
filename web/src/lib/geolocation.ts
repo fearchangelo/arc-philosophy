@@ -1,4 +1,4 @@
-import { Geolocation } from "@capacitor/geolocation";
+import { Geolocation, type PermissionStatus } from "@capacitor/geolocation";
 import { isNativeApp } from "./platform";
 
 export interface LatLng {
@@ -33,12 +33,20 @@ export async function currentPosition(): Promise<LatLng | null> {
   }
 }
 
+// Android 12+ offers Precise or Approximate in its prompt. Approximate
+// grants coarseLocation only, leaving `location` (which needs both) not
+// granted - and a city-level position is all these lists need, so either
+// counts. On iOS the two always match.
+function canLocate(perms: PermissionStatus): boolean {
+  return perms.location === "granted" || perms.coarseLocation === "granted";
+}
+
 async function nativePosition(): Promise<LatLng | null> {
-  let { location } = await Geolocation.checkPermissions();
-  if (location === "prompt" || location === "prompt-with-rationale") {
-    ({ location } = await Geolocation.requestPermissions({ permissions: ["location"] }));
+  let perms = await Geolocation.checkPermissions();
+  if (!canLocate(perms) && perms.location !== "denied") {
+    perms = await Geolocation.requestPermissions({ permissions: ["location"] });
   }
-  if (location !== "granted") return null;
+  if (!canLocate(perms)) return null;
   const pos = await Geolocation.getCurrentPosition({ timeout: TIMEOUT_MS });
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 }
