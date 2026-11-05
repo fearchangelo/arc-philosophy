@@ -7,14 +7,11 @@ actually built and [`PLAN.md`](PLAN.md) for the technical plan behind it.
   Admin approves/rejects) into a full review workflow: moderation, change
   requests, notifications, Facilitator review, AI help. Requirements in
   [`features/topic-manager.md`](features/topic-manager.md).
-- **Location in the mobile apps** (after the first store release is live) -
-  the Android and iOS apps never get the device's location, so the group
-  list and Nearby Meetings silently fall back to alphabetical order.
-  Android's manifest doesn't declare `ACCESS_COARSE_LOCATION`, so
-  Capacitor's WebView can't ask for it, and iOS's `Info.plist` has no
-  `NSLocationWhenInUseUsageDescription`. Fix: add both, bump the version
-  numbers, ship new store builds, and update Play's Data safety form
-  (approximate location).
+- **Location in the mobile apps - store follow-up.** The apps now ask for
+  location natively (2026-11-03: Android permissions, iOS purpose
+  string, `@capacitor/geolocation`). Still to do when the next store
+  builds ship: bump the version numbers and update Play's Data safety
+  form (approximate location).
 
 ## Built behind a feature flag
 
