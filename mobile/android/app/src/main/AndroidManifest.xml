@@ -50,4 +50,8 @@
     <!-- Groups and Nearby meetings sorted by distance (@capacitor/geolocation). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- The permissions above would otherwise imply location hardware is
+         required, and Play would hide the app from devices without it. The
+         lists fall back to alphabetical order, so it's optional. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 </manifest>
