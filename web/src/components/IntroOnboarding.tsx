@@ -11,8 +11,12 @@ import { locale, t } from "../i18n";
 
 const SEEN_KEY = "introSeen";
 
-// Accounts that get the intro on every open (to review it).
-const ALWAYS_SHOW_EMAILS = ["you@example.com"];
+// Accounts that get the intro on every open (to review it): a comma-separated
+// list set at build time, so real addresses stay out of the repo.
+const ALWAYS_SHOW_EMAILS = (import.meta.env.VITE_ALWAYS_SHOW_INTRO_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
 
 function alwaysShow(): boolean {
   const token = getIdToken();

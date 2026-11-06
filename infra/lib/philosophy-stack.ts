@@ -15,8 +15,6 @@ import { MeetingReminderJob } from "./constructs/meeting-reminder-job";
 import { WebFrontend } from "./constructs/web-frontend";
 import { APP_DOMAIN } from "./cert-stack";
 
-const NOTIFICATION_EMAIL = "you@example.com";
-
 // Must be globally unique across all of Cognito in this region.
 // Must match mobile/capacitor.config.ts's appId (the app's URL scheme) and
 // web/src/lib/native.ts's NATIVE_CALLBACK_URL.
@@ -52,11 +50,21 @@ export class PhilosophyStack extends cdk.Stack {
 
     const appZone = new route53.PublicHostedZone(this, "AppZone", { zoneName: APP_DOMAIN });
 
-    const alerts = new Alerts(this, "Alerts", { emailAddress: NOTIFICATION_EMAIL });
+    // From infra/cdk.context.json (gitignored) or `--context`, so a real
+    // address stays out of the repo. Required: an empty value would quietly
+    // drop the alarm and budget subscriptions.
+    const notificationEmail = this.node.tryGetContext("notificationEmail") as string | undefined;
+    if (!notificationEmail) {
+      throw new Error(
+        'Set "notificationEmail" in infra/cdk.context.json, or pass --context notificationEmail=...',
+      );
+    }
+
+    const alerts = new Alerts(this, "Alerts", { emailAddress: notificationEmail });
 
     const { table } = new PhilosophyTable(this, "Table");
     const secrets = new PhilosophySecrets(this, "Secrets");
-    new PhilosophyBudget(this, "Budget", { emailAddress: NOTIFICATION_EMAIL });
+    new PhilosophyBudget(this, "Budget", { emailAddress: notificationEmail });
 
     const auth = new PhilosophyAuth(this, "Auth", {
       googleClientId,

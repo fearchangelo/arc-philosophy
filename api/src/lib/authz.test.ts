@@ -17,7 +17,7 @@ describe("isAdmin", () => {
   });
 
   it("is true when the Admins group is present alongside others in that same format", () => {
-    expect(isAdmin({ "cognito:groups": "[Admins ca-central-1_EXAMPLE01_Google]" })).toBe(true);
+    expect(isAdmin({ "cognito:groups": "[Admins ca-central-1_EXAMPLE_Google]" })).toBe(true);
   });
 
   it("is true regardless of where Admins falls in a multi-group stringified list", () => {

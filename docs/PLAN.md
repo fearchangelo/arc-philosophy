@@ -148,8 +148,10 @@ Android/iOS apps (Capacitor, mobile/) wrap the same SPA.
 - **Deploying** (first-time setup — see Prerequisites below):
   1. `npm run build --workspace web` (CDK's `WebFrontend` construct deploys
      `web/dist`, so it must exist before `cdk synth`/`cdk deploy`).
-  2. `cdk deploy` from `infra/`. First deploy uses a `localhost` OAuth
-     callback URL as a placeholder.
+  2. Put the alert address in `infra/cdk.context.json` (gitignored):
+     `{ "notificationEmail": "you@example.com" }`. Then `cdk deploy --all`
+     from `infra/`. First deploy uses a `localhost` OAuth callback URL as
+     a placeholder.
   3. Note the `WebUrl` output, then redeploy with
      `cdk deploy --context webCallbackUrl=https://<WebUrl>/callback` so
      Cognito's Hosted UI redirects to the real deployed frontend (see

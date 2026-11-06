@@ -9,15 +9,16 @@ run by default:
 
 ```sh
 export AWS_REGION=ca-central-1 \
-  TABLE_NAME=PhilosophyStack-TableXXXXXXXX-EXAMPLE \
-  USER_POOL_ID=ca-central-1_EXAMPLE01
+  TABLE_NAME=<TableName> \
+  USER_POOL_ID=<UserPoolId> \
+  KEEP_EMAILS=<admin1@example.com,admin2@example.com>
 npx tsx scripts/maintenance/reset-to-clean-slate.ts          # dry run
 npx tsx scripts/maintenance/reset-to-clean-slate.ts --apply  # delete
 ```
 
-It kept these accounts (all Admins): e2e-admin@example.com,
-you@example.com, admin2@example.com,
-admin3@example.com, admin4@example.com.
+It keeps `e2e-admin@example.com` plus every account in `KEEP_EMAILS`
+(normally all the real Admins) and refuses to run if that list is unset,
+since every other account is deleted.
 
 ### DynamoDB backups
 

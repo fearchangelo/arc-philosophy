@@ -7,7 +7,7 @@
 // `fetch` in a browser cannot set) and to keep this off the CSP allowlist
 // the web app would otherwise need.
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const USER_AGENT = "arc-philosophy/1.0 (you@example.com)";
+const USER_AGENT = "arc-philosophy/1.0 (https://app.practicalphilosophy.club)";
 
 export interface GeocodeResult {
   lat: number;

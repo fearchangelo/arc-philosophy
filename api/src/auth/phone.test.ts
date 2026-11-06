@@ -4,7 +4,7 @@ import { isValidE164 } from "./phone.js";
 describe("isValidE164", () => {
   it("accepts well-formed E.164 numbers", () => {
     expect(isValidE164("+14155552671")).toBe(true); // US
-    expect(isValidE164("+5511900000001")).toBe(true); // Brazil
+    expect(isValidE164("+5511900000000")).toBe(true); // Brazil
     expect(isValidE164("+447911123456")).toBe(true); // UK
   });
 

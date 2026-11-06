@@ -3,7 +3,11 @@
 // wiped. Dry run by default - prints what it would delete; pass --apply to
 // actually delete.
 //
-//   TABLE_NAME=... USER_POOL_ID=... npx tsx scripts/maintenance/reset-to-clean-slate.ts [--apply]
+//   TABLE_NAME=... USER_POOL_ID=... KEEP_EMAILS=a@example.com,b@example.com \
+//     npx tsx scripts/maintenance/reset-to-clean-slate.ts [--apply]
+//
+// KEEP_EMAILS is required, and is every account to keep besides the e2e
+// test admin - normally all the real Admins.
 //
 // Deletes:
 //   - every meeting, RSVP, and review       (CHAPTER#*, SK MEETING#...)
@@ -29,13 +33,11 @@ import {
 import { ddb, TABLE_NAME } from "../../api/src/lib/dynamo.js";
 import { countMembers, listChapters } from "../../api/src/chapters/repo.js";
 
-const KEEP_EMAILS = new Set([
-  "e2e-admin@example.com",
-  "you@example.com",
-  "admin2@example.com",
-  "admin3@example.com",
-  "admin4@example.com",
-]);
+const KEEP_FROM_ENV = (process.env.KEEP_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim())
+  .filter(Boolean);
+const KEEP_EMAILS = new Set(["e2e-admin@example.com", ...KEEP_FROM_ENV]);
 
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
 const APPLY = process.argv.includes("--apply");
@@ -122,6 +124,9 @@ async function batchDelete(keys: Key[]): Promise<void> {
 
 async function main() {
   if (!TABLE_NAME || !USER_POOL_ID) throw new Error("TABLE_NAME and USER_POOL_ID are required");
+  // Everyone not on the keep list is deleted, so an unset list must stop
+  // the run rather than wipe every real account.
+  if (KEEP_FROM_ENV.length === 0) throw new Error("KEEP_EMAILS is required");
   console.log(`${APPLY ? "APPLYING" : "DRY RUN"} against ${TABLE_NAME} / ${USER_POOL_ID}\n`);
 
   const users = await listAllCognitoUsers();
