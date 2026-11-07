@@ -23,7 +23,7 @@ export interface WebFrontendProps {
   mediaUploadHost: string;
 }
 
-// The inline <script> blocks in web/index.html (the Android viewport
+// The inline <script> blocks in web/index.html (the apps' viewport
 // tweak and the config placeholder), hashed so the CSP below can allow
 // exactly those and nothing else inline. Read from the built index.html
 // at synth time, so the hashes can't drift from what's deployed.
@@ -34,9 +34,14 @@ export interface WebFrontendProps {
 // meeting's by the daily job), so their one inline script is allowed by
 // hash too - without it every shared link to such a page opens blank.
 const LEGACY_SNAPSHOT_LOADER_HASH = "'sha256-/VDZzA86jeaPuPU0FWQkSZiyBZNBUclbSf0/Qg/oxNA='";
+// Snapshots are copies of index.html, so they also keep whichever viewport
+// tweak was live when they were written. This is the Android-only version
+// from before 2026-11-06. It does nothing on the web, but without its hash
+// every such page logs a CSP violation.
+const LEGACY_VIEWPORT_TWEAK_HASH = "'sha256-sVx9USCPBGbl0eCgAeEqIWSs1GrJIA/9oerzEGDYQVg='";
 
 function inlineScriptHashes(indexHtml: string): string[] {
-  const hashes: string[] = [LEGACY_SNAPSHOT_LOADER_HASH];
+  const hashes: string[] = [LEGACY_SNAPSHOT_LOADER_HASH, LEGACY_VIEWPORT_TWEAK_HASH];
   for (const match of indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     hashes.push(`'sha256-${crypto.createHash("sha256").update(match[1]).digest("base64")}'`);
   }
