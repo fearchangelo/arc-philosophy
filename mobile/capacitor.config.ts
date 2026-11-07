@@ -15,11 +15,19 @@ const config: CapacitorConfig = {
   appName: "Practical Philosophy",
   webDir: "../web/dist",
   ios: {
-    contentInset: "automatic",
+    // The page handles the status bar and home indicator itself, as on
+    // Android (index.html's viewport-fit=cover, index.css's --inset-*).
+    // "automatic" had the web view inset itself instead, which let content
+    // scroll through the gap above the top bar and left a band under the
+    // tab bar at the end of a page.
+    contentInset: "never",
+    // Shows when a scroll bounces past the page's end. Unset, it is
+    // black in dark mode, against the app's white bars.
+    backgroundColor: "#ffffff",
   },
   plugins: {
-    // Android: index.html opts the app into viewport-fit=cover, so the
-    // page draws under the system bars; the hint avoids a layout jump
+    // index.html opts the apps into viewport-fit=cover, so the page draws
+    // under the system bars; on Android the hint avoids a layout jump
     // before Capacitor reads that tag. LIGHT = dark status-bar icons,
     // since the app's top and bottom bars are white even when the phone
     // is in dark mode.

@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // The Android app (targetSdk 35+) always draws under the status and
-      // navigation bars. viewport-fit=cover lets Capacitor hand the page
-      // the real bar sizes (--safe-area-inset-*, used by index.css's
-      // --inset-top/--inset-bottom) instead of guessing; without it the
-      // bottom tab bar ended up under the phone's buttons. Android app
-      // only - iOS (contentInset: automatic) and the website keep the
-      // plain tag.
-      if (window.Capacitor && window.Capacitor.getPlatform() === "android") {
+      // The iOS and Android apps draw under the status and navigation
+      // bars. viewport-fit=cover hands the page the real bar sizes
+      // (index.css's --inset-top/--inset-bottom), so the top and bottom
+      // bars can fill those areas themselves: without it the Android tab
+      // bar ended up under the phone's buttons, and iOS scrolled content
+      // through the gap above the top bar. Apps only - the website keeps
+      // the plain tag.
+      if (window.Capacitor && window.Capacitor.isNativePlatform()) {
         document
           .querySelector("meta[name=viewport]")
           .setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover");

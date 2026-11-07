@@ -32,9 +32,9 @@
   --font-display: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* How far the phone's status bar (top) and button/gesture bar (bottom)
-     overlap the page. Only the Android app draws under them (index.html
-     opts it into viewport-fit=cover); Capacitor injects the
-     --safe-area-inset-* values there, since older Android WebViews
+     overlap the page. Only the iOS and Android apps draw under them
+     (index.html opts them into viewport-fit=cover). On Android, Capacitor
+     injects the --safe-area-inset-* values, since older Android WebViews
      report env() wrong. Everywhere else this falls back to env(), which
      is 0 without viewport-fit=cover. --android-inset-* is the Android
      app's own reading of the bars (MainActivity.java), for phones where
@@ -159,7 +159,7 @@ a {
   gap: 16px;
   background: var(--nav-bg);
   border-bottom: 1px solid var(--nav-line);
-  padding: 10px 24px;
+  padding: 10px max(24px, env(safe-area-inset-right)) 10px max(24px, env(safe-area-inset-left));
   padding-top: calc(10px + var(--inset-top));
 }
 
@@ -260,7 +260,7 @@ a {
      more of it - an Admin's full menu (mobile nav links + Admin section +
      Log out) is taller than a phone screen. Cap it to the viewport below
      the bar and let it scroll on its own instead. */
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100dvh - 80px - var(--inset-top) - var(--inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -366,6 +366,9 @@ a {
   flex: 1;
   min-width: 0;
   width: 100%;
+  /* A phone's notch, in landscape. 0 everywhere else. */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .mobile-nav-links {
@@ -1791,7 +1794,7 @@ thead th {
    spacing. */
 @media (max-width: 480px) {
   .auth-shell {
-    padding: 12px;
+    padding: calc(12px + var(--inset-top)) 12px calc(12px + var(--inset-bottom));
   }
   .auth-card {
     padding: 22px 20px 12px;
