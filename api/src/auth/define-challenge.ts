@@ -4,6 +4,9 @@ import type {
 } from "aws-lambda";
 import { MAX_ATTEMPTS } from "./otp.js";
 
+// Part of phone sign-in, which is DISABLED for now (PHONE_SIGNIN_ENABLED -
+// see otp.ts's header comment).
+//
 // Cognito's DefineAuthChallenge trigger - decides what happens next in the
 // custom-auth dance based on `event.request.session` (the history of
 // challenges issued so far this attempt, oldest first). No AWS SDK calls,

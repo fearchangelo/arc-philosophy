@@ -14,6 +14,11 @@ import { json } from "../http/respond.js";
 const cognito = new CognitoIdentityProviderClient({});
 const USER_POOL_ID = process.env.USER_POOL_ID ?? "";
 
+// DISABLED: phone sign-in is switched off for now. While
+// PHONE_SIGNIN_ENABLED (set in infra/lib/constructs/api.ts) isn't "true",
+// this endpoint returns 503 before doing anything - see the kill switch at
+// the top of `handler`.
+//
 // This endpoint runs immediately before the browser calls Cognito's
 // InitiateAuth directly (which is what actually triggers an SMS send via
 // CreateAuthChallenge - see that file) - in the app's own flow, there is

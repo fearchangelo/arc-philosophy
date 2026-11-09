@@ -95,6 +95,7 @@ export class PhilosophyApi extends Construct {
     // Deliberately unauthenticated (no `authorizer` below) - it's the
     // pre-login bootstrap step for phone/OTP sign-in (api/src/auth/start-
     // phone-signin.ts), called before the browser has any token at all.
+    // Phone sign-in is DISABLED for now: see PHONE_SIGNIN_ENABLED below.
     const startPhoneSignInFn = new lambdaNode.NodejsFunction(this, "StartPhoneSignIn", {
       entry: path.join(__dirname, "../../../api/src/auth/start-phone-signin.ts"),
       handler: "handler",

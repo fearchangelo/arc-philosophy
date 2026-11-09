@@ -40,6 +40,7 @@ export function Login() {
           <Link to="/login/email" className="btn outline">
             {t("auth.signInWithEmail")}
           </Link>
+          {/* Phone sign-in is DISABLED for now - see lib/phone-auth.ts. */}
           {PHONE_SIGNIN_ENABLED && (
             <Link to="/login/phone" className="btn outline">
               {t("auth.signInWithPhone")}

@@ -7,7 +7,8 @@ import { storeTokens } from "./auth";
 // be called straight from a public client with no AWS credentials (the
 // same way the Hosted UI's token endpoint works in auth.ts) - no SDK
 // needed, just its plain JSON-over-HTTPS protocol.
-// Phone sign-in is turned off for now - Login.tsx hides its button and
+//
+// DISABLED: phone sign-in is turned off for now - Login.tsx hides its button and
 // App.tsx redirects /login/phone back to /login. The API refuses it too
 // (api/src/auth/start-phone-signin.ts, via PHONE_SIGNIN_ENABLED in
 // infra/lib/constructs/api.ts) - flip both to turn it back on.

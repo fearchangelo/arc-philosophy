@@ -26,6 +26,15 @@ the work ahead.
 - **Notifications:** an in-app inbox, push notifications and meeting reminders.
 - **Admin tools:** analytics, an audit log, user management, a weekly photo
   collation and feature flags.
+- **Sign-in:** Google, or email and password.
+- **Phone sign-in is disabled.** Signing in with a phone number and an SMS
+  code is built (`api/src/auth/`, `web/src/pages/PhoneLogin.tsx`) but switched
+  off, because SMS cost and deliverability across countries are unresolved
+  (see [`docs/PLAN.md`](docs/PLAN.md) → Risks). The app hides the option and
+  the API refuses it. Turning it back on takes two flags, both named
+  `PHONE_SIGNIN_ENABLED`: one in `web/src/lib/phone-auth.ts` and one in
+  `infra/lib/constructs/api.ts`. Whether to finish or remove it is tracked in
+  [`ROADMAP.md`](ROADMAP.md).
 - **Privacy:** members can download their data or delete their account.
 - **Languages:** the UI is available in seven languages, and times follow each
   group's timezone.

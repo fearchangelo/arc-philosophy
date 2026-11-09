@@ -7,6 +7,9 @@ import { generateOtp, otpExpiresAt } from "./otp.js";
 
 const sns = new SNSClient({});
 
+// Part of phone sign-in, which is DISABLED for now (PHONE_SIGNIN_ENABLED -
+// see otp.ts's header comment).
+//
 // Cognito's CreateAuthChallenge trigger - runs once per challenge round
 // (including retries after a wrong answer: Cognito does NOT remember this
 // round's privateChallengeParameters on the next round, so a fresh code

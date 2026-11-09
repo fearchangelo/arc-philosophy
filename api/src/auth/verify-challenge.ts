@@ -1,6 +1,9 @@
 import type { VerifyAuthChallengeResponseTriggerHandler } from "aws-lambda";
 import { isOtpExpired } from "./otp.js";
 
+// Part of phone sign-in, which is DISABLED for now (PHONE_SIGNIN_ENABLED -
+// see otp.ts's header comment).
+//
 // Cognito's VerifyAuthChallengeResponse trigger. Pure comparison - no AWS
 // SDK calls - so `isCorrect` is directly unit-testable.
 export function isCorrect(

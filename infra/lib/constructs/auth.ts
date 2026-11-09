@@ -79,6 +79,10 @@ export class PhilosophyAuth extends Construct {
     // bootstrap endpoint that creates the Cognito user (see
     // infra/lib/constructs/api.ts's unauthenticated /auth/phone/start
     // route) before the browser talks to Cognito directly.
+    //
+    // DISABLED: phone sign-in is switched off for now (PHONE_SIGNIN_ENABLED
+    // in api.ts and web/src/lib/phone-auth.ts). These triggers stay
+    // deployed so turning it back on is just flipping those flags.
     const defineAuthChallenge = new lambdaNode.NodejsFunction(this, "DefineAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/define-challenge.ts"),
       handler: "handler",

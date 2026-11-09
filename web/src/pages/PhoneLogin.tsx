@@ -10,6 +10,9 @@ import { t } from "../i18n";
 type Step =
   { name: "phone" } | { name: "code"; session: string; username: string; displayNumber: string };
 
+// DISABLED: phone sign-in is switched off for now. App.tsx only renders
+// this page when PHONE_SIGNIN_ENABLED (lib/phone-auth.ts) is true, and
+// redirects /login/phone to /login otherwise.
 export function PhoneLogin() {
   const navigate = useNavigate();
   useLockViewport();

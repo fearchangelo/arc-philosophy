@@ -155,6 +155,7 @@ export function App() {
                   }
                 />
                 <Route path="/login" element={<Login />} />
+                {/* Phone sign-in is DISABLED for now - see lib/phone-auth.ts. */}
                 <Route
                   path="/login/phone"
                   element={PHONE_SIGNIN_ENABLED ? <PhoneLogin /> : <Navigate to="/login" replace />}
