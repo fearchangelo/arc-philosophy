@@ -31,7 +31,7 @@ export class MeetingReminderJob extends Construct {
     const fn = new lambdaNode.NodejsFunction(this, "Handler", {
       entry: path.join(__dirname, "../../../api/src/jobs/send-meeting-reminders.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       memorySize: 256,
       // Every member of every active chapter, times however many meetings
       // land in the 7-day window - collation-job's 30s default is too

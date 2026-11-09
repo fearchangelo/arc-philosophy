@@ -43,7 +43,7 @@ export class PhilosophyApi extends Construct {
     const fn = new lambdaNode.NodejsFunction(this, "Handler", {
       entry: path.join(__dirname, "../../../api/src/http/handler.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       memorySize: 256,
       // Room for a big group's announcement (inbox/send.ts's fan-out),
       // still under API Gateway's own 30s limit.
@@ -98,7 +98,7 @@ export class PhilosophyApi extends Construct {
     const startPhoneSignInFn = new lambdaNode.NodejsFunction(this, "StartPhoneSignIn", {
       entry: path.join(__dirname, "../../../api/src/auth/start-phone-signin.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(10),
       logGroup: lambdaLogGroup(this, "StartPhoneSignInLogs"),

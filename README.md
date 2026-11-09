@@ -51,7 +51,7 @@ The UI says "Group" and "Facilitator" where the code says `Chapter` and
 
 ## Running it
 
-You need Node 22 (see `.nvmrc`).
+You need Node 24 (see `.nvmrc`).
 
 ```sh
 npm ci

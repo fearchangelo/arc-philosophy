@@ -82,14 +82,14 @@ export class PhilosophyAuth extends Construct {
     const defineAuthChallenge = new lambdaNode.NodejsFunction(this, "DefineAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/define-challenge.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       timeout: cdk.Duration.seconds(5),
       logGroup: lambdaLogGroup(this, "DefineAuthChallengeLogs"),
     });
     const createAuthChallenge = new lambdaNode.NodejsFunction(this, "CreateAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/create-challenge.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       timeout: cdk.Duration.seconds(10),
       logGroup: lambdaLogGroup(this, "CreateAuthChallengeLogs"),
     });
@@ -102,7 +102,7 @@ export class PhilosophyAuth extends Construct {
     const verifyAuthChallenge = new lambdaNode.NodejsFunction(this, "VerifyAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/verify-challenge.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       timeout: cdk.Duration.seconds(5),
       logGroup: lambdaLogGroup(this, "VerifyAuthChallengeLogs"),
     });

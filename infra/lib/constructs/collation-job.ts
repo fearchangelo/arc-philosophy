@@ -26,7 +26,7 @@ export class CollationJob extends Construct {
     const fn = new lambdaNode.NodejsFunction(this, "Handler", {
       entry: path.join(__dirname, "../../../api/src/jobs/generate-collation.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       memorySize: 256,
       timeout: cdk.Duration.seconds(30),
       logGroup: lambdaLogGroup(this, "HandlerLogs"),
