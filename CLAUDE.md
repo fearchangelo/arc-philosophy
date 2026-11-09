@@ -24,8 +24,9 @@ admin oversight) across ~100 chapters in 30 countries.
   (`Chapter`, `ChapterMembership`, `/chapters/...`) intentionally still
   say "Chapter" throughout. Don't rename code identifiers to match the
   UI copy unless asked.
-- **Member** — signs in via Google SSO or phone+SMS-OTP, joins a chapter,
-  can chat/RSVP.
+- **Member** — signs in via Google SSO or email+password (phone+SMS-OTP
+  is built but **disabled** — see Durable gotchas), joins a chapter, can
+  chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
   chat and meetings. Shown to users as **"Facilitator"**; code keeps
   `leader` (same rule as Chapter/Group).
@@ -73,6 +74,12 @@ filters) only, never the main call-to-action of a form.
 - Relaxed HA is intentional: scheduled maintenance windows and occasional
   outages are explicitly accepted (see PLAN.md → Operational Concerns).
   Don't over-engineer redundancy the product doesn't need.
+- Phone sign-in is **disabled** for now: two flags, both named
+  `PHONE_SIGNIN_ENABLED` (`web/src/lib/phone-auth.ts` and
+  `infra/lib/constructs/api.ts`), are `false`, so the app hides it and
+  `POST /auth/phone/start` returns 503. The code stays built, tested and
+  deployed; finishing or removing it is a ROADMAP.md item. Don't treat
+  phone sign-in as a live way in when reasoning about users or reach.
 - Phone sign-in uses Cognito's **custom auth challenge** Lambda triggers
   (`api/src/auth/`), not the newer built-in passwordless flow — keep it
   that way unless there's a real reason to revisit (see PLAN.md → Stack).
