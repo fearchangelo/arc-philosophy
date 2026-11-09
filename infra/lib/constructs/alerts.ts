@@ -40,12 +40,12 @@ export class Alerts extends Construct {
     alarm.addOkAction(new actions.SnsAction(this.topic));
   }
 
-  /** Any metric that should stay at zero (API 5xx, for one). */
-  alarmOnMetric(metric: cloudwatch.IMetric, id: string, description: string): void {
+  /** Emails when the metric reaches `threshold` in a period (default: any non-zero value). */
+  alarmOnMetric(metric: cloudwatch.IMetric, id: string, description: string, threshold = 1): void {
     const alarm = new cloudwatch.Alarm(this, id, {
       alarmDescription: description,
       metric,
-      threshold: 1,
+      threshold,
       evaluationPeriods: 1,
       comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,

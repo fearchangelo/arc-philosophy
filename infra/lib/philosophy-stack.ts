@@ -115,10 +115,15 @@ export class PhilosophyStack extends cdk.Stack {
     });
 
     // "Something is failing" emails - API 5xx and every Lambda's errors.
+    // The API alarm tolerates small bursts: a few stray 5xx in a window are
+    // routine (at most 5 per 5 minutes in Nov 2026) and alarming on the
+    // first one flapped ALARM/OK several times a day. 10 still catches an
+    // actual outage.
     alerts.alarmOnMetric(
       api.api.metricServerError({ period: cdk.Duration.minutes(5), statistic: "sum" }),
       "ApiServerErrors",
-      "The API returned a 5xx in the last 5 minutes",
+      "The API returned 10+ 5xx responses in the last 5 minutes",
+      10,
     );
     alerts.alarmOnErrors(api.handlerFn, "ApiHandlerErrors", "The API handler Lambda failed");
     alerts.alarmOnErrors(
