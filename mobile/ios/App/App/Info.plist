@@ -96,5 +96,14 @@
 	     so those screens hung on a spinner. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Show the groups and meetings nearest to you.</string>
+	<!-- Every photo field (profile picture, group logo/photo, meeting
+	     photo, attendance report, topic image) is an <input type="file"
+	     accept="image/...">, which iOS offers as Take Photo / Photo
+	     Library. Without these strings, Take Photo crashed the app (App
+	     Review, 1.0.4 on iPad). -->
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo for your profile, a group, a meeting or an attendance report.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo for your profile, a group, a meeting or an attendance report.</string>
 </dict>
 </plist>
