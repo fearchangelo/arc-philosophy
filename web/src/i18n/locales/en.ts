@@ -111,6 +111,7 @@ export const en = {
   "auth.signInFailed": "Sign-in failed",
   "auth.signInWithEmail": "Sign in with email",
   "auth.signInWithGoogle": "Sign in with Google",
+  "auth.signInWithApple": "Sign in with Apple",
   "auth.signInWithPhone": "Sign in with phone number",
   "auth.signingIn": "Signing in…",
   "auth.signingYouIn": "Signing you in…",

@@ -76,4 +76,15 @@ describe("create-challenge handler", () => {
     );
     expect(snsMock.commandCalls(PublishCommand)).toHaveLength(2);
   });
+
+  it("issues an Apple identity-token challenge, with no SMS, to a user without a phone number", async () => {
+    const event = makeEvent();
+    event.request.userAttributes = { email: "someone@example.com" };
+
+    const result = await sendChallenge(event);
+
+    expect(snsMock.commandCalls(PublishCommand)).toHaveLength(0);
+    expect(result.response.privateChallengeParameters).toEqual({ kind: "APPLE_ID_TOKEN" });
+    expect(result.response.challengeMetadata).toBe("APPLE_ID_TOKEN");
+  });
 });

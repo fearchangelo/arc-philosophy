@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { AppleSignInButton } from "../components/AppleSignInButton";
 import { RotatingTagline } from "../components/RotatingTagline";
 import { Wordmark } from "../components/Wordmark";
 import { buildLoginUrl, getIdToken } from "../lib/auth";
@@ -37,6 +38,7 @@ export function Login() {
           <button className="btn" onClick={handleSignIn}>
             {t("auth.signInWithGoogle")}
           </button>
+          <AppleSignInButton onError={setError} />
           <Link to="/login/email" className="btn outline">
             {t("auth.signInWithEmail")}
           </Link>

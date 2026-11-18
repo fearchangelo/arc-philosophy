@@ -36,6 +36,7 @@ export class PhilosophyApi extends Construct {
   // api.apiEndpoint), so that wiring can't happen inside this constructor.
   public readonly handlerFn: lambdaNode.NodejsFunction;
   public readonly startPhoneSignInFn: lambdaNode.NodejsFunction;
+  public readonly startAppleSignInFn: lambdaNode.NodejsFunction;
 
   constructor(scope: Construct, id: string, props: PhilosophyApiProps) {
     super(scope, id);
@@ -83,6 +84,34 @@ export class PhilosophyApi extends Construct {
           "cognito-idp:AdminRemoveUserFromGroup",
           // Account deletion (api/src/privacy/personal-data.ts).
           "cognito-idp:AdminDeleteUser",
+        ],
+        resources: [props.userPool.userPoolArn],
+      }),
+    );
+
+    // Also unauthenticated: Sign in with Apple's bootstrap step (api/src/
+    // auth/start-apple-signin.ts) - checks the Apple identity token, then
+    // finds or creates the Cognito user before the app runs CUSTOM_AUTH.
+    const startAppleSignInFn = new lambdaNode.NodejsFunction(this, "StartAppleSignIn", {
+      entry: path.join(__dirname, "../../../api/src/auth/start-apple-signin.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_24_X,
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(10),
+      logGroup: lambdaLogGroup(this, "StartAppleSignInLogs"),
+      environment: {
+        USER_POOL_ID: props.userPool.userPoolId,
+        TABLE_NAME: props.table.tableName,
+      },
+    });
+    this.startAppleSignInFn = startAppleSignInFn;
+    props.table.grantReadWriteData(startAppleSignInFn); // per-IP rate limit
+    startAppleSignInFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: [
+          "cognito-idp:ListUsers",
+          "cognito-idp:AdminCreateUser",
+          "cognito-idp:AdminSetUserPassword",
         ],
         resources: [props.userPool.userPoolArn],
       }),
@@ -372,6 +401,16 @@ export class PhilosophyApi extends Construct {
         startPhoneSignInFn,
       ),
       // No authorizer - see startPhoneSignInFn's comment above.
+    });
+
+    this.api.addRoutes({
+      path: "/auth/apple/start",
+      methods: [apigwv2.HttpMethod.POST],
+      integration: new integrations.HttpLambdaIntegration(
+        "StartAppleSignInIntegration",
+        startAppleSignInFn,
+      ),
+      // No authorizer - see startAppleSignInFn's comment above.
     });
   }
 }

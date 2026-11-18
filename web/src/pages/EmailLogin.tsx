@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { AppleSignInButton } from "../components/AppleSignInButton";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { LegalModal, type LegalDoc } from "../components/LegalModal";
 import { PasswordInput } from "../components/PasswordInput";
@@ -383,6 +384,7 @@ export function EmailLogin() {
 
         {(mode.name === "signin" || mode.name === "signup") && (
           <div className="auth-alt-signin">
+            <AppleSignInButton onError={setError} />
             <button className="btn outline" type="button" onClick={handleGoogleSignIn}>
               {t("auth.signInWithGoogle")}
             </button>

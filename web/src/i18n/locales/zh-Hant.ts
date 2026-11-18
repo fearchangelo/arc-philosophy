@@ -110,6 +110,7 @@ export const zhHant: Messages = {
   "auth.signInFailed": "登入失敗",
   "auth.signInWithEmail": "使用電子郵件登入",
   "auth.signInWithGoogle": "使用 Google 登入",
+  "auth.signInWithApple": "使用 Apple 登入",
   "auth.signInWithPhone": "使用電話號碼登入",
   "auth.signingIn": "登入中…",
   "auth.signingYouIn": "正在為你登入…",

@@ -131,6 +131,11 @@ export class PhilosophyStack extends cdk.Stack {
       "StartPhoneSignInErrors",
       "The phone sign-in bootstrap Lambda failed",
     );
+    alerts.alarmOnErrors(
+      api.startAppleSignInFn,
+      "StartAppleSignInErrors",
+      "The Sign in with Apple bootstrap Lambda failed",
+    );
     auth.triggerFns.forEach((fn, i) =>
       alerts.alarmOnErrors(fn, `AuthTrigger${i}Errors`, "A Cognito custom-auth trigger failed"),
     );

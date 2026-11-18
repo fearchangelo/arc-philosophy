@@ -112,6 +112,7 @@ export const de: Messages = {
   "auth.signInFailed": "Anmeldung fehlgeschlagen",
   "auth.signInWithEmail": "Mit E-Mail anmelden",
   "auth.signInWithGoogle": "Mit Google anmelden",
+  "auth.signInWithApple": "Mit Apple anmelden",
   "auth.signInWithPhone": "Mit Telefonnummer anmelden",
   "auth.signingIn": "Anmeldung läuft…",
   "auth.signingYouIn": "Du wirst angemeldet…",

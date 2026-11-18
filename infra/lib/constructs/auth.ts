@@ -82,7 +82,9 @@ export class PhilosophyAuth extends Construct {
     //
     // DISABLED: phone sign-in is switched off for now (PHONE_SIGNIN_ENABLED
     // in api.ts and web/src/lib/phone-auth.ts). These triggers stay
-    // deployed so turning it back on is just flipping those flags.
+    // deployed so turning it back on is just flipping those flags - and
+    // Sign in with Apple (iOS app; api/src/auth/apple.ts) uses these same
+    // triggers, answering the challenge with an Apple identity token.
     const defineAuthChallenge = new lambdaNode.NodejsFunction(this, "DefineAuthChallenge", {
       entry: path.join(__dirname, "../../../api/src/auth/define-challenge.ts"),
       handler: "handler",
@@ -107,7 +109,8 @@ export class PhilosophyAuth extends Construct {
       entry: path.join(__dirname, "../../../api/src/auth/verify-challenge.ts"),
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_24_X,
-      timeout: cdk.Duration.seconds(5),
+      // Room to fetch Apple's signing keys on a cold start (Sign in with Apple).
+      timeout: cdk.Duration.seconds(10),
       logGroup: lambdaLogGroup(this, "VerifyAuthChallengeLogs"),
     });
 

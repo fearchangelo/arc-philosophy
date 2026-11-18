@@ -21,6 +21,12 @@ network-wide visibility across all groups.
   - **Email + password** — sign-up, sign-in and password reset in the
     app (Cognito `USER_PASSWORD_AUTH`). Signed-out visitors land here.
   - **Google SSO** (Cognito Hosted UI), offered under the email form.
+  - **Sign in with Apple** — iOS app only, above the Google button
+    (App Store guideline 4.8 requires it wherever Google sign-in is
+    offered). The account is keyed by the Apple ID's email, which may be
+    an `@privaterelay.appleid.com` address if the user chose to hide
+    theirs; an existing confirmed email+password account with the same
+    address is the same account.
   - **Phone number + SMS one-time code** — built but **switched off**
     (`PHONE_SIGNIN_ENABLED`, see `PLAN.md` → Risks). The phone number
     _is_ the account identifier (Cognito `Username`); a fresh 6-digit code

@@ -111,6 +111,7 @@ export const ja: Messages = {
   "auth.signInFailed": "ログインに失敗しました",
   "auth.signInWithEmail": "メールアドレスでログイン",
   "auth.signInWithGoogle": "Googleでログイン",
+  "auth.signInWithApple": "Appleでログイン",
   "auth.signInWithPhone": "電話番号でログイン",
   "auth.signingIn": "ログイン中…",
   "auth.signingYouIn": "ログインしています…",

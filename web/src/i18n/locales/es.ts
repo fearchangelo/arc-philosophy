@@ -111,6 +111,7 @@ export const es: Messages = {
   "auth.signInFailed": "No se pudo iniciar sesión",
   "auth.signInWithEmail": "Iniciar sesión con correo",
   "auth.signInWithGoogle": "Iniciar sesión con Google",
+  "auth.signInWithApple": "Iniciar sesión con Apple",
   "auth.signInWithPhone": "Iniciar sesión con teléfono",
   "auth.signingIn": "Iniciando sesión…",
   "auth.signingYouIn": "Iniciando sesión…",

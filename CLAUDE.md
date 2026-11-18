@@ -24,9 +24,9 @@ admin oversight) across ~100 chapters in 30 countries.
   (`Chapter`, `ChapterMembership`, `/chapters/...`) intentionally still
   say "Chapter" throughout. Don't rename code identifiers to match the
   UI copy unless asked.
-- **Member** — signs in via Google SSO or email+password (phone+SMS-OTP
-  is built but **disabled** — see Durable gotchas), joins a chapter, can
-  chat/RSVP.
+- **Member** — signs in via Google SSO or email+password, plus Sign in
+  with Apple in the iOS app only (phone+SMS-OTP is built but **disabled**
+  — see Durable gotchas), joins a chapter, can chat/RSVP.
 - **Leader** — 1+ per chapter, appointed by an Admin; runs the chapter's
   chat and meetings. Shown to users as **"Facilitator"**; code keeps
   `leader` (same rule as Chapter/Group).

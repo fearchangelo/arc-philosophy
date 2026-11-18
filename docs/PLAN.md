@@ -61,6 +61,18 @@ announcement-heavy, not high-throughput).
   on the same app client (`web/src/lib/email-auth.ts`), with sign-up and
   password reset in the app. It's the default sign-in screen; Google sits
   under it.
+- **Sign in with Apple** (iOS app only) is native, not a Cognito Hosted
+  UI identity provider: iOS's Apple ID sheet
+  (`mobile/ios/App/App/AppleSignInPlugin.swift`) returns an identity
+  token, the public
+  `POST /auth/apple/start` (`api/src/auth/start-apple-signin.ts`)
+  verifies it against Apple's JWKS and finds or creates the Cognito user
+  by email, and the app then runs the same CUSTOM_AUTH triggers phone
+  sign-in uses, answering with that token (`verify-challenge.ts` checks
+  it again). That needs no Services ID or Sign in with Apple key, only the
+  App ID's Sign in with Apple capability and its entitlement. Not offered
+  on the web or Android: a web version would need the Hosted UI provider
+  (Services ID + key).
 - **Phone/SMS-OTP sign-in** is built but **switched off**
   (`PHONE_SIGNIN_ENABLED` in `infra/lib/constructs/api.ts` and
   `web/src/lib/phone-auth.ts`); while off, `POST /auth/phone/start`

@@ -7,8 +7,8 @@ import { generateOtp, otpExpiresAt } from "./otp.js";
 
 const sns = new SNSClient({});
 
-// Part of phone sign-in, which is DISABLED for now (PHONE_SIGNIN_ENABLED -
-// see otp.ts's header comment).
+// Serves phone sign-in (DISABLED for now - PHONE_SIGNIN_ENABLED, see
+// otp.ts's header comment) and Sign in with Apple (apple.ts).
 //
 // Cognito's CreateAuthChallenge trigger - runs once per challenge round
 // (including retries after a wrong answer: Cognito does NOT remember this
@@ -21,6 +21,17 @@ const sns = new SNSClient({});
 export async function sendChallenge(
   event: CreateAuthChallengeTriggerEvent,
 ): Promise<CreateAuthChallengeTriggerEvent> {
+  // Sign in with Apple users (start-apple-signin.ts) have no phone number:
+  // their challenge is answered with an Apple identity token, which
+  // verify-challenge.ts checks - nothing to send. Phone users always have
+  // one (start-phone-signin.ts creates them with it).
+  if (!event.request.userAttributes.phone_number) {
+    event.response.publicChallengeParameters = { kind: "APPLE_ID_TOKEN" };
+    event.response.privateChallengeParameters = { kind: "APPLE_ID_TOKEN" };
+    event.response.challengeMetadata = "APPLE_ID_TOKEN";
+    return event;
+  }
+
   const otp = generateOtp();
   const phoneNumber = event.request.userAttributes.phone_number;
 

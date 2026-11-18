@@ -112,6 +112,7 @@ export const pt: Messages = {
   "auth.signInFailed": "Não foi possível entrar",
   "auth.signInWithEmail": "Entrar com e-mail",
   "auth.signInWithGoogle": "Entrar com Google",
+  "auth.signInWithApple": "Entrar com Apple",
   "auth.signInWithPhone": "Entrar com telefone",
   "auth.signingIn": "Entrando…",
   "auth.signingYouIn": "Entrando…",

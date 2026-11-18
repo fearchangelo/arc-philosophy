@@ -113,6 +113,7 @@ export const fr: Messages = {
   "auth.signInFailed": "Échec de la connexion",
   "auth.signInWithEmail": "Se connecter par e-mail",
   "auth.signInWithGoogle": "Se connecter avec Google",
+  "auth.signInWithApple": "Se connecter avec Apple",
   "auth.signInWithPhone": "Se connecter avec un numéro de téléphone",
   "auth.signingIn": "Connexion…",
   "auth.signingYouIn": "Connexion en cours…",
