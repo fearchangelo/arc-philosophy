@@ -96,6 +96,11 @@
 	     so those screens hung on a spinner. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Show the groups and meetings nearest to you.</string>
+	<!-- Never requested: the app only asks for when-in-use location. The
+	     geolocation plugin's code references the "always" API, so App
+	     Store Connect warns (ITMS-90683) without this string. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Show the groups and meetings nearest to you.</string>
 	<!-- Every photo field (profile picture, group logo/photo, meeting
 	     photo, attendance report, topic image) is an <input type="file"
 	     accept="image/...">, which iOS offers as Take Photo / Photo
