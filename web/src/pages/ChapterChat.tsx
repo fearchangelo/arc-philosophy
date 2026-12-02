@@ -404,7 +404,8 @@ export function ChapterChat() {
   // they're both back.
   // The group's header - same visual identity as MeetingDetail.tsx's
   // (md-* classes): photo card, big title, icon rows for where / when /
-  // who, the main action, icon action tiles, then the description.
+  // who, the main action, then icon action tiles. The description comes
+  // after the meetings (renderDescription), which matter more to members.
   // "preview" is a not-yet-member's view (Join/sign up), "member" the
   // full page (Leave, Edit for Facilitators).
   function renderHero(mode: "preview" | "member") {
@@ -512,16 +513,23 @@ export function ChapterChat() {
           )}
         </div>
 
-        {chapter.description && (
-          <section className="md-section">
-            <Markdown
-              className="chapter-description md-group-description"
-              source={chapter.description}
-            />
-          </section>
-        )}
         {mode === "preview" && !token && <p className="muted">{t("group.signUpToView")}</p>}
       </>
+    );
+  }
+
+  // Below the next/upcoming meetings, above past meetings: members come
+  // for the next meeting first; the description can be long (up to
+  // 30,000 characters) and would push it out of sight.
+  function renderDescription() {
+    if (!chapter?.description) return null;
+    return (
+      <section className="md-section">
+        <Markdown
+          className="chapter-description md-group-description"
+          source={chapter.description}
+        />
+      </section>
     );
   }
 
@@ -556,6 +564,8 @@ export function ChapterChat() {
           />
         </div>
 
+        {renderDescription()}
+
         {/* Signed-in visitors see who runs the group before joining. */}
         {token && chapterId && <FacilitatorsPanel chapterId={chapterId} />}
 
@@ -569,8 +579,10 @@ export function ChapterChat() {
       {renderHero("member")}
 
       {/* Next meeting (the shared meeting card, as on Next meetings and the
-          meeting page), then past meetings and who runs the group. */}
+          meeting page), then the description, past meetings and who runs
+          the group. */}
       {chapter && <GroupNextMeeting chapter={chapter} isMember={Boolean(membership)} />}
+      {renderDescription()}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}
       {chapterId && <FacilitatorsPanel chapterId={chapterId} />}
 
