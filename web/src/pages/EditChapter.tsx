@@ -285,6 +285,9 @@ export function EditChapter() {
             onChange={(e) => set("description", e.target.value || null)}
             placeholder={t("editGroup.descriptionPlaceholder")}
             rows={5}
+            // The API's own limit (routes/chapters.ts) - stops here
+            // instead of failing on Save.
+            maxLength={30000}
             style={{
               padding: "11px 14px",
               border: "1px solid var(--line-strong)",

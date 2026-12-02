@@ -54,7 +54,7 @@ const chapterEditsSchema = z.object({
   groupPhotoUrl: httpUrl.nullable().optional(),
   defaultMeetingAddress: text(500).nullable().optional(),
   meetingInstructions: text(2000).nullable().optional(),
-  description: text(5000).nullable().optional(),
+  description: text(30_000).nullable().optional(),
   stateProvince: text(100).nullable().optional(),
   donationUrl: httpUrl.nullable().optional(),
   lat: latitude.optional(),
