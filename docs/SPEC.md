@@ -78,8 +78,14 @@ Everything a Member can do in their own group, plus:
   separate figure).
 - Message some or all of the group's members (Inbox announcements) and
   answer members' Inbox threads.
-- Handle member reports and banish a member from the group
-  (feature-flagged).
+- Handle member reports (feature-flagged).
+- Suspend a member: removes them from the group, takes them off every
+  upcoming meeting, and suspends the account across the app. A suspended
+  account can still sign in, edit its profile, and download or delete its
+  data, but sees no groups or meetings - just "Your account is
+  suspended" with links to the Terms and Guidelines. A Facilitator can't
+  suspend a co-Facilitator or an Admin; only an Admin can lift a
+  suspension.
 
 ### Admins
 
@@ -187,8 +193,7 @@ Everything a Member can do in their own group, plus:
 
 Some features are built but off until an Admin turns them on (Admin →
 Feature flags): `donations`, `topicSuggestions`, `meetingInstructions`
-(per-meeting guidance beyond the group's address hint), `banishment`, and
-`reporting`.
+(per-meeting guidance beyond the group's address hint), and `reporting`.
 
 ## Privacy
 
@@ -245,7 +250,9 @@ Feature flags): `donations`, `topicSuggestions`, `meetingInstructions`
 - **TopicSuggestion** — name, jump-off questions, suggested by, status.
 - **MeetingReview** — chapter id, meeting date, member id, rating,
   comment.
-- **BannedMember** — chapter id, member id, reason, banned by.
+- **BannedMember** — chapter id, member id, reason, banned by (the
+  group's record of a suspension; the suspension itself is on the
+  member's profile: suspended at, by, from which chapter).
 - **Report** — chapter id, reported member, reported by, reason, status.
 - **Notification** — member id, type, title, body, link, read.
 - **InboxThread / InboxMessage** — member or announcement thread and its

@@ -264,9 +264,6 @@ export const es: Messages = {
   "filter.showing": "Mostrando {shown} de {total} {noun}",
   "filter.total": "{total} {noun}",
   "filter.users": "usuarios",
-  "flags.banishment": "Expulsar usuarios",
-  "flags.banishmentDesc":
-    "Permite a Facilitadores/Admins quitar a un miembro e impedir que vuelva a unirse al grupo.",
   "flags.couldNotUpdate": "No se pudo cambiar esta opción",
   "flags.donations": "Donaciones",
   "flags.donationsDesc":
@@ -292,7 +289,7 @@ export const es: Messages = {
   "form.time": "Hora",
   "form.topicOptional": "Tema (opcional)",
   "form.topicPlaceholder": "Elige del catálogo o escribe el tuyo",
-  "group.bannedCount": "Expulsados ({count})",
+  "group.bannedCount": "Suspendidos ({count})",
   "group.couldNotChangeMode": "No se pudo cambiar el modo del grupo",
   "group.couldNotJoin": "No se pudo unir al grupo",
   "group.couldNotLeave": "No se pudo salir del grupo",
@@ -322,7 +319,9 @@ export const es: Messages = {
   "group.signUpToJoin": "Regístrate o inicia sesión para unirte",
   "group.signUpToView":
     "Regístrate o inicia sesión para ver más información y unirte a los encuentros.",
-  "group.unban": "Quitar expulsión",
+  "group.unban": "Levantar suspensión",
+  "group.unbanConfirm":
+    "¿Levantar la suspensión de {name}? Podrá volver a usar la app y unirse de nuevo a este grupo.",
   "groups.allCities": "Todas las ciudades",
   "groups.allCountries": "Todos los países",
   "groups.allGroups": "Todos los grupos",
@@ -553,10 +552,12 @@ export const es: Messages = {
   "meetings.couldNotSetRecurring": "No se pudo guardar el encuentro periódico",
   "meetings.newHere": "¿Eres nuevo? Mira la guía de encuentros",
   "meetings.oneOff": "Encuentro único",
-  "member.ban": "Expulsar del grupo",
-  "member.banning": "Expulsando…",
-  "member.confirmBan": "Confirmar expulsión",
-  "member.couldNotBan": "No se pudo expulsar a este miembro",
+  "member.ban": "Suspender miembro",
+  "member.banExplain":
+    "Esto lo quita del grupo y suspende su cuenta: podrá iniciar sesión, editar su perfil y descargar o eliminar sus datos, pero no verá ningún grupo ni encuentro. Solo un Admin puede deshacerlo.",
+  "member.banning": "Suspendiendo…",
+  "member.confirmBan": "Suspender",
+  "member.couldNotBan": "No se pudo suspender a este miembro",
   "member.couldNotDemote": "No se pudo quitar el rol de Facilitador",
   "member.couldNotPromote": "No se pudo nombrar Facilitador",
   "member.joined": "Se unió el {date}",
@@ -958,4 +959,10 @@ export const es: Messages = {
   "intro.whatTitle": "Un grupo de conversación, no una clase.",
   "intro.whatBody":
     "Un tema, algunos puntos de partida y una conversación abierta con otras mentes inquietas.",
+  "suspended.title": "Tu cuenta está suspendida",
+  "suspended.reason": "Se ha suspendido tu cuenta por incumplir los Términos del servicio.",
+  "suspended.whatYouCanDo":
+    "Ya no puedes ver grupos ni encuentros. Aún puedes editar tu perfil, descargar tus datos o eliminar tu cuenta.",
+  "suspended.profileNote": "Tu cuenta está suspendida.",
+  "suspended.details": "Ver por qué",
 };

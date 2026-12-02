@@ -9,7 +9,8 @@ import { locale, t } from "../i18n";
 // groups and meetings (AdminMemberDetails), and get a promote/demote
 // button here rather than in the roster grid itself, since that action
 // deserves a confirming click-through, not a stray button next to 100
-// avatars.
+// avatars. "Suspend member" (canBan) is the Facilitator's/Admin's last
+// resort: out of the group, and the account suspended across the app.
 export function MemberProfileModal({
   member,
   admin,
@@ -144,6 +145,9 @@ export function MemberProfileModal({
           )}
           {canBan && onBan && banning && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <p className="hint" style={{ margin: 0 }}>
+                {t("member.banExplain")}
+              </p>
               <textarea
                 placeholder={t("member.reasonOptional")}
                 value={banReason}

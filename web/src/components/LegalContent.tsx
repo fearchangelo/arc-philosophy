@@ -14,7 +14,7 @@
 // Not legal advice, and this hasn't had a lawyer's review - good enough
 // to tell a Member plainly what they're agreeing to, not a substitute for
 // real counsel before this app handles real liability.
-export const LEGAL_LAST_UPDATED = "October 13, 2026";
+export const LEGAL_LAST_UPDATED = "December 2, 2026";
 
 const CONTACT_EMAIL = "privacy@practicalphilosophy.club";
 
@@ -36,9 +36,11 @@ export function TermsContent() {
       </p>
       <h3>How to behave</h3>
       <p>
-        Follow the Community Guidelines. A group's Leaders can mute you from that group's chat; an
-        Admin can remove you from a group, or from the network entirely, for serious or repeated
-        problems.
+        Follow the Community Guidelines. A group's Facilitators can mute you from that group's chat.
+        For serious or repeated problems, a Facilitator or an Admin can remove you from the group
+        and suspend your account. A suspended account can still sign in to edit its profile and to
+        download or delete its data, but can no longer see groups or meetings. Only an Admin can
+        lift a suspension.
       </p>
       <h3>Your content</h3>
       <p>
@@ -104,6 +106,7 @@ export function PrivacyContent() {
         <li>
           <strong>Notes about you:</strong> a group's Facilitators can keep a short private note
           about a member (for example, about RSVP habits), and reports other members make about you.
+          If your account is suspended, we keep when, from which group, and the reason given.
         </li>
         <li>
           <strong>Notifications:</strong> the notifications we send you and, if you allow push
@@ -204,9 +207,9 @@ export function GuidelinesContent() {
         allowed.
       </p>
       <p>
-        <strong>If something's wrong,</strong> use Report on a chat message, or talk to your
-        chapter's Leader directly. A Leader can mute someone from their group's chat; an Admin can
-        remove them from a group, or the whole network.
+        <strong>If something's wrong,</strong> use Report on a chat message, or talk to your group's
+        Facilitator directly. A Facilitator can mute someone from their group's chat, and a
+        Facilitator or an Admin can remove them from the group and suspend their account.
       </p>
       <h3>Child safety</h3>
       <p>

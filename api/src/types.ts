@@ -9,7 +9,6 @@ export const FEATURE_FLAG_KEYS = [
   "donations",
   "topicSuggestions",
   "meetingInstructions",
-  "banishment",
   "reporting",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
@@ -83,6 +82,14 @@ export interface UserProfile {
    *  i18n/og.ts's OG_LANGUAGES), so it follows them to every device.
    *  Unset until they first choose one. */
   language?: string;
+  /** Set when a Facilitator/Admin suspends this account (POST
+   *  .../members/{userId}/ban) - network-wide: from then on the account
+   *  can only sign in, edit this profile, and export or delete its data
+   *  (handler.ts's SUSPENDED_ALLOWED). Cleared when an Admin lifts it. */
+  suspendedAt?: string;
+  suspendedBy?: string;
+  /** The group the suspension was made from. */
+  suspendedFromChapterId?: string;
 }
 
 export interface Chapter {
@@ -527,11 +534,12 @@ export interface TopicSuggestion {
   decidedBy: string | null;
 }
 
-// Feature-flagged ("banishment"): a Leader/Admin's stronger alternative to
-// mute (SPEC.md's Chat) - removes the membership outright and blocks
-// rejoining, rather than just silencing chat. Per chapter, not
-// network-wide - being banished from one chapter says nothing about
-// another.
+// A Leader/Admin's stronger alternative to mute (SPEC.md's Chat): the
+// member is removed from the group and can't rejoin it, and their whole
+// account is suspended (UserProfile.suspendedAt) - they can still sign in
+// to edit their profile and export or delete their data, nothing else.
+// This record is the group's own list of who was suspended from it, and
+// why; an Admin lifting it also lifts the account's suspension.
 export interface BannedMember {
   chapterId: string;
   userId: string;

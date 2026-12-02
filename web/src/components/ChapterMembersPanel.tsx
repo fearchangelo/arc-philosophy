@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { decodeClaims, getIdToken } from "../lib/auth";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { MemberCard } from "./MemberCard";
 import { MemberProfileModal } from "./MemberProfileModal";
 import { RosterModal } from "./RosterModal";
@@ -68,6 +70,9 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   const [banned, setBanned] = useState<BannedMember[] | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
+  const [unbanning, setUnbanning] = useState<BannedMember | null>(null);
+  const token = getIdToken();
+  const myId = token ? decodeClaims(token).sub : "";
 
   function load() {
     api
@@ -92,9 +97,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
 
   usePageLoading(!members && !error);
   useEffect(load, [chapterId]);
-  useEffect(() => {
-    if (flags.banishment) loadBanned();
-  }, [flags.banishment, loadBanned]);
+  useEffect(loadBanned, [loadBanned]);
   useEffect(() => {
     if (flags.reporting) loadReports();
   }, [flags.reporting, loadReports]);
@@ -116,7 +119,12 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
   }
 
   async function handleUnban(userId: string) {
-    await api.unbanMember(chapterId, userId);
+    setUnbanning(null);
+    try {
+      await api.unbanMember(chapterId, userId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
     loadBanned();
   }
 
@@ -164,7 +172,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
         onShowAll={() => setRosterModal("members")}
       />
 
-      {flags.banishment && banned && banned.length > 0 && (
+      {banned && banned.length > 0 && (
         <div className="admin-panel">
           <h3>{t("group.bannedCount", { count: banned.length })}</h3>
           <ul className="chapter-list">
@@ -183,7 +191,7 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
                 >
                   <strong>{b.userName}</strong>
                   {admin && (
-                    <button className="text-btn" onClick={() => handleUnban(b.userId)}>
+                    <button className="text-btn" onClick={() => setUnbanning(b)}>
                       {t("group.unban")}
                     </button>
                   )}
@@ -247,11 +255,21 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
         />
       )}
 
+      <ConfirmDialog
+        open={unbanning !== null}
+        message={t("group.unbanConfirm", { name: unbanning?.userName ?? "" })}
+        confirmLabel={t("group.unban")}
+        onConfirm={() => unbanning && void handleUnban(unbanning.userId)}
+        onCancel={() => setUnbanning(null)}
+      />
+
       {selected && (
         <MemberProfileModal
           member={selected}
           admin={admin}
-          canBan={flags.banishment}
+          // Never yourself; a co-Facilitator only if you're an Admin
+          // (the API refuses the rest too - routes/chapters.ts).
+          canBan={selected.userId !== myId && (admin || selected.role !== "leader")}
           onClose={() => setSelected(null)}
           onPromote={() => handlePromote(selected.userId)}
           onDemote={() => handleDemote(selected.userId)}

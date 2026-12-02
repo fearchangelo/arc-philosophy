@@ -52,6 +52,7 @@ import type {
   UserProfile,
 } from "./types";
 import { trackRequest } from "./inflight";
+import { setSuspended } from "./suspension";
 
 // Carries the HTTP status so callers can distinguish an *expected* status
 // (e.g. 404 "not a member yet" - see ChapterChat.tsx's join prompt) from a
@@ -111,6 +112,11 @@ async function sendRequest<T>(path: string, init?: RequestInit, retried = false)
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
+    // This account is suspended (api handler.ts's SUSPENDED_ALLOWED) -
+    // App.tsx shows the suspended screen instead of whatever asked.
+    if (response.status === 403 && (body as { code?: string }).code === "suspended") {
+      setSuspended(true);
+    }
     throw new ApiError(
       (body as { error?: string }).error ?? `Request failed: ${response.status}`,
       response.status,
@@ -190,7 +196,12 @@ export const api = {
   listMembers: (chapterId: string) => request<Membership[]>(`/chapters/${chapterId}/members`),
   listFacilitators: (chapterId: string) =>
     request<Facilitator[]>(`/chapters/${chapterId}/facilitators`),
-  getMyProfile: () => request<UserProfile>("/me/profile"),
+  getMyProfile: () =>
+    request<UserProfile>("/me/profile").then((profile) => {
+      // The one place a lifted suspension is noticed (lib/suspension.ts).
+      setSuspended(Boolean(profile.suspended));
+      return profile;
+    }),
   markOnboardingComplete: () => request<void>("/me/onboarding-complete", { method: "POST" }),
   listInbox: () => request<{ entries: InboxEntry[]; unreadCount: number }>("/me/inbox"),
   getInboxThread: (threadId: string) =>

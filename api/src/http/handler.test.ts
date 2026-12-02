@@ -102,6 +102,56 @@ describe("anonymous-caller rate limiting", () => {
   });
 });
 
+describe("a suspended account", () => {
+  const suspended = { userId: "member1", firstSeenAt: "x", suspendedAt: "2026-12-01T00:00:00Z" };
+
+  it("is refused everything about groups and meetings, with a code the app recognizes", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue(suspended);
+    for (const routeKey of [
+      "GET /chapters",
+      "GET /chapters/{chapterId}",
+      "GET /chapters/{chapterId}/meetings",
+      "POST /chapters/{chapterId}/membership",
+      "GET /me/memberships",
+      "GET /me/notifications",
+      "GET /me/inbox",
+      "POST /me/devices",
+    ]) {
+      const res = await handler(
+        makeEvent({ routeKey, claims: asMember, pathParameters: { chapterId: "c1" } }),
+      );
+      expect(res.statusCode, routeKey).toBe(403);
+      expect(JSON.parse(res.body ?? "{}").code, routeKey).toBe("suspended");
+    }
+    expect(chapters.listChapters).not.toHaveBeenCalled();
+    expect(membership.joinChapter).not.toHaveBeenCalled();
+  });
+
+  it("can still see and edit its profile, and export or delete its data", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue(suspended);
+    vi.mocked(profile.setProfile).mockResolvedValue({ userId: "member1" });
+
+    const mine = await handler(makeEvent({ routeKey: "GET /me/profile", claims: asMember }));
+    expect(mine.statusCode).toBe(200);
+    expect(JSON.parse(mine.body ?? "{}").suspended).toBe(true);
+
+    for (const routeKey of ["GET /me/data-export", "DELETE /me/account", "DELETE /me/devices"]) {
+      const res = await handler(makeEvent({ routeKey, claims: asMember, body: { token: "t" } }));
+      expect(res.statusCode, routeKey).toBeLessThan(300);
+    }
+    const edit = await handler(
+      makeEvent({ routeKey: "PUT /me/profile", claims: asMember, body: { language: "pt" } }),
+    );
+    expect(edit.statusCode).toBe(200);
+  });
+
+  it("is told it's not suspended otherwise", async () => {
+    vi.mocked(profile.getProfile).mockResolvedValue({ userId: "member1", firstSeenAt: "x" });
+    const res = await handler(makeEvent({ routeKey: "GET /me/profile", claims: asMember }));
+    expect(JSON.parse(res.body ?? "{}").suspended).toBe(false);
+  });
+});
+
 describe("Member activity log", () => {
   it("records joining and leaving a group", async () => {
     vi.mocked(membership.joinChapter).mockResolvedValue(membershipFixture({}));

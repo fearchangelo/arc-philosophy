@@ -9,6 +9,7 @@ import {
 import { getIdToken, decodeClaims, isAdmin } from "../lib/auth";
 import { initials } from "../lib/initials";
 import { signOut } from "../lib/signOut";
+import { useSuspended } from "../lib/suspension";
 import { BottomNav } from "./BottomNav";
 import { Wordmark } from "./Wordmark";
 import { t } from "../i18n";
@@ -52,6 +53,9 @@ export function TopNav() {
   const claims = token ? decodeClaims(token) : null;
   const admin = claims ? isAdmin(claims) : false;
   const sub = claims?.sub ?? "";
+  // A suspended account gets the bare wordmark bar below - and none of
+  // the badge/role lookups, which the API would refuse anyway.
+  const suspended = useSuspended();
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export function TopNav() {
   useEffect(() => setPhotoFailed(false), [profilePictureUrl]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || suspended) return;
     // Not polled - see Notifications.tsx's header comment for why
     // near-real-time delivery isn't the point here. Recounted on every
     // page change instead, and when Notifications.tsx reads or deletes
@@ -113,11 +117,11 @@ export function TopNav() {
       cancelled = true;
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, recount);
     };
-  }, [token, pathname]);
+  }, [token, pathname, suspended]);
 
   // The Inbox's badge - recounted the same way as the bell's above.
   useEffect(() => {
-    if (!token) return;
+    if (!token || suspended) return;
     let cancelled = false;
     const recount = () =>
       api
@@ -132,10 +136,10 @@ export function TopNav() {
       cancelled = true;
       window.removeEventListener(INBOX_CHANGED_EVENT, recount);
     };
-  }, [token, pathname]);
+  }, [token, pathname, suspended]);
 
   useEffect(() => {
-    if (!token || admin) return;
+    if (!token || admin || suspended) return;
     api
       .getMyLeaderships()
       .then((ids) => {
@@ -143,7 +147,7 @@ export function TopNav() {
         cacheFacilitator(sub, ids.length > 0);
       })
       .catch(() => {});
-  }, [token, admin, sub]);
+  }, [token, admin, sub, suspended]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -168,6 +172,18 @@ export function TopNav() {
     return (
       <header className="topnav">
         <Link to="/chapters" style={{ textDecoration: "none" }}>
+          <Wordmark />
+        </Link>
+      </header>
+    );
+  }
+
+  if (suspended) {
+    // Just the wordmark, which leads back to the suspension notice
+    // (Suspended.tsx) - there's nowhere else for the nav to go.
+    return (
+      <header className="topnav">
+        <Link to="/" style={{ textDecoration: "none" }}>
           <Wordmark />
         </Link>
       </header>

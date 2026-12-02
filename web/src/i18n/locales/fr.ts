@@ -270,9 +270,6 @@ export const fr: Messages = {
   "filter.showing": "{shown} sur {total} {noun}",
   "filter.total": "{total} {noun}",
   "filter.users": "utilisateurs",
-  "flags.banishment": "Exclusion d'utilisateurs",
-  "flags.banishmentDesc":
-    "Permet aux Animateurs/Admins de retirer un membre et de l'empêcher de rejoindre à nouveau le groupe.",
   "flags.couldNotUpdate": "Impossible de modifier cette option",
   "flags.donations": "Dons",
   "flags.donationsDesc":
@@ -297,7 +294,7 @@ export const fr: Messages = {
   "form.time": "Heure",
   "form.topicOptional": "Sujet (facultatif)",
   "form.topicPlaceholder": "Choisissez dans le catalogue ou saisissez le vôtre",
-  "group.bannedCount": "Exclus ({count})",
+  "group.bannedCount": "Suspendus ({count})",
   "group.couldNotChangeMode": "Impossible de changer le mode du groupe",
   "group.couldNotJoin": "Impossible de rejoindre le groupe",
   "group.couldNotLeave": "Impossible de quitter le groupe",
@@ -327,7 +324,9 @@ export const fr: Messages = {
   "group.signUpToJoin": "Inscrivez-vous ou connectez-vous pour rejoindre",
   "group.signUpToView":
     "Inscrivez-vous ou connectez-vous pour voir plus d'informations et participer aux rencontres.",
-  "group.unban": "Lever l'exclusion",
+  "group.unban": "Lever la suspension",
+  "group.unbanConfirm":
+    "Lever la suspension de {name} ? Cette personne pourra de nouveau utiliser l'application et rejoindre ce groupe.",
   "groups.allCities": "Toutes les villes",
   "groups.allCountries": "Tous les pays",
   "groups.allGroups": "Tous les groupes",
@@ -562,10 +561,12 @@ export const fr: Messages = {
   "meetings.couldNotSetRecurring": "Impossible d'enregistrer la rencontre récurrente",
   "meetings.newHere": "Nouveau ici ? Lisez le guide des rencontres",
   "meetings.oneOff": "Rencontre ponctuelle",
-  "member.ban": "Exclure du groupe",
-  "member.banning": "Exclusion…",
-  "member.confirmBan": "Confirmer l'exclusion",
-  "member.couldNotBan": "Impossible d'exclure ce membre",
+  "member.ban": "Suspendre le membre",
+  "member.banExplain":
+    "Le membre est retiré du groupe et son compte suspendu : il peut encore se connecter, modifier son profil et télécharger ou supprimer ses données, mais ne voit plus aucun groupe ni aucune rencontre. Seul un Admin peut annuler cette action.",
+  "member.banning": "Suspension…",
+  "member.confirmBan": "Suspendre",
+  "member.couldNotBan": "Impossible de suspendre ce membre",
   "member.couldNotDemote": "Impossible de retirer le rôle d'Animateur",
   "member.couldNotPromote": "Impossible de nommer Animateur",
   "member.joined": "Membre depuis le {date}",
@@ -971,4 +972,10 @@ export const fr: Messages = {
   "intro.whatTitle": "Un groupe de discussion, pas un cours magistral.",
   "intro.whatBody":
     "Un sujet, quelques pistes de réflexion et une discussion ouverte avec d'autres esprits curieux.",
+  "suspended.title": "Votre compte est suspendu",
+  "suspended.reason": "Votre compte a été suspendu pour non-respect des Conditions d'utilisation.",
+  "suspended.whatYouCanDo":
+    "Vous ne pouvez plus voir les groupes ni les rencontres. Vous pouvez toujours modifier votre profil, télécharger vos données ou supprimer votre compte.",
+  "suspended.profileNote": "Votre compte est suspendu.",
+  "suspended.details": "Voir pourquoi",
 };

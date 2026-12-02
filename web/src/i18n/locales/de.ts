@@ -269,9 +269,6 @@ export const de: Messages = {
   "filter.showing": "{shown} von {total} {noun}",
   "filter.total": "{total} {noun}",
   "filter.users": "Nutzer",
-  "flags.banishment": "Nutzer ausschließen",
-  "flags.banishmentDesc":
-    "Erlaubt Moderatoren/Admins, ein Mitglied zu entfernen und den erneuten Beitritt zu sperren.",
   "flags.couldNotUpdate": "Diese Einstellung konnte nicht geändert werden",
   "flags.donations": "Spenden",
   "flags.donationsDesc":
@@ -296,7 +293,7 @@ export const de: Messages = {
   "form.time": "Uhrzeit",
   "form.topicOptional": "Thema (optional)",
   "form.topicPlaceholder": "Aus dem Katalog wählen oder selbst eingeben",
-  "group.bannedCount": "Ausgeschlossen ({count})",
+  "group.bannedCount": "Gesperrt ({count})",
   "group.couldNotChangeMode": "Der Gruppenmodus konnte nicht geändert werden",
   "group.couldNotJoin": "Beitritt zur Gruppe fehlgeschlagen",
   "group.couldNotLeave": "Verlassen der Gruppe fehlgeschlagen",
@@ -327,6 +324,8 @@ export const de: Messages = {
   "group.signUpToView":
     "Registriere dich oder melde dich an, um mehr zu sehen und an Treffen teilzunehmen.",
   "group.unban": "Sperre aufheben",
+  "group.unbanConfirm":
+    "Sperre von {name} aufheben? Das Mitglied kann die App dann wieder nutzen und dieser Gruppe erneut beitreten.",
   "groups.allCities": "Alle Städte",
   "groups.allCountries": "Alle Länder",
   "groups.allGroups": "Alle Gruppen",
@@ -559,10 +558,12 @@ export const de: Messages = {
   "meetings.couldNotSetRecurring": "Der regelmäßige Termin konnte nicht gespeichert werden",
   "meetings.newHere": "Neu hier? Lies den Leitfaden",
   "meetings.oneOff": "Einzeltermin",
-  "member.ban": "Aus der Gruppe ausschließen",
-  "member.banning": "Wird ausgeschlossen…",
-  "member.confirmBan": "Ausschluss bestätigen",
-  "member.couldNotBan": "Dieses Mitglied konnte nicht ausgeschlossen werden",
+  "member.ban": "Mitglied sperren",
+  "member.banExplain":
+    "Das Mitglied wird aus der Gruppe entfernt und sein Konto gesperrt: Es kann sich weiterhin anmelden, sein Profil bearbeiten und seine Daten herunterladen oder löschen, sieht aber keine Gruppen und Treffen mehr. Nur ein Admin kann das rückgängig machen.",
+  "member.banning": "Wird gesperrt…",
+  "member.confirmBan": "Sperren",
+  "member.couldNotBan": "Dieses Mitglied konnte nicht gesperrt werden",
   "member.couldNotDemote": "Die Moderationsrolle konnte nicht entzogen werden",
   "member.couldNotPromote": "Die Moderationsrolle konnte nicht vergeben werden",
   "member.joined": "Beigetreten am {date}",
@@ -968,4 +969,10 @@ export const de: Messages = {
   "intro.whatTitle": "Ein Gesprächskreis, kein Vortrag.",
   "intro.whatBody":
     "Ein Thema, ein paar Denkanstöße und ein offenes Gespräch mit anderen Nachdenklichen.",
+  "suspended.title": "Dein Konto ist gesperrt",
+  "suspended.reason": "Du wurdest gesperrt, weil du gegen die Nutzungsbedingungen verstoßen hast.",
+  "suspended.whatYouCanDo":
+    "Gruppen und Treffen kannst du nicht mehr sehen. Du kannst weiterhin dein Profil bearbeiten, deine Daten herunterladen oder dein Konto löschen.",
+  "suspended.profileNote": "Dein Konto ist gesperrt.",
+  "suspended.details": "Warum?",
 };

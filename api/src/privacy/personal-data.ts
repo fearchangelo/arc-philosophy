@@ -26,6 +26,7 @@ const DELETED_NAME = "Deleted member";
 const ACTOR_FIELDS = [
   "by",
   "bannedBy",
+  "suspendedBy",
   "resolvedBy",
   "decidedBy",
   "actorId",
@@ -181,7 +182,7 @@ export async function exportPersonalData(sub: string): Promise<Record<string, un
           isAdmin: account.isAdmin,
         }
       : { id: sub },
-    profile: byKind.get("profile")?.[0] ?? null,
+    profile: list("profile", ["suspendedBy"])[0] ?? null,
     groups: list("membership"),
     rsvps: list("rsvp"),
     waitlist: list("waitlist"),

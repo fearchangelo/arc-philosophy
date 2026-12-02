@@ -24,6 +24,11 @@ vi.mock("../../auth/rate-limit.js");
 import * as chapters from "../../chapters/repo.js";
 import * as membership from "../../chapters/membership-repo.js";
 import * as locations from "../../locations/repo.js";
+import * as meetings from "../../meetings/repo.js";
+import * as tracking from "../../meetings/rsvp-tracking.js";
+import * as profile from "../../profile/repo.js";
+import * as devices from "../../push/devices-repo.js";
+import * as users from "../../admin/users-repo.js";
 import * as audit from "../../admin/audit-repo.js";
 import * as flags from "../../flags/repo.js";
 import * as reports from "../../reports/repo.js";
@@ -37,6 +42,8 @@ import {
   ALL_FLAGS_OFF,
   resetRouteMocks,
   membershipFixture,
+  chapterFixture,
+  noSiblings,
 } from "./test-setup.js";
 
 beforeEach(resetRouteMocks);
@@ -477,29 +484,29 @@ describe("POST /chapters/{chapterId}/members/{userId}/ban", () => {
   const route = "POST /chapters/{chapterId}/members/{userId}/ban";
   const pathParameters = { chapterId: "c1", userId: "u2" };
 
-  it("returns 404 when the banishment flag is off", async () => {
-    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
-
-    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
-
-    expect(res.statusCode).toBe(404);
-    expect(membership.banMember).not.toHaveBeenCalled();
+  beforeEach(() => {
+    vi.mocked(membership.listMemberships).mockResolvedValue([]);
+    vi.mocked(devices.listDevices).mockResolvedValue([]);
+    vi.mocked(meetings.listMeetingSiblingsInRange).mockResolvedValue(noSiblings());
   });
 
-  it("rejects a plain Member with 403, even when the flag is on", async () => {
-    vi.mocked(flags.getFlags).mockResolvedValue({ ...ALL_FLAGS_OFF, banishment: true });
+  it("rejects a plain Member with 403", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "member" }));
 
     const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
 
     expect(res.statusCode).toBe(403);
+    expect(membership.banMember).not.toHaveBeenCalled();
+    expect(profile.suspend).not.toHaveBeenCalled();
   });
 
-  it("bans the target member for a Leader and records an audit entry", async () => {
-    vi.mocked(flags.getFlags).mockResolvedValue({ ...ALL_FLAGS_OFF, banishment: true });
+  it("removes the member from the group and suspends their account, for a Leader", async () => {
     vi.mocked(membership.getMembership)
       .mockResolvedValueOnce(membershipFixture({ role: "leader" })) // requireLeaderOrAdmin
       .mockResolvedValueOnce({ ...membershipFixture({ role: "member" }), userName: "Bob" }); // target lookup
+    vi.mocked(devices.listDevices).mockResolvedValue([
+      { userId: "u2", platform: "ios", token: "tok", updatedAt: "2026-01-01T00:00:00.000Z" },
+    ]);
 
     const res = await handler(
       makeEvent({
@@ -512,14 +519,95 @@ describe("POST /chapters/{chapterId}/members/{userId}/ban", () => {
 
     expect(res.statusCode).toBe(204);
     expect(membership.banMember).toHaveBeenCalledWith("c1", "u2", "Bob", "member1", "Harassment");
+    expect(profile.suspend).toHaveBeenCalledWith("u2", { by: "member1", chapterId: "c1" });
+    expect(devices.removeDevice).toHaveBeenCalledWith("u2", "tok");
     expect(audit.record).toHaveBeenCalledWith("member1", "member.ban", "c1:u2");
+  });
+
+  it("takes them off the upcoming meetings of every group they're in", async () => {
+    vi.mocked(membership.getMembership)
+      .mockResolvedValueOnce(membershipFixture({ role: "leader" }))
+      .mockResolvedValueOnce(membershipFixture({ userId: "u2" }));
+    vi.mocked(membership.listMemberships).mockResolvedValue([
+      membershipFixture({ userId: "u2", chapterId: "c1" }),
+      membershipFixture({ userId: "u2", chapterId: "c2" }),
+    ]);
+    vi.mocked(chapters.getChapter).mockImplementation(async (id) => chapterFixture({ id }));
+    vi.mocked(meetings.listMeetingSiblingsInRange).mockImplementation(async (chapterId) => ({
+      ...noSiblings(),
+      rsvps:
+        chapterId === "c2"
+          ? [{ chapterId: "c2", date: "2999-01-08", userId: "u2", rsvpAt: "2026-01-01T00:00:00Z" }]
+          : [],
+    }));
+    vi.mocked(meetings.getRsvp).mockResolvedValue({
+      chapterId: "c2",
+      date: "2999-01-08",
+      userId: "u2",
+      rsvpAt: "2026-01-01T00:00:00Z",
+    });
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(204);
+    expect(meetings.listMeetingSiblingsInRange).toHaveBeenCalledTimes(2);
+    expect(meetings.cancelRsvp).toHaveBeenCalledWith("c2", "2999-01-08", "u2");
+    expect(tracking.logRsvpEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ chapterId: "c2", userId: "u2", action: "removed", by: "member1" }),
+    );
+  });
+
+  it("doesn't let anyone suspend themselves", async () => {
+    const res = await handler(
+      makeEvent({
+        routeKey: route,
+        claims: asAdmin,
+        pathParameters: { chapterId: "c1", userId: "admin1" },
+      }),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(profile.suspend).not.toHaveBeenCalled();
+  });
+
+  it("doesn't let a Facilitator suspend a co-Facilitator", async () => {
+    vi.mocked(membership.getMembership)
+      .mockResolvedValueOnce(membershipFixture({ role: "leader" }))
+      .mockResolvedValueOnce(membershipFixture({ userId: "u2", role: "leader" }));
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asMember, pathParameters }));
+
+    expect(res.statusCode).toBe(403);
+    expect(membership.banMember).not.toHaveBeenCalled();
+    expect(profile.suspend).not.toHaveBeenCalled();
+  });
+
+  it("lets an Admin suspend a Facilitator", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(
+      membershipFixture({ userId: "u2", role: "leader" }),
+    );
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+    expect(res.statusCode).toBe(204);
+    expect(profile.suspend).toHaveBeenCalledWith("u2", { by: "admin1", chapterId: "c1" });
+  });
+
+  it("refuses to suspend an Admin", async () => {
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ userId: "u2" }));
+    vi.mocked(users.getUserSummary).mockResolvedValue({
+      isAdmin: true,
+    } as Awaited<ReturnType<typeof users.getUserSummary>>);
+
+    const res = await handler(makeEvent({ routeKey: route, claims: asAdmin, pathParameters }));
+
+    expect(res.statusCode).toBe(403);
+    expect(profile.suspend).not.toHaveBeenCalled();
   });
 });
 
 describe("DELETE /chapters/{chapterId}/members/{userId}/ban", () => {
-  it("rejects a Leader - unban is Admin-only", async () => {
-    vi.mocked(flags.getFlags).mockResolvedValue({ ...ALL_FLAGS_OFF, banishment: true });
-
+  it("rejects a Leader - lifting a suspension is Admin-only", async () => {
     const res = await handler(
       makeEvent({
         routeKey: "DELETE /chapters/{chapterId}/members/{userId}/ban",
@@ -530,11 +618,10 @@ describe("DELETE /chapters/{chapterId}/members/{userId}/ban", () => {
 
     expect(res.statusCode).toBe(403);
     expect(membership.unbanMember).not.toHaveBeenCalled();
+    expect(profile.liftSuspension).not.toHaveBeenCalled();
   });
 
-  it("unbans for an Admin", async () => {
-    vi.mocked(flags.getFlags).mockResolvedValue({ ...ALL_FLAGS_OFF, banishment: true });
-
+  it("unbans and lifts the suspension for an Admin", async () => {
     const res = await handler(
       makeEvent({
         routeKey: "DELETE /chapters/{chapterId}/members/{userId}/ban",
@@ -545,6 +632,8 @@ describe("DELETE /chapters/{chapterId}/members/{userId}/ban", () => {
 
     expect(res.statusCode).toBe(204);
     expect(membership.unbanMember).toHaveBeenCalledWith("c1", "u2");
+    expect(profile.liftSuspension).toHaveBeenCalledWith("u2");
+    expect(audit.record).toHaveBeenCalledWith("admin1", "member.unban", "c1:u2");
   });
 });
 

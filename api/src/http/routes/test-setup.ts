@@ -47,7 +47,6 @@ export const ALL_FLAGS_OFF: FeatureFlags = {
   donations: false,
   topicSuggestions: false,
   meetingInstructions: false,
-  banishment: false,
   reporting: false,
 };
 

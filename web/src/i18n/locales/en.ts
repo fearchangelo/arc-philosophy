@@ -264,9 +264,6 @@ export const en = {
   "filter.showing": "Showing {shown} of {total} {noun}",
   "filter.total": "{total} {noun}",
   "filter.users": "users",
-  "flags.banishment": "Banishing users",
-  "flags.banishmentDesc":
-    "Lets a Facilitator/Admin remove a member and block them from rejoining that group.",
   "flags.couldNotUpdate": "Could not update this flag",
   "flags.donations": "Donations",
   "flags.donationsDesc":
@@ -291,7 +288,7 @@ export const en = {
   "form.time": "Time",
   "form.topicOptional": "Topic (optional)",
   "form.topicPlaceholder": "Pick from the catalog or type your own",
-  "group.bannedCount": "Banned ({count})",
+  "group.bannedCount": "Suspended ({count})",
   "group.couldNotChangeMode": "Could not change group mode",
   "group.couldNotJoin": "Could not join group",
   "group.couldNotLeave": "Could not leave group",
@@ -320,7 +317,9 @@ export const en = {
   "group.reportsOpen": "Reports ({count} open)",
   "group.signUpToJoin": "Sign up or log in to join",
   "group.signUpToView": "Sign up or log in to view more info and to join the meetings.",
-  "group.unban": "Unban",
+  "group.unban": "Lift suspension",
+  "group.unbanConfirm":
+    "Lift {name}'s suspension? They'll be able to use the app again and rejoin this group.",
   "groups.allCities": "All Cities",
   "groups.allCountries": "All Countries",
   "groups.allGroups": "All Groups",
@@ -548,10 +547,12 @@ export const en = {
   "meetings.couldNotSetRecurring": "Could not set recurring meeting",
   "meetings.newHere": "New here? See the Meetup Guide",
   "meetings.oneOff": "One-off Meeting",
-  "member.ban": "Ban from group",
-  "member.banning": "Banning…",
-  "member.confirmBan": "Confirm Ban",
-  "member.couldNotBan": "Could not ban this member",
+  "member.ban": "Suspend member",
+  "member.banExplain":
+    "This removes them from the group and suspends their account: they can still sign in, edit their profile, and download or delete their data, but can't see any group or meeting. Only an Admin can undo it.",
+  "member.banning": "Suspending…",
+  "member.confirmBan": "Suspend",
+  "member.couldNotBan": "Could not suspend this member",
   "member.couldNotDemote": "Could not remove as Facilitator",
   "member.couldNotPromote": "Could not promote to Facilitator",
   "member.joined": "Joined {date}",
@@ -948,6 +949,12 @@ export const en = {
   "intro.whatTitle": "A discussion group, not a lecture.",
   "intro.whatBody":
     "One topic, a few jump-off points, and an open discussion with other deep thinkers.",
+  "suspended.title": "Your account is suspended",
+  "suspended.reason": "You've been suspended for breaking the Terms of Service.",
+  "suspended.whatYouCanDo":
+    "You can no longer see groups or meetings. You can still edit your profile, download your data or delete your account.",
+  "suspended.profileNote": "Your account is suspended.",
+  "suspended.details": "See why",
 };
 
 export type MessageKey = keyof typeof en;

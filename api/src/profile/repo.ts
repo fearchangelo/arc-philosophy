@@ -204,3 +204,36 @@ export async function setTestNewUser(userId: string, value: boolean): Promise<vo
     }),
   );
 }
+
+// A Facilitator/Admin suspending the account (routes/chapters.ts's ban
+// route) - separate from setProfile/ProfileEdits, like setTestNewUser, so
+// the self-service PUT /me/profile can never touch it. Creates the
+// profile item if the account has never saved one.
+export async function suspend(
+  userId: string,
+  input: { by: string; chapterId: string },
+): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression:
+        "SET suspendedAt = :now, suspendedBy = :by, suspendedFromChapterId = :chapterId",
+      ExpressionAttributeValues: {
+        ":now": new Date().toISOString(),
+        ":by": input.by,
+        ":chapterId": input.chapterId,
+      },
+    }),
+  );
+}
+
+export async function liftSuspension(userId: string): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: key(userId),
+      UpdateExpression: "REMOVE suspendedAt, suspendedBy, suspendedFromChapterId",
+    }),
+  );
+}

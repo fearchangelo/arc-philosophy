@@ -24,7 +24,5 @@ Off until an Admin turns them on (Admin → Feature flags); see
   topics; Admins approve or reject.
 - **Meeting instructions** (`meetingInstructions`) - per-meeting guidance
   beyond the group-level address hint.
-- **Banishing users** (`banishment`) - remove a member from a group and
-  block rejoining.
 - **Reporting users** (`reporting`) - members flag another member for the
   group's Facilitators/Admins.

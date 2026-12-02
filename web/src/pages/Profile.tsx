@@ -11,6 +11,7 @@ import { flagForCountryName } from "../lib/countryCodes";
 import type { ChapterSummary, PastMeeting } from "../lib/types";
 import { t } from "../i18n";
 import { usePageLoading } from "../lib/pageReady";
+import { useSuspended } from "../lib/suspension";
 
 export function Profile() {
   const token = getIdToken();
@@ -28,6 +29,10 @@ export function Profile() {
   // a brand-new account anyway) and returns to Home right after a
   // successful save instead of staying on this page.
   const onboarding = searchParams.get("onboarding") === "1";
+  // A suspended account (lib/suspension.ts) keeps this page - the form,
+  // its data and Sign out - without the groups and meetings around it,
+  // which it can no longer see.
+  const suspended = useSuspended();
 
   const emptyProfileForm = { firstName: "", lastName: "", email: "" };
   const [profileForm, setProfileForm] = useState(emptyProfileForm);
@@ -66,6 +71,11 @@ export function Profile() {
 
   useEffect(() => {
     async function load() {
+      if (suspended) {
+        setMyChapters([]);
+        setPast([]);
+        return;
+      }
       try {
         const [chapterIds, allChapters, leaderIds] = await Promise.all([
           api.getMyMemberships(),
@@ -93,7 +103,7 @@ export function Profile() {
       }
     }
     load();
-  }, []);
+  }, [suspended]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -178,6 +188,13 @@ export function Profile() {
           <h2>{t("profile.onboardingTitle")}</h2>
           <p className="hint" style={{ marginTop: -8 }}>
             {t("profile.onboardingIntro")}
+          </p>
+        </div>
+      )}
+      {suspended && (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "32px 28px 0" }}>
+          <p className="error" style={{ margin: 0 }}>
+            {t("suspended.profileNote")} <Link to="/">{t("suspended.details")}</Link>
           </p>
         </div>
       )}
@@ -266,7 +283,7 @@ export function Profile() {
             {profileError && <p className="error">{profileError}</p>}
           </form>
 
-          {!onboarding && (
+          {!onboarding && !suspended && (
             <div className="profile-stats">
               <div>
                 <div className="num">{myChapters?.length ?? "—"}</div>

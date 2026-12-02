@@ -18,7 +18,6 @@ describe("getFlags", () => {
       donations: false,
       topicSuggestions: false,
       meetingInstructions: false,
-      banishment: false,
       reporting: false,
     });
   });

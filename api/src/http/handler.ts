@@ -36,10 +36,16 @@ async function resolveIdentity(
   claims: Record<string, unknown>,
   userId: string,
   platform: ClientPlatform,
-): Promise<{ userName: string; profilePictureUrl: string | null }> {
+): Promise<{ userName: string; profilePictureUrl: string | null; suspended: boolean }> {
   // An anonymous caller (publicRoutes, signed out) has no profile to look
   // up - skip the GetItem rather than reading a USER# key with no id.
-  if (!userId) return { userName: displayNameOf(claims), profilePictureUrl: pictureOf(claims) };
+  if (!userId) {
+    return {
+      userName: displayNameOf(claims),
+      profilePictureUrl: pictureOf(claims),
+      suspended: false,
+    };
+  }
   const saved = await profile.getProfile(userId);
   if (!saved?.firstSeenAt) await noteSignUp(claims, userId, platform);
   try {
@@ -50,8 +56,24 @@ async function resolveIdentity(
   return {
     userName: saved?.displayName || displayNameOf(claims),
     profilePictureUrl: saved?.profilePictureUrl ?? pictureOf(claims),
+    suspended: Boolean(saved?.suspendedAt),
   };
 }
+
+// All a suspended account (UserProfile.suspendedAt) can still do: see and
+// edit its own profile, download or delete its data, and unregister a
+// phone on sign-out. Every other route - groups, meetings, chat, inbox,
+// notifications, the public browse routes too - answers 403 with
+// code "suspended", which the web app turns into its suspended screen
+// (web/src/lib/suspension.ts).
+export const SUSPENDED_ALLOWED: ReadonlySet<string> = new Set([
+  "GET /me/profile",
+  "PUT /me/profile",
+  "GET /me/profile/photo-upload-url",
+  "GET /me/data-export",
+  "DELETE /me/account",
+  "DELETE /me/devices",
+]);
 
 // An account this new on its first API call is a sign-up - Google, email
 // and phone accounts are all created by Cognito moments before the app's
@@ -129,11 +151,14 @@ export async function handler(
   if (!route) return json(404, { error: "Not found" });
 
   try {
-    const { userName, profilePictureUrl: myProfilePictureUrl } = await resolveIdentity(
-      claims,
-      userId,
-      clientPlatformOf(event.headers),
-    );
+    const {
+      userName,
+      profilePictureUrl: myProfilePictureUrl,
+      suspended,
+    } = await resolveIdentity(claims, userId, clientPlatformOf(event.headers));
+    if (suspended && !SUSPENDED_ALLOWED.has(event.routeKey)) {
+      return json(403, { error: "Your account is suspended", code: "suspended" });
+    }
     return await route({
       event,
       claims,

@@ -264,9 +264,6 @@ export const ja: Messages = {
   "filter.showing": "{total}{noun}中{shown}を表示",
   "filter.total": "{total}{noun}",
   "filter.users": "人",
-  "flags.banishment": "ユーザーの追放",
-  "flags.banishmentDesc":
-    "ファシリテーター／管理者がメンバーをグループから外し、再参加できないようにします。",
   "flags.couldNotUpdate": "この設定を変更できませんでした",
   "flags.donations": "寄付",
   "flags.donationsDesc":
@@ -291,7 +288,7 @@ export const ja: Messages = {
   "form.time": "時間",
   "form.topicOptional": "テーマ（任意）",
   "form.topicPlaceholder": "カタログから選ぶか、自分で入力",
-  "group.bannedCount": "追放済み（{count}）",
+  "group.bannedCount": "停止中（{count}）",
   "group.couldNotChangeMode": "グループのモードを変更できませんでした",
   "group.couldNotJoin": "グループに参加できませんでした",
   "group.couldNotLeave": "グループを退会できませんでした",
@@ -320,7 +317,9 @@ export const ja: Messages = {
   "group.reportsOpen": "報告（未対応 {count}件）",
   "group.signUpToJoin": "登録またはログインして参加",
   "group.signUpToView": "登録またはログインすると、詳しい情報を見てミートアップに参加できます。",
-  "group.unban": "追放を解除",
+  "group.unban": "停止を解除",
+  "group.unbanConfirm":
+    "{name}さんの停止を解除しますか？アプリを再び利用でき、このグループにも再参加できるようになります。",
   "groups.allCities": "すべての都市",
   "groups.allCountries": "すべての国",
   "groups.allGroups": "すべてのグループ",
@@ -548,10 +547,12 @@ export const ja: Messages = {
   "meetings.couldNotSetRecurring": "定期ミートアップを設定できませんでした",
   "meetings.newHere": "初めての方はミートアップガイドをどうぞ",
   "meetings.oneOff": "単発のミートアップ",
-  "member.ban": "グループから追放",
-  "member.banning": "追放中…",
-  "member.confirmBan": "追放を確定",
-  "member.couldNotBan": "このメンバーを追放できませんでした",
+  "member.ban": "メンバーを停止",
+  "member.banExplain":
+    "このメンバーをグループから外し、アカウントを停止します。ログイン、プロフィールの編集、データのダウンロードや削除はできますが、グループやミートアップは一切表示されなくなります。元に戻せるのは管理者だけです。",
+  "member.banning": "停止中…",
+  "member.confirmBan": "停止する",
+  "member.couldNotBan": "このメンバーを停止できませんでした",
   "member.couldNotDemote": "ファシリテーターの役割を外せませんでした",
   "member.couldNotPromote": "ファシリテーターに任命できませんでした",
   "member.joined": "{date}に参加",
@@ -951,4 +952,10 @@ export const ja: Messages = {
   "intro.step": "ステップ {step}/3",
   "intro.whatTitle": "講義ではなく、対話のグループ。",
   "intro.whatBody": "ひとつのテーマ、いくつかの問いかけ、そして深く考える仲間とのオープンな対話。",
+  "suspended.title": "アカウントは停止されています",
+  "suspended.reason": "利用規約に違反したため、アカウントが停止されました。",
+  "suspended.whatYouCanDo":
+    "グループやミートアップは表示できなくなりました。プロフィールの編集、データのダウンロード、アカウントの削除は引き続き行えます。",
+  "suspended.profileNote": "アカウントは停止されています。",
+  "suspended.details": "理由を見る",
 };

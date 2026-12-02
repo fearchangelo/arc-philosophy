@@ -28,9 +28,8 @@ function gsi2Key(chapterId: string, userId: string) {
   return { GSI2PK: `MEMBER#${userId}`, GSI2SK: `CHAPTER#${chapterId}` };
 }
 
-// PK=CHAPTER#<chapterId>, SK=BANNED#<userId> - feature-flagged
-// ("banishment"), a sibling prefix to MEMBER# under the same chapter
-// partition, not its own top-level entity.
+// PK=CHAPTER#<chapterId>, SK=BANNED#<userId> - a sibling prefix to
+// MEMBER# under the same chapter partition, not its own top-level entity.
 function banKey(chapterId: string, userId: string) {
   return { PK: `CHAPTER#${chapterId}`, SK: `BANNED#${userId}` };
 }
@@ -330,12 +329,13 @@ export async function setSelfMuted(
   }
 }
 
-// Feature-flagged ("banishment") - a Leader/Admin's stronger alternative
-// to mute: removes the membership (like leaveChapter, including the
-// memberCount adjustment) and additionally leaves a BANNED# record behind
-// so joinChapter refuses a rejoin. Banning someone who isn't currently a
-// member (already left, or never joined) still writes the ban record -
-// the point is blocking future joins, not just ending a current one.
+// A Leader/Admin's stronger alternative to mute: removes the membership
+// (like leaveChapter, including the memberCount adjustment) and
+// additionally leaves a BANNED# record behind so joinChapter refuses a
+// rejoin. Banning someone who isn't currently a member (already left, or
+// never joined) still writes the ban record - the point is blocking
+// future joins, not just ending a current one. The account-wide
+// suspension that goes with it is the route's job (routes/chapters.ts).
 export async function banMember(
   chapterId: string,
   userId: string,
@@ -353,6 +353,9 @@ export async function banMember(
   if (existing.Attributes) {
     await adjustMemberCount(chapterId, -1);
   }
+  // In case they were a Facilitator (meetings/repo.ts counts those as
+  // attending every meeting).
+  clearLeaderCache(chapterId);
 
   const ban: BannedMember = {
     chapterId,

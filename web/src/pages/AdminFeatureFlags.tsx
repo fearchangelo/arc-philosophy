@@ -13,7 +13,6 @@ const FLAG_LABELS: Record<FeatureFlagKey, { title: MessageKey; description: Mess
     title: "flags.meetingInstructions",
     description: "flags.meetingInstructionsDesc",
   },
-  banishment: { title: "flags.banishment", description: "flags.banishmentDesc" },
   reporting: { title: "flags.reporting", description: "flags.reportingDesc" },
 };
 

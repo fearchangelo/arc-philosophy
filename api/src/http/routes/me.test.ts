@@ -136,6 +136,7 @@ describe("GET /me/profile", () => {
       onboardingDone: false,
       introSeen: false,
       language: null,
+      suspended: false,
     });
   });
 
@@ -200,6 +201,7 @@ describe("GET /me/profile", () => {
       onboardingDone: false,
       introSeen: false,
       language: null,
+      suspended: false,
     });
   });
 });

@@ -9,7 +9,6 @@ export const FEATURE_FLAG_KEYS = [
   "donations",
   "topicSuggestions",
   "meetingInstructions",
-  "banishment",
   "reporting",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
@@ -37,6 +36,9 @@ export interface UserProfile {
   /** The app language they picked (i18n), null until they choose one -
    *  lib/languagePreference.ts applies it on every device. */
   language: string | null;
+  /** A Facilitator/Admin suspended this account - the app shows only the
+   *  suspended screen, Profile and the legal pages (lib/suspension.ts). */
+  suspended?: boolean;
 }
 
 // GET /admin/users (no email param) - the User Management screen's roster,

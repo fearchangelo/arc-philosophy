@@ -247,8 +247,8 @@ report; saved meeting locations; meeting reviews; the Inbox and
 notifications with push; meeting reminders; Select-groups weekly topics;
 the Member activity log; data export and account deletion; UI
 translations; link previews for shared group pages; the Android and iOS
-apps; and five feature-flagged backlog items (donations, topic
-suggestions, meeting instructions, banishment, reporting).
+apps; member suspension; and four feature-flagged backlog items
+(donations, topic suggestions, meeting instructions, reporting).
 
 **Deployed and live** as of this writing: `PhilosophyStack` is running in
 `ca-central-1` with a real Google OAuth client wired end-to-end (verified:

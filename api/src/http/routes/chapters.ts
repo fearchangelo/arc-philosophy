@@ -4,6 +4,11 @@ import * as chapters from "../../chapters/repo.js";
 import * as membership from "../../chapters/membership-repo.js";
 import * as locations from "../../locations/repo.js";
 import * as audit from "../../admin/audit-repo.js";
+import * as users from "../../admin/users-repo.js";
+import * as attendance from "../../meetings/attendance.js";
+import * as profile from "../../profile/repo.js";
+import * as devices from "../../push/devices-repo.js";
+import { isAdmin } from "../../lib/authz.js";
 import { createUploadUrl } from "../../media/presign.js";
 import * as reports from "../../reports/repo.js";
 import * as notifications from "../../notifications/repo.js";
@@ -258,10 +263,32 @@ export const routes: RouteTable = {
   },
 
   "POST /chapters/{chapterId}/members/{userId}/ban": async ({ event, claims, userId, p }) => {
+    // "Suspend member" (MemberProfileModal.tsx): out of this group for
+    // good, and the whole account suspended - from here on it can only
+    // sign in, edit its profile and export or delete its data
+    // (handler.ts's SUSPENDED_ALLOWED).
     await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-    await requireFeature("banishment");
-    const target = await membership.getMembership(p.chapterId!, p.userId!);
     const { reason } = parseBody(event, z.object({ reason: text(1000).nullish() }));
+    if (p.userId === userId) throw new HttpError(400, "You can't suspend yourself");
+    const target = await membership.getMembership(p.chapterId!, p.userId!);
+    // A Facilitator moderates Members, not their co-Facilitators - that
+    // one is an Admin's call. Nobody suspends an Admin: remove the Admin
+    // role first.
+    if (target?.role === "leader" && !isAdmin(claims)) {
+      throw new HttpError(403, "Only an Admin can suspend a Facilitator");
+    }
+    if ((await users.getUserSummary(p.userId!))?.isAdmin) {
+      throw new HttpError(403, "An Admin can't be suspended");
+    }
+    // Off every upcoming meeting in every group they're in, so no spot
+    // stays held by someone who can no longer open the app. Their other
+    // memberships are left alone: lifting the suspension gives them back.
+    const joined = (await membership.listMemberships(p.userId!)).map((m) => m.chapterId);
+    for (const chapterId of new Set([p.chapterId!, ...joined])) {
+      const chapter = await chapters.getChapter(chapterId);
+      if (!chapter) continue;
+      await attendance.removeFromUpcomingMeetings(chapterId, p.userId!, userId, chapter.timezone);
+    }
     await membership.banMember(
       p.chapterId!,
       p.userId!,
@@ -269,24 +296,30 @@ export const routes: RouteTable = {
       userId,
       reason || null,
     );
+    await profile.suspend(p.userId!, { by: userId, chapterId: p.chapterId! });
+    // No more push to their phones; the app re-registers a phone once
+    // the suspension is lifted.
+    for (const device of await devices.listDevices(p.userId!)) {
+      await devices.removeDevice(p.userId!, device.token);
+    }
     await audit.record(userId, "member.ban", `${p.chapterId}:${p.userId}`);
     return json(204, {});
   },
 
   "DELETE /chapters/{chapterId}/members/{userId}/ban": async ({ claims, userId, p }) => {
-    // Unban stays Admin-only, not Leader/Admin - a Leader who banned
-    // someone in the heat of the moment shouldn't be able to quietly
-    // undo it with no oversight; only banning itself is Leader-level.
+    // Lifting it stays Admin-only, not Leader/Admin - a Leader who
+    // suspended someone in the heat of the moment shouldn't be able to
+    // quietly undo it with no oversight; only suspending is Leader-level.
+    // The account works again everywhere, and they may rejoin this group.
     requireAdmin(claims);
-    await requireFeature("banishment");
     await membership.unbanMember(p.chapterId!, p.userId!);
+    await profile.liftSuspension(p.userId!);
     await audit.record(userId, "member.unban", `${p.chapterId}:${p.userId}`);
     return json(204, {});
   },
 
   "GET /chapters/{chapterId}/banned": async ({ claims, userId, p }) => {
     await requireLeaderOrAdmin(claims, p.chapterId!, userId);
-    await requireFeature("banishment");
     return json(200, await membership.listBanned(p.chapterId!));
   },
 

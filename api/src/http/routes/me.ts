@@ -213,6 +213,9 @@ export const routes: RouteTable = {
       // The app language they picked (web/src/i18n), null until they
       // choose one - the web app applies it on every device.
       language: saved?.language ?? null,
+      // Suspended by a Facilitator/Admin - the web app shows its
+      // suspended screen and nothing else (web/src/lib/suspension.ts).
+      suspended: Boolean(saved?.suspendedAt),
     });
   },
 
