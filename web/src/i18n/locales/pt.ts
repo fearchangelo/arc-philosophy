@@ -396,8 +396,10 @@ export const pt: Messages = {
   "history.action.excused": "Marcado como justificado",
   "history.action.going": "Confirmou presença",
   "history.action.left_waitlist": "Saiu da lista de espera",
+  "history.action.moved_to_waitlist": "Movido para a lista de espera por um facilitador",
   "history.action.no_show": "Marcado como ausente",
   "history.action.promoted": "Ganhou vaga da lista de espera",
+  "history.action.removed": "Removido por um facilitador",
   "history.action.waitlisted": "Entrou na lista de espera",
   "history.daysBefore": "{days} dias antes",
   "history.hoursBefore": "{hours}h antes",
@@ -629,6 +631,15 @@ export const pt: Messages = {
   "notifications.meetingToday": "{name} se reúne hoje.",
   "notifications.confirmAttendanceToday": "Confirme sua presença.",
   "notifications.promotedFacilitator": "Agora você é Facilitador de {name}",
+  "notifications.rsvpRemoved": "Um facilitador tirou você do encontro de {name} em {date}.",
+  "notifications.rsvpRemovedUpcoming":
+    "Um facilitador tirou você dos próximos encontros de {name}.",
+  "notifications.rsvpRemovedWhy":
+    "Assim a vaga fica aberta para alguém que vai comparecer. Você pode confirmar presença de novo, ou atualizar sua confirmação para as semanas em que souber que vai.",
+  "notifications.rsvpWaitlisted":
+    "Um facilitador moveu você para a lista de espera do encontro de {name} em {date}.",
+  "notifications.rsvpWaitlistedWhy":
+    "Assim a vaga fica aberta para alguém que vai comparecer. Você ganha uma vaga se alguma abrir, e pode atualizar sua confirmação para as semanas em que souber que vai.",
   "notifications.empty": "Nada por aqui ainda.",
   "onboarding.continueTo": "Continuar para {name}",
   "onboarding.guideIntro":
@@ -720,6 +731,10 @@ export const pt: Messages = {
   "rsvpQueue.cancelled": "Cancelaram",
   "rsvpQueue.cancelledAt": "Cancelou",
   "rsvpQueue.cancelledLate": "Cancelaram · {late} tarde",
+  "rsvpQueue.confirmMove":
+    "Mover {name} para a lista de espera? A pessoa recebe uma mensagem dizendo que um facilitador liberou a vaga para alguém que vai comparecer.",
+  "rsvpQueue.confirmRemove":
+    "Remover {name} deste encontro? A pessoa recebe uma mensagem dizendo que um facilitador liberou a vaga para alguém que vai comparecer, e que ela pode confirmar presença de novo.",
   "rsvpQueue.facilitatorsNote": "Facilitadores sempre contam como presentes e não aparecem aqui.",
   "rsvpQueue.firstRsvpd": "Primeira confirmação",
   "rsvpQueue.giveSpot": "Dar vaga",
@@ -730,10 +745,13 @@ export const pt: Messages = {
   "rsvpQueue.late": "tarde",
   "rsvpQueue.manualHint": "Você escolhe quem fica com cada vaga aberta.",
   "rsvpQueue.member": "Membro",
+  "rsvpQueue.moveToWaitlist": "Mover para a lista de espera",
   "rsvpQueue.noCancelled": "Nenhum cancelamento.",
   "rsvpQueue.noWaitlist": "Ninguém na lista de espera.",
   "rsvpQueue.openCheckIn": "Abrir check-in",
   "rsvpQueue.record": "Histórico",
+  "rsvpQueue.remove": "Remover",
+  "rsvpQueue.removeUpcoming": "Remover também dos outros próximos encontros deste grupo",
   "rsvpQueue.reliabilityReport": "Confiabilidade",
   "rsvpQueue.rsvpd": "Confirmou",
   "rsvpQueue.sortBy": "Ordenar por",

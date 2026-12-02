@@ -393,8 +393,10 @@ export const en = {
   "history.action.excused": "Marked excused",
   "history.action.going": "RSVP'd Going",
   "history.action.left_waitlist": "Left the waitlist",
+  "history.action.moved_to_waitlist": "Moved to the waitlist by a Facilitator",
   "history.action.no_show": "Marked no-show",
   "history.action.promoted": "Got a spot from the waitlist",
+  "history.action.removed": "Removed by a Facilitator",
   "history.action.waitlisted": "Joined the waitlist",
   "history.daysBefore": "{days} days before",
   "history.hoursBefore": "{hours}h before",
@@ -622,6 +624,14 @@ export const en = {
   "notifications.meetingToday": "{name} is meeting today.",
   "notifications.confirmAttendanceToday": "Confirm your attendance.",
   "notifications.promotedFacilitator": "You're now a Facilitator of {name}",
+  "notifications.rsvpRemoved": "A Facilitator took you off {name}'s meeting on {date}.",
+  "notifications.rsvpRemovedUpcoming": "A Facilitator took you off {name}'s upcoming meetings.",
+  "notifications.rsvpRemovedWhy":
+    "This opens the space for someone who'll attend. You can RSVP again, or update your RSVP for the weeks you know you'll attend.",
+  "notifications.rsvpWaitlisted":
+    "A Facilitator moved you to the waitlist for {name}'s meeting on {date}.",
+  "notifications.rsvpWaitlistedWhy":
+    "This opens the space for someone who'll attend. You'll get a spot if one opens up, and you can update your RSVP for the weeks you know you'll attend.",
   "notifications.empty": "Nothing here yet.",
   "onboarding.continueTo": "Continue to {name}",
   "onboarding.guideIntro":
@@ -711,6 +721,10 @@ export const en = {
   "rsvpQueue.cancelled": "Cancelled",
   "rsvpQueue.cancelledAt": "Cancelled",
   "rsvpQueue.cancelledLate": "Cancelled · {late} late",
+  "rsvpQueue.confirmMove":
+    "Move {name} to the waitlist? They'll get a message that a Facilitator opened the space for someone who'll attend.",
+  "rsvpQueue.confirmRemove":
+    "Remove {name} from this meeting? They'll get a message that a Facilitator opened the space for someone who'll attend, and that they can RSVP again.",
   "rsvpQueue.facilitatorsNote": "Facilitators always count as going and aren't listed here.",
   "rsvpQueue.firstRsvpd": "First RSVP'd",
   "rsvpQueue.giveSpot": "Give spot",
@@ -721,10 +735,13 @@ export const en = {
   "rsvpQueue.late": "late",
   "rsvpQueue.manualHint": "You choose who gets an open spot.",
   "rsvpQueue.member": "Member",
+  "rsvpQueue.moveToWaitlist": "Move to waitlist",
   "rsvpQueue.noCancelled": "No cancellations.",
   "rsvpQueue.noWaitlist": "Nobody's on the waitlist.",
   "rsvpQueue.openCheckIn": "Open check-in",
   "rsvpQueue.record": "Record",
+  "rsvpQueue.remove": "Remove",
+  "rsvpQueue.removeUpcoming": "Also remove them from this group's other upcoming meetings",
   "rsvpQueue.reliabilityReport": "RSVP reliability",
   "rsvpQueue.rsvpd": "RSVP'd",
   "rsvpQueue.sortBy": "Sort by",

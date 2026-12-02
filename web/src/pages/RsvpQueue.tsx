@@ -5,12 +5,14 @@ import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import { formatStamp, leadText, recordPill } from "../lib/rsvpHistory";
 import { HistoryLegend, HistoryStrip, RecordPill } from "../components/HistoryStrip";
 import { MemberHistoryModal } from "../components/MemberHistoryModal";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Chapter, MeetingWithReviews, MemberHistory, RsvpQueue as Queue } from "../lib/types";
 import { t } from "../i18n";
 import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
 
 type Sort = "risk" | "time" | "name";
+type Person = { userId: string; userName: string };
 
 // How likely someone is to drop out, for "least reliable first".
 function risk(h: MemberHistory): number {
@@ -21,7 +23,10 @@ function risk(h: MemberHistory): number {
 // "RSVPs" tile): going, waitlist and cancelled - each person with their
 // last 8 meetings and record, so a serial late-canceller stands out
 // without anyone having to remember the pattern. Names open the member's
-// full timeline. The API refuses everyone else (requireLeaderOrAdmin).
+// full timeline. Until the meeting starts, a Facilitator can also take
+// someone off the list or move them to the waitlist, to open the spot for
+// someone who'll come - the member is told, and can RSVP again. The API
+// refuses everyone else (requireLeaderOrAdmin).
 export function RsvpQueue() {
   const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
@@ -31,6 +36,11 @@ export function RsvpQueue() {
   const [openMember, setOpenMember] = useState<string | null>(null);
   const [promoting, setPromoting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Who a Remove / Move to waitlist confirmation is open for.
+  const [removing, setRemoving] = useState<Person | null>(null);
+  const [removeUpcoming, setRemoveUpcoming] = useState(false);
+  const [moving, setMoving] = useState<Person | null>(null);
+  const [changing, setChanging] = useState(false);
 
   const load = useCallback(() => {
     if (!chapterId || !date) return;
@@ -75,6 +85,49 @@ export function RsvpQueue() {
       setPromoting(null);
     }
   }
+
+  // Remove (optionally from the group's other upcoming meetings too) or
+  // Move to waitlist, once confirmed.
+  async function handleChange(change: () => Promise<unknown>) {
+    setChanging(true);
+    setError(null);
+    try {
+      await change();
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setChanging(false);
+      setRemoving(null);
+      setMoving(null);
+    }
+  }
+
+  // The lists are the record once the meeting has started.
+  const canManage = Boolean(queue && !queue.started);
+  const busy = promoting !== null || changing;
+  // A row's actions sit one above the other, so the column is only as
+  // wide as its longest label and the table still fits the page.
+  const actionStack: React.CSSProperties = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: 8,
+  };
+  const removeButton = (person: Person) => (
+    <button
+      type="button"
+      className="text-btn"
+      style={{ color: "var(--danger)", textAlign: "right" }}
+      disabled={busy}
+      onClick={() => {
+        setRemoveUpcoming(false);
+        setRemoving(person);
+      }}
+    >
+      {t("rsvpQueue.remove")}
+    </button>
+  );
 
   const tz = chapter?.timezone;
   const capacity = queue?.settings.capacity ?? null;
@@ -188,18 +241,21 @@ export function RsvpQueue() {
                           <td>
                             <RecordPill summary={w.history.summary} />
                           </td>
-                          <td style={{ textAlign: "right" }}>
-                            <button
-                              type="button"
-                              className="btn outline"
-                              style={{ padding: "6px 14px", fontSize: 13 }}
-                              disabled={promoting !== null}
-                              onClick={() => handlePromote(w.userId)}
-                            >
-                              {promoting === w.userId
-                                ? t("common.saving")
-                                : t("rsvpQueue.giveSpot")}
-                            </button>
+                          <td>
+                            <div style={actionStack}>
+                              <button
+                                type="button"
+                                className="btn outline"
+                                style={{ padding: "6px 14px", fontSize: 13, whiteSpace: "nowrap" }}
+                                disabled={busy}
+                                onClick={() => handlePromote(w.userId)}
+                              >
+                                {promoting === w.userId
+                                  ? t("common.saving")
+                                  : t("rsvpQueue.giveSpot")}
+                              </button>
+                              {canManage && removeButton(w)}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -235,6 +291,7 @@ export function RsvpQueue() {
                       <th>{t("rsvpQueue.firstRsvpd")}</th>
                       <th>{t("rsvpQueue.lastMeetings", { count: queue.historyDates.length })}</th>
                       <th>{t("rsvpQueue.record")}</th>
+                      {canManage && <th />}
                     </tr>
                   </thead>
                   <tbody>
@@ -248,6 +305,24 @@ export function RsvpQueue() {
                         <td>
                           <RecordPill summary={g.history.summary} />
                         </td>
+                        {canManage && (
+                          <td>
+                            <div style={actionStack}>
+                              {queue.settings.waitlist && (
+                                <button
+                                  type="button"
+                                  className="text-btn"
+                                  style={{ textAlign: "right" }}
+                                  disabled={busy}
+                                  onClick={() => setMoving(g)}
+                                >
+                                  {t("rsvpQueue.moveToWaitlist")}
+                                </button>
+                              )}
+                              {removeButton(g)}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -302,6 +377,44 @@ export function RsvpQueue() {
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        message={t("rsvpQueue.confirmRemove", { name: removing?.userName ?? "" })}
+        confirmLabel={changing ? t("common.saving") : t("rsvpQueue.remove")}
+        danger
+        busy={changing}
+        onConfirm={() =>
+          removing &&
+          chapterId &&
+          date &&
+          void handleChange(() => api.removeRsvp(chapterId, date, removing.userId, removeUpcoming))
+        }
+        onCancel={() => setRemoving(null)}
+      >
+        <label className="inline-check" style={{ marginBottom: 18 }}>
+          <input
+            type="checkbox"
+            checked={removeUpcoming}
+            disabled={changing}
+            onChange={(e) => setRemoveUpcoming(e.target.checked)}
+          />
+          {t("rsvpQueue.removeUpcoming")}
+        </label>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={moving !== null}
+        message={t("rsvpQueue.confirmMove", { name: moving?.userName ?? "" })}
+        confirmLabel={changing ? t("common.saving") : t("rsvpQueue.moveToWaitlist")}
+        busy={changing}
+        onConfirm={() =>
+          moving &&
+          chapterId &&
+          date &&
+          void handleChange(() => api.moveRsvpToWaitlist(chapterId, date, moving.userId))
+        }
+        onCancel={() => setMoving(null)}
+      />
 
       {openMember && chapterId && (
         <MemberHistoryModal

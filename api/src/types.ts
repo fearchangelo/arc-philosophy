@@ -282,6 +282,10 @@ export type RsvpAction =
   | "waitlisted"
   | "left_waitlist"
   | "promoted"
+  /** A Facilitator took them off the meeting (going or waitlist). */
+  | "removed"
+  /** A Facilitator moved them from going to the waitlist. */
+  | "moved_to_waitlist"
   | "checked_in"
   | "no_show"
   | "excused";
@@ -298,7 +302,8 @@ export interface RsvpLogEntry {
   /** cancelled only: inside that meeting's lateCancelHours. */
   late?: boolean;
   /** Who did it, when it wasn't the member themselves (a Facilitator
-   *  promoting from the waitlist, or checking someone in). */
+   *  promoting from the waitlist, removing or waitlisting someone, or
+   *  checking them in). */
   by?: string;
 }
 
@@ -575,7 +580,11 @@ export type NotificationType =
   | "meeting_today"
   | "meeting_canceled"
   | "meeting_changed"
-  | "waitlist_promoted";
+  | "waitlist_promoted"
+  /** A Facilitator took them off a meeting (link = that meeting) or off
+   *  all of the group's upcoming ones (link = the group's meetings). */
+  | "rsvp_removed"
+  | "rsvp_waitlisted";
 
 export interface Notification {
   id: string;

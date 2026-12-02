@@ -495,7 +495,9 @@ export type NotificationType =
   | "meeting_today"
   | "meeting_canceled"
   | "meeting_changed"
-  | "waitlist_promoted";
+  | "waitlist_promoted"
+  | "rsvp_removed"
+  | "rsvp_waitlisted";
 
 export interface Notification {
   id: string;
@@ -567,6 +569,8 @@ export type RsvpAction =
   | "waitlisted"
   | "left_waitlist"
   | "promoted"
+  | "removed"
+  | "moved_to_waitlist"
   | "checked_in"
   | "no_show"
   | "excused";
@@ -585,6 +589,8 @@ export interface RsvpLogEntry {
 // GET .../meetings/:date/rsvp-queue (RsvpQueue.tsx)
 export interface RsvpQueue {
   settings: RsvpSettings;
+  /** The meeting has started - the lists can't be changed any more. */
+  started: boolean;
   historyDates: string[];
   going: Array<{ userId: string; userName: string; rsvpAt: string; history: MemberHistory }>;
   waitlist: Array<{

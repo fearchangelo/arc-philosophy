@@ -401,8 +401,10 @@ export const de: Messages = {
   "history.action.excused": "Als entschuldigt markiert",
   "history.action.going": "Angemeldet",
   "history.action.left_waitlist": "Warteliste verlassen",
+  "history.action.moved_to_waitlist": "Von der Moderation auf die Warteliste gesetzt",
   "history.action.no_show": "Als nicht erschienen markiert",
   "history.action.promoted": "Platz von der Warteliste bekommen",
+  "history.action.removed": "Von der Moderation entfernt",
   "history.action.waitlisted": "Auf die Warteliste gesetzt",
   "history.daysBefore": "{days} Tage vorher",
   "history.hoursBefore": "{hours} Std. vorher",
@@ -634,6 +636,16 @@ export const de: Messages = {
   "notifications.meetingToday": "{name} trifft sich heute.",
   "notifications.confirmAttendanceToday": "Bestätige deine Teilnahme.",
   "notifications.promotedFacilitator": "Du moderierst jetzt {name}",
+  "notifications.rsvpRemoved":
+    "Die Moderation hat dich vom Treffen von {name} am {date} abgemeldet.",
+  "notifications.rsvpRemovedUpcoming":
+    "Die Moderation hat dich von den kommenden Treffen von {name} abgemeldet.",
+  "notifications.rsvpRemovedWhy":
+    "So wird der Platz für jemanden frei, der teilnimmt. Du kannst dich wieder anmelden oder deine Anmeldung für die Wochen anpassen, in denen du sicher dabei bist.",
+  "notifications.rsvpWaitlisted":
+    "Die Moderation hat dich für das Treffen von {name} am {date} auf die Warteliste gesetzt.",
+  "notifications.rsvpWaitlistedWhy":
+    "So wird der Platz für jemanden frei, der teilnimmt. Du bekommst einen Platz, sobald einer frei wird, und kannst deine Anmeldung für die Wochen anpassen, in denen du sicher dabei bist.",
   "notifications.empty": "Hier ist noch nichts.",
   "onboarding.continueTo": "Weiter zu {name}",
   "onboarding.guideIntro":
@@ -726,6 +738,10 @@ export const de: Messages = {
   "rsvpQueue.cancelled": "Abgesagt",
   "rsvpQueue.cancelledAt": "Abgesagt",
   "rsvpQueue.cancelledLate": "Abgesagt · {late} spät",
+  "rsvpQueue.confirmMove":
+    "{name} auf die Warteliste setzen? Das Mitglied erhält eine Nachricht, dass die Moderation den Platz für jemanden freigemacht hat, der teilnimmt.",
+  "rsvpQueue.confirmRemove":
+    "{name} von diesem Treffen entfernen? Das Mitglied erhält eine Nachricht, dass die Moderation den Platz für jemanden freigemacht hat, der teilnimmt, und dass es sich wieder anmelden kann.",
   "rsvpQueue.facilitatorsNote":
     "Moderatoren zählen immer als angemeldet und stehen nicht in dieser Liste.",
   "rsvpQueue.firstRsvpd": "Erste Anmeldung",
@@ -737,10 +753,13 @@ export const de: Messages = {
   "rsvpQueue.late": "spät",
   "rsvpQueue.manualHint": "Du wählst, wer einen freien Platz bekommt.",
   "rsvpQueue.member": "Mitglied",
+  "rsvpQueue.moveToWaitlist": "Auf die Warteliste",
   "rsvpQueue.noCancelled": "Keine Absagen.",
   "rsvpQueue.noWaitlist": "Niemand auf der Warteliste.",
   "rsvpQueue.openCheckIn": "Check-in öffnen",
   "rsvpQueue.record": "Bilanz",
+  "rsvpQueue.remove": "Entfernen",
+  "rsvpQueue.removeUpcoming": "Auch von den anderen kommenden Treffen dieser Gruppe entfernen",
   "rsvpQueue.reliabilityReport": "Zuverlässigkeit",
   "rsvpQueue.rsvpd": "Angemeldet",
   "rsvpQueue.sortBy": "Sortieren nach",

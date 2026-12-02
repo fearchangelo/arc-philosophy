@@ -113,6 +113,12 @@ Everything a Member can do in their own group, plus:
   the RSVP list and a per-group reliability report with CSV export.
   Members never see their own record. History starts when this shipped
   (2026-10); nothing before it was kept.
+- Until a meeting starts, a Facilitator can take a member off its RSVP
+  list or waitlist (optionally off all the group's upcoming meetings too),
+  or move someone who's going to the waitlist. The member gets a
+  notification saying a Facilitator opened the space for someone who'll
+  attend and that they can RSVP again. Neither counts against the
+  member's reliability record.
 - Each group keeps a list of saved locations (name + address) that
   meeting, series and default-address fields pick from. A meeting copies
   the address, so editing or removing a saved location never changes

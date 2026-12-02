@@ -392,8 +392,10 @@ export const ja: Messages = {
   "history.action.excused": "欠席連絡ありとして記録",
   "history.action.going": "参加表明",
   "history.action.left_waitlist": "キャンセル待ちを取り消し",
+  "history.action.moved_to_waitlist": "ファシリテーターがキャンセル待ちへ移動",
   "history.action.no_show": "無断欠席として記録",
   "history.action.promoted": "キャンセル待ちから繰り上げ",
+  "history.action.removed": "ファシリテーターが外しました",
   "history.action.waitlisted": "キャンセル待ちに登録",
   "history.daysBefore": "{days}日前",
   "history.hoursBefore": "{hours}時間前",
@@ -622,6 +624,16 @@ export const ja: Messages = {
   "notifications.meetingToday": "{name}は今日集まります。",
   "notifications.confirmAttendanceToday": "参加を確定しましょう。",
   "notifications.promotedFacilitator": "{name}のファシリテーターになりました",
+  "notifications.rsvpRemoved":
+    "ファシリテーターが、{name}の{date}のミートアップからあなたを外しました。",
+  "notifications.rsvpRemovedUpcoming":
+    "ファシリテーターが、{name}の今後のミートアップからあなたを外しました。",
+  "notifications.rsvpRemovedWhy":
+    "実際に参加する人のために席を空けるためです。もう一度参加表明するか、確実に参加できる週だけ参加表明を更新してください。",
+  "notifications.rsvpWaitlisted":
+    "ファシリテーターが、{name}の{date}のミートアップであなたをキャンセル待ちへ移動しました。",
+  "notifications.rsvpWaitlistedWhy":
+    "実際に参加する人のために席を空けるためです。席が空けば繰り上がります。確実に参加できる週だけ参加表明を更新することもできます。",
   "notifications.empty": "まだ何もありません。",
   "onboarding.continueTo": "{name}へ進む",
   "onboarding.guideIntro":
@@ -713,6 +725,10 @@ export const ja: Messages = {
   "rsvpQueue.cancelled": "キャンセル",
   "rsvpQueue.cancelledAt": "キャンセル",
   "rsvpQueue.cancelledLate": "キャンセル · 直前{late}件",
+  "rsvpQueue.confirmMove":
+    "{name}さんをキャンセル待ちへ移動しますか？実際に参加する人のためにファシリテーターが席を空けたことがメッセージで伝えられます。",
+  "rsvpQueue.confirmRemove":
+    "{name}さんをこのミートアップから外しますか？実際に参加する人のためにファシリテーターが席を空けたこと、もう一度参加表明できることがメッセージで伝えられます。",
   "rsvpQueue.facilitatorsNote": "ファシリテーターは常に参加扱いで、ここには表示されません。",
   "rsvpQueue.firstRsvpd": "最初の参加表明",
   "rsvpQueue.giveSpot": "席を渡す",
@@ -723,10 +739,13 @@ export const ja: Messages = {
   "rsvpQueue.late": "直前",
   "rsvpQueue.manualHint": "空いた席を誰に渡すかはあなたが選びます。",
   "rsvpQueue.member": "メンバー",
+  "rsvpQueue.moveToWaitlist": "キャンセル待ちへ移動",
   "rsvpQueue.noCancelled": "キャンセルはありません。",
   "rsvpQueue.noWaitlist": "キャンセル待ちはいません。",
   "rsvpQueue.openCheckIn": "チェックインを開く",
   "rsvpQueue.record": "実績",
+  "rsvpQueue.remove": "外す",
+  "rsvpQueue.removeUpcoming": "このグループの今後のミートアップからも外す",
   "rsvpQueue.reliabilityReport": "参加の信頼度",
   "rsvpQueue.rsvpd": "参加表明",
   "rsvpQueue.sortBy": "並び替え",

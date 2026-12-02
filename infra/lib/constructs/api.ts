@@ -296,6 +296,14 @@ export class PhilosophyApi extends Construct {
         path: "/chapters/{chapterId}/meetings/{date}/waitlist/{userId}/promote",
         methods: [apigwv2.HttpMethod.POST],
       },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/rsvps/{userId}",
+        methods: [apigwv2.HttpMethod.DELETE],
+      },
+      {
+        path: "/chapters/{chapterId}/meetings/{date}/rsvps/{userId}/waitlist",
+        methods: [apigwv2.HttpMethod.POST],
+      },
       { path: "/chapters/{chapterId}/meetings/{date}/check-in", methods: [apigwv2.HttpMethod.GET] },
       {
         path: "/chapters/{chapterId}/meetings/{date}/check-in/{userId}",

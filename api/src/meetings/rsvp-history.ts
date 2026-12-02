@@ -62,6 +62,8 @@ const RSVP_STATE_ACTIONS = new Set([
   "waitlisted",
   "left_waitlist",
   "promoted",
+  "removed",
+  "moved_to_waitlist",
 ]);
 
 export function outcomeFor(
@@ -75,7 +77,16 @@ export function outcomeFor(
   if (checkIn?.status === "excused") return "excused";
   const last = [...logs].reverse().find((l) => RSVP_STATE_ACTIONS.has(l.action));
   if (last?.action === "cancelled") return last.late ? "late_cancel" : "cancelled";
-  if (last?.action === "waitlisted" || last?.action === "left_waitlist") return "waitlist";
+  // A Facilitator took them off: not their cancellation, so it leaves no
+  // mark on their record.
+  if (last?.action === "removed") return "none";
+  if (
+    last?.action === "waitlisted" ||
+    last?.action === "left_waitlist" ||
+    last?.action === "moved_to_waitlist"
+  ) {
+    return "waitlist";
+  }
   if (last || currentlyGoing) return meeting.started ? "rsvped" : "going";
   return "none";
 }

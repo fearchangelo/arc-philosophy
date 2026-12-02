@@ -35,6 +35,21 @@ export function historyFor(history: attendance.ChapterHistory, memberId: string)
   return { outcomes, summary: summarize(outcomes), pattern: null };
 }
 
+// For the routes that change who's on a meeting's RSVP list: the meeting
+// has to exist and not have started - after that the list is the record
+// of who said they'd come.
+async function upcomingMeetingContext(
+  chapterId: string,
+  date: string,
+): Promise<attendance.MeetingContext> {
+  const ctx = await attendance.meetingContext(chapterId, date);
+  if (!ctx) throw new HttpError(404, "Meeting not found");
+  if (hasMeetingStarted(date, ctx.meeting.time, ctx.timeZone)) {
+    throw new HttpError(400, "This meeting has already started");
+  }
+  return ctx;
+}
+
 export const routes: RouteTable = {
   "GET /chapters/{chapterId}/meetings/{date}/rsvp-queue": async ({ claims, userId, p }) => {
     // RsvpQueue.tsx - who's going, who's waiting and who cancelled
@@ -56,6 +71,8 @@ export const routes: RouteTable = {
       .filter((id) => !goingIds.has(id) && !waitingIds.has(id))
       .map((id) => {
         const mine = meetingLogs.filter((l) => l.userId === id);
+        // Taken off by a Facilitator since: not a cancellation of theirs.
+        if (mine[mine.length - 1]?.action === "removed") return null;
         const last = [...mine].reverse().find((l) => l.action === "cancelled");
         return last
           ? {
@@ -73,6 +90,9 @@ export const routes: RouteTable = {
       .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
     return json(200, {
       settings: ctx.settings,
+      // Once it has started the lists are history - no more removing or
+      // moving people (the routes below refuse too).
+      started: hasMeetingStarted(p.date!, ctx.meeting.time, ctx.timeZone),
       historyDates: history.meetings.map((m) => m.date),
       going: goingRsvps
         .map((r) => ({
@@ -110,6 +130,61 @@ export const routes: RouteTable = {
       400,
     );
     await audit.record(userId, "meeting.waitlist.promote", `${p.chapterId}:${p.date}:${p.userId}`);
+    return json(204, {});
+  },
+
+  "DELETE /chapters/{chapterId}/meetings/{date}/rsvps/{userId}": async ({
+    claims,
+    userId,
+    p,
+    q,
+  }) => {
+    // RsvpQueue.tsx's "Remove" - a Facilitator takes someone off the
+    // meeting (their RSVP, or their place on the waitlist) to open the
+    // spot for someone who'll come. ?upcoming=1 also takes them off every
+    // other upcoming meeting of the group. The member is told, and can
+    // RSVP again.
+    await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+    const ctx = await upcomingMeetingContext(p.chapterId!, p.date!);
+    const had = await attendance.removeFromMeeting(p.chapterId!, p.date!, p.userId!, userId, ctx);
+    if (!had) throw new HttpError(404, "That member isn't on this meeting's RSVP list");
+    const removedDates = [p.date!];
+    if (q.upcoming === "1") {
+      removedDates.push(
+        ...(await attendance.removeFromUpcomingMeetings(
+          p.chapterId!,
+          p.userId!,
+          userId,
+          ctx.timeZone,
+        )),
+      );
+    }
+    await audit.record(
+      userId,
+      q.upcoming === "1" ? "meeting.rsvp.remove-upcoming" : "meeting.rsvp.remove",
+      `${p.chapterId}:${p.date}:${p.userId}`,
+    );
+    await attendance.notifyRemovedFromMeetings(p.chapterId!, p.userId!, removedDates);
+    return json(200, { removedDates });
+  },
+
+  "POST /chapters/{chapterId}/meetings/{date}/rsvps/{userId}/waitlist": async ({
+    claims,
+    userId,
+    p,
+  }) => {
+    // RsvpQueue.tsx's "Move to waitlist" - from going to the back of the
+    // line. Only where the meeting has a waitlist at all.
+    await requireLeaderOrAdmin(claims, p.chapterId!, userId);
+    const ctx = await upcomingMeetingContext(p.chapterId!, p.date!);
+    if (!ctx.settings.waitlist) {
+      throw new HttpError(400, "This meeting doesn't have a waitlist");
+    }
+    if (!(await attendance.moveToWaitlist(p.chapterId!, p.date!, p.userId!, userId, ctx))) {
+      throw new HttpError(404, "That member isn't going to this meeting");
+    }
+    await audit.record(userId, "meeting.rsvp.waitlist", `${p.chapterId}:${p.date}:${p.userId}`);
+    await attendance.notifyMovedToWaitlist(p.chapterId!, p.userId!, p.date!);
     return json(204, {});
   },
 

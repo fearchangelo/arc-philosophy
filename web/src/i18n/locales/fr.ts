@@ -402,8 +402,10 @@ export const fr: Messages = {
   "history.action.excused": "Signalé excusé",
   "history.action.going": "S'est inscrit",
   "history.action.left_waitlist": "A quitté la liste d'attente",
+  "history.action.moved_to_waitlist": "Mis en liste d'attente par un animateur",
   "history.action.no_show": "Signalé absent",
   "history.action.promoted": "A obtenu une place depuis la liste d'attente",
+  "history.action.removed": "Retiré par un animateur",
   "history.action.waitlisted": "A rejoint la liste d'attente",
   "history.daysBefore": "{days} jours avant",
   "history.hoursBefore": "{hours} h avant",
@@ -637,6 +639,15 @@ export const fr: Messages = {
   "notifications.meetingToday": "{name} se réunit aujourd'hui.",
   "notifications.confirmAttendanceToday": "Confirmez votre présence.",
   "notifications.promotedFacilitator": "Vous êtes maintenant Animateur de {name}",
+  "notifications.rsvpRemoved": "Un animateur vous a retiré de la rencontre de {name} du {date}.",
+  "notifications.rsvpRemovedUpcoming":
+    "Un animateur vous a retiré des prochaines rencontres de {name}.",
+  "notifications.rsvpRemovedWhy":
+    "Cela libère la place pour quelqu'un qui viendra. Vous pouvez vous réinscrire, ou mettre à jour votre inscription pour les semaines où vous savez que vous viendrez.",
+  "notifications.rsvpWaitlisted":
+    "Un animateur vous a placé sur la liste d'attente de la rencontre de {name} du {date}.",
+  "notifications.rsvpWaitlistedWhy":
+    "Cela libère la place pour quelqu'un qui viendra. Vous aurez une place si l'une se libère, et vous pouvez mettre à jour votre inscription pour les semaines où vous savez que vous viendrez.",
   "notifications.empty": "Rien pour l'instant.",
   "onboarding.continueTo": "Continuer vers {name}",
   "onboarding.guideIntro":
@@ -729,6 +740,10 @@ export const fr: Messages = {
   "rsvpQueue.cancelled": "Annulés",
   "rsvpQueue.cancelledAt": "Annulé",
   "rsvpQueue.cancelledLate": "Annulés · {late} tardives",
+  "rsvpQueue.confirmMove":
+    "Mettre {name} en liste d'attente ? Cette personne recevra un message indiquant qu'un animateur a libéré la place pour quelqu'un qui viendra.",
+  "rsvpQueue.confirmRemove":
+    "Retirer {name} de cette rencontre ? Cette personne recevra un message indiquant qu'un animateur a libéré la place pour quelqu'un qui viendra, et qu'elle peut se réinscrire.",
   "rsvpQueue.facilitatorsNote":
     "Les animateurs comptent toujours comme présents et ne figurent pas ici.",
   "rsvpQueue.firstRsvpd": "Première inscription",
@@ -740,10 +755,13 @@ export const fr: Messages = {
   "rsvpQueue.late": "tardive",
   "rsvpQueue.manualHint": "Vous choisissez qui obtient une place libérée.",
   "rsvpQueue.member": "Membre",
+  "rsvpQueue.moveToWaitlist": "Mettre en liste d'attente",
   "rsvpQueue.noCancelled": "Aucune annulation.",
   "rsvpQueue.noWaitlist": "Personne sur la liste d'attente.",
   "rsvpQueue.openCheckIn": "Ouvrir l'appel",
   "rsvpQueue.record": "Bilan",
+  "rsvpQueue.remove": "Retirer",
+  "rsvpQueue.removeUpcoming": "La retirer aussi des autres rencontres à venir de ce groupe",
   "rsvpQueue.reliabilityReport": "Fiabilité",
   "rsvpQueue.rsvpd": "Inscrit",
   "rsvpQueue.sortBy": "Trier par",

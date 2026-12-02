@@ -52,6 +52,21 @@ describe("outcomeFor", () => {
     expect(outcomeFor(past, [log({ action: "waitlisted" })], undefined, false)).toBe("waitlist");
     expect(outcomeFor(past, [], undefined, false)).toBe("none");
   });
+
+  it("leaves no mark when a Facilitator took them off", () => {
+    expect(outcomeFor(past, [log({}), log({ action: "removed" })], undefined, false)).toBe("none");
+    // ...even after an earlier late cancel of their own, since they'd RSVP'd again.
+    const logs = [
+      log({}),
+      log({ action: "cancelled", late: true }),
+      log({ action: "going" }),
+      log({ action: "removed" }),
+    ];
+    expect(outcomeFor(past, logs, undefined, false)).toBe("none");
+    expect(
+      outcomeFor(past, [log({}), log({ action: "moved_to_waitlist" })], undefined, false),
+    ).toBe("waitlist");
+  });
 });
 
 describe("summarize", () => {

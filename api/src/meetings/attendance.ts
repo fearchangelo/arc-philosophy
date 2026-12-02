@@ -1,7 +1,7 @@
 import * as chapters from "../chapters/repo.js";
 import * as membership from "../chapters/membership-repo.js";
 import * as notifications from "../notifications/repo.js";
-import { hasMeetingStarted } from "../lib/timezone.js";
+import { hasMeetingStarted, localDateIn } from "../lib/timezone.js";
 import * as meetings from "./repo.js";
 import * as tracking from "./rsvp-tracking.js";
 import { buildHistories, type HistoryMeeting, type MemberHistory } from "./rsvp-history.js";
@@ -133,7 +133,14 @@ export async function promoteFromWaitlist(
 // the first person in line - but only while RSVPs are still open, so a
 // late Saturday dropout doesn't drag someone in who's long made other
 // plans (the Facilitator can still hand it out by hand).
-export async function fillOpenSpot(chapterId: string, date: string, ctx: MeetingContext) {
+// `skipUserId`: someone a Facilitator just moved to the waitlist - the
+// spot they left isn't handed straight back to them.
+export async function fillOpenSpot(
+  chapterId: string,
+  date: string,
+  ctx: MeetingContext,
+  skipUserId?: string,
+) {
   const { settings, meeting, timeZone } = ctx;
   if (!settings.waitlist || !settings.autoPromote || settings.capacity === null) return;
   if (hasMeetingStarted(meeting.date, meeting.time, timeZone)) return;
@@ -142,10 +149,148 @@ export async function fillOpenSpot(chapterId: string, date: string, ctx: Meeting
     meetings.listGoingMemberRsvps(chapterId, date),
     tracking.listWaitlist(chapterId, date),
   ]);
-  const next = waitlist[0];
+  const next = waitlist.find((w) => w.userId !== skipUserId);
   if (next && going.length < settings.capacity) {
     await promoteFromWaitlist(chapterId, date, next.userId, ctx);
   }
+}
+
+// A Facilitator/Admin taking a member off a meeting - their RSVP, or
+// their place on the waitlist. Logged as "removed", never "cancelled": it
+// isn't the member's own cancellation, so it doesn't count against their
+// record (rsvp-history.ts). A freed spot goes to the waitlist when
+// auto-promotion is on. Returns what they had, null when nothing (a
+// Facilitator's implicit RSVP isn't an item and can't be removed).
+export async function removeFromMeeting(
+  chapterId: string,
+  date: string,
+  userId: string,
+  by: string,
+  ctx?: MeetingContext,
+): Promise<"going" | "waitlist" | null> {
+  const context = ctx ?? (await meetingContext(chapterId, date));
+  const log = () =>
+    tracking.logRsvpEvent({
+      chapterId,
+      date,
+      userId,
+      action: "removed",
+      at: new Date().toISOString(),
+      hoursBefore: hoursBefore(context),
+      by,
+    });
+  if (await tracking.getWaitlistEntry(chapterId, date, userId)) {
+    await tracking.leaveWaitlist(chapterId, date, userId);
+    await log();
+    return "waitlist";
+  }
+  const rsvp = await meetings.getRsvp(chapterId, date, userId);
+  if (!rsvp || rsvp.facilitator) return null;
+  await meetings.cancelRsvp(chapterId, date, userId);
+  await log();
+  if (context) await fillOpenSpot(chapterId, date, context);
+  return "going";
+}
+
+// The same, for every meeting of the group that hasn't started yet - one
+// Query finds where they're going or waiting (meetings/repo.ts's
+// listMeetingSiblingsInRange). Returns the dates they were taken off.
+export async function removeFromUpcomingMeetings(
+  chapterId: string,
+  userId: string,
+  by: string,
+  timeZone: string,
+): Promise<string[]> {
+  const siblings = await meetings.listMeetingSiblingsInRange(
+    chapterId,
+    localDateIn(timeZone),
+    "9999-12-31",
+  );
+  const dates = [
+    ...new Set(
+      [...siblings.rsvps, ...siblings.waitlist]
+        .filter((r) => r.userId === userId)
+        .map((r) => r.date),
+    ),
+  ].sort();
+  const removed: string[] = [];
+  for (const date of dates) {
+    const ctx = await meetingContext(chapterId, date);
+    if (ctx && hasMeetingStarted(date, ctx.meeting.time, ctx.timeZone)) continue;
+    if (await removeFromMeeting(chapterId, date, userId, by, ctx)) removed.push(date);
+  }
+  return removed;
+}
+
+// A Facilitator/Admin moving someone who's going to the back of the
+// waitlist. False when they weren't going (or are a Facilitator).
+export async function moveToWaitlist(
+  chapterId: string,
+  date: string,
+  userId: string,
+  by: string,
+  ctx: MeetingContext,
+): Promise<boolean> {
+  const rsvp = await meetings.getRsvp(chapterId, date, userId);
+  if (!rsvp || rsvp.facilitator) return false;
+  await meetings.cancelRsvp(chapterId, date, userId);
+  await tracking.joinWaitlist(chapterId, date, userId);
+  await tracking.logRsvpEvent({
+    chapterId,
+    date,
+    userId,
+    action: "moved_to_waitlist",
+    at: new Date().toISOString(),
+    hoursBefore: hoursBefore(ctx),
+    by,
+  });
+  await fillOpenSpot(chapterId, date, ctx, userId);
+  return true;
+}
+
+// What the member is told (in-app and push) when a Facilitator takes them
+// off, or moves them to the waitlist. `dates` is what they were taken off
+// - more than one means "this group's upcoming meetings", and the link
+// goes to the group's meetings instead, where they can RSVP again week
+// by week. The web app shows its own translated wording for these types
+// (Notifications.tsx); this English text is the push.
+const RSVP_AGAIN =
+  "This opens the space for someone who'll attend. You can RSVP again, or update your RSVP for the weeks you know you'll attend.";
+
+export async function notifyRemovedFromMeetings(
+  chapterId: string,
+  userId: string,
+  dates: string[],
+): Promise<void> {
+  if (dates.length === 0) return;
+  const name = (await chapters.getChapter(chapterId))?.name ?? "your group";
+  const several = dates.length > 1;
+  await notifications.createNotification({
+    userId,
+    type: "rsvp_removed",
+    title: several
+      ? `A facilitator took you off ${name}'s upcoming meetings`
+      : `A facilitator took you off ${name}'s meeting on ${dates[0]}`,
+    body: RSVP_AGAIN,
+    link: several
+      ? `/chapters/${chapterId}/meetings`
+      : `/chapters/${chapterId}/meetings/${dates[0]}`,
+  });
+}
+
+export async function notifyMovedToWaitlist(
+  chapterId: string,
+  userId: string,
+  date: string,
+): Promise<void> {
+  const name = (await chapters.getChapter(chapterId))?.name ?? "your group";
+  await notifications.createNotification({
+    userId,
+    type: "rsvp_waitlisted",
+    title: `A facilitator moved you to the waitlist for ${name}'s meeting on ${date}`,
+    body: "This opens the space for someone who'll attend. You'll get a spot if one opens up, and you can update your RSVP for the weeks you know you'll attend.",
+    link: `/chapters/${chapterId}/meetings/${date}`,
+  });
 }
 
 export interface ChapterHistory {

@@ -431,6 +431,17 @@ export const api = {
     request<void>(`/chapters/${chapterId}/meetings/${date}/waitlist/${userId}/promote`, {
       method: "POST",
     }),
+  /** A Facilitator takes someone off the meeting (RSVP or waitlist);
+   *  `upcoming` also takes them off the group's other upcoming meetings. */
+  removeRsvp: (chapterId: string, date: string, userId: string, upcoming = false) =>
+    request<{ removedDates: string[] }>(
+      `/chapters/${chapterId}/meetings/${date}/rsvps/${userId}${upcoming ? "?upcoming=1" : ""}`,
+      { method: "DELETE" },
+    ),
+  moveRsvpToWaitlist: (chapterId: string, date: string, userId: string) =>
+    request<void>(`/chapters/${chapterId}/meetings/${date}/rsvps/${userId}/waitlist`, {
+      method: "POST",
+    }),
   getCheckIn: (chapterId: string, date: string) =>
     request<CheckInData>(`/chapters/${chapterId}/meetings/${date}/check-in`),
   setCheckedIn: (chapterId: string, date: string, userId: string, here: boolean) =>

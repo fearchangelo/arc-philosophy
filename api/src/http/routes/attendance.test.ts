@@ -34,6 +34,7 @@ import {
   resetRouteMocks,
   membershipFixture,
   chapterFixture,
+  noSiblings,
 } from "./test-setup.js";
 
 beforeEach(resetRouteMocks);
@@ -358,5 +359,192 @@ describe("spots, waitlist and RSVP history", () => {
       }),
     );
     expect(notifications.createNotification).not.toHaveBeenCalled();
+  });
+  describe("a Facilitator managing the RSVP list", () => {
+    const remove = "DELETE /chapters/{chapterId}/meetings/{date}/rsvps/{userId}";
+    const toWaitlist = "POST /chapters/{chapterId}/meetings/{date}/rsvps/{userId}/waitlist";
+    const params = { ...pathParameters, userId: "u2" };
+    const going = { chapterId: "c1", date: "2026-10-17", userId: "u2", rsvpAt: "x" };
+    const asFacilitator = () =>
+      vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+
+    it("refuses a plain Member", async () => {
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);
+      for (const routeKey of [remove, toWaitlist]) {
+        const res = await handler(
+          makeEvent({ routeKey, claims: asMember, pathParameters: params }),
+        );
+        expect(res.statusCode).toBe(403);
+      }
+      expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+    });
+
+    it("removes an RSVP, tells the member, and doesn't log it as their cancellation", async () => {
+      asFacilitator();
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+
+      const res = await handler(
+        makeEvent({ routeKey: remove, claims: asMember, pathParameters: params }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body ?? "{}")).toEqual({ removedDates: ["2026-10-17"] });
+      expect(meetings.cancelRsvp).toHaveBeenCalledWith("c1", "2026-10-17", "u2");
+      expect(tracking.logRsvpEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "removed", userId: "u2", by: "member1" }),
+      );
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "u2",
+          type: "rsvp_removed",
+          link: "/chapters/c1/meetings/2026-10-17",
+        }),
+      );
+    });
+
+    it("removes someone from the waitlist", async () => {
+      asFacilitator();
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);
+      vi.mocked(tracking.getWaitlistEntry).mockResolvedValue({ userId: "u2" } as never);
+
+      const res = await handler(
+        makeEvent({ routeKey: remove, claims: asMember, pathParameters: params }),
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(tracking.leaveWaitlist).toHaveBeenCalledWith("c1", "2026-10-17", "u2");
+      expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "u2", type: "rsvp_removed" }),
+      );
+    });
+
+    it("hands the freed spot to the next in line when auto-promotion is on", async () => {
+      asFacilitator();
+      withSettings({ capacity: 2, waitlist: true, autoPromote: true });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+      vi.mocked(meetings.listGoingMemberRsvps).mockResolvedValue([{}] as never);
+      vi.mocked(tracking.listWaitlist).mockResolvedValue([
+        { chapterId: "c1", date: "2026-10-17", userId: "next1", joinedAt: "x" },
+      ]);
+
+      await handler(makeEvent({ routeKey: remove, claims: asMember, pathParameters: params }));
+
+      expect(meetings.rsvp).toHaveBeenCalledWith("c1", "2026-10-17", "next1");
+    });
+
+    it("with ?upcoming=1 also takes them off the group's other upcoming meetings", async () => {
+      asFacilitator();
+      vi.mocked(meetings.getMeetingOrVirtual).mockImplementation(
+        async (_c, date) => ({ ...meeting, date }) as never,
+      );
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+      vi.mocked(meetings.listMeetingSiblingsInRange).mockResolvedValue({
+        ...noSiblings(),
+        rsvps: [
+          { ...going, date: "2026-10-24" },
+          { ...going, date: "2026-10-31", userId: "someone-else" },
+        ],
+        waitlist: [{ chapterId: "c1", date: "2026-11-07", userId: "u2", joinedAt: "x" }],
+      });
+
+      const res = await handler(
+        makeEvent({
+          routeKey: remove,
+          claims: asMember,
+          pathParameters: params,
+          queryStringParameters: { upcoming: "1" },
+        }),
+      );
+
+      expect(JSON.parse(res.body ?? "{}")).toEqual({
+        removedDates: ["2026-10-17", "2026-10-24", "2026-11-07"],
+      });
+      expect(meetings.cancelRsvp).not.toHaveBeenCalledWith("c1", "2026-10-31", expect.anything());
+      // One message for all of it, pointing at the group's meetings.
+      expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "rsvp_removed", link: "/chapters/c1/meetings" }),
+      );
+    });
+
+    it("answers 404 for someone who isn't on the list, and never removes a Facilitator", async () => {
+      asFacilitator();
+      vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);
+      const missing = await handler(
+        makeEvent({ routeKey: remove, claims: asMember, pathParameters: params }),
+      );
+      expect(missing.statusCode).toBe(404);
+
+      vi.mocked(meetings.getRsvp).mockResolvedValue({ ...going, facilitator: true });
+      const facilitator = await handler(
+        makeEvent({ routeKey: remove, claims: asMember, pathParameters: params }),
+      );
+      expect(facilitator.statusCode).toBe(404);
+      expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+      expect(notifications.createNotification).not.toHaveBeenCalled();
+    });
+
+    it("leaves a meeting that has already started alone", async () => {
+      vi.setSystemTime(new Date("2026-10-17T15:00:00Z"));
+      asFacilitator();
+      withSettings({ capacity: 2, waitlist: true });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+      for (const routeKey of [remove, toWaitlist]) {
+        const res = await handler(
+          makeEvent({ routeKey, claims: asMember, pathParameters: params }),
+        );
+        expect(res.statusCode).toBe(400);
+      }
+      expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+    });
+
+    it("moves someone going to the back of the waitlist and tells them", async () => {
+      asFacilitator();
+      withSettings({ capacity: 2, waitlist: true });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+
+      const res = await handler(
+        makeEvent({ routeKey: toWaitlist, claims: asMember, pathParameters: params }),
+      );
+
+      expect(res.statusCode).toBe(204);
+      expect(meetings.cancelRsvp).toHaveBeenCalledWith("c1", "2026-10-17", "u2");
+      expect(tracking.joinWaitlist).toHaveBeenCalledWith("c1", "2026-10-17", "u2");
+      expect(tracking.logRsvpEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "moved_to_waitlist", userId: "u2", by: "member1" }),
+      );
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "u2", type: "rsvp_waitlisted" }),
+      );
+    });
+
+    it("doesn't hand the spot straight back to the person it just moved", async () => {
+      asFacilitator();
+      withSettings({ capacity: 2, waitlist: true, autoPromote: true });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+      vi.mocked(meetings.listGoingMemberRsvps).mockResolvedValue([{}] as never);
+      vi.mocked(tracking.listWaitlist).mockResolvedValue([
+        { chapterId: "c1", date: "2026-10-17", userId: "u2", joinedAt: "x" },
+      ]);
+
+      await handler(makeEvent({ routeKey: toWaitlist, claims: asMember, pathParameters: params }));
+
+      expect(meetings.rsvp).not.toHaveBeenCalled();
+    });
+
+    it("only moves to a waitlist the meeting actually has", async () => {
+      asFacilitator();
+      withSettings({ capacity: 2 });
+      vi.mocked(meetings.getRsvp).mockResolvedValue(going);
+
+      const res = await handler(
+        makeEvent({ routeKey: toWaitlist, claims: asMember, pathParameters: params }),
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(meetings.cancelRsvp).not.toHaveBeenCalled();
+    });
   });
 });

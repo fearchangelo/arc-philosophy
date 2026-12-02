@@ -396,8 +396,10 @@ export const es: Messages = {
   "history.action.excused": "Marcado como justificado",
   "history.action.going": "Se inscribió",
   "history.action.left_waitlist": "Salió de la lista de espera",
+  "history.action.moved_to_waitlist": "Pasado a la lista de espera por un facilitador",
   "history.action.no_show": "Marcado como ausente",
   "history.action.promoted": "Obtuvo plaza desde la lista de espera",
+  "history.action.removed": "Quitado por un facilitador",
   "history.action.waitlisted": "Entró en la lista de espera",
   "history.daysBefore": "{days} días antes",
   "history.hoursBefore": "{hours}h antes",
@@ -627,6 +629,15 @@ export const es: Messages = {
   "notifications.meetingToday": "{name} se reúne hoy.",
   "notifications.confirmAttendanceToday": "Confirma tu asistencia.",
   "notifications.promotedFacilitator": "Ahora eres Facilitador de {name}",
+  "notifications.rsvpRemoved": "Un facilitador te quitó del encuentro de {name} del {date}.",
+  "notifications.rsvpRemovedUpcoming":
+    "Un facilitador te quitó de los próximos encuentros de {name}.",
+  "notifications.rsvpRemovedWhy":
+    "Así queda la plaza libre para alguien que asistirá. Puedes volver a inscribirte, o actualizar tu inscripción para las semanas en que sepas que vas a asistir.",
+  "notifications.rsvpWaitlisted":
+    "Un facilitador te pasó a la lista de espera del encuentro de {name} del {date}.",
+  "notifications.rsvpWaitlistedWhy":
+    "Así queda la plaza libre para alguien que asistirá. Tendrás plaza si se libera alguna, y puedes actualizar tu inscripción para las semanas en que sepas que vas a asistir.",
   "notifications.empty": "Aún no hay nada aquí.",
   "onboarding.continueTo": "Continuar a {name}",
   "onboarding.guideIntro":
@@ -718,6 +729,10 @@ export const es: Messages = {
   "rsvpQueue.cancelled": "Cancelaron",
   "rsvpQueue.cancelledAt": "Canceló",
   "rsvpQueue.cancelledLate": "Cancelaron · {late} tarde",
+  "rsvpQueue.confirmMove":
+    "¿Pasar a {name} a la lista de espera? Recibirá un mensaje diciendo que un facilitador liberó la plaza para alguien que asistirá.",
+  "rsvpQueue.confirmRemove":
+    "¿Quitar a {name} de este encuentro? Recibirá un mensaje diciendo que un facilitador liberó la plaza para alguien que asistirá, y que puede volver a inscribirse.",
   "rsvpQueue.facilitatorsNote":
     "Los facilitadores siempre cuentan como asistentes y no aparecen aquí.",
   "rsvpQueue.firstRsvpd": "Primera inscripción",
@@ -729,10 +744,13 @@ export const es: Messages = {
   "rsvpQueue.late": "tarde",
   "rsvpQueue.manualHint": "Tú eliges quién recibe cada plaza libre.",
   "rsvpQueue.member": "Miembro",
+  "rsvpQueue.moveToWaitlist": "Pasar a lista de espera",
   "rsvpQueue.noCancelled": "Sin cancelaciones.",
   "rsvpQueue.noWaitlist": "No hay nadie en la lista de espera.",
   "rsvpQueue.openCheckIn": "Abrir asistencia",
   "rsvpQueue.record": "Historial",
+  "rsvpQueue.remove": "Quitar",
+  "rsvpQueue.removeUpcoming": "Quitarle también de los demás próximos encuentros de este grupo",
   "rsvpQueue.reliabilityReport": "Fiabilidad",
   "rsvpQueue.rsvpd": "Inscrito",
   "rsvpQueue.sortBy": "Ordenar por",

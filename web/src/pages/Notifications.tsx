@@ -4,6 +4,7 @@ import { api, NOTIFICATIONS_CHANGED_EVENT } from "../lib/api";
 import type { Chapter, Notification } from "../lib/types";
 import { initials } from "../lib/initials";
 import { locale, t } from "../i18n";
+import { formatMeetingDate } from "../lib/formatMeeting";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { usePageLoading } from "../lib/pageReady";
 import { LineIcon } from "../components/LineIcon";
@@ -20,13 +21,46 @@ function formatAgo(createdAt: string, now = Date.now()): string {
 
 // The group a notification is about, shown with its logo: meeting
 // reminders link to /chapters/{chapterId}/meetings/{date}, a Facilitator
-// promotion to /chapters/{chapterId} (an Admin one has no link).
+// promotion to /chapters/{chapterId} (an Admin one has no link). A
+// Facilitator taking someone off a meeting links to it, or to the group's
+// /meetings when it was all their upcoming ones.
 function groupChapterId(n: Notification): string | null {
   if (!GROUP_TYPES.includes(n.type) || !n.link) return null;
   return /^\/chapters\/([^/]+)/.exec(n.link)?.[1] ?? null;
 }
 
-const GROUP_TYPES: Notification["type"][] = ["meeting_reminder", "meeting_today", "role_elevated"];
+const GROUP_TYPES: Notification["type"][] = [
+  "meeting_reminder",
+  "meeting_today",
+  "role_elevated",
+  "rsvp_removed",
+  "rsvp_waitlisted",
+];
+
+// The meeting a notification's link points at, for the wording below -
+// null for a link to the group or its meetings list.
+function meetingDate(n: Notification): string | null {
+  return /\/meetings\/(\d{4}-\d{2}-\d{2})$/.exec(n.link ?? "")?.[1] ?? null;
+}
+
+// What a Facilitator did with this member's RSVP, and what they can do
+// about it - the translated version of the push text
+// (api/src/meetings/attendance.ts).
+function rsvpChangeCopy(n: Notification, name: string): { what: string; why: string } {
+  const date = meetingDate(n);
+  if (n.type === "rsvp_waitlisted") {
+    return {
+      what: t("notifications.rsvpWaitlisted", { name, date: date ? formatMeetingDate(date) : "" }),
+      why: t("notifications.rsvpWaitlistedWhy"),
+    };
+  }
+  return {
+    what: date
+      ? t("notifications.rsvpRemoved", { name, date: formatMeetingDate(date) })
+      : t("notifications.rsvpRemovedUpcoming", { name }),
+    why: t("notifications.rsvpRemovedWhy"),
+  };
+}
 
 function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }) {
   const when = <span className="notification-when">{formatAgo(n.createdAt)}</span>;
@@ -51,6 +85,11 @@ function NotificationText({ n, chapter }: { n: Notification; chapter?: Chapter }
           {n.type === "role_elevated" ? (
             <span>
               <strong>{t("notifications.promotedFacilitator", { name: chapter.name })}</strong>
+            </span>
+          ) : n.type === "rsvp_removed" || n.type === "rsvp_waitlisted" ? (
+            <span>
+              <strong>{rsvpChangeCopy(n, chapter.name).what}</strong>{" "}
+              {rsvpChangeCopy(n, chapter.name).why}
             </span>
           ) : (
             <span>
