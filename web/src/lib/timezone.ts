@@ -45,6 +45,22 @@ export function hasMeetingStarted(
   return zonedTimeToUtc(date, time, timeZone).getTime() <= now.getTime();
 }
 
+/** How long a meeting runs - the window a Facilitator can still check
+ *  people in after the start (the same 2 hours native.ts's calendar
+ *  events use). */
+export const MEETING_LENGTH_MS = 2 * 60 * 60 * 1000;
+
+/** Started, but not yet 2 hours ago. */
+export function isMeetingInProgress(
+  date: string,
+  time: string,
+  timeZone: string,
+  now = new Date(),
+): boolean {
+  const start = zonedTimeToUtc(date, time, timeZone).getTime();
+  return start <= now.getTime() && now.getTime() < start + MEETING_LENGTH_MS;
+}
+
 // "What calendar date is it right now, in this timezone" - YYYY-MM-DD.
 export function localDateIn(timeZone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {

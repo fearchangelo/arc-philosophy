@@ -20,7 +20,7 @@ import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
-import { hasMeetingStarted } from "../lib/timezone";
+import { hasMeetingStarted, isMeetingInProgress } from "../lib/timezone";
 import type { Chapter, Facilitator, Membership, MeetingWithReviews, RsvpEntry } from "../lib/types";
 import { initials } from "../lib/initials";
 import { LineIcon as Icon } from "../components/LineIcon";
@@ -404,6 +404,19 @@ export function MeetingDetail() {
             </div>
           </div>
         </div>
+
+        {/* Check-in stays open while the meeting runs (2 hours from its
+            start) - the door is exactly when a Facilitator needs it. */}
+        {canModerate &&
+          meeting.rsvpSettings.checkIn &&
+          isMeetingInProgress(meeting.date, meeting.time, chapter?.timezone ?? "UTC") && (
+            <Link
+              className="btn md-report-btn"
+              to={`/chapters/${chapterId}/meetings/${date}/check-in`}
+            >
+              {t("checkIn.title")}
+            </Link>
+          )}
 
         {people}
 

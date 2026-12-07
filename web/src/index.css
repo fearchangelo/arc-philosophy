@@ -2828,7 +2828,7 @@ h2.meeting-date {
 }
 
 .md-report-btn {
-  display: block;
+  display: flex;
   width: 100%;
   margin-top: 24px;
 }

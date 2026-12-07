@@ -5,6 +5,7 @@ import { Share } from "@capacitor/share";
 import { CapacitorCalendar } from "@ebarooni/capacitor-calendar";
 import { api } from "./api";
 import { isNativeApp, nativePlatform, NATIVE_CALLBACK_URL, pushAvailable } from "./platform";
+import { MEETING_LENGTH_MS } from "./timezone";
 
 // Native features of the iOS/Android app (mobile/). Everything here is a
 // no-op in a browser except addToCalendar, which falls back to an .ics
@@ -142,8 +143,6 @@ function zonedTimeToEpoch(date: string, time: string, timeZone: string): number 
     return asIfUtc;
   }
 }
-
-const MEETING_LENGTH_MS = 2 * 60 * 60 * 1000;
 
 export interface CalendarMeeting {
   title: string;
