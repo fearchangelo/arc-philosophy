@@ -912,6 +912,10 @@ export const pt: Messages = {
   "inbox.days_one": "{count} dia",
   "inbox.days_other": "{count} dias",
   "inbox.empty": "Nenhuma mensagem ainda.",
+  "inbox.messageDeleted": "Esta mensagem foi apagada.",
+  "inbox.deleteAnnouncementConfirm":
+    "Apagar esta mensagem? Ela será removida para todos que a receberam.",
+  "inbox.facilitators": "Facilitadores",
   "inbox.from": "De:",
   "inbox.group": "Grupo",
   "inbox.joinGroupFirst": "Entre em um grupo para escrever aos facilitadores.",

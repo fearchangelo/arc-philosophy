@@ -7,6 +7,7 @@ import type {
   AnnouncementAudience,
   Chapter,
   InboxEntry,
+  InboxRecipient,
   InboxThread,
   Membership,
   SenderRole,
@@ -125,6 +126,13 @@ export async function resolveAudience(
   return chosen.filter((m) => m.userId !== senderId);
 }
 
+const DELIVERY_CONCURRENCY = 25;
+
+/** Who an announcement went to, by name, for the sender's record. */
+function recipientsOf(recipients: Membership[]): InboxRecipient[] {
+  return recipients.map((m) => ({ userId: m.userId, name: m.userName?.trim() || "Member" }));
+}
+
 export async function sendAnnouncement(input: {
   chapter: Chapter;
   sender: Sender;
@@ -144,9 +152,10 @@ export async function sendAnnouncement(input: {
     createdBy: sender.userId,
     createdAt: now,
     recipientCount: recipients.length,
+    recipients: recipientsOf(recipients),
   };
   await inbox.putThread(thread);
-  await inbox.addMessage({
+  const message = await inbox.addMessage({
     threadId: thread.id,
     chapterId: chapter.id,
     senderId: sender.userId,
@@ -154,38 +163,96 @@ export async function sendAnnouncement(input: {
     senderProfilePictureUrl: sender.profilePictureUrl,
     senderRole: sender.role,
     body,
+    sentAt: now,
   });
-  const base = {
+  // One conversation per person: each recipient gets it in their own
+  // conversation with the group's Facilitators (created if it's their
+  // first), where they can answer it and where a Facilitator finds it
+  // with everything else said with that person.
+  const entries: InboxEntry[] = [];
+  for (let i = 0; i < recipients.length; i += DELIVERY_CONCURRENCY) {
+    entries.push(
+      ...(await Promise.all(
+        recipients.slice(i, i + DELIVERY_CONCURRENCY).map(async (m): Promise<InboxEntry> => {
+          const memberName = m.userName?.trim() || "Member";
+          const threadId = inbox.memberThreadId(chapter.id, m.userId);
+          let conversation = await inbox.getThread(threadId);
+          if (!conversation) {
+            conversation = {
+              id: threadId,
+              kind: "member",
+              chapterId: chapter.id,
+              chapterName: chapter.name,
+              subject,
+              memberId: m.userId,
+              memberName,
+              createdBy: sender.userId,
+              createdAt: now,
+            };
+            await inbox.putThread(conversation);
+          }
+          await inbox.addMessage({
+            threadId,
+            chapterId: chapter.id,
+            senderId: sender.userId,
+            senderName: sender.name,
+            senderProfilePictureUrl: sender.profilePictureUrl,
+            senderRole: sender.role,
+            body,
+            subject,
+            id: message.id,
+            sentAt: now,
+            announcementId: thread.id,
+          });
+          // Only the recipient's row moves: the Facilitators' rows for
+          // these conversations are left where they are, so one message to
+          // the whole group doesn't push every member to the top of their
+          // Inbox - the sender has it once, under "Sent".
+          return {
+            userId: m.userId,
+            threadId,
+            kind: "member",
+            chapterId: chapter.id,
+            chapterName: chapter.name,
+            subject: conversation.subject,
+            withName: chapter.name,
+            lastSnippet: inbox.snippetOf(body),
+            lastSenderName: sender.name,
+            lastAt: now,
+            unread: true,
+          };
+        }),
+      )),
+    );
+  }
+  // The sender's own copy, under "Sent".
+  entries.push({
+    userId: sender.userId,
     threadId: thread.id,
     kind: thread.kind,
     chapterId: chapter.id,
     chapterName: chapter.name,
     subject,
+    withName: chapter.name,
     lastSnippet: inbox.snippetOf(body),
     lastSenderName: sender.name,
     lastAt: now,
-  };
-  const entries: InboxEntry[] = [
-    ...recipients.map((m) => ({ ...base, userId: m.userId, withName: chapter.name, unread: true })),
-    // The sender's own copy, under "Sent".
-    {
-      ...base,
-      userId: sender.userId,
-      withName: chapter.name,
-      unread: false,
-      sent: true,
-      recipientCount: recipients.length,
-    },
-  ];
+    unread: false,
+    sent: true,
+    recipientCount: recipients.length,
+  });
   await inbox.putEntries(entries);
-  await pushAll(
-    recipients.map((m) => m.userId),
-    {
-      title: `${chapter.name}: ${subject}`,
-      body: inbox.snippetOf(body),
-      link: `/inbox/${thread.id}`,
-    },
-  );
+  for (let i = 0; i < recipients.length; i += PUSH_CONCURRENCY) {
+    await Promise.all(
+      recipients.slice(i, i + PUSH_CONCURRENCY).map((m) =>
+        sendPushToUser(m.userId, {
+          title: `${chapter.name}: ${subject}`,
+          body: inbox.snippetOf(body),
+          link: `/inbox/${inbox.memberThreadId(chapter.id, m.userId)}`,
+        }),
+      ),
+    );
+  }
   return thread;
 }
 
@@ -227,6 +294,7 @@ export async function sendMemberMessage(input: {
     senderProfilePictureUrl: sender.profilePictureUrl,
     senderRole: sender.role,
     body,
+    subject: input.subject?.trim() || undefined,
   });
   const base = {
     threadId,

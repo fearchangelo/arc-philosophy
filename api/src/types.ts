@@ -608,8 +608,11 @@ export interface Notification {
 // Direct messages (inbox/repo.ts, web Inbox.tsx). Two kinds of thread:
 // "member" - one Member's ongoing conversation with their group's
 // Facilitators (feedback/questions), id m-<chapterId>-<memberId>; and
-// "announcement" - a Facilitator's one-way message to some or all of the
-// group's members (ContactMembers.tsx), id a-<ulid>.
+// "announcement" - a Facilitator's message to some or all of the group's
+// members (ContactMembers.tsx), id a-<ulid>. Since 2026-12 an announcement
+// also lands in each recipient's own "member" conversation, so it's one
+// conversation per person (like Meetup) - the announcement thread itself
+// is only the sender's "Sent" record.
 // PK=THREAD#<id>, SK=META.
 export type InboxThreadKind = "member" | "announcement";
 
@@ -626,6 +629,15 @@ export interface InboxThread {
   createdAt: string;
   /** announcements: how many people it went to. */
   recipientCount?: number;
+  /** announcements: who it went to - shown to the sender, each linking to
+   *  that person's own conversation (where a copy of it also lands).
+   *  Unset on announcements sent before this existed. */
+  recipients?: InboxRecipient[];
+}
+
+export interface InboxRecipient {
+  userId: string;
+  name: string;
 }
 
 // PK=THREAD#<id>, SK=MESSAGE#<ulid>.
@@ -637,9 +649,21 @@ export interface InboxMessage {
   senderName: string;
   senderProfilePictureUrl: string | null;
   senderRole: SenderRole;
-  /** Markdown. */
+  /** Markdown. Empty once deleted. */
   body: string;
   sentAt: string;
+  /** The subject it was sent with (an announcement, or a Member's first
+   *  message) - conversations are one per person, so subjects live on
+   *  messages, not on the conversation. */
+  subject?: string;
+  /** A copy of this announcement thread's message, delivered into the
+   *  recipient's own conversation (inbox/send.ts's sendAnnouncement) -
+   *  same message id in both threads, so editing/deleting the original
+   *  reaches every copy. */
+  announcementId?: string;
+  editedAt?: string;
+  /** Deleted by its sender - kept as a placeholder ("Message deleted"). */
+  deleted?: boolean;
 }
 
 // One per participant per thread - the Inbox list and its unread badge.
@@ -657,6 +681,8 @@ export interface InboxEntry {
   lastSnippet: string;
   lastSenderName: string;
   lastAt: string;
+  /** The last message was deleted - lastSnippet is empty. */
+  lastDeleted?: boolean;
   unread: boolean;
   /** This user sent the announcement (shown as "Sent"). */
   sent?: boolean;

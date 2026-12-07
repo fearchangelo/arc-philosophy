@@ -690,6 +690,8 @@ export interface InboxThread {
   createdBy: string;
   createdAt: string;
   recipientCount?: number;
+  /** Announcements: who it went to (unset on older ones). */
+  recipients?: Array<{ userId: string; name: string }>;
 }
 
 export interface InboxMessage {
@@ -700,9 +702,15 @@ export interface InboxMessage {
   senderName: string;
   senderProfilePictureUrl: string | null;
   senderRole: "member" | "leader" | "admin";
-  /** Markdown. */
+  /** Markdown. Empty once deleted. */
   body: string;
   sentAt: string;
+  /** The subject it was sent with, if any. */
+  subject?: string;
+  /** A copy of this announcement, delivered into this conversation. */
+  announcementId?: string;
+  editedAt?: string;
+  deleted?: boolean;
 }
 
 export interface InboxEntry {
@@ -715,6 +723,7 @@ export interface InboxEntry {
   lastSnippet: string;
   lastSenderName: string;
   lastAt: string;
+  lastDeleted?: boolean;
   unread: boolean;
   sent?: boolean;
   recipientCount?: number;

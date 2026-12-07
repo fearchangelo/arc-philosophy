@@ -6,6 +6,7 @@ import { initials } from "../lib/initials";
 import { Markdown } from "../components/Markdown";
 import type { InboxMessage, InboxThread as Thread } from "../lib/types";
 import { MarkdownEditor } from "../components/MarkdownEditor";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { locale, t, tn } from "../i18n";
 import { BackLink } from "../components/BackLink";
 import { usePageLoading } from "../lib/pageReady";
@@ -21,8 +22,11 @@ function formatWhen(at: string): string {
 }
 
 // One conversation from the Inbox: a Member's thread with their group's
-// Facilitators (anyone in it can reply), or an announcement (read-only -
-// a Member answers it by writing to the Facilitators instead).
+// Facilitators (anyone in it can reply) - one per person, so announcements
+// sent to them land here too - or the sender's record of an announcement
+// (who it went to, each linking to their conversation). Older
+// announcements are still their own read-only threads. Senders can edit
+// and delete their own messages.
 export function InboxThread() {
   const { threadId } = useParams<{ threadId: string }>();
   const [thread, setThread] = useState<Thread | null>(null);
@@ -31,6 +35,11 @@ export function InboxThread() {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The message being edited in place (its id and the draft text).
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [deleting, setDeleting] = useState<InboxMessage | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const token = getIdToken();
   const me = token ? decodeClaims(token).sub : undefined;
 
@@ -65,6 +74,37 @@ export function InboxThread() {
     }
   }
 
+  async function saveEdit() {
+    if (!threadId || !editing || !editing.text.trim()) return;
+    setEditBusy(true);
+    setError(null);
+    try {
+      await api.editInboxMessage(threadId, editing.id, editing.text);
+      setEditing(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("inbox.couldNotSend"));
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!threadId || !deleting) return;
+    setDeleteBusy(true);
+    setError(null);
+    try {
+      await api.deleteInboxMessage(threadId, deleting.id);
+      setDeleting(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setDeleting(null);
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   if (!thread) {
     return <div className="page">{error && <p className="error">{error}</p>}</div>;
   }
@@ -72,7 +112,16 @@ export function InboxThread() {
   return (
     <div className="page">
       <BackLink to="/inbox" />
-      <h2 style={{ marginBottom: 4 }}>{thread.subject}</h2>
+      {/* One conversation per person: titled by who it's with - the
+          member (for Facilitators) or the group (for the member). An
+          announcement keeps its subject. */}
+      <h2 style={{ marginBottom: 4 }}>
+        {thread.kind === "announcement"
+          ? thread.subject
+          : thread.memberId === me
+            ? thread.chapterName
+            : (thread.memberName ?? t("inbox.memberFallback"))}
+      </h2>
       <p className="hint" style={{ marginTop: 0 }}>
         {thread.kind === "announcement"
           ? thread.createdBy === me
@@ -80,8 +129,24 @@ export function InboxThread() {
             : t("inbox.announcementFrom", { group: thread.chapterName })
           : thread.memberId === me
             ? t("inbox.withFacilitators", { group: thread.chapterName })
-            : t("inbox.withMember", { name: thread.memberName ?? "", group: thread.chapterName })}
+            : thread.chapterName}
       </p>
+
+      {thread.kind === "announcement" &&
+        thread.createdBy === me &&
+        thread.recipients &&
+        thread.recipients.length > 0 && (
+          <p className="inbox-recipients">
+            {thread.recipients.map((r, i) => (
+              <span key={r.userId}>
+                {i > 0 && ", "}
+                <Link to={`/inbox/${encodeURIComponent(`m-${thread.chapterId}-${r.userId}`)}`}>
+                  {r.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
 
       <div className="inbox-messages">
         {messages.map((m) => (
@@ -100,9 +165,54 @@ export function InboxThread() {
                   {m.senderRole === "admin" ? t("inbox.roleAdmin") : t("inbox.roleFacilitator")}
                 </span>
               )}
-              <span className="distance">{formatWhen(m.sentAt)}</span>
+              <span className="distance">
+                {formatWhen(m.sentAt)}
+                {m.editedAt && !m.deleted && ` · ${t("chat.edited")}`}
+              </span>
             </div>
-            <Markdown className="chapter-description" source={m.body} />
+            {m.deleted ? (
+              <p className="muted inbox-deleted">{t("inbox.messageDeleted")}</p>
+            ) : editing?.id === m.id ? (
+              <form
+                className="form-grid inbox-reply"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveEdit();
+                }}
+              >
+                <MarkdownEditor
+                  value={editing.text}
+                  onChange={(text) => setEditing({ id: m.id, text })}
+                  rows={4}
+                  required
+                />
+                <div className="inbox-edit-actions">
+                  <button className="btn" type="submit" disabled={editBusy || !editing.text.trim()}>
+                    {editBusy ? t("common.saving") : t("common.save")}
+                  </button>
+                  <button className="btn outline" type="button" onClick={() => setEditing(null)}>
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                {m.subject && thread.kind === "member" && (
+                  <strong className="inbox-message-subject">{m.subject}</strong>
+                )}
+                <Markdown className="chapter-description" source={m.body} />
+              </>
+            )}
+            {m.senderId === me && !m.deleted && editing?.id !== m.id && (
+              <div className="inbox-message-actions">
+                <button className="text-btn" onClick={() => setEditing({ id: m.id, text: m.body })}>
+                  {t("common.edit")}
+                </button>
+                <button className="text-btn" onClick={() => setDeleting(m)}>
+                  {t("common.delete")}
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -131,6 +241,20 @@ export function InboxThread() {
       )}
 
       {error && <p className="error">{error}</p>}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        message={
+          thread.kind === "announcement"
+            ? t("inbox.deleteAnnouncementConfirm")
+            : t("chat.deleteOwnConfirm")
+        }
+        confirmLabel={deleteBusy ? t("common.deleting") : t("common.delete")}
+        danger
+        busy={deleteBusy}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

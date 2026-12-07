@@ -61,8 +61,11 @@ export function Inbox() {
           {entries.map((e) => (
             <li key={e.threadId} className={e.unread ? "unread" : undefined}>
               <Link to={`/inbox/${encodeURIComponent(e.threadId)}`} className="inbox-row">
+                {/* One conversation per person: titled by who it's with
+                    (the member, or - for the member - the group), not by
+                    a subject. Announcements keep their subject. */}
                 <span className="inbox-row-top">
-                  <strong>{e.subject}</strong>
+                  <strong>{e.kind === "member" ? e.withName : e.subject}</strong>
                   <span className="distance">{formatWhen(e.lastAt)}</span>
                 </span>
                 <span className="inbox-row-meta">
@@ -70,10 +73,12 @@ export function Inbox() {
                     ? tn("inbox.sentTo", e.recipientCount ?? 0, { group: e.chapterName })
                     : e.kind === "announcement"
                       ? t("inbox.announcementFrom", { group: e.chapterName })
-                      : e.withName}
+                      : e.withName === e.chapterName
+                        ? t("inbox.facilitators")
+                        : e.chapterName}
                 </span>
                 <span className="hint inbox-row-snippet">
-                  {e.lastSenderName}: {e.lastSnippet}
+                  {e.lastSenderName}: {e.lastDeleted ? t("inbox.messageDeleted") : e.lastSnippet}
                 </span>
               </Link>
             </li>

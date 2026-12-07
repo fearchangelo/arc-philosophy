@@ -104,7 +104,23 @@ describe("resolveAudience", () => {
 });
 
 describe("sendAnnouncement", () => {
-  it("gives every recipient an unread entry and the sender a read 'sent' copy", async () => {
+  it("lands in each recipient's own conversation, and the sender keeps one 'sent' copy", async () => {
+    vi.mocked(inbox.addMessage).mockResolvedValue({ id: "msg1" } as InboxMessage);
+    // "a" has talked to the Facilitators before; "b" hasn't.
+    vi.mocked(inbox.getThread).mockImplementation(async (id) =>
+      id === "m-c1-a"
+        ? {
+            id,
+            kind: "member",
+            chapterId: "c1",
+            chapterName: "Montreal",
+            subject: "Hello",
+            memberId: "a",
+            createdBy: "a",
+            createdAt: "2026-01-01T00:00:00Z",
+          }
+        : undefined,
+    );
     const thread = await sendAnnouncement({
       chapter,
       sender,
@@ -112,12 +128,31 @@ describe("sendAnnouncement", () => {
       body: "**See you** Friday",
       recipients: [member("a"), member("b")],
     });
-    expect(thread).toMatchObject({ kind: "announcement", recipientCount: 2 });
+    expect(thread).toMatchObject({
+      kind: "announcement",
+      recipientCount: 2,
+      recipients: [
+        { userId: "a", name: "a" },
+        { userId: "b", name: "b" },
+      ],
+    });
+    // Only "b" needed a new conversation.
+    const created = vi.mocked(inbox.putThread).mock.calls.map((c) => c[0].id);
+    expect(created).toEqual([thread.id, "m-c1-b"]);
+    // The copies keep the original's id, carry the subject and point back.
+    const copies = vi
+      .mocked(inbox.addMessage)
+      .mock.calls.slice(1)
+      .map((c) => c[0]);
+    expect(copies.map((c) => [c.threadId, c.id, c.subject, c.announcementId])).toEqual([
+      ["m-c1-a", "msg1", "Reminder", thread.id],
+      ["m-c1-b", "msg1", "Reminder", thread.id],
+    ]);
     const entries = vi.mocked(inbox.putEntries).mock.calls[0]![0];
-    expect(entries.map((e) => [e.userId, e.unread, Boolean(e.sent)])).toEqual([
-      ["a", true, false],
-      ["b", true, false],
-      ["lead", false, true],
+    expect(entries.map((e) => [e.userId, e.threadId, e.unread, Boolean(e.sent)])).toEqual([
+      ["a", "m-c1-a", true, false],
+      ["b", "m-c1-b", true, false],
+      ["lead", thread.id, false, true],
     ]);
     expect(entries[0]!.lastSnippet).toBe("See you Friday");
   });

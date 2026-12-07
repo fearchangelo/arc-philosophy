@@ -11,6 +11,45 @@ import { type SenderRole } from "../../types.js";
 import { parseBody, requireLeaderOrAdmin, toHttpError, type RouteTable } from "./common.js";
 import { z } from "zod";
 
+// Edit (body) or delete (null) one of the caller's own messages. An
+// announcement's original reaches every copy in the recipients'
+// conversations (same message id - inbox/send.ts's sendAnnouncement).
+async function changeOwnMessage(
+  userId: string,
+  threadId: string,
+  messageId: string,
+  body: string | null,
+): Promise<void> {
+  const thread = await inbox.getThread(threadId);
+  const message = thread && (await inbox.getMessage(thread.id, messageId));
+  if (!thread || !message) throw new HttpError(404, "Message not found");
+  if (message.senderId !== userId) {
+    throw new HttpError(403, "You can only change your own messages");
+  }
+  if (message.deleted) throw new HttpError(400, "That message was deleted");
+  const copies =
+    thread.kind === "announcement"
+      ? (thread.recipients ?? []).map((r) => ({
+          threadId: inbox.memberThreadId(thread.chapterId, r.userId),
+          userIds: [r.userId],
+        }))
+      : [];
+  // Whose Inbox rows might show this message's text: in a member's
+  // conversation, the member, every Facilitator and the sender.
+  const readers =
+    thread.kind === "member"
+      ? [
+          thread.memberId ?? "",
+          userId,
+          ...(await membership.listLeaders(thread.chapterId)).map((l) => l.userId),
+        ].filter(Boolean)
+      : [userId];
+  for (const target of [{ threadId: thread.id, userIds: readers }, ...copies]) {
+    await inbox.changeMessage(target.threadId, messageId, body);
+    await inbox.refreshEntrySnippets(target.threadId, target.userIds, message, body);
+  }
+}
+
 export const routes: RouteTable = {
   // Any signed-in user, not Admin-only - the web app needs this to
   // decide what to render before it knows whether the caller is an
@@ -87,6 +126,18 @@ export const routes: RouteTable = {
       400,
     );
     return json(201, { threadId: thread.id });
+  },
+
+  "PUT /me/inbox/{threadId}/messages/{messageId}": async ({ event, userId, p }) => {
+    const { body: rawBody } = parseBody(event, z.object({ body: z.string() }));
+    const text = await toHttpError(async () => inbox.cleanBody(rawBody), 400);
+    await changeOwnMessage(userId, p.threadId!, p.messageId!, text);
+    return json(204, {});
+  },
+
+  "DELETE /me/inbox/{threadId}/messages/{messageId}": async ({ userId, p }) => {
+    await changeOwnMessage(userId, p.threadId!, p.messageId!, null);
+    return json(204, {});
   },
 
   "POST /chapters/{chapterId}/facilitator-messages": async ({

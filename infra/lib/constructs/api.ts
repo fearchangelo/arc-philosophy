@@ -216,6 +216,10 @@ export class PhilosophyApi extends Construct {
       { path: "/me/inbox", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/inbox/{threadId}", methods: [apigwv2.HttpMethod.GET] },
       { path: "/me/inbox/{threadId}/messages", methods: [apigwv2.HttpMethod.POST] },
+      {
+        path: "/me/inbox/{threadId}/messages/{messageId}",
+        methods: [apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
+      },
       { path: "/chapters/{chapterId}/facilitator-messages", methods: [apigwv2.HttpMethod.POST] },
       { path: "/chapters/{chapterId}/announcements", methods: [apigwv2.HttpMethod.POST] },
       { path: "/me/memberships", methods: [apigwv2.HttpMethod.GET] },

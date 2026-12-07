@@ -90,8 +90,20 @@ export async function addMessage(input: {
   senderProfilePictureUrl: string | null;
   senderRole: SenderRole;
   body: string;
+  subject?: string;
+  /** A copy of an announcement keeps the original's id and time. */
+  id?: string;
+  sentAt?: string;
+  announcementId?: string;
 }): Promise<InboxMessage> {
-  const message: InboxMessage = { id: ulid(), ...input, sentAt: new Date().toISOString() };
+  const { id, sentAt, subject, announcementId, ...rest } = input;
+  const message: InboxMessage = {
+    id: id ?? ulid(),
+    ...rest,
+    sentAt: sentAt ?? new Date().toISOString(),
+    ...(subject ? { subject } : {}),
+    ...(announcementId ? { announcementId } : {}),
+  };
   await ddb.send(
     new PutCommand({
       TableName: TABLE_NAME,
@@ -99,6 +111,80 @@ export async function addMessage(input: {
     }),
   );
   return message;
+}
+
+export async function getMessage(
+  threadId: string,
+  messageId: string,
+): Promise<InboxMessage | undefined> {
+  const result = await ddb.send(
+    new GetCommand({
+      TableName: TABLE_NAME,
+      Key: { PK: threadPk(threadId), SK: `MESSAGE#${messageId}` },
+    }),
+  );
+  return result.Item ? strip(result.Item as InboxMessage) : undefined;
+}
+
+/** Replaces a message's text, or (body null) deletes it - the item stays
+ *  as a "Message deleted" placeholder. Missing (a copy whose recipient's
+ *  conversation is gone): nothing happens. */
+export async function changeMessage(
+  threadId: string,
+  messageId: string,
+  body: string | null,
+): Promise<void> {
+  const now = new Date().toISOString();
+  await ddb
+    .send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: { PK: threadPk(threadId), SK: `MESSAGE#${messageId}` },
+        ConditionExpression: "attribute_exists(PK)",
+        UpdateExpression:
+          body === null
+            ? "SET body = :empty, deleted = :true, editedAt = :now REMOVE subject"
+            : "SET body = :body, editedAt = :now",
+        ExpressionAttributeValues:
+          body === null
+            ? { ":empty": "", ":true": true, ":now": now }
+            : { ":body": body, ":now": now },
+      }),
+    )
+    .catch((err: unknown) => {
+      if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    });
+}
+
+/** After the last message changed: these users' Inbox rows for the thread
+ *  show its new text - only rows still showing that message (lastAt). */
+export async function refreshEntrySnippets(
+  threadId: string,
+  userIds: string[],
+  message: Pick<InboxMessage, "sentAt">,
+  body: string | null,
+): Promise<void> {
+  await Promise.all(
+    [...new Set(userIds)].map((userId) =>
+      ddb
+        .send(
+          new UpdateCommand({
+            TableName: TABLE_NAME,
+            Key: entryKey(userId, threadId),
+            ConditionExpression: "attribute_exists(PK) AND lastAt = :at",
+            UpdateExpression: "SET lastSnippet = :snippet, lastDeleted = :deleted",
+            ExpressionAttributeValues: {
+              ":at": message.sentAt,
+              ":snippet": body === null ? "" : snippetOf(body),
+              ":deleted": body === null,
+            },
+          }),
+        )
+        .catch((err: unknown) => {
+          if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+        }),
+    ),
+  );
 }
 
 /** Oldest first. */

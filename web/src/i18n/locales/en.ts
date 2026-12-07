@@ -900,6 +900,10 @@ export const en = {
   "inbox.days_one": "{count} day",
   "inbox.days_other": "{count} days",
   "inbox.empty": "No messages yet.",
+  "inbox.messageDeleted": "This message was deleted.",
+  "inbox.deleteAnnouncementConfirm":
+    "Delete this message? It will be removed for everyone it was sent to.",
+  "inbox.facilitators": "Facilitators",
   "inbox.from": "From:",
   "inbox.group": "Group",
   "inbox.joinGroupFirst": "Join a group to message its Facilitators.",

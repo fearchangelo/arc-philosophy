@@ -923,6 +923,10 @@ export const fr: Messages = {
   "inbox.days_one": "{count} jour",
   "inbox.days_other": "{count} jours",
   "inbox.empty": "Aucun message pour l'instant.",
+  "inbox.messageDeleted": "Ce message a été supprimé.",
+  "inbox.deleteAnnouncementConfirm":
+    "Supprimer ce message ? Il sera retiré pour tous ses destinataires.",
+  "inbox.facilitators": "Animateurs",
   "inbox.from": "De :",
   "inbox.group": "Groupe",
   "inbox.joinGroupFirst": "Rejoignez un groupe pour écrire à ses animateurs.",

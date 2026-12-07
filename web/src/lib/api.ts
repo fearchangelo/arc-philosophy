@@ -213,6 +213,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ body }),
     }),
+  editInboxMessage: (threadId: string, messageId: string, body: string) =>
+    request<void>(
+      `/me/inbox/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}`,
+      { method: "PUT", body: JSON.stringify({ body }) },
+    ),
+  deleteInboxMessage: (threadId: string, messageId: string) =>
+    request<void>(
+      `/me/inbox/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}`,
+      { method: "DELETE" },
+    ),
   messageFacilitators: (chapterId: string, fields: { subject: string; body: string }) =>
     request<{ threadId: string }>(`/chapters/${chapterId}/facilitator-messages`, {
       method: "POST",

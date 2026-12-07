@@ -920,6 +920,10 @@ export const de: Messages = {
   "inbox.days_one": "{count} Tag",
   "inbox.days_other": "{count} Tage",
   "inbox.empty": "Noch keine Nachrichten.",
+  "inbox.messageDeleted": "Diese Nachricht wurde gelöscht.",
+  "inbox.deleteAnnouncementConfirm":
+    "Diese Nachricht löschen? Sie wird für alle Empfänger entfernt.",
+  "inbox.facilitators": "Moderatoren",
   "inbox.from": "Von:",
   "inbox.group": "Gruppe",
   "inbox.joinGroupFirst": "Tritt einer Gruppe bei, um ihren Moderatoren zu schreiben.",

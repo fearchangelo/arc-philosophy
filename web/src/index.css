@@ -3994,6 +3994,31 @@ button.md-row:last-child {
   max-width: none;
 }
 
+.inbox-message-subject {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.inbox-message-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.inbox-edit-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.inbox-deleted {
+  margin: 0;
+  font-style: italic;
+}
+
+.inbox-recipients {
+  margin: 0 0 8px;
+}
+
 .md-editor {
   display: flex;
   flex-direction: column;
