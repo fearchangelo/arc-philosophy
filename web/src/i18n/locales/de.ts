@@ -518,6 +518,8 @@ export const de: Messages = {
   "meeting.join": "Zusagen",
   "meeting.leave": "Absagen",
   "meeting.mapFor": "Karte für {address}",
+  "meeting.logInForLocation": "Melde dich an, um den Ort zu sehen",
+  "meeting.logIn": "Anmelden",
   "meeting.meetup": "Treffen",
   "meeting.moved": "Dieses Treffen wurde verschoben.",
   "meeting.noRsvps": "Noch keine Zusagen.",

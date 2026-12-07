@@ -697,18 +697,33 @@ export function MeetingDetail() {
             </span>
           </div>
         </div>
-        <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
-          <span className="md-row-icon">
-            <Icon name="pin" />
-          </span>
-          <div className="md-row-text">
-            {meeting.locationName && <strong>{meeting.locationName}</strong>}
-            <span className={meeting.locationName ? undefined : "md-row-strong"}>
-              {meeting.address}
+        {/* Signed out, the API leaves the address empty
+            (api/src/meetings/hide-location.ts). */}
+        {meeting.address ? (
+          <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
+            <span className="md-row-icon">
+              <Icon name="pin" />
             </span>
-            <span>{chapter ? `${chapter.city}, ${chapter.country}` : t("meeting.viewOnMaps")}</span>
-          </div>
-        </a>
+            <div className="md-row-text">
+              {meeting.locationName && <strong>{meeting.locationName}</strong>}
+              <span className={meeting.locationName ? undefined : "md-row-strong"}>
+                {meeting.address}
+              </span>
+              <span>
+                {chapter ? `${chapter.city}, ${chapter.country}` : t("meeting.viewOnMaps")}
+              </span>
+            </div>
+          </a>
+        ) : (
+          <button type="button" className="md-row" onClick={handleSignUpToJoin}>
+            <span className="md-row-icon">
+              <Icon name="pin" />
+            </span>
+            <div className="md-row-text">
+              <span className="md-row-strong">{t("meeting.logInForLocation")}</span>
+            </div>
+          </button>
+        )}
         {/* The topic up top, so nobody has to scroll to the bottom to see
             it - tapping it jumps to the full graphic and questions. */}
         {displayTopicName && topicHasMore ? (
@@ -811,36 +826,38 @@ export function MeetingDetail() {
 
       {people}
 
-      <section className="md-section">
-        <h3>{t("editMeeting.location")}</h3>
-        <div className="location-map md-map">
-          <iframe
-            title={t("meeting.mapFor", { address: meeting.address })}
-            src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
-        {meeting.locationName && <strong className="md-address">{meeting.locationName}</strong>}
-        <span className={meeting.locationName ? "md-address-line" : "md-address"}>
-          {meeting.address}
-        </span>
-        {(instructions.length > 0 || chapter) && (
-          <div className="md-instructions">
-            {chapter && (
-              <span>
-                {chapter.city}, {chapter.country}
-              </span>
-            )}
-            {instructions.map((text, i) => (
-              <span key={i} style={{ whiteSpace: "pre-line" }}>
-                {text}
-              </span>
-            ))}
+      {meeting.address && (
+        <section className="md-section">
+          <h3>{t("editMeeting.location")}</h3>
+          <div className="location-map md-map">
+            <iframe
+              title={t("meeting.mapFor", { address: meeting.address })}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </div>
-        )}
-        <GoogleMapsLink address={meeting.address} />
-      </section>
+          {meeting.locationName && <strong className="md-address">{meeting.locationName}</strong>}
+          <span className={meeting.locationName ? "md-address-line" : "md-address"}>
+            {meeting.address}
+          </span>
+          {(instructions.length > 0 || chapter) && (
+            <div className="md-instructions">
+              {chapter && (
+                <span>
+                  {chapter.city}, {chapter.country}
+                </span>
+              )}
+              {instructions.map((text, i) => (
+                <span key={i} style={{ whiteSpace: "pre-line" }}>
+                  {text}
+                </span>
+              ))}
+            </div>
+          )}
+          <GoogleMapsLink address={meeting.address} />
+        </section>
+      )}
 
       {error && <p className="error">{error}</p>}
 

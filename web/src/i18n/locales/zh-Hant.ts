@@ -483,6 +483,8 @@ export const zhHant: Messages = {
   "meeting.join": "報名",
   "meeting.leave": "取消報名",
   "meeting.mapFor": "{address} 的地圖",
+  "meeting.logInForLocation": "登入即可查看地點",
+  "meeting.logIn": "登入",
   "meeting.meetup": "聚會",
   "meeting.moved": "這場聚會已改期。",
   "meeting.noRsvps": "還沒有人報名。",

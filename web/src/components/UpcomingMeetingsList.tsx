@@ -174,35 +174,40 @@ function MeetingDetailCard({
         <RsvpListDisclosure key={meeting.date} chapterId={chapterId} meeting={meeting} />
       )}
 
-      <div className="location-card">
-        <div className="location-map">
-          <iframe
-            title={t("meeting.mapFor", { address: meeting.address })}
-            src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
+      {/* Signed out, the API leaves the address empty
+          (api/src/meetings/hide-location.ts). */}
+      {!meeting.address && <p className="hint">{t("meeting.logInForLocation")}</p>}
+      {meeting.address && (
+        <div className="location-card">
+          <div className="location-map">
+            <iframe
+              title={t("meeting.mapFor", { address: meeting.address })}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(meeting.address)}&output=embed`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+          <div className="location-info">
+            {meeting.locationName && <strong>{meeting.locationName}</strong>}
+            {meeting.locationName ? (
+              <span className="hint">{meeting.address}</span>
+            ) : (
+              <strong>{meeting.address}</strong>
+            )}
+            <GoogleMapsLink address={meeting.address} />
+            {instructions && (
+              <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
+                {instructions}
+              </p>
+            )}
+            {meeting.instructions && (
+              <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
+                {meeting.instructions}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="location-info">
-          {meeting.locationName && <strong>{meeting.locationName}</strong>}
-          {meeting.locationName ? (
-            <span className="hint">{meeting.address}</span>
-          ) : (
-            <strong>{meeting.address}</strong>
-          )}
-          <GoogleMapsLink address={meeting.address} />
-          {instructions && (
-            <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
-              {instructions}
-            </p>
-          )}
-          {meeting.instructions && (
-            <p className="hint" style={{ whiteSpace: "pre-line", margin: "4px 0 0" }}>
-              {meeting.instructions}
-            </p>
-          )}
-        </div>
-      </div>
+      )}
 
       {canModerate && meeting.materialized && (
         <button

@@ -26,6 +26,7 @@ import {
 } from "./common.js";
 import { z } from "zod";
 import { httpUrl, latitude, longitude, nonEmpty, text, timeZone } from "./validate.js";
+import { hideChapterLocation } from "../../meetings/hide-location.js";
 
 // "Alex Example" -> "Alex E." - mirrors web/src/lib/initials.ts's
 // firstNameLastInitial (chat's privacy rule), applied server-side where a
@@ -97,7 +98,7 @@ export const routes: RouteTable = {
     return json(201, chapter);
   },
 
-  "GET /chapters/{chapterId}": async ({ p }) => {
+  "GET /chapters/{chapterId}": async ({ userId, p }) => {
     const chapter = await chapters.getChapter(p.chapterId!);
     if (!chapter) throw new HttpError(404, "Chapter not found");
     // The saved venue's name for the default address, shown above it.
@@ -109,12 +110,14 @@ export const routes: RouteTable = {
         // Without it the address just shows on its own.
       }
     }
-    return json(200, {
+    const detail = {
       ...chapter,
       defaultMeetingLocationName: chapter.defaultMeetingAddress
         ? locations.venueNameFor(venues, chapter.defaultMeetingAddress)
         : null,
-    });
+    };
+    // Where the group meets is for signed-in users only.
+    return json(200, userId ? detail : hideChapterLocation(detail));
   },
 
   "PUT /chapters/{chapterId}": async ({ event, claims, userId, p }) => {

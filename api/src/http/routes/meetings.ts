@@ -42,6 +42,7 @@ import {
 } from "../../meetings/siblings.js";
 import { z } from "zod";
 import { clockTime, httpUrl, isoDate, nonEmpty, text, weekday } from "./validate.js";
+import { hideMeetingLocation } from "../../meetings/hide-location.js";
 
 // rsvpSettings stays z.unknown(): rsvp-settings.ts's parseRsvpSettings
 // is its parser (and null means "none"/"back to the series' settings").
@@ -77,11 +78,13 @@ const meetingEditsSchema = z.object({
 });
 
 export const routes: RouteTable = {
-  "GET /chapters/{chapterId}/recurrence": async ({ p }) => {
+  "GET /chapters/{chapterId}/recurrence": async ({ userId, p }) => {
     // No requireMember - fully public (infra/lib/constructs/api.ts's
     // publicRoutes), so even a signed-out visitor previewing/sharing
-    // this chapter's link sees "meets every Thursday at 7pm".
-    return json(200, (await meetings.getRecurrence(p.chapterId!)) ?? null);
+    // this chapter's link sees "meets every Thursday at 7pm" - but not
+    // where (meetings/hide-location.ts).
+    const rule = (await meetings.getRecurrence(p.chapterId!)) ?? null;
+    return json(200, rule && !userId ? hideMeetingLocation(rule) : rule);
   },
 
   "PUT /chapters/{chapterId}/recurrence": async ({ event, claims, userId, p }) => {
@@ -193,10 +196,10 @@ export const routes: RouteTable = {
         };
       }),
     );
-    return json(200, withRsvp);
+    return json(200, userId ? withRsvp : withRsvp.map(hideMeetingLocation));
   },
 
-  "GET /chapters/{chapterId}/nearby-meetings": async ({ p, q }) => {
+  "GET /chapters/{chapterId}/nearby-meetings": async ({ userId, p, q }) => {
     // No requireMember - same public tier as the meetings list above.
     // Home.tsx's "Find more meetings" link: the soonest upcoming
     // meeting from every other active chapter within a regional radius
@@ -205,7 +208,8 @@ export const routes: RouteTable = {
     // /chapters), else this chapter's own coordinates (see
     // meetings/nearby.ts).
     const origin = q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : undefined;
-    return json(200, await nearbyMeetings.listNearbyMeetings(p.chapterId!, origin));
+    const nearby = await nearbyMeetings.listNearbyMeetings(p.chapterId!, origin);
+    return json(200, userId ? nearby : nearby.map(hideMeetingLocation));
   },
 
   "GET /chapters/{chapterId}/meetings/past": async ({ claims, userId, p, q }) => {
@@ -347,7 +351,7 @@ export const routes: RouteTable = {
       canSeeAttendancePhoto = viewerMembership?.role === "leader";
     }
     return json(200, {
-      ...meeting,
+      ...(userId ? meeting : hideMeetingLocation(meeting)),
       ...(meeting.materialized && meeting.photoUrl && !canSeeAttendancePhoto
         ? { photoUrl: null }
         : {}),
@@ -356,7 +360,7 @@ export const routes: RouteTable = {
       facilitating: Boolean(rsvp?.facilitator),
       declined: Boolean(userId && (await tracking.getDecline(p.chapterId!, p.date!, userId))),
       rsvpCount: await meetings.countRsvps(p.chapterId!, p.date!),
-      locationName: locations.venueNameFor(venuesForMeeting, meeting.address),
+      locationName: userId ? locations.venueNameFor(venuesForMeeting, meeting.address) : null,
       reviews: await reviews.listReviewsForMeeting(p.chapterId!, p.date!),
       effectiveTopic,
       topicDetail,

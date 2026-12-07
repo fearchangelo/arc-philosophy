@@ -67,7 +67,8 @@ export function meetingOgPage(
     ? [s.canceledDescription]
     : [
         topic ? s.topic(topic.name) : s.topicOnSunday,
-        meeting.address ? `📍 ${meeting.address}.` : null,
+        // No address: a link preview is public, and where a group meets
+        // is for signed-in users only (meetings/hide-location.ts).
         s.tapToRsvp,
       ];
   return {

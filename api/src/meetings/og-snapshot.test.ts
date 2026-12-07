@@ -21,9 +21,7 @@ describe("meetingOgPage", () => {
     });
 
     expect(page.title).toBe("Practical Philosophy Vancouver · Thu, Oct 8 · 6:30 PM");
-    expect(page.description).toBe(
-      "Topic: Free Will. 📍 Waterfront Centre Food Court. Tap to see details and RSVP.",
-    );
+    expect(page.description).toBe("Topic: Free Will. Tap to see details and RSVP.");
   });
 
   it("says the topic comes on Sunday and falls back to the group photo, then the logo", () => {
@@ -72,7 +70,7 @@ describe("meetingOgPage", () => {
     expect(page.title).toContain("18:30");
     expect(page.title).not.toContain("PM");
     expect(page.description).toBe(
-      "Tema: Livre-arbítrio. 📍 Waterfront Centre Food Court. Toque para ver os detalhes e confirmar presença.",
+      "Tema: Livre-arbítrio. Toque para ver os detalhes e confirmar presença.",
     );
     expect(meetingOgPage(chapter, { ...meeting, status: "canceled" }, null, "de")).toMatchObject({
       description: "Dieses Treffen wurde abgesagt.",

@@ -724,6 +724,11 @@ describe("GET /chapters/{chapterId}/meetings/{date}", () => {
       const res = await handler(makeEvent({ routeKey: route, claims: {}, pathParameters }));
 
       expect(res.statusCode).toBe(200);
+      // ...but not where: that's for signed-in users only.
+      const body = JSON.parse(res.body ?? "{}");
+      expect(body.address).toBe("");
+      expect(body.instructions).toBeNull();
+      expect(body.locationName).toBeNull();
     } finally {
       vi.useRealTimers();
     }

@@ -4356,6 +4356,12 @@ button.md-row:last-child {
   text-decoration: none;
 }
 
+button.cm-directions {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .cm-directions svg,
 .cm-guide svg,
 .cm-entry svg,

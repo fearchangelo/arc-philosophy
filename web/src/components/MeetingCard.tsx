@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { setPostLoginChapter, SIGN_IN_PATH } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
 import { formatTime12h } from "../lib/formatMeeting";
 import type { Chapter, Meeting } from "../lib/types";
@@ -107,6 +108,14 @@ export function MeetingCard({
   footer?: ReactNode;
 }) {
   const venue = meetingVenue(meeting, chapter);
+  // Signed out, the API leaves the address empty (api/src/meetings/
+  // hide-location.ts) - "Log in to view the location" goes in its place.
+  const locationHidden = !meeting.address;
+  const navigate = useNavigate();
+  function logInForLocation() {
+    if (chapter?.id) setPostLoginChapter(chapter.id);
+    navigate(SIGN_IN_PATH);
+  }
   const title = topicName ?? t("meeting.toBeAnnounced");
   const summary = (
     <>
@@ -129,7 +138,7 @@ export function MeetingCard({
           </span>
           {showLocationLine && (
             <span className="mc-location">
-              {venue.name}
+              {locationHidden ? t("meeting.logInForLocation") : venue.name}
               {locationNote && <> · {locationNote}</>}
             </span>
           )}
@@ -148,7 +157,17 @@ export function MeetingCard({
         <div className="cm-card-top">{summary}</div>
       )}
       {footer && <div className="mc-footer">{footer}</div>}
-      {showVenue && (
+      {showVenue && locationHidden && (
+        <div className="cm-venue">
+          <div>
+            <strong>{t("meeting.logInForLocation")}</strong>
+          </div>
+          <button type="button" className="cm-directions" onClick={logInForLocation}>
+            {t("meeting.logIn")}
+          </button>
+        </div>
+      )}
+      {showVenue && !locationHidden && (
         <>
           <div className="cm-map">
             <iframe

@@ -507,6 +507,8 @@ export const ja: Messages = {
   "meeting.join": "参加する",
   "meeting.leave": "参加を取り消す",
   "meeting.mapFor": "{address}の地図",
+  "meeting.logInForLocation": "場所を見るにはログインしてください",
+  "meeting.logIn": "ログイン",
   "meeting.meetup": "ミートアップ",
   "meeting.moved": "このミートアップは日程が変更されました。",
   "meeting.noRsvps": "まだ参加表明はありません。",

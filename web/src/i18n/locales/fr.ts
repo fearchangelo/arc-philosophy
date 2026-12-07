@@ -521,6 +521,8 @@ export const fr: Messages = {
   "meeting.join": "Participer",
   "meeting.leave": "Se désinscrire",
   "meeting.mapFor": "Carte de {address}",
+  "meeting.logInForLocation": "Connectez-vous pour voir le lieu",
+  "meeting.logIn": "Se connecter",
   "meeting.meetup": "Rencontre",
   "meeting.moved": "Cette rencontre a été déplacée.",
   "meeting.noRsvps": "Aucune inscription pour l'instant.",

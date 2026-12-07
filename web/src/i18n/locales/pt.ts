@@ -514,6 +514,8 @@ export const pt: Messages = {
   "meeting.join": "Participar",
   "meeting.leave": "Desistir",
   "meeting.mapFor": "Mapa de {address}",
+  "meeting.logInForLocation": "Entre para ver o local",
+  "meeting.logIn": "Entrar",
   "meeting.meetup": "Encontro",
   "meeting.moved": "Este encontro mudou de data.",
   "meeting.noRsvps": "Ainda não há confirmações.",

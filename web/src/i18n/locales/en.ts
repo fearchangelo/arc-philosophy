@@ -507,6 +507,8 @@ export const en = {
   "meeting.join": "Join",
   "meeting.leave": "Leave",
   "meeting.mapFor": "Map for {address}",
+  "meeting.logInForLocation": "Log in to view the location",
+  "meeting.logIn": "Log in",
   "meeting.meetup": "Meetup",
   "meeting.moved": "This meeting has moved.",
   "meeting.noRsvps": "No RSVPs yet.",
