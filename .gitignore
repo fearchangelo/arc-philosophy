@@ -26,4 +26,10 @@ e2e/test-results/
 
 # Personal Claude Code instructions
 CLAUDE.local.md
+
+# scripts/screenshots is a standalone tool with its own install (see its README).
+scripts/screenshots/node_modules/
+scripts/screenshots/package-lock.json
+# Output of scripts/screenshots when / is not writable.
+/screenshot/
 /external/
