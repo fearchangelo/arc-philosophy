@@ -3,9 +3,12 @@
 // that feature shipped - going forward, every chapter create/edit
 // regenerates its own snapshot automatically, but nothing else triggers it
 // for chapters nobody edits again.
+// Also rewrites each chapter's upcoming meetings' snapshots, so a template
+// change (e.g. 2026-12's dropping the address) reaches every shared link.
 //   TABLE_NAME=... WEB_BUCKET_NAME=... WEB_URL=... npx tsx scripts/seed/backfill-og-snapshots.ts
 import { listChapters, getChapter } from "../../api/src/chapters/repo.js";
 import { publishChapterOgSnapshot } from "../../api/src/chapters/og-snapshot.js";
+import { publishMeetingOgSnapshots } from "../../api/src/meetings/og-snapshot.js";
 
 async function main() {
   const summaries = await listChapters();
@@ -18,7 +21,8 @@ async function main() {
       continue;
     }
     await publishChapterOgSnapshot(chapter);
-    console.log(`${chapter.name}: snapshot published`);
+    await publishMeetingOgSnapshots(chapter);
+    console.log(`${chapter.name}: snapshots published`);
     updated++;
   }
 
