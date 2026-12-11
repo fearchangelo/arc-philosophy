@@ -14,8 +14,9 @@ export const APP_DOMAIN = "app.practicalphilosophy.club";
 // stack has to deploy before PhilosophyStack (which needs the
 // certificate), so a reference the other way would be a cycle. The zone
 // can't move here either - recreating it would change its nameservers
-// and break the Cloudflare delegation.
-const APP_ZONE_ID = "ZEXAMPLEZONEID00000";
+// and break the Cloudflare delegation. Its ID comes from
+// infra/cdk.context.json (gitignored) or `--context appZoneId=...`, so the
+// real value stays out of the repo.
 
 // CloudFront only accepts ACM certificates from us-east-1, while the rest
 // of the app lives in ca-central-1 - hence a stack of its own.
@@ -27,8 +28,13 @@ export class CertStack extends cdk.Stack {
 
     cdk.Tags.of(this).add("Project", "arc-philosophy");
 
+    const appZoneId = this.node.tryGetContext("appZoneId") as string | undefined;
+    if (!appZoneId) {
+      throw new Error('Set "appZoneId" in infra/cdk.context.json, or pass --context appZoneId=...');
+    }
+
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, "AppZone", {
-      hostedZoneId: APP_ZONE_ID,
+      hostedZoneId: appZoneId,
       zoneName: APP_DOMAIN,
     });
 

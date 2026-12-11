@@ -82,15 +82,28 @@ You need an AWS account with CDK bootstrapped and a Google OAuth client. The
 domain and Cognito prefix are set in `infra/lib/cert-stack.ts` and
 `infra/lib/philosophy-stack.ts`, so change those first.
 
+Deployment-specific values live in `infra/cdk.context.json`, which is
+gitignored:
+
+```json
+{
+  "notificationEmail": "you@example.com",
+  "appZoneId": "<Route 53 hosted zone ID for your app domain>",
+  "googleClientId": "<id>.apps.googleusercontent.com",
+  "webCallbackUrl": "https://<your CloudFront domain>/callback"
+}
+```
+
+`notificationEmail` receives the alarm and budget emails. `googleClientId`
+and `webCallbackUrl` are optional on the first deploy. Then:
+
 ```sh
-echo '{ "notificationEmail": "you@example.com" }' > infra/cdk.context.json
 npm run build --workspace web
 cd infra && npx cdk deploy --all
 ```
 
-`notificationEmail` receives the alarm and budget emails, and
-`cdk.context.json` is gitignored. The full first-time steps are in
-[`docs/PLAN.md`](docs/PLAN.md) → Operational Concerns.
+The full first-time steps are in [`docs/PLAN.md`](docs/PLAN.md) →
+Operational Concerns.
 
 ## Documentation
 

@@ -161,17 +161,20 @@ Android/iOS apps (Capacitor, mobile/) wrap the same SPA.
   1. `npm run build --workspace web` (CDK's `WebFrontend` construct deploys
      `web/dist`, so it must exist before `cdk synth`/`cdk deploy`).
   2. Put the alert address in `infra/cdk.context.json` (gitignored):
-     `{ "notificationEmail": "you@example.com" }`. Then `cdk deploy --all`
+     `{ "notificationEmail": "you@example.com", "appZoneId": "<zone id>" }`
+     (`appZoneId` is the app domain's Route 53 hosted zone, which
+     `CertStack` imports). Then `cdk deploy --all`
      from `infra/`. First deploy uses a `localhost` OAuth callback URL as
      a placeholder.
   3. Note the `WebUrl` output, then redeploy with
-     `cdk deploy --context webCallbackUrl=https://<WebUrl>/callback` so
+     `webCallbackUrl` set to `https://<WebUrl>/callback` (in
+     `cdk.context.json`, or via `--context`) so
      Cognito's Hosted UI redirects to the real deployed frontend (see
      `infra/lib/philosophy-stack.ts`'s comment on this chicken-and-egg).
   4. Populate the `philosophy/google-oauth-client-secret` Secrets Manager
      entry with the real value via the AWS Console (never the CLI/shell),
-     and pass the matching client ID via
-     `cdk deploy --context googleClientId=...`.
+     and put the matching client ID in `cdk.context.json` as
+     `googleClientId` (or pass `--context googleClientId=...`).
 - **Prerequisites this repo can't automate**: an AWS account with CDK
   bootstrapped (`cdk bootstrap`); a Google Cloud OAuth client (Web
   application type, authorized redirect URI = the Cognito domain's
