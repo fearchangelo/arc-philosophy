@@ -13,7 +13,7 @@ Get the env var values from `cdk deploy`'s outputs (or
 Downloads each chapter's photo from its source URL and re-uploads it to
 the media bucket, then creates the chapter via `chapters/repo.ts`'s
 `createChapter`. Writes `chapter-name-to-id.json` (gitignored - it's
-specific to one deployment) mapping every chapter's display name *and*
+specific to one deployment) mapping every chapter's display name _and_
 CSV column alias to its real id, for `seed-meetings.ts` to consume.
 
 ```
@@ -51,3 +51,11 @@ TABLE_NAME=<TableName> npx tsx scripts/seed/seed-topic-catalog.ts
 Source data: `topics-data.json` (name + description). Re-running
 overwrites each entry (upsert by slug), so editing a description just
 means editing the JSON and re-running.
+
+To seed the catalog from the org's Topic Catalog sheet instead, with each
+topic's jump-off questions in English, Spanish and French, run
+`seed-topic-catalog-from-sheet.ts` (it also needs `MEDIA_BUCKET` and
+`MEDIA_DOMAIN`). Its source is `topics-from-sheet.json`. Poster images come
+from `topic-images.local.json`, which maps topic names to Google Drive share
+links. That file is gitignored, so without it topics are seeded without
+images.

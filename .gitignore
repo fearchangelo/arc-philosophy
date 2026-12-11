@@ -18,6 +18,10 @@ cdk.context.json
 # specific deployment, not reusable source content.
 scripts/seed/chapter-name-to-id.json
 
+# The Topic Catalog sheet's Google Drive poster links (topic name -> URL),
+# read by scripts/seed/seed-topic-catalog-from-sheet.ts. Kept out of the repo.
+scripts/seed/topic-images.local.json
+
 # Real Cognito tokens for the seeded e2e/ test account - see
 # e2e/global-setup.ts. Never committed, fetched fresh before each run.
 e2e/.auth/

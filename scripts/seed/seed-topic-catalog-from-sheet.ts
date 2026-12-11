@@ -1,8 +1,9 @@
-// One-off seed: the org's Topic Catalog Google Sheet
-// ((Topic Catalog sheet, link kept out of the repo)),
-// with each topic's poster image (linked from the Poster column) rehosted
-// onto our own media bucket/CloudFront domain instead of hotlinking Google
-// Drive. A topic's Spanish/French jump-off questions (when the sheet has
+// One-off seed: the org's Topic Catalog Google Sheet, with each topic's
+// poster image (linked from the Poster column) rehosted onto our own media
+// bucket/CloudFront domain instead of hotlinking Google Drive. The sheet's
+// Drive links stay out of the repo: they come from topic-images.local.json
+// (gitignored; topic name -> Drive share URL) when it exists, and topics
+// are seeded without images otherwise. A topic's Spanish/French jump-off questions (when the sheet has
 // them) land on jumpOffQuestionsEs/Fr of that same entry - one topic with
 // an EN/ES/FR toggle in the UI, not a separate catalog entry per language.
 //   TABLE_NAME=... MEDIA_BUCKET=... MEDIA_DOMAIN=... AWS_REGION=ca-central-1 \
@@ -14,7 +15,6 @@ import { createTopic } from "../../api/src/topic-catalog/repo.js";
 
 interface RawEntry {
   name: string;
-  driveImageUrl: string | null;
   jumpOffQuestions: string;
   jumpOffQuestionsEs: string;
   jumpOffQuestionsFr: string;
@@ -91,9 +91,21 @@ async function downloadAndRehost(driveUrl: string): Promise<string | null> {
   }
 }
 
+async function readDriveImageUrls(): Promise<Record<string, string>> {
+  try {
+    const raw = await readFile(new URL("./topic-images.local.json", import.meta.url), "utf-8");
+    return JSON.parse(raw) as Record<string, string>;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    console.warn("No topic-images.local.json: seeding topics without poster images.");
+    return {};
+  }
+}
+
 async function main() {
   const raw = await readFile(new URL("./topics-from-sheet.json", import.meta.url), "utf-8");
   const entries = JSON.parse(raw) as RawEntry[];
+  const driveImageUrls = await readDriveImageUrls();
 
   let created = 0;
   let withImage = 0;
@@ -103,7 +115,8 @@ async function main() {
   for (const [i, entry] of entries.entries()) {
     process.stdout.write(`[${i + 1}/${entries.length}] ${entry.name} ... `);
     try {
-      const imageUrl = entry.driveImageUrl ? await downloadAndRehost(entry.driveImageUrl) : null;
+      const driveUrl = driveImageUrls[entry.name];
+      const imageUrl = driveUrl ? await downloadAndRehost(driveUrl) : null;
       if (imageUrl) withImage++;
 
       // Spanish/French jump-off questions live on this same entry (its
