@@ -1,0 +1,485 @@
+<!doctype html>
+<!--
+  Source of docs/architecture.png, the AWS architecture diagram in README.md,
+  laid out by hand in the style of AWS reference architecture diagrams.
+  Mirrors infra/ (PhilosophyStack in ca-central-1, CertStack in us-east-1):
+  update it alongside infra/ changes, then re-render with
+  `node docs/architecture/render.mjs`. Icons: AWS Architecture Icons.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Practical Philosophy Network on AWS</title>
+    <style>
+      :root {
+        --ink: #232f3e;
+        --muted: #545b64;
+        --line: #232f3e;
+        --region: #00a4a6;
+        --group: #7d8998;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        font-family: "Amazon Ember", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        color: var(--ink);
+      }
+      #canvas {
+        position: relative;
+        width: 1800px;
+        height: 1090px;
+        overflow: hidden;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+      }
+      header {
+        position: absolute;
+        left: 30px;
+        top: 22px;
+        right: 30px;
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      header p {
+        margin: 4px 0 0;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      #panel {
+        position: absolute;
+        left: 1400px;
+        top: 120px;
+        width: 375px;
+        font-size: 13.5px;
+        line-height: 1.42;
+      }
+      #panel h2 {
+        margin: 0 0 12px;
+        font-size: 17px;
+      }
+      #panel ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #panel li {
+        position: relative;
+        padding-left: 38px;
+        margin-bottom: 13px;
+      }
+      #panel li::before {
+        content: attr(data-n);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 26px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas">
+      <svg id="diagram" width="1800" height="1090" xmlns="http://www.w3.org/2000/svg"></svg>
+      <header>
+        <h1>Practical Philosophy Network on AWS</h1>
+        <p>
+          Serverless chat, meetings and membership for community meetup groups: web, Android and
+          iOS, with no always-on compute.
+        </p>
+      </header>
+      <section id="panel">
+        <h2>How it works</h2>
+        <ol>
+          <li data-n="1">
+            Users open the app's domain. <b>Amazon Route 53</b> resolves it to
+            <b>Amazon CloudFront</b>, which serves the React single-page app from an
+            <b>Amazon S3</b> bucket. The Android and iOS apps wrap the same web app in a Capacitor
+            shell.
+          </li>
+          <li data-n="2">
+            Users sign in through <b>Amazon Cognito</b> with Google or email and password. Sign in
+            with Apple (iOS) runs through <b>AWS Lambda</b> custom-auth triggers.
+          </li>
+          <li data-n="3">
+            The app calls an <b>Amazon API Gateway</b> HTTP API. A Cognito JWT authorizer checks
+            every request.
+          </li>
+          <li data-n="4">
+            One <b>Lambda</b> function serves the API: groups, chat (short polling by design, not
+            WebSockets), meetings and RSVPs, weekly topics, and admin tools.
+          </li>
+          <li data-n="5">
+            All records live in one on-demand <b>Amazon DynamoDB</b> table. Photos go straight to an
+            S3 media bucket through presigned URLs and are served by CloudFront.
+          </li>
+          <li data-n="6">
+            <b>Amazon EventBridge Scheduler</b> runs Lambda jobs: hourly meeting reminders,
+            link-preview refreshes and the weekly photo collation.
+          </li>
+          <li data-n="7">
+            Lambda sends push notifications to APNs (iOS) and Firebase Cloud Messaging (Android),
+            with credentials from <b>AWS Secrets Manager</b>, and geocodes meeting addresses.
+          </li>
+          <li data-n="8">
+            <b>Amazon CloudWatch</b> alarms on API 5xx and Lambda errors email the team through
+            <b>Amazon SNS</b>. <b>AWS Budgets</b> alerts on monthly spend.
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <script>
+      const ICON = 56;
+
+      // Each service: icon, centre point, label lines (drawn under the icon).
+      const nodes = [
+        { icon: "users", x: 90, y: 330, label: ["Web browser"] },
+        { icon: "mobile-client", x: 90, y: 560, label: ["Android and", "iOS apps"] },
+
+        { icon: "route-53", x: 300, y: 210, label: ["Amazon", "Route 53"] },
+        { icon: "cloudfront", x: 460, y: 210, label: ["Amazon CloudFront", "web + media"] },
+        {
+          icon: "certificate-manager",
+          x: 640,
+          y: 210,
+          label: ["AWS Certificate Manager", "(us-east-1)"],
+        },
+
+        { icon: "s3", x: 380, y: 390, label: ["Amazon S3", "web app"] },
+        { icon: "s3", x: 540, y: 390, label: ["Amazon S3", "photos, logos"] },
+        { icon: "secrets-manager", x: 720, y: 390, label: ["AWS Secrets", "Manager"] },
+
+        { icon: "api-gateway", x: 300, y: 600, label: ["Amazon API Gateway", "HTTP API"] },
+        { icon: "lambda", x: 500, y: 600, label: ["AWS Lambda", "API handler"] },
+        { icon: "dynamodb", x: 720, y: 600, label: ["Amazon DynamoDB", "single table"] },
+
+        { icon: "cognito", x: 300, y: 780, label: ["Amazon Cognito", "user pool"] },
+        { icon: "lambda", x: 500, y: 780, label: ["AWS Lambda", "sign-in triggers"] },
+        { icon: "lambda", x: 960, y: 780, label: ["AWS Lambda", "scheduled jobs"] },
+
+        { icon: "cloudwatch", x: 480, y: 940, label: ["Amazon CloudWatch", "alarms"] },
+        { icon: "sns", x: 640, y: 940, label: ["Amazon SNS", "alert email"] },
+        { icon: "budgets", x: 790, y: 940, label: ["AWS Budgets"] },
+        {
+          icon: "eventbridge-scheduler",
+          x: 960,
+          y: 940,
+          label: ["Amazon EventBridge", "Scheduler"],
+        },
+      ];
+
+      // Group boxes: [x, y, width, height, label, style].
+      const groups = [
+        { x: 30, y: 140, w: 120, h: 680, label: "Users", style: "plain" },
+        { x: 190, y: 118, w: 920, h: 922, label: "AWS Cloud", style: "cloud" },
+        { x: 220, y: 300, w: 860, h: 724, label: "Region: ca-central-1", style: "region" },
+        { x: 405, y: 886, w: 465, h: 126, label: "Monitoring and cost", style: "dashed" },
+      ];
+
+      // Services outside AWS: plain boxes.
+      const externals = [
+        {
+          x: 1150,
+          y: 385,
+          w: 210,
+          h: 70,
+          title: "Push notifications",
+          sub: "APNs (iOS), FCM (Android)",
+        },
+        { x: 1150, y: 525, w: 210, h: 70, title: "Geocoding", sub: "OpenStreetMap Nominatim" },
+        { x: 20, y: 870, w: 150, h: 70, title: "Identity providers", sub: "Google, Apple" },
+      ];
+
+      // Arrows as orthogonal polylines; the last point gets the arrowhead.
+      const edges = [
+        {
+          p: [
+            [150, 210],
+            [266, 210],
+          ],
+        },
+        {
+          p: [
+            [334, 210],
+            [426, 210],
+          ],
+        },
+        {
+          p: [
+            [606, 210],
+            [494, 210],
+          ],
+          dotted: true,
+        },
+        {
+          p: [
+            [460, 278],
+            [460, 318],
+            [380, 318],
+            [380, 356],
+          ],
+        },
+        {
+          p: [
+            [460, 318],
+            [540, 318],
+            [540, 356],
+          ],
+        },
+
+        {
+          p: [
+            [150, 600],
+            [266, 600],
+          ],
+        },
+        {
+          p: [
+            [334, 600],
+            [466, 600],
+          ],
+        },
+        {
+          p: [
+            [534, 600],
+            [686, 600],
+          ],
+        },
+
+        {
+          p: [
+            [150, 780],
+            [266, 780],
+          ],
+        },
+        {
+          p: [
+            [334, 780],
+            [466, 780],
+          ],
+        },
+        {
+          p: [
+            [300, 852],
+            [300, 905],
+            [172, 905],
+          ],
+        },
+
+        // API handler (and scheduled jobs) out to secrets and external services.
+        {
+          p: [
+            [500, 566],
+            [500, 490],
+            [1125, 490],
+          ],
+          head: false,
+        },
+        {
+          p: [
+            [720, 490],
+            [720, 462],
+          ],
+        },
+        {
+          p: [
+            [1125, 420],
+            [1125, 560],
+          ],
+          head: false,
+        },
+        {
+          p: [
+            [1125, 420],
+            [1148, 420],
+          ],
+        },
+        {
+          p: [
+            [1125, 560],
+            [1148, 560],
+          ],
+        },
+
+        // Scheduler -> jobs -> DynamoDB, and jobs onto the same outbound line.
+        {
+          p: [
+            [960, 906],
+            [960, 852],
+          ],
+        },
+        {
+          p: [
+            [960, 746],
+            [960, 700],
+            [720, 700],
+            [720, 672],
+          ],
+        },
+        {
+          p: [
+            [960, 700],
+            [960, 490],
+          ],
+          head: false,
+        },
+
+        {
+          p: [
+            [514, 940],
+            [606, 940],
+          ],
+        },
+      ];
+
+      // Numbered step markers, matching the panel on the right.
+      const steps = [
+        [1, 208, 188],
+        [2, 208, 758],
+        [3, 208, 578],
+        [4, 470, 528],
+        [5, 610, 578],
+        [6, 994, 878],
+        [7, 1040, 468],
+        [8, 568, 901],
+      ];
+
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.getElementById("diagram");
+      const el = (name, attrs, parent = svg) => {
+        const e = document.createElementNS(NS, name);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        parent.appendChild(e);
+        return e;
+      };
+      const text = (x, y, lines, attrs = {}) => {
+        const t = el("text", {
+          x,
+          y,
+          "text-anchor": "middle",
+          "font-size": 13,
+          fill: "#232f3e",
+          ...attrs,
+        });
+        lines.forEach((line, i) => {
+          const s = el("tspan", { x, dy: i === 0 ? 0 : 16 }, t);
+          s.textContent = line;
+        });
+        return t;
+      };
+
+      const defs = el("defs", {});
+      const marker = el(
+        "marker",
+        {
+          id: "arrow",
+          viewBox: "0 0 10 10",
+          refX: 9,
+          refY: 5,
+          markerWidth: 9,
+          markerHeight: 9,
+          orient: "auto",
+        },
+        defs,
+      );
+      el("path", { d: "M0,0 L10,5 L0,10 z", fill: "#232f3e" }, marker);
+
+      for (const g of groups) {
+        const styles = {
+          plain: { stroke: "#7d8998", "stroke-width": 1, fill: "#fafafa" },
+          cloud: { stroke: "#232f3e", "stroke-width": 1.5, fill: "none" },
+          region: {
+            stroke: "#00a4a6",
+            "stroke-width": 1.5,
+            "stroke-dasharray": "6 4",
+            fill: "none",
+          },
+          dashed: { stroke: "#7d8998", "stroke-width": 1, "stroke-dasharray": "4 3", fill: "none" },
+        };
+        el("rect", { x: g.x, y: g.y, width: g.w, height: g.h, ...styles[g.style] });
+        if (g.style === "cloud") {
+          el("rect", { x: g.x, y: g.y, width: 34, height: 26, fill: "#232f3e" });
+          el("image", {
+            href: "icons/aws-cloud.png",
+            x: g.x + 4,
+            y: g.y + 4,
+            width: 26,
+            height: 18,
+          });
+          const t = el("text", { x: g.x + 42, y: g.y + 18, "font-size": 14, fill: "#232f3e" });
+          t.textContent = g.label;
+        } else {
+          const color = g.style === "region" ? "#00a4a6" : "#545b64";
+          const anchor = g.style === "plain" ? "middle" : "start";
+          const t = el("text", {
+            x: g.style === "plain" ? g.x + g.w / 2 : g.x + 10,
+            y: g.y + 20,
+            "font-size": 14,
+            fill: color,
+            "text-anchor": anchor,
+          });
+          t.textContent = g.label;
+        }
+      }
+
+      for (const e of edges) {
+        el("polyline", {
+          points: e.p.map((pt) => pt.join(",")).join(" "),
+          fill: "none",
+          stroke: "#232f3e",
+          "stroke-width": 1.5,
+          ...(e.dotted ? { "stroke-dasharray": "3 3" } : {}),
+          ...(e.head === false ? {} : { "marker-end": "url(#arrow)" }),
+        });
+      }
+
+      for (const n of nodes) {
+        el("image", {
+          href: `icons/${n.icon}.png`,
+          x: n.x - ICON / 2,
+          y: n.y - ICON / 2,
+          width: ICON,
+          height: ICON,
+        });
+        text(n.x, n.y + ICON / 2 + 17, n.label);
+      }
+
+      for (const x of externals) {
+        el("rect", {
+          x: x.x,
+          y: x.y,
+          width: x.w,
+          height: x.h,
+          rx: 4,
+          fill: "#fff",
+          stroke: "#7d8998",
+          "stroke-width": 1,
+        });
+        text(x.x + x.w / 2, x.y + 30, [x.title], { "font-weight": 700 });
+        text(x.x + x.w / 2, x.y + 50, [x.sub], { fill: "#545b64", "font-size": 12.5 });
+      }
+
+      for (const [n, x, y] of steps) {
+        el("circle", { cx: x, cy: y, r: 13, fill: "#232f3e" });
+        text(x, y + 5, [String(n)], { fill: "#fff", "font-size": 14, "font-weight": 700 });
+      }
+    </script>
+  </body>
+</html>
