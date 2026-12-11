@@ -52,6 +52,11 @@ TypeScript end to end, as an npm workspaces monorepo.
 | `e2e/`     | Playwright tests against a deployed site ([`README`](e2e/README.md))                    |
 | `scripts/` | [Seed](scripts/seed/README.md) and [maintenance](scripts/maintenance/README.md) scripts |
 
+![AWS architecture: clients reach Route 53 and CloudFront for the web app and media, Cognito for sign-in, and an API Gateway HTTP API backed by Lambda; Lambdas use DynamoDB, S3 and Secrets Manager, with EventBridge Scheduler running reminder and collation jobs](docs/architecture.png)
+
+The diagram is generated from [`docs/architecture.py`](docs/architecture.py);
+re-run it when `infra/` changes.
+
 Everything is serverless, with no always-on compute. Chat uses short polling
 rather than WebSockets on purpose, to keep cost and operations low.
 
