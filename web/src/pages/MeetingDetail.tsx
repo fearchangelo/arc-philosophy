@@ -74,6 +74,7 @@ export function MeetingDetail() {
   const [error, setError] = useState<string | null>(null);
   const [facilitators, setFacilitators] = useState<Facilitator[] | null>(null);
   const [rsvps, setRsvps] = useState<RsvpEntry[] | null>(null);
+  const [attendees, setAttendees] = useState<string[] | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const topicRef = useRef<HTMLElement>(null);
   const [topicFlash, setTopicFlash] = useState(false);
@@ -156,6 +157,27 @@ export function MeetingDetail() {
       .then(setRsvps)
       .catch(() => setRsvps(null));
   }, [chapterId, date, canModerate, meeting?.rsvpCount]);
+
+  // Who checked in, by name - for a meeting that's started with check-in
+  // on; Facilitator/Admin-only, like the RSVP names above.
+  const started = meeting
+    ? hasMeetingStarted(meeting.date, meeting.time, chapter?.timezone ?? "UTC")
+    : false;
+  const checkInOn = Boolean(meeting?.rsvpSettings.checkIn);
+  useEffect(() => {
+    if (!chapterId || !date || !canModerate || !started || !checkInOn) return;
+    api
+      .getCheckIn(chapterId, date)
+      .then((d) =>
+        setAttendees(
+          [...d.going, ...d.waitlist, ...d.walkIns]
+            .filter((p) => p.status === "here")
+            .map((p) => p.userName)
+            .sort((a, b) => a.localeCompare(b)),
+        ),
+      )
+      .catch(() => setAttendees(null));
+  }, [chapterId, date, canModerate, started, checkInOn]);
 
   async function handleToggleRsvp() {
     if (!chapterId || !date || !meeting) return;
@@ -349,6 +371,9 @@ export function MeetingDetail() {
             {rsvps.length > 4 && <span className="md-avatar more">+{rsvps.length - 4}</span>}
           </div>
         )}
+        {rsvps && rsvps.length > 0 && (
+          <p className="muted">{rsvps.map((r) => r.userName).join(", ")}</p>
+        )}
       </div>
     </div>
   );
@@ -419,6 +444,16 @@ export function MeetingDetail() {
           )}
 
         {people}
+        {/* The full RSVP list - names, records, and picking people to
+            message - for whoever ran it. */}
+        {canModerate && (
+          <Link
+            className="btn outline md-report-btn"
+            to={`/chapters/${chapterId}/meetings/${date}/rsvps`}
+          >
+            {t("adminMeetings.rsvps")}
+          </Link>
+        )}
 
         <section className="md-section">
           <p className="md-attendance">
@@ -435,6 +470,7 @@ export function MeetingDetail() {
               />
             )}
           </p>
+          {attendees && attendees.length > 0 && <p className="muted">{attendees.join(", ")}</p>}
           {avgRating !== null && (
             <p className="md-rating">
               <StarRating value={Math.round(avgRating)} readOnly />
