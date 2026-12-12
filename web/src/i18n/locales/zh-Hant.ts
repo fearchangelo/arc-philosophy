@@ -526,6 +526,7 @@ export const zhHant: Messages = {
   "meetings.newHere": "第一次來？看看聚會指南",
   "meetings.oneOff": "單次聚會",
   "member.ban": "將成員停權",
+  "member.message": "傳送訊息",
   "member.banExplain":
     "這會將對方移出小組並停權其帳號：對方仍可登入、編輯個人檔案、下載或刪除自己的資料，但無法再看到任何小組或聚會。只有管理員可以復原。",
   "member.banning": "停權中…",
@@ -714,6 +715,8 @@ export const zhHant: Messages = {
   "rsvpQueue.noCancelled": "沒有人取消。",
   "rsvpQueue.noWaitlist": "目前沒有人候補。",
   "rsvpQueue.openCheckIn": "開啟簽到",
+  "rsvpQueue.messageSelected": "傳訊給已選成員（{count}）",
+  "rsvpQueue.selectMember": "選取{name}",
   "rsvpQueue.record": "紀錄",
   "rsvpQueue.remove": "移除",
   "rsvpQueue.removeUpcoming": "同時從這個小組其他即將舉行的聚會中移除",

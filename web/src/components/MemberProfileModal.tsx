@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { initials } from "../lib/initials";
 import { AdminMemberDetails } from "./AdminMemberDetails";
 import type { Membership } from "../lib/types";
@@ -19,6 +20,7 @@ export function MemberProfileModal({
   onPromote,
   onDemote,
   onBan,
+  messageTo,
 }: {
   member: Membership;
   admin: boolean;
@@ -27,6 +29,9 @@ export function MemberProfileModal({
   onPromote: () => Promise<void>;
   onDemote: () => Promise<void>;
   onBan?: (reason: string) => Promise<void>;
+  /** Where "Message" goes (ContactMembers with this member ticked) -
+   *  omitted for yourself. */
+  messageTo?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +128,11 @@ export function MemberProfileModal({
         {error && <p className="error">{error}</p>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {messageTo && (
+            <Link className="btn" to={messageTo} onClick={onClose}>
+              {t("member.message")}
+            </Link>
+          )}
           {admin &&
             (member.role === "leader" ? (
               <button className="btn outline" onClick={handleDemote} disabled={busy}>

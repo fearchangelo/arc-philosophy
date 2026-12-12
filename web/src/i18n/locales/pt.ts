@@ -557,6 +557,7 @@ export const pt: Messages = {
   "meetings.newHere": "Primeira vez? Veja o guia dos encontros",
   "meetings.oneOff": "Encontro avulso",
   "member.ban": "Suspender membro",
+  "member.message": "Enviar mensagem",
   "member.banExplain":
     "Isso remove a pessoa do grupo e suspende a conta dela: ela ainda pode entrar, editar o perfil e baixar ou excluir seus dados, mas não vê mais nenhum grupo nem encontro. Só um Admin pode desfazer.",
   "member.banning": "Suspendendo…",
@@ -752,6 +753,8 @@ export const pt: Messages = {
   "rsvpQueue.noCancelled": "Nenhum cancelamento.",
   "rsvpQueue.noWaitlist": "Ninguém na lista de espera.",
   "rsvpQueue.openCheckIn": "Abrir check-in",
+  "rsvpQueue.messageSelected": "Escrever aos selecionados ({count})",
+  "rsvpQueue.selectMember": "Selecionar {name}",
   "rsvpQueue.record": "Histórico",
   "rsvpQueue.remove": "Remover",
   "rsvpQueue.removeUpcoming": "Remover também dos outros próximos encontros deste grupo",

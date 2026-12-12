@@ -564,6 +564,7 @@ export const fr: Messages = {
   "meetings.newHere": "Nouveau ici ? Lisez le guide des rencontres",
   "meetings.oneOff": "Rencontre ponctuelle",
   "member.ban": "Suspendre le membre",
+  "member.message": "Envoyer un message",
   "member.banExplain":
     "Le membre est retiré du groupe et son compte suspendu : il peut encore se connecter, modifier son profil et télécharger ou supprimer ses données, mais ne voit plus aucun groupe ni aucune rencontre. Seul un Admin peut annuler cette action.",
   "member.banning": "Suspension…",
@@ -762,6 +763,8 @@ export const fr: Messages = {
   "rsvpQueue.noCancelled": "Aucune annulation.",
   "rsvpQueue.noWaitlist": "Personne sur la liste d'attente.",
   "rsvpQueue.openCheckIn": "Ouvrir l'appel",
+  "rsvpQueue.messageSelected": "Écrire aux sélectionnés ({count})",
+  "rsvpQueue.selectMember": "Sélectionner {name}",
   "rsvpQueue.record": "Bilan",
   "rsvpQueue.remove": "Retirer",
   "rsvpQueue.removeUpcoming": "La retirer aussi des autres rencontres à venir de ce groupe",

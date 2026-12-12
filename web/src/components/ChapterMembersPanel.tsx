@@ -274,6 +274,11 @@ export function ChapterMembersPanel({ chapterId, admin }: { chapterId: string; a
           onPromote={() => handlePromote(selected.userId)}
           onDemote={() => handleDemote(selected.userId)}
           onBan={(reason) => handleBan(selected.userId, reason)}
+          messageTo={
+            selected.userId !== myId
+              ? `/chapters/${chapterId}/contact?to=${encodeURIComponent(selected.userId)}`
+              : undefined
+          }
         />
       )}
     </>

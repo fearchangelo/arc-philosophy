@@ -550,6 +550,7 @@ export const ja: Messages = {
   "meetings.newHere": "初めての方はミートアップガイドをどうぞ",
   "meetings.oneOff": "単発のミートアップ",
   "member.ban": "メンバーを停止",
+  "member.message": "メッセージ",
   "member.banExplain":
     "このメンバーをグループから外し、アカウントを停止します。ログイン、プロフィールの編集、データのダウンロードや削除はできますが、グループやミートアップは一切表示されなくなります。元に戻せるのは管理者だけです。",
   "member.banning": "停止中…",
@@ -746,6 +747,8 @@ export const ja: Messages = {
   "rsvpQueue.noCancelled": "キャンセルはありません。",
   "rsvpQueue.noWaitlist": "キャンセル待ちはいません。",
   "rsvpQueue.openCheckIn": "チェックインを開く",
+  "rsvpQueue.messageSelected": "選択した人にメッセージ（{count}）",
+  "rsvpQueue.selectMember": "{name}を選択",
   "rsvpQueue.record": "実績",
   "rsvpQueue.remove": "外す",
   "rsvpQueue.removeUpcoming": "このグループの今後のミートアップからも外す",

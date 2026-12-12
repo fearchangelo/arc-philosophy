@@ -31,6 +31,8 @@ export function RsvpQueue() {
   const { chapterId, date } = useParams<{ chapterId: string; date: string }>();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [meeting, setMeeting] = useState<MeetingWithReviews | null>(null);
+  // Ticked rows, for "Message selected" (ContactMembers' custom list).
+  const [picked, setPicked] = useState<string[]>([]);
   const [queue, setQueue] = useState<Queue | null>(null);
   const [sort, setSort] = useState<Sort>("risk");
   const [openMember, setOpenMember] = useState<string | null>(null);
@@ -134,9 +136,21 @@ export function RsvpQueue() {
   const lateCount = queue?.cancelled.filter((c) => c.late).length ?? 0;
 
   const nameCell = (userId: string, userName: string) => (
-    <button type="button" className="name-btn" onClick={() => setOpenMember(userId)}>
-      {userName}
-    </button>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <input
+        type="checkbox"
+        aria-label={t("rsvpQueue.selectMember", { name: userName })}
+        checked={picked.includes(userId)}
+        onChange={() =>
+          setPicked((prev) =>
+            prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+          )
+        }
+      />
+      <button type="button" className="name-btn" onClick={() => setOpenMember(userId)}>
+        {userName}
+      </button>
+    </span>
   );
 
   return (
@@ -159,6 +173,14 @@ export function RsvpQueue() {
           <Link className="btn outline" to={`/chapters/${chapterId}/rsvp-report`}>
             {t("rsvpQueue.reliabilityReport")}
           </Link>
+          {picked.length > 0 && (
+            <Link
+              className="btn"
+              to={`/chapters/${chapterId}/contact?to=${picked.map(encodeURIComponent).join(",")}`}
+            >
+              {t("rsvpQueue.messageSelected", { count: picked.length })}
+            </Link>
+          )}
           {queue?.settings.checkIn && (
             <Link className="btn" to={`/chapters/${chapterId}/meetings/${date}/check-in`}>
               {t("rsvpQueue.openCheckIn")}

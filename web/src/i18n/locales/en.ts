@@ -550,6 +550,7 @@ export const en = {
   "meetings.newHere": "New here? See the Meetup Guide",
   "meetings.oneOff": "One-off Meeting",
   "member.ban": "Suspend member",
+  "member.message": "Message",
   "member.banExplain":
     "This removes them from the group and suspends their account: they can still sign in, edit their profile, and download or delete their data, but can't see any group or meeting. Only an Admin can undo it.",
   "member.banning": "Suspending…",
@@ -742,6 +743,8 @@ export const en = {
   "rsvpQueue.noCancelled": "No cancellations.",
   "rsvpQueue.noWaitlist": "Nobody's on the waitlist.",
   "rsvpQueue.openCheckIn": "Open check-in",
+  "rsvpQueue.messageSelected": "Message selected ({count})",
+  "rsvpQueue.selectMember": "Select {name}",
   "rsvpQueue.record": "Record",
   "rsvpQueue.remove": "Remove",
   "rsvpQueue.removeUpcoming": "Also remove them from this group's other upcoming meetings",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
 import { actionLabel, formatStamp, leadText, outcomeLabel, patternText } from "../lib/rsvpHistory";
@@ -92,6 +93,15 @@ export function MemberHistoryModal({
                 {t("history.usuallyCancels", { pattern: patternText(data.pattern) })}
               </p>
             )}
+
+            <Link
+              className="btn"
+              style={{ marginBottom: 16 }}
+              to={`/chapters/${chapterId}/contact?to=${encodeURIComponent(userId)}`}
+              onClick={onClose}
+            >
+              {t("member.message")}
+            </Link>
 
             <div className="form-grid" style={{ maxWidth: "none", marginBottom: 16 }}>
               <label>

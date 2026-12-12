@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, INBOX_CHANGED_EVENT } from "../lib/api";
 import { decodeClaims, getIdToken, isAdmin } from "../lib/auth";
 import { flagForCountryName } from "../lib/countryCodes";
@@ -67,17 +67,21 @@ function PickGroup() {
 
 function ContactForm({ chapterId }: { chapterId: string }) {
   const navigate = useNavigate();
+  // ?to=userId,userId - "Message" from a member's popup or the RSVP list's
+  // selection: starts on "A custom list" with those people ticked.
+  const [params] = useSearchParams();
+  const preselected = (params.get("to") ?? "").split(",").filter(Boolean);
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [myName, setMyName] = useState("");
   const [meetingDates, setMeetingDates] = useState<Array<{ date: string; time: string }> | null>(
     null,
   );
   const [members, setMembers] = useState<Membership[] | null>(null);
-  const [type, setType] = useState<AudienceType>("all");
+  const [type, setType] = useState<AudienceType>(preselected.length > 0 ? "custom" : "all");
   const [days, setDays] = useState(30);
   const [meetingDate, setMeetingDate] = useState("");
   const [statuses, setStatuses] = useState<RsvpStatus[]>(["yes"]);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(preselected);
   const [memberFilter, setMemberFilter] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");

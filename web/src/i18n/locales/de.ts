@@ -561,6 +561,7 @@ export const de: Messages = {
   "meetings.newHere": "Neu hier? Lies den Leitfaden",
   "meetings.oneOff": "Einzeltermin",
   "member.ban": "Mitglied sperren",
+  "member.message": "Nachricht senden",
   "member.banExplain":
     "Das Mitglied wird aus der Gruppe entfernt und sein Konto gesperrt: Es kann sich weiterhin anmelden, sein Profil bearbeiten und seine Daten herunterladen oder löschen, sieht aber keine Gruppen und Treffen mehr. Nur ein Admin kann das rückgängig machen.",
   "member.banning": "Wird gesperrt…",
@@ -760,6 +761,8 @@ export const de: Messages = {
   "rsvpQueue.noCancelled": "Keine Absagen.",
   "rsvpQueue.noWaitlist": "Niemand auf der Warteliste.",
   "rsvpQueue.openCheckIn": "Check-in öffnen",
+  "rsvpQueue.messageSelected": "Ausgewählten schreiben ({count})",
+  "rsvpQueue.selectMember": "{name} auswählen",
   "rsvpQueue.record": "Bilanz",
   "rsvpQueue.remove": "Entfernen",
   "rsvpQueue.removeUpcoming": "Auch von den anderen kommenden Treffen dieser Gruppe entfernen",
