@@ -25,6 +25,7 @@ import type { Chapter, ChatMessage, Meeting, Membership } from "../lib/types";
 import { locale, roleLabel, t, tn } from "../i18n";
 import { BackLink } from "../components/BackLink";
 import { GroupTitle } from "../components/MeetingCard";
+import { InProgressCheckIn } from "../components/InProgressCheckIn";
 import { GroupNextMeeting } from "../components/GroupNextMeeting";
 import { usePageLoading } from "../lib/pageReady";
 
@@ -581,6 +582,13 @@ export function ChapterChat() {
       {/* Next meeting (the shared meeting card, as on Next meetings and the
           meeting page), then the description, past meetings and who runs
           the group. */}
+      {chapter && (
+        <InProgressCheckIn
+          chapterId={chapter.id}
+          timeZone={chapter.timezone}
+          canModerate={canModerate}
+        />
+      )}
       {chapter && <GroupNextMeeting chapter={chapter} isMember={Boolean(membership)} />}
       {renderDescription()}
       {chapterId && <PastMeetingsPanel chapterId={chapterId} />}

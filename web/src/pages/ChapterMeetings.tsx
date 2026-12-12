@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { InProgressCheckIn } from "../components/InProgressCheckIn";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isFirstEverRsvp } from "../lib/firstRsvp";
@@ -179,6 +180,14 @@ export function ChapterMeetings() {
           <GroupTitle chapter={chapter} />
           <h3 className="gp-subtitle">{t("meetings.nextMeetings")}</h3>
         </div>
+      )}
+
+      {chapter && (
+        <InProgressCheckIn
+          chapterId={chapter.id}
+          timeZone={chapter.timezone}
+          canModerate={canModerate}
+        />
       )}
 
       {meetings && meetings.length === 0 && (
