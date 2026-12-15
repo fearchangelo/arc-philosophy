@@ -245,6 +245,26 @@ describe("spots, waitlist and RSVP history", () => {
     });
   });
 
+  it("still takes check-in changes long after the meeting, even once finished", async () => {
+    vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    withSettings({ checkIn: true });
+    vi.mocked(tracking.setCheckIn).mockResolvedValue({ at: "now" } as never);
+    for (const here of [true, false]) {
+      const res = await handler(
+        makeEvent({
+          routeKey: "PUT /chapters/{chapterId}/meetings/{date}/check-in/{userId}",
+          claims: asMember,
+          pathParameters: { ...pathParameters, userId: "a" },
+          body: { here },
+        }),
+      );
+      expect(res.statusCode).toBe(204);
+    }
+    expect(tracking.setCheckIn).toHaveBeenCalledWith("c1", "2026-10-17", "a", "here", "member1");
+    expect(tracking.removeCheckIn).toHaveBeenCalledWith("c1", "2026-10-17", "a");
+  });
+
   it("refuses check-in on a meeting that hasn't turned it on", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);

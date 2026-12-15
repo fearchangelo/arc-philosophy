@@ -45,9 +45,9 @@ export function hasMeetingStarted(
   return zonedTimeToUtc(date, time, timeZone).getTime() <= now.getTime();
 }
 
-/** How long a meeting runs - the window a Facilitator can still check
- *  people in after the start (the same 2 hours native.ts's calendar
- *  events use). */
+/** How long a meeting runs (the same 2 hours native.ts's calendar events
+ *  use) - how long the group page shows its Check-in shortcut. Check-in
+ *  itself never closes. */
 export const MEETING_LENGTH_MS = 2 * 60 * 60 * 1000;
 
 /** Started, but not yet 2 hours ago. */

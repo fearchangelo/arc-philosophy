@@ -9,7 +9,8 @@ import { t } from "../i18n";
 // meeting, the Next meetings screen), so without this the only way back
 // to check-in is digging the meeting out of Past meetings. Shows a
 // Check-in button for the 2 hours after the start (isMeetingInProgress),
-// when the meeting has check-in on - same window as the meeting page's.
+// when the meeting has check-in on. Only this shortcut goes away after
+// that: the meeting's own page keeps its Check-in button for good.
 export function InProgressCheckIn({
   chapterId,
   timeZone,

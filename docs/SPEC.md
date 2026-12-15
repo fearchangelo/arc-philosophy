@@ -104,7 +104,9 @@ Everything a Member can do in their own group, plus:
 
 - Fields: date, time, address, optional recurrence rule (e.g. weekly on a
   given day).
-- Members RSVP ahead of time.
+- Members RSVP ahead of time. A group's upcoming meetings are listed 30
+  weeks ahead.
+- A past meeting's page keeps its location and special instructions.
 - After the meeting, the Leader posts a group photo and reports the
   actual attendance count.
 - Attendance controls, all off by default, set per meeting or for a whole
@@ -113,6 +115,8 @@ Everything a Member can do in their own group, plus:
   (hours before the start), a late-cancel window, and a check-in
   checklist. Finishing check-in flags whoever RSVP'd but wasn't checked in
   as a no-show (or excused), and the headcount becomes the attendance.
+  Check-in never closes: a Facilitator can reopen it from the meeting's
+  page at any time, change it and finish again.
 - Every RSVP change is logged (going, cancelled, waitlist, check-in), so a
   cancellation no longer erases the RSVP. Facilitators/Admins see each
   member's history (late cancels, no-shows, when they tend to cancel) on

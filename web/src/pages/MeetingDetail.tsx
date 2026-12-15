@@ -20,7 +20,7 @@ import { localizedPath, shareLink } from "../lib/share";
 import { publicUrl } from "../lib/platform";
 import { addToCalendar } from "../lib/native";
 import { useFeatureFlags } from "../lib/useFeatureFlags";
-import { hasMeetingStarted, isMeetingInProgress } from "../lib/timezone";
+import { hasMeetingStarted } from "../lib/timezone";
 import type { Chapter, Facilitator, Membership, MeetingWithReviews, RsvpEntry } from "../lib/types";
 import { initials } from "../lib/initials";
 import { LineIcon as Icon } from "../components/LineIcon";
@@ -380,9 +380,10 @@ export function MeetingDetail() {
 
   // A past meeting gets a pared-down page: the photo from that meeting if
   // a Facilitator uploaded one (else the group photo), the group, date,
-  // topic, who facilitated/RSVP'd, how many came, and the reviews. No map,
-  // description, share or RSVP controls - all that's left to do is report
-  // it (Facilitators) and review it (members who RSVP'd).
+  // where it was, topic, who facilitated/RSVP'd, how many came, and the
+  // reviews. No map, description, share or RSVP controls - all that's left
+  // to do is check people in or report it (Facilitators) and review it
+  // (members who RSVP'd).
   if (isPast && !canceled) {
     const pastPhoto = (meeting.materialized ? meeting.photoUrl : null) ?? chapter?.groupPhotoUrl;
     const attendance = meeting.materialized ? meeting.attendanceCount : null;
@@ -401,7 +402,7 @@ export function MeetingDetail() {
           </div>
         )}
 
-        {/* Date and topic as two compact rows - no time, no topic
+        {/* Date, location and topic as compact rows - no time, no topic
             questions; the topic's picture is just the row's thumbnail. */}
         <div className="md-rows">
           <div className="md-row">
@@ -412,6 +413,38 @@ export function MeetingDetail() {
               <strong>{formatFullDate(meeting.date)}</strong>
             </div>
           </div>
+          {/* Where it was, with that meeting's own notes ("We're
+              upstairs"). Only from a stored meeting: an occurrence nobody
+              stored, and the group's general instructions, only say where
+              it meets now. */}
+          {meeting.materialized &&
+            (meeting.address ? (
+              <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
+                <span className="md-row-icon">
+                  <Icon name="pin" />
+                </span>
+                <div className="md-row-text">
+                  {meeting.locationName && <strong>{meeting.locationName}</strong>}
+                  <span className={meeting.locationName ? undefined : "md-row-strong"}>
+                    {meeting.address}
+                  </span>
+                  {meeting.instructions && (
+                    <span style={{ whiteSpace: "pre-line" }}>{meeting.instructions}</span>
+                  )}
+                </div>
+              </a>
+            ) : (
+              !token && (
+                <button type="button" className="md-row" onClick={handleSignUpToJoin}>
+                  <span className="md-row-icon">
+                    <Icon name="pin" />
+                  </span>
+                  <div className="md-row-text">
+                    <span className="md-row-strong">{t("meeting.logInForLocation")}</span>
+                  </div>
+                </button>
+              )
+            ))}
           <div className="md-row">
             {topicImage ? (
               <span className="md-row-icon thumb">
@@ -430,18 +463,16 @@ export function MeetingDetail() {
           </div>
         </div>
 
-        {/* Check-in stays open while the meeting runs (2 hours from its
-            start) - the door is exactly when a Facilitator needs it. */}
-        {canModerate &&
-          meeting.rsvpSettings.checkIn &&
-          isMeetingInProgress(meeting.date, meeting.time, chapter?.timezone ?? "UTC") && (
-            <Link
-              className="btn md-report-btn"
-              to={`/chapters/${chapterId}/meetings/${date}/check-in`}
-            >
-              {t("checkIn.title")}
-            </Link>
-          )}
+        {/* Check-in never closes: at the door, later that day or weeks
+            after, a Facilitator can still correct who came. */}
+        {canModerate && meeting.rsvpSettings.checkIn && (
+          <Link
+            className="btn md-report-btn"
+            to={`/chapters/${chapterId}/meetings/${date}/check-in`}
+          >
+            {t("checkIn.title")}
+          </Link>
+        )}
 
         {people}
         {/* The full RSVP list - names, records, and picking people to
