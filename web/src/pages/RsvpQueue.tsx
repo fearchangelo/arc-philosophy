@@ -34,7 +34,7 @@ export function RsvpQueue() {
   // Ticked rows, for "Message selected" (ContactMembers' custom list).
   const [picked, setPicked] = useState<string[]>([]);
   const [queue, setQueue] = useState<Queue | null>(null);
-  const [sort, setSort] = useState<Sort>("risk");
+  const [sort, setSort] = useState<Sort>("time");
   const [openMember, setOpenMember] = useState<string | null>(null);
   const [promoting, setPromoting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -296,8 +296,8 @@ export function RsvpQueue() {
               <label className="inline-check">
                 {t("rsvpQueue.sortBy")}
                 <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                  <option value="risk">{t("rsvpQueue.sortRisk")}</option>
                   <option value="time">{t("rsvpQueue.sortTime")}</option>
+                  <option value="risk">{t("rsvpQueue.sortRisk")}</option>
                   <option value="name">{t("rsvpQueue.sortName")}</option>
                 </select>
               </label>
