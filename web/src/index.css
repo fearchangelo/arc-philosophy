@@ -3563,6 +3563,12 @@ h2.meeting-date {
   font-weight: 400;
 }
 
+/* A link styled as a button picks up the label text; a real button doesn't. */
+.form-grid .form-field a.btn {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 /* MeetingDetail.tsx's Topic row - a button styled exactly like the date/
    location rows above it. */
 button.md-row {

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, uploadPhoto } from "../lib/api";
 import { flagForCountryName } from "../lib/countryCodes";
 import { formatMeetingDate, formatTime12h } from "../lib/formatMeeting";
@@ -111,6 +112,18 @@ export function PendingReportModal({
                 style={{ width: 90 }}
               />
             </label>
+            {/* Ticking people off by name instead - finishing check-in
+                fills in the attendance above. */}
+            <div className="form-field">
+              {t("checkIn.title")}
+              <Link
+                className="btn outline"
+                to={`/chapters/${report.chapterId}/meetings/${report.date}/check-in`}
+                style={{ alignSelf: "flex-start" }}
+              >
+                {t("rsvpQueue.openCheckIn")}
+              </Link>
+            </div>
             <div className="form-field">
               {t("newGroup.groupPhotoOptional")}
               <input

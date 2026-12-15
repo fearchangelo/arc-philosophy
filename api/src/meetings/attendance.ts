@@ -29,6 +29,20 @@ export interface RsvpState {
 
 // Per meeting, per caller. Costs nothing extra for a meeting with no
 // capacity/waitlist (the default) - only those query their RSVPs/line.
+// A meeting's settings as they apply right now. The check-in setting only
+// decides whether check-in is offered ahead of the start: once a meeting
+// has started, its Facilitators can always record or correct who came,
+// however long ago it was and whether or not it was turned on.
+function currentSettings(
+  meeting: MeetingOrVirtual,
+  rule: RecurrenceRule | undefined,
+  timeZone: string | undefined,
+): RsvpSettings {
+  const settings = effectiveRsvpSettings(meeting, rule);
+  const started = Boolean(timeZone && hasMeetingStarted(meeting.date, meeting.time, timeZone));
+  return started ? { ...settings, checkIn: true } : settings;
+}
+
 export async function rsvpStateFor(
   meeting: MeetingOrVirtual,
   rule: RecurrenceRule | undefined,
@@ -38,7 +52,7 @@ export async function rsvpStateFor(
   // page reads every meeting's at once rather than two Queries per row.
   preloaded?: { going: Rsvp[]; waitlist: WaitlistEntry[] },
 ): Promise<RsvpState> {
-  const settings = effectiveRsvpSettings(meeting, rule);
+  const settings = currentSettings(meeting, rule, timeZone);
   const closed = timeZone ? rsvpsClosed(settings, meeting.date, meeting.time, timeZone) : false;
   if (settings.capacity === null && !settings.waitlist) {
     return {
@@ -90,7 +104,7 @@ export async function meetingContext(
     meeting,
     rule,
     timeZone: chapter.timezone,
-    settings: effectiveRsvpSettings(meeting, rule),
+    settings: currentSettings(meeting, rule, chapter.timezone),
   };
 }
 

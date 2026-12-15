@@ -115,8 +115,10 @@ Everything a Member can do in their own group, plus:
   (hours before the start), a late-cancel window, and a check-in
   checklist. Finishing check-in flags whoever RSVP'd but wasn't checked in
   as a no-show (or excused), and the headcount becomes the attendance.
-  Check-in never closes: a Facilitator can reopen it from the meeting's
-  page at any time, change it and finish again.
+  Once a meeting has started, check-in is always available to its
+  Facilitators, even if the checklist was off, and never closes: they can
+  reopen it from the meeting's page or its attendance report at any time,
+  change it and finish again.
 - Every RSVP change is logged (going, cancelled, waitlist, check-in), so a
   cancellation no longer erases the RSVP. Facilitators/Admins see each
   member's history (late cancels, no-shows, when they tend to cancel) on

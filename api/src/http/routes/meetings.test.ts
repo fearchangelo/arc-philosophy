@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../chapters/repo.js");
 vi.mock("../../chapters/membership-repo.js");
 vi.mock("../../chat/repo.js");
@@ -346,7 +346,13 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
 
 describe("GET /chapters/{chapterId}/meetings", () => {
   beforeEach(() => {
+    // Ahead of every date below, so they're upcoming.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
     vi.mocked(topics.getEffectiveTopicsInRange).mockResolvedValue(new Map());
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   beforeEach(() => {
@@ -388,7 +394,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
   it("marks a meeting as facilitating for the group's Facilitator, who always counts as attending", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue([
-      { chapterId: "c1", date: "2026-02-05", materialized: false } as never,
+      { chapterId: "c1", date: "2026-02-05", time: "19:00", materialized: false } as never,
     ]);
     vi.mocked(meetings.listMeetingSiblingsInRange).mockResolvedValue(noSiblings());
     vi.mocked(meetings.listLeaderIds).mockResolvedValue(["member1"]);
@@ -518,7 +524,7 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue(
       ["2026-02-05", "2026-02-12", "2026-02-13"].map(
-        (date) => ({ chapterId: "c1", date, materialized: false }) as never,
+        (date) => ({ chapterId: "c1", date, time: "19:00", materialized: false }) as never,
       ),
     );
     vi.mocked(meetings.listMeetingSiblingsInRange).mockResolvedValue({

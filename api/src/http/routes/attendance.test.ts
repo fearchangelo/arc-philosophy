@@ -265,7 +265,34 @@ describe("spots, waitlist and RSVP history", () => {
     expect(tracking.removeCheckIn).toHaveBeenCalledWith("c1", "2026-10-17", "a");
   });
 
-  it("refuses check-in on a meeting that hasn't turned it on", async () => {
+  it("allows check-in on a started meeting that never turned it on", async () => {
+    vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
+    vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
+    withSettings({ checkIn: false });
+    vi.mocked(tracking.setCheckIn).mockResolvedValue({ at: "now" } as never);
+    vi.mocked(meetings.listGoingMemberRsvps).mockResolvedValue([]);
+    vi.mocked(tracking.listCheckIns).mockResolvedValue([]);
+    const put = await handler(
+      makeEvent({
+        routeKey: "PUT /chapters/{chapterId}/meetings/{date}/check-in/{userId}",
+        claims: asMember,
+        pathParameters: { ...pathParameters, userId: "a" },
+        body: { here: true },
+      }),
+    );
+    expect(put.statusCode).toBe(204);
+    const finish = await handler(
+      makeEvent({
+        routeKey: "POST /chapters/{chapterId}/meetings/{date}/check-in/finish",
+        claims: asMember,
+        pathParameters,
+        body: { outcomes: {} },
+      }),
+    );
+    expect(finish.statusCode).toBe(200);
+  });
+
+  it("refuses check-in ahead of a meeting that hasn't turned it on", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({ role: "leader" }));
     vi.mocked(meetings.getMeetingOrVirtual).mockResolvedValue(meeting as never);
     const res = await handler(
