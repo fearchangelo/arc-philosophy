@@ -8,6 +8,9 @@ import { localDateIn } from "../lib/timezone.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Reminders go out from this hour of the group's own local morning.
 const MORNING_HOUR = 8;
+// Reminders never look past the coming Sunday, so there's no need to list
+// the whole 30 weeks a group's page shows.
+const REMINDER_DAYS_AHEAD = 7;
 
 function localHourIn(timeZone: string, now: Date): number {
   const hour = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" })
@@ -53,7 +56,7 @@ export async function sendMeetingReminders(now = new Date()): Promise<number> {
     const weekEnd = isMonday(today) ? addDays(today, 6) : today;
     // listUpcomingMeetings already drops meetings that have started.
     const upcoming = (
-      await listUpcomingMeetings(chapter.id, chapter.timezone, undefined, now)
+      await listUpcomingMeetings(chapter.id, chapter.timezone, REMINDER_DAYS_AHEAD, now)
     ).filter((m) => m.date >= today && m.date <= weekEnd);
     if (upcoming.length === 0) continue;
 

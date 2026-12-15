@@ -24,6 +24,11 @@ function formatFullDate(date: string): string {
   });
 }
 
+// Both places this is used are for people new to a group: the soonest few
+// dates are enough to pick from, and all 30 weeks of pills would push the
+// rest of the page far down.
+const MAX_PILLS = 8;
+
 // The pill-date-selector + single expanded detail card, for
 // OnboardingWelcome.tsx's "join a meeting" step and the signed-out/
 // non-member preview gate (ChapterChat.tsx). A member's own view of a
@@ -74,7 +79,7 @@ export function UpcomingMeetingsList({
 
       {meetings && meetings.length > 0 && (
         <div className="meeting-pills">
-          {meetings.map((m) => (
+          {meetings.slice(0, MAX_PILLS).map((m) => (
             <button
               key={m.date}
               type="button"

@@ -460,7 +460,9 @@ export async function ensureMeeting(chapterId: string, date: string): Promise<Me
   throw new Error(`No meeting scheduled for chapter ${chapterId} on ${date}`);
 }
 
-const DEFAULT_DAYS_AHEAD = 60;
+// 30 weeks: far enough out for Facilitators to set venues and cancel dates
+// in advance, and for members to RSVP early.
+const DEFAULT_DAYS_AHEAD = 30 * 7;
 
 // Merges materialized meetings with not-yet-materialized recurring
 // occurrences, sorted soonest-first. A date only ever appears once, even
@@ -516,8 +518,8 @@ export async function listUpcomingMeetings(
   // the cutoff even for the densest (weekly) cadence, then filtered back
   // down to the actual cutoff date below. A fixed count alone (the old
   // approach) doesn't translate to a fixed calendar window once cadence
-  // varies: 8 occurrences of a monthly (every 4 weeks) rule reaches 32+
-  // weeks out, nearly 4x "generate ahead 2 months" for a weekly one.
+  // varies: 30 occurrences of a monthly (every 4 weeks) rule would reach
+  // 120 weeks out, not 30.
   const maxOccurrences = Math.ceil(daysAhead / 7) + 1;
   const virtual = recurrence
     ? nextRecurringDates(recurrence, maxOccurrences, new Date(today))

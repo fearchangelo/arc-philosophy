@@ -411,6 +411,22 @@ describe("listUpcomingMeetings", () => {
     });
   });
 
+  it("lists a weekly recurrence 30 weeks ahead by default", async () => {
+    // 2026-01-01 is a Thursday.
+    const now = new Date("2026-01-01T00:00:00Z");
+    ddbMock.on(QueryCommand).resolves({ Items: [] });
+    ddbMock
+      .on(GetCommand)
+      .resolves({ Item: { chapterId: "c1", dayOfWeek: 4, time: "19:00", address: "123 Main St" } });
+
+    const dates = (await listUpcomingMeetings("c1", "UTC", undefined, now)).map((m) => m.date);
+
+    expect(dates[0]).toBe("2026-01-01");
+    // Today's meeting, then one for each of the next 30 weeks.
+    expect(dates).toHaveLength(31);
+    expect(dates.at(-1)).toBe("2026-07-30");
+  });
+
   it("stops generating a monthly (every-4-weeks) recurrence's occurrences past the daysAhead cutoff", async () => {
     // 2026-01-01 is a Thursday - a weekly count-based cutoff (the old
     // approach) would generate this rule's next several occurrences
