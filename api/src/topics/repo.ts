@@ -134,29 +134,55 @@ export async function getChapterOverrides(
   return found;
 }
 
+function toEffective(
+  override: TopicOverride | undefined,
+  global: WeeklyTopic | undefined,
+): EffectiveTopic | undefined {
+  const topic = override ?? global;
+  if (!topic) return undefined;
+  return {
+    weekId: topic.weekId,
+    imageUrl: topic.imageUrl,
+    text: topic.text,
+    jumpOffQuestions: topic.jumpOffQuestions ?? null,
+    source: override ? "override" : "global",
+  };
+}
+
 export async function getEffectiveTopic(
   chapterId: string,
   weekId: string,
 ): Promise<EffectiveTopic | undefined> {
   const override = await getChapterOverride(chapterId, weekId);
-  if (override) {
-    return {
-      weekId,
-      imageUrl: override.imageUrl,
-      text: override.text,
-      jumpOffQuestions: override.jumpOffQuestions ?? null,
-      source: "override",
-    };
-  }
-  const global = await getGlobalTopic(weekId);
-  if (global) {
-    return {
-      weekId,
-      imageUrl: global.imageUrl,
-      text: global.text,
-      jumpOffQuestions: global.jumpOffQuestions ?? null,
-      source: "global",
-    };
-  }
-  return undefined;
+  return toEffective(override, override ? undefined : await getGlobalTopic(weekId));
+}
+
+// The same for every week from fromWeek to toWeek, keyed by weekId (weeks
+// with no topic are absent) - two range Queries however many weeks, for a
+// group's 30-week meetings list. Week ids sort as text ("2026-W52" <
+// "2027-W01").
+export async function getEffectiveTopicsInRange(
+  chapterId: string,
+  fromWeek: string,
+  toWeek: string,
+): Promise<Map<string, EffectiveTopic>> {
+  const range = async <T>(pk: string, from: string, to: string): Promise<T[]> => {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: "PK = :pk AND SK BETWEEN :from AND :to",
+        ExpressionAttributeValues: { ":pk": pk, ":from": from, ":to": to },
+      }),
+    );
+    return (result.Items ?? []) as T[];
+  };
+  const first = overrideKey(chapterId, fromWeek);
+  const [overrides, globals] = await Promise.all([
+    range<TopicOverride>(first.PK, first.SK, overrideKey(chapterId, toWeek).SK),
+    range<WeeklyTopic>(globalKey(fromWeek).PK, fromWeek, toWeek),
+  ]);
+  const found = new Map<string, EffectiveTopic>();
+  for (const g of globals) found.set(g.weekId, toEffective(undefined, g)!);
+  for (const o of overrides) found.set(o.weekId, toEffective(o, undefined)!);
+  return found;
 }

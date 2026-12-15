@@ -346,6 +346,10 @@ describe("PUT /chapters/{chapterId}/recurrence", () => {
 
 describe("GET /chapters/{chapterId}/meetings", () => {
   beforeEach(() => {
+    vi.mocked(topics.getEffectiveTopicsInRange).mockResolvedValue(new Map());
+  });
+
+  beforeEach(() => {
     vi.mocked(chapters.getChapter).mockResolvedValue(chapterFixture());
   });
 
@@ -482,13 +486,20 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     ]);
     vi.mocked(meetings.listMeetingSiblingsInRange).mockResolvedValue(noSiblings());
     vi.mocked(meetings.listLeaderIds).mockResolvedValue([]);
-    vi.mocked(topics.getEffectiveTopic).mockResolvedValue({
-      weekId: "2026-W52",
-      imageUrl: "https://media.example/topic.jpg",
-      text: "Stoicism",
-      jumpOffQuestions: null,
-      source: "global",
-    });
+    vi.mocked(topics.getEffectiveTopicsInRange).mockResolvedValue(
+      new Map([
+        [
+          "2026-W52",
+          {
+            weekId: "2026-W52",
+            imageUrl: "https://media.example/topic.jpg",
+            text: "Stoicism",
+            jumpOffQuestions: null,
+            source: "global" as const,
+          },
+        ],
+      ]),
+    );
 
     const res = await handler(
       makeEvent({
@@ -498,12 +509,12 @@ describe("GET /chapters/{chapterId}/meetings", () => {
       }),
     );
 
-    expect(topics.getEffectiveTopic).toHaveBeenCalledWith("c1", "2026-W52");
+    expect(topics.getEffectiveTopicsInRange).toHaveBeenCalledWith("c1", "2026-W52", "2026-W52");
     const [body] = JSON.parse(res.body ?? "[]");
     expect(body.effectiveTopic.text).toBe("Stoicism");
   });
 
-  it("reads every meeting's RSVPs with one range query and the weekly topic once per week", async () => {
+  it("reads every meeting's RSVPs with one range query and the weekly topics with one range read", async () => {
     vi.mocked(membership.getMembership).mockResolvedValue(membershipFixture({}));
     vi.mocked(meetings.listUpcomingMeetings).mockResolvedValue(
       ["2026-02-05", "2026-02-12", "2026-02-13"].map(
@@ -516,7 +527,6 @@ describe("GET /chapters/{chapterId}/meetings", () => {
       declines: [{ chapterId: "c1", date: "2026-02-13", userId: "member1", declinedAt: "x" }],
     });
     vi.mocked(meetings.listLeaderIds).mockResolvedValue(["lead1"]);
-    vi.mocked(topics.getEffectiveTopic).mockResolvedValue(undefined);
 
     const res = await handler(
       makeEvent({
@@ -534,8 +544,9 @@ describe("GET /chapters/{chapterId}/meetings", () => {
     );
     expect(meetings.getRsvp).not.toHaveBeenCalled();
     expect(meetings.countRsvps).not.toHaveBeenCalled();
-    // Two distinct ISO weeks across the three dates.
-    expect(topics.getEffectiveTopic).toHaveBeenCalledTimes(2);
+    expect(topics.getEffectiveTopicsInRange).toHaveBeenCalledTimes(1);
+    expect(topics.getEffectiveTopicsInRange).toHaveBeenCalledWith("c1", "2026-W06", "2026-W07");
+    expect(topics.getEffectiveTopic).not.toHaveBeenCalled();
     const body = JSON.parse(res.body ?? "[]");
     // The Facilitator counts toward every meeting's RSVP count.
     expect(body.map((m: { rsvpCount: number }) => m.rsvpCount)).toEqual([1, 2, 1]);

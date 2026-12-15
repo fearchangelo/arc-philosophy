@@ -30,7 +30,6 @@ import {
   type RouteTable,
   parseBody,
 } from "./common.js";
-import type { EffectiveTopic } from "../../types.js";
 import {
   dateRange,
   declinedFor,
@@ -153,25 +152,17 @@ export const routes: RouteTable = {
     // leaderIds) - `facilitating` tells the web app to say so instead
     // of offering Withdraw.
     const { from, to } = dateRange(list.map((m) => m.date));
-    const [siblings, leaders] = await Promise.all([
-      meetings.listMeetingSiblingsInRange(p.chapterId!, from, to),
-      meetings.listLeaderIds(p.chapterId!),
-    ]);
     // The topic live for *this meeting's own* week, not necessarily
     // "this week" - a meeting further out won't share the current
     // one once topics are ever scheduled ahead of time (today they
-    // aren't, so this is null/"TBD" past the current week). One read
-    // per distinct week, not per meeting.
-    const topicByWeek = new Map<string, Promise<EffectiveTopic | null>>();
-    const topicFor = (date: string) => {
-      const weekId = topicWeekId(new Date(`${date}T00:00:00Z`));
-      let pending = topicByWeek.get(weekId);
-      if (!pending) {
-        pending = (async () => (await topics.getEffectiveTopic(p.chapterId!, weekId)) ?? null)();
-        topicByWeek.set(weekId, pending);
-      }
-      return pending;
-    };
+    // aren't, so this is null/"TBD" past the current week). All weeks in
+    // one go, not a read per meeting.
+    const weekOf = (date: string) => topicWeekId(new Date(`${date}T00:00:00Z`));
+    const [siblings, leaders, topicByWeek] = await Promise.all([
+      meetings.listMeetingSiblingsInRange(p.chapterId!, from, to),
+      meetings.listLeaderIds(p.chapterId!),
+      topics.getEffectiveTopicsInRange(p.chapterId!, weekOf(from), weekOf(to)),
+    ]);
     const withRsvp = await Promise.all(
       list.map(async (m) => {
         const rsvp = rsvpFor(siblings, leaders, p.chapterId!, m.date, userId);
@@ -192,7 +183,7 @@ export const routes: RouteTable = {
           declined: Boolean(userId && declinedFor(siblings, m.date, userId)),
           rsvpCount: rsvpsFor(siblings, leaders, p.chapterId!, m.date).length,
           locationName: locations.venueNameFor(venues, m.address),
-          effectiveTopic: await topicFor(m.date),
+          effectiveTopic: topicByWeek.get(weekOf(m.date)) ?? null,
         };
       }),
     );

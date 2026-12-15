@@ -417,34 +417,22 @@ export function MeetingDetail() {
               upstairs"). Only from a stored meeting: an occurrence nobody
               stored, and the group's general instructions, only say where
               it meets now. */}
-          {meeting.materialized &&
-            (meeting.address ? (
-              <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
-                <span className="md-row-icon">
-                  <Icon name="pin" />
+          {meeting.materialized && meeting.address && (
+            <a className="md-row" href={mapsUrl} target="_blank" rel="noreferrer">
+              <span className="md-row-icon">
+                <Icon name="pin" />
+              </span>
+              <div className="md-row-text">
+                {meeting.locationName && <strong>{meeting.locationName}</strong>}
+                <span className={meeting.locationName ? undefined : "md-row-strong"}>
+                  {meeting.address}
                 </span>
-                <div className="md-row-text">
-                  {meeting.locationName && <strong>{meeting.locationName}</strong>}
-                  <span className={meeting.locationName ? undefined : "md-row-strong"}>
-                    {meeting.address}
-                  </span>
-                  {meeting.instructions && (
-                    <span style={{ whiteSpace: "pre-line" }}>{meeting.instructions}</span>
-                  )}
-                </div>
-              </a>
-            ) : (
-              !token && (
-                <button type="button" className="md-row" onClick={handleSignUpToJoin}>
-                  <span className="md-row-icon">
-                    <Icon name="pin" />
-                  </span>
-                  <div className="md-row-text">
-                    <span className="md-row-strong">{t("meeting.logInForLocation")}</span>
-                  </div>
-                </button>
-              )
-            ))}
+                {meeting.instructions && (
+                  <span style={{ whiteSpace: "pre-line" }}>{meeting.instructions}</span>
+                )}
+              </div>
+            </a>
+          )}
           <div className="md-row">
             {topicImage ? (
               <span className="md-row-icon thumb">

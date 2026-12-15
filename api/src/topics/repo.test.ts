@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
 import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../lib/dynamo.js";
-import { getEffectiveTopic, listGlobalTopics, publishGlobalTopic } from "./repo.js";
+import {
+  getEffectiveTopic,
+  getEffectiveTopicsInRange,
+  listGlobalTopics,
+  publishGlobalTopic,
+} from "./repo.js";
 
 const ddbMock = mockClient(ddb);
 
@@ -71,6 +76,35 @@ describe("getEffectiveTopic", () => {
     const topic = await getEffectiveTopic("c1", "2026-W08");
 
     expect(topic?.jumpOffQuestions).toBeNull();
+  });
+});
+
+describe("getEffectiveTopicsInRange", () => {
+  it("merges both kinds across weeks, the chapter's override winning its week", async () => {
+    const topic = (weekId: string, text: string) => ({ weekId, text, imageUrl: "x.jpg" });
+    ddbMock
+      .on(QueryCommand, {
+        ExpressionAttributeValues: {
+          ":pk": "TOPIC#GLOBAL",
+          ":from": "2026-W52",
+          ":to": "2027-W02",
+        },
+      })
+      .resolves({ Items: [topic("2026-W52", "Global A"), topic("2027-W01", "Global B")] })
+      .on(QueryCommand, {
+        ExpressionAttributeValues: {
+          ":pk": "CHAPTER#c1",
+          ":from": "TOPIC_OVERRIDE#2026-W52",
+          ":to": "TOPIC_OVERRIDE#2027-W02",
+        },
+      })
+      .resolves({ Items: [{ chapterId: "c1", ...topic("2027-W01", "Own") }] });
+
+    const found = await getEffectiveTopicsInRange("c1", "2026-W52", "2027-W02");
+
+    expect(found.get("2026-W52")).toMatchObject({ text: "Global A", source: "global" });
+    expect(found.get("2027-W01")).toMatchObject({ text: "Own", source: "override" });
+    expect(found.has("2027-W02")).toBe(false);
   });
 });
 
